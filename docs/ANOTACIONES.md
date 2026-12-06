@@ -58,7 +58,27 @@ Para un corpus anotado de forma dispersa, preparar explícitamente el flujo de p
 
 Los resultados son instancias de objetos por frame anotado. Si un objeto permanece 50 frames y solo hay inferencia en dos, puede resultar frame recall 2/50 aunque ambos frames inferidos sean correctos. Eso no es recall de acontecimientos ni conteo de individuos. Ver protocolo de matching y límites estadísticos en [EVALUACION_OBJETOS.md](EVALUACION_OBJETOS.md).
 
-El evaluador solo devuelve/serializa resultados después de validar ambos flujos completos. No calcula incertidumbre suponiendo que los frames son independientes. Siguiente paso: resúmenes por sesión y comparación de configuraciones sobre el mismo corpus/partición, seguidos de incertidumbre agrupada por sesiones cuando haya muestras suficientes.
+El evaluador solo devuelve el resultado global y publica archivos después de validar ambos flujos completos. No calcula incertidumbre suponiendo que los frames son independientes. Siguiente paso: comparación de configuraciones sobre el mismo corpus/partición, seguida de incertidumbre agrupada por sesiones cuando haya muestras suficientes.
+
+## Informes incrementales por sesión
+
+```bash
+python -m sanvic.evaluate_objects --annotations examples/objects/reference.jsonl --predictions examples/objects/predictions.jsonl --sessions-report reports/sessions.jsonl --partition test
+```
+
+Crear previamente `reports/` y elegir una ruta nueva. `--partition` es obligatorio con `--sessions-report` y admite `train`, `validation` o `test`; no se admite sin ese informe. Es una declaración de quien prepara el corpus, no una verificación de que no haya sesiones compartidas entre particiones. Para comparar configuraciones habrá que conservar exactamente las mismas anotaciones, partición y umbrales.
+
+El JSONL de salida tiene un manifiesto con `role=session_object_evaluation`, `schema_version=1`, partición, ámbito y parámetros del evaluador; una fila `kind=session` por sesión anotada, en orden lexicográfico; y un footer `kind=end` con el número de sesiones y `summary`, idéntico al resumen global mostrado en stdout. Ese resumen contiene SHA-256 de ambas entradas completas y el suelo de score exportado. No se incluyen rutas, cajas ni imágenes. Los IDs siguen siendo los seudónimos del corpus. Un corpus vacío produce manifiesto y footer, sin inventar una sesión vacía.
+
+Cada sesión contiene `session_id`, `frames_evaluated`, `aligned_prediction_frames`, `missing_prediction_frames`, protocolo/umbrales, conteos y ratios `micro` y `per_class`. Un frame inferido sin objetos cuenta como alineado; un frame sin registro predicho cuenta como ausente, incluso si su anotación está vacía. Una sesión sin predicciones conserva todos sus FN. Un denominador cero da `null`, no un cero artificial.
+
+Los totales se obtienen sumando TP/FP/FN y calculando después los ratios; no se promedian precisiones de sesiones de distinto tamaño. El matching se ejecuta una sola vez por frame. Se conservan contadores globales y de la sesión actual, más una fila de cada entrada: la memoria del evaluador no crece con el número de sesiones o frames. El almacenamiento del informe sí crece con el número de sesiones/clases presentes. El informe es opt-in y no cambia el esquema del resumen global anterior.
+
+API: `evaluate_streams(..., session_report=handle, partition="test")`. Las filas escritas al `handle` son provisionales hasta que la llamada termine correctamente y escriba el footer. La API no controla la publicación del sink proporcionado: para archivos usar `new_output`, como hace la CLI. Ante un fallo tardío de validación la CLI elimina el temporal y no publica el informe. Si se piden también `--report` y `--sessions-report`, las rutas deben ser distintas; cada archivo se publica de forma exclusiva, pero no existe una transacción atómica entre ambos ante una carrera o fallo de E/S al publicarlos. No usar informes sin footer como evidencia completa.
+
+`ObjectEvaluator.merge(other)` suma acumuladores con los mismos IoU, umbral, vocabulario y capacidad; rechaza configuraciones incompatibles y la fusión consigo mismo antes de modificar conteos. Corresponde al llamante garantizar que los frames sean disjuntos: no se retienen sus IDs para detectar solapamientos.
+
+Las sesiones pueden compartir contexto y no ser independientes. Este informe no estima intervalos, significación estadística ni precisión real del detector. Tampoco crea un corpus representativo ni sustituye anotaciones revisadas. Decisión y límites en [0006-session-object-reports.md](decisions/0006-session-object-reports.md).
 
 ## Prueba de integración con el modelo real
 

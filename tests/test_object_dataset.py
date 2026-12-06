@@ -347,3 +347,205 @@ def test_checked_in_example_matches_documented_metrics():
         == result["micro"]["f1"]
         == 0.5
     )
+
+
+def test_session_reports_preserve_global_counts_coverage_and_null_metrics(monkeypatch):
+    from sanvic.object_evaluation import ObjectEvaluator
+
+    calls = []
+    update = ObjectEvaluator.update
+
+    def counted_update(self, reference, predicted):
+        calls.append(1)
+        update(self, reference, predicted)
+
+    monkeypatch.setattr(ObjectEvaluator, "update", counted_update)
+    refs = [frame(0, "a"), frame(1, "a"), frame(0, "b"), frame(0, "c", empty=True)]
+    preds = [frame(0, "a", prediction=True), frame(0, "b", prediction=True, empty=True)]
+    report = StringIO()
+    result = evaluate(refs, preds, session_report=report, partition="test")
+    assert len(calls) == 4  # Matching occurs once per annotated frame.
+    rows = [json.loads(row) for row in report.getvalue().splitlines()]
+    assert rows[0]["role"] == "session_object_evaluation"
+    assert rows[0]["partition"] == "test"
+    assert rows[0]["num_classes"] == 80
+    sessions = rows[1:-1]
+    assert [row["session_id"] for row in sessions] == ["a", "b", "c"]
+    assert sessions[0]["micro"]["recall"] == 0.5
+    assert sessions[1]["aligned_prediction_frames"] == 1
+    assert sessions[1]["missing_prediction_frames"] == 0
+    assert sessions[1]["micro"]["false_negatives"] == 1
+    assert sessions[2]["missing_prediction_frames"] == 1
+    assert sessions[2]["micro"]["f1"] is None
+    for field in ("true_positives", "false_positives", "false_negatives"):
+        assert sum(row["micro"][field] for row in sessions) == result["micro"][field]
+        assert (
+            sum(row["per_class"].get("11", {}).get(field, 0) for row in sessions)
+            == result["per_class"]["11"][field]
+        )
+    for field in (
+        "frames_evaluated",
+        "aligned_prediction_frames",
+        "missing_prediction_frames",
+    ):
+        assert sum(row[field] for row in sessions) == result[field]
+    assert rows[-1] == {"kind": "end", "sessions": 3, "summary": result}
+    assert result == evaluate(refs, preds)  # Existing global schema is unchanged.
+
+
+def test_empty_session_report_has_no_fabricated_session():
+    report = StringIO()
+    result = evaluate(session_report=report, partition="validation")
+    rows = [json.loads(row) for row in report.getvalue().splitlines()]
+    assert [row["kind"] for row in rows] == ["manifest", "end"]
+    assert rows[-1]["sessions"] == result["sessions_evaluated"] == 0
+    assert rows[-1]["summary"]["micro"]["recall"] is None
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"partition": "test"},
+        {"session_report": StringIO()},
+        {"session_report": StringIO(), "partition": "unknown"},
+    ],
+)
+def test_session_partition_must_be_explicit_and_have_a_report(kwargs):
+    with pytest.raises(ValueError, match="explicit"):
+        evaluate(**kwargs)
+
+
+@pytest.mark.parametrize("bad_role", ["reference", "predictions"])
+def test_late_validation_failure_never_publishes_session_report(tmp_path, bad_role):
+    rows = [frame(0, "a"), frame(0, "b")]
+    predictions = [frame(0, "a", prediction=True), frame(0, "b", prediction=True)]
+    refs = dataset("reference", rows)
+    preds = dataset("predictions", predictions)
+    if bad_role == "reference":
+        refs = refs.replace(b'"records":2', b'"records":3')
+    else:
+        preds = preds.replace(b'"records":2', b'"records":3')
+    target = tmp_path / "sessions.jsonl"
+    with pytest.raises(ValueError):
+        with new_output(target) as sink:
+            evaluate_streams(
+                BytesIO(refs), BytesIO(preds), session_report=sink, partition="test"
+            )
+    assert not list(tmp_path.iterdir())
+
+
+def test_session_report_cli_and_existing_output_protection(
+    monkeypatch, capsys, tmp_path
+):
+    refs, preds, report, sessions = (
+        tmp_path / name
+        for name in ("refs.jsonl", "preds.jsonl", "summary.json", "sessions.jsonl")
+    )
+    refs.write_bytes(dataset("reference", [frame()]))
+    preds.write_bytes(dataset("predictions"))
+    args = [
+        "evaluate",
+        "--annotations",
+        str(refs),
+        "--predictions",
+        str(preds),
+        "--report",
+        str(report),
+        "--sessions-report",
+        str(sessions),
+        "--partition",
+        "test",
+    ]
+    monkeypatch.setattr(sys, "argv", args)
+    main()
+    result = json.loads(capsys.readouterr().out)
+    rows = [json.loads(row) for row in sessions.read_text().splitlines()]
+    assert rows[-1]["summary"] == result == json.loads(report.read_text())
+    original = sessions.read_bytes()
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 1
+    assert capsys.readouterr().out == ""
+    assert sessions.read_bytes() == original
+
+
+def test_session_cli_missing_partition_leaves_no_files(monkeypatch, capsys, tmp_path):
+    refs, preds, sessions = (tmp_path / name for name in ("refs", "preds", "sessions"))
+    refs.write_bytes(dataset("reference"))
+    preds.write_bytes(dataset("predictions"))
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "evaluate",
+            "--annotations",
+            str(refs),
+            "--predictions",
+            str(preds),
+            "--sessions-report",
+            str(sessions),
+        ],
+    )
+    with pytest.raises(SystemExit):
+        main()
+    assert capsys.readouterr().out == ""
+    assert set(tmp_path.iterdir()) == {refs, preds}
+
+
+def test_session_cli_rejects_same_output_path(monkeypatch, capsys, tmp_path):
+    refs, preds, output = (tmp_path / name for name in ("refs", "preds", "output"))
+    refs.write_bytes(dataset("reference"))
+    preds.write_bytes(dataset("predictions"))
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "evaluate",
+            "--annotations",
+            str(refs),
+            "--predictions",
+            str(preds),
+            "--sessions-report",
+            str(output),
+            "--report",
+            str(output),
+            "--partition",
+            "test",
+        ],
+    )
+    with pytest.raises(SystemExit):
+        main()
+    assert capsys.readouterr().out == ""
+    assert not output.exists()
+
+
+def test_many_sessions_do_not_accumulate_in_memory():
+    class SessionFrames(GeneratedFrames):
+        def readline(self, limit):
+            row = json.loads(super().readline(limit))
+            if row.get("kind") == "frame":
+                row["session_id"] = f"s{row['frame_index']:08d}"
+            return encoded([row])
+
+    class DiscardReport:
+        def __init__(self):
+            self.rows = 0
+
+        def write(self, text):
+            self.rows += 1
+
+    sink = DiscardReport()
+    tracemalloc.start()
+    try:
+        result = evaluate_streams(
+            SessionFrames("reference", 10000),
+            SessionFrames("predictions", 10000),
+            session_report=sink,
+            partition="test",
+        )
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert result["sessions_evaluated"] == result["aligned_prediction_frames"] == 10000
+    assert sink.rows == 10002
+    assert peak < 2_000_000  # Python allocations only, not RSS or native buffers.

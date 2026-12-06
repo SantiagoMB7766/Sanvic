@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Informe opt-in por sesión con partición declarada, conteos por clase y cobertura; salida JSONL completa tras validar ambas entradas. Suma de conteos sin repetir matching ni promediar porcentajes, memoria independiente del número de sesiones y sin dependencias nuevas.
 - Anotaciones y predicciones JSONL validadas por línea, alineación incremental por sesión/frame, cobertura explícita, hashes y evaluación CLI sin cargar el corpus completo.
 - Exportación opt-in completa de inferencias, independiente de la cola de metadatos; suelo de score declarado y salidas completas sin sobrescribir archivos existentes.
 - Evaluador incremental de objetos por clase: IoU espacial estable, emparejamiento uno a uno de cardinalidad máxima, precisión/recall/F1 micro y por clase; acumulación acotada sin imágenes ni historial de frames.
