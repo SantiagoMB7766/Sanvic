@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Corpus sintético anotado desde geometría (fondo, señal breve, desplazada y estática) y experimento de cadencia 1/5 FPS con procesos nuevos, repeticiones alternadas, exports completos y evaluación/comparación. Resultados reales y límites en EXPERIMENTO_003.md; no cambia el presupuesto por defecto.
 - Comparador incremental de informes de objetos por sesión, con diferencias candidato−base por clase/global/sesión, cobertura y hashes. Lector estricto que valida parámetros, conteos, ratios, orden y totales sin retener el historial; publicación solo tras completar ambos informes.
 - Actualizadas Actions checkout a 7.0.1 y setup-python a 7.1.0, fijadas por SHA, con revisión de cambios y CI conjunto en Python 3.11/3.12; se conservan permisos y protecciones.
 - Informe opt-in por sesión con partición declarada, conteos por clase y cobertura; salida JSONL completa tras validar ambas entradas. Suma de conteos sin repetir matching ni promediar porcentajes, memoria independiente del número de sesiones y sin dependencias nuevas.
