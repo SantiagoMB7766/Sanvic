@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Episodios incrementales de actividad visual, corte por huecos de captura y cierre sin extrapolar al terminar la fuente; metadatos acotados en los informes de la CLI.
 - Límites de ancho y altura en preprocesado, validación de fotogramas BGR y rechazo de capacidades no enteras/no finitas que podían eludir límites del búfer.
 - Las entradas rechazadas y los errores de preprocesado no adelantan el estado temporal del motor.
 - Benchmark reproducible de recursos con ensayos aislados, orden alternado, métricas CPU/RSS/payload y resumen JSON; sin dependencias nuevas.
