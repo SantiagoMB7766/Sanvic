@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Pendientes de issues y actualizaciones mayores consolidados en docs/ROADMAP.md por limpieza administrativa; se distingue el trabajo completado del pendiente y se conservan los enlaces de seguimiento.
 - CI añade Ruff (E9/F) y auditoría estricta de dependencias con pip-audit dentro de los checks existentes; Actions fijadas por SHA y jobs limitados a 10 minutos.
 - CI usa un entorno virtual aislado y versiones corregidas de setuptools (>=84.1.0, también en el backend de construcción) y pip (>=26.2), tras detectar vulnerabilidades de las herramientas preinstaladas.
 - Episodios incrementales de actividad visual, corte por huecos de captura y cierre sin extrapolar al terminar la fuente; metadatos acotados en los informes de la CLI.
