@@ -33,6 +33,7 @@ Actualizar README cuando cambie el estado del proyecto, CHANGELOG para cambios y
 - sanvic/sources.py: fuentes y liberación de captura.
 - sanvic/engine.py: análisis básico y muestreo adaptativo.
 - sanvic/buffer.py: búfer por edad, bytes e ítems.
+- sanvic/benchmark.py: benchmark sintético reproducible en procesos aislados; ver [metodología](docs/BENCHMARK.md).
 - sanvic/evaluation.py: métricas temporales por evento, sin perder aciertos por una asignación voraz.
 - tests/: pruebas automatizadas.
 - docs/: investigación, experimentos y roadmap.
