@@ -17,6 +17,7 @@ from .episodes import EpisodeSegmenter, EpisodeSettings
 from .detection import DetectionSession, DetectionSettings, YoloXDetector
 from .object_dataset import PredictionWriter, new_output, validate_session
 from .object_evaluation import Box, ObjectBox, ObjectPrediction
+from .cadence import BurstCadence, BurstSettings
 
 
 def run(args: argparse.Namespace) -> None:
@@ -57,6 +58,8 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
             )
     elif args.session_id is not None:
         raise ValueError("--session-id requires --objects-jsonl")
+    if args.detection_burst and args.model is None:
+        raise ValueError("--detection-burst requires --model")
     cv2.setNumThreads(args.opencv_threads)
     cv2.ocl.setUseOpenCL(False)
     engine = Engine(
@@ -69,11 +72,30 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
     detection_settings = DetectionSettings(
         score_threshold=args.detection_threshold, max_detections=args.max_detections
     )
+    burst = (
+        BurstCadence(
+            BurstSettings(
+                baseline_fps=args.detection_fps,
+                motion_threshold=engine.cfg.motion_threshold,
+            )
+        )
+        if args.detection_burst
+        else None
+    )
+    effective_fps = burst.settings.peak_fps if burst is not None else args.detection_fps
+    policy = (
+        {"kind": "motion_burst", "settings": asdict(burst.settings)}
+        if burst is not None
+        else {
+            "kind": "fixed_selected_frames",
+            "settings": {"baseline_fps": args.detection_fps, "peak_fps": effective_fps},
+        }
+    )
     objects = (
         DetectionSession(
             YoloXDetector(args.model, detection_settings),
             args.max_object_frames,
-            args.detection_fps,
+            effective_fps,
         )
         if args.model is not None
         else None
@@ -102,7 +124,8 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
                     {
                         "model": objects.detector.metadata(),
                         "engine": asdict(engine.cfg),
-                        "max_inference_fps": args.detection_fps,
+                        "max_inference_fps": effective_fps,
+                        "inference_policy": policy,
                         "frame_index_basis": "zero_based_decoded_frame",
                     },
                     score_floor=detection_settings.score_threshold,
@@ -111,10 +134,13 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
             source_kind = source.kind
             for t, frame in source.frames:
                 status = engine.process(frame, t)
+                admit = (
+                    burst.allow(t, status["motion"], status["sampled"])
+                    if burst is not None
+                    else status["sampled"]
+                )
                 detections = (
-                    objects.observe(frame, t)
-                    if objects is not None and status["sampled"]
-                    else None
+                    objects.observe(frame, t) if objects is not None and admit else None
                 )
                 if exporter is not None and detections is not None:
                     height, width = frame.shape[:2]
@@ -183,6 +209,8 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
         episodes.append(episode)
         completed_episodes += 1
     elapsed = time.perf_counter() - start
+    if burst is not None and burst.admissions != objects.frames_inferred:
+        raise RuntimeError("Cadence admission and inference counters disagree")
     result = engine.stats() | {
         "object_export": {
             "enabled": exporter is not None,
@@ -221,6 +249,9 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
         "object_detection": objects.summary()
         if objects is not None
         else {"enabled": False},
+        "inference_policy": burst.summary()
+        if burst is not None
+        else (policy if objects is not None else {"kind": "disabled"}),
     }
     return result
 
@@ -281,6 +312,11 @@ def main():
         "--objects-jsonl",
         type=Path,
         help="Optional complete inference export to a NEW local JSONL file",
+    )
+    p.add_argument(
+        "--detection-burst",
+        action="store_true",
+        help="Opt-in motion-onset bursts: shared 2-token budget, 5 FPS peak, 0.4 s window, 2 s cooldown; requires a model and baseline <=5 FPS",
     )
     p.add_argument(
         "--session-id", help="Pseudonymous recording ID required for JSONL export"

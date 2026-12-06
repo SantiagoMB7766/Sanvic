@@ -94,7 +94,10 @@ def fake_scene(scene, mode, model, folder):
     count = 0
     with (folder / f"{scene}.jsonl").open("w") as handle:
         writer = PredictionWriter(handle, scene, {}, score_floor=0.4)
-        for index in range(0, OBJECT_FRAMES, 25 // mode):
+        indices = (
+            (0, 18, 25) if mode == "burst" else range(0, OBJECT_FRAMES, 25 // mode)
+        )
+        for index in indices:
             writer.write(
                 index,
                 tuple(
@@ -203,6 +206,37 @@ def test_missing_model_never_triggers_download_or_creates_output(tmp_path):
     with pytest.raises(ValueError):
         run_experiment(tmp_path / "missing", tmp_path / "output")
     assert not list(tmp_path.iterdir())
+
+
+def test_burst_comparison_rotates_order_and_does_not_group_by_peak_fps(
+    monkeypatch, tmp_path
+):
+    calls = []
+
+    def worker(scene, mode, model, folder):
+        calls.append(mode)
+        return fake_scene(scene, mode, model, folder)
+
+    monkeypatch.setattr("sanvic.cadence_experiment._run_scene", worker)
+    model = tmp_path / "model"
+    model.touch()
+    result = run_experiment(model, tmp_path / "results", repeats=3, include_burst=True)
+    assert calls == [
+        m
+        for order in ((1, 5, "burst"), (5, "burst", 1), ("burst", 1, 5))
+        for m in order
+        for _ in range(4)
+    ]
+    assert len(result["trials"]) == 9
+    assert len(result["comparisons"]) == 6
+    assert set(result["summary"]) == {"1", "5", "burst"}
+    assert result["summary"]["5"]["frames_inferred"]["median"] == 40
+    assert result["summary"]["burst"]["frames_inferred"]["median"] == 12
+    assert all(
+        t["max_inference_fps"] == 5
+        for t in result["trials"]
+        if t["configuration"] == "burst"
+    )
 
 
 @pytest.mark.parametrize("failure", [None, "footer", "session", "index", "floor"])

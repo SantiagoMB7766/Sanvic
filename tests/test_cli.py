@@ -135,6 +135,101 @@ def test_callers_tracemalloc_session_is_preserved_and_memory_scope_is_declared(
         tracemalloc.stop()
 
 
+@pytest.mark.parametrize(
+    "extra", [[], ["--model", "test.onnx", "--detection-fps", "6"]]
+)
+def test_invalid_burst_configuration_fails_before_model_or_capture(
+    monkeypatch, capsys, extra
+):
+    monkeypatch.setattr(sys, "argv", ["sanvic", "--detection-burst", *extra])
+    with (
+        patch("sanvic.cli.YoloXDetector") as model,
+        patch("sanvic.cli.open_source") as source,
+    ):
+        with pytest.raises(SystemExit):
+            main()
+    model.assert_not_called()
+    source.assert_not_called()
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("fail_burst", [False, True])
+def test_burst_infers_unselected_original_frame_and_preserves_complete_export(
+    monkeypatch, capsys, tmp_path, fail_burst
+):
+    from sanvic.object_dataset import FrameReader
+
+    observations, released = [], []
+
+    class Detector(MockDetector):
+        def detect(self, frame):
+            observations.append(float(frame.mean()))
+            if fail_burst and frame.max() > 0:
+                raise RuntimeError("failed burst inference")
+            return super().detect(frame)
+
+    @contextmanager
+    def source(*args):
+        try:
+            yield VideoSource(
+                "test_double",
+                iter(
+                    [
+                        (0, np.zeros((360, 640, 3), dtype=np.uint8)),
+                        (0.52, np.zeros((360, 640, 3), dtype=np.uint8)),
+                        (0.56, np.full((360, 640, 3), 255, dtype=np.uint8)),
+                    ]
+                ),
+            )
+        finally:
+            released.append(True)
+
+    export, report = tmp_path / "objects.jsonl", tmp_path / "metrics.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "sanvic",
+            "--model",
+            "test.onnx",
+            "--detection-burst",
+            "--objects-jsonl",
+            str(export),
+            "--session-id",
+            "scene",
+            "--report",
+            str(report),
+        ],
+    )
+    with (
+        patch("sanvic.cli.YoloXDetector", return_value=Detector()),
+        patch("sanvic.cli.open_source", source),
+    ):
+        if fail_burst:
+            with pytest.raises(SystemExit):
+                main()
+            assert capsys.readouterr().out == ""
+            assert not list(tmp_path.iterdir())
+        else:
+            main()
+            result = json.loads(capsys.readouterr().out)
+            with export.open("rb") as handle:
+                frames = list(FrameReader(handle, "predictions"))
+            assert [f.frame_index for f in frames] == [0, 2]
+            assert (
+                result["sampled_frames"]
+                == result["object_detection"]["frames_inferred"]
+                == 2
+            )
+            assert result["object_detection"]["max_inference_fps"] == 5
+            policy = result["inference_policy"]
+            assert policy["settings"]["baseline_fps"] == 1
+            assert policy["counters"]["admissions"] == 2
+            assert policy["counters"]["burst_admissions"] == 1
+    assert observations == [0, 255]
+    assert released == [True]
+
+
 def test_cli_report_contains_bounded_episode_metadata(monkeypatch, capsys, tmp_path):
     report = tmp_path / "metrics.json"
     monkeypatch.setattr(
