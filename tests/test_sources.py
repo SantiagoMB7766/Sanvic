@@ -52,6 +52,6 @@ def test_release_on_consumer_error():
     cap = Mock()
     cap.isOpened.return_value = True
     with patch('sanvic.sources.cv2.VideoCapture', return_value=cap):
-        with pytest.raises(RuntimeError), open_source('webcam', 1) as source:
+        with pytest.raises(RuntimeError), open_source('webcam', 1):
             raise RuntimeError('simulated consumer error')
     cap.release.assert_called_once()
