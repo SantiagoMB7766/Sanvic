@@ -12,6 +12,24 @@ OBJECT_SECONDS = 2
 OBJECT_FRAMES = OBJECT_FPS * OBJECT_SECONDS
 
 
+def frame_limit(seconds: float, fps: int = 25) -> int:
+    """Validate duration/rate and compute a finite synthetic loop bound.
+
+    An exact rational ceiling avoids losing the last frame when seconds*fps
+    rounds down to an integer. Generated float timestamps still check the endpoint.
+    """
+    try:
+        if (isinstance(seconds, bool) or not math.isfinite(seconds) or seconds <= 0
+                or type(fps) is not int or fps <= 0):
+            raise ValueError("Invalid synthetic duration or frame rate")
+        if not math.isfinite(seconds * fps):
+            raise ValueError("Synthetic duration/rate exceeds finite numeric range")
+        numerator, denominator = seconds.as_integer_ratio()
+        return (numerator * fps + denominator - 1) // denominator
+    except (OverflowError, TypeError, AttributeError) as exc:
+        raise ValueError("Synthetic duration/rate exceeds finite numeric range") from exc
+
+
 def _stop_points() -> np.ndarray:
     return np.array(
         [
@@ -46,8 +64,9 @@ def stop_sign_frame() -> np.ndarray:
 
 
 def stop_sign_frames(seconds: float, fps: int = 25):
+    count = frame_limit(seconds, fps)
     image = stop_sign_frame()
-    for index in range(math.ceil(seconds * fps)):
+    for index in range(count):
         timestamp = index / fps
         if timestamp >= seconds:
             return
@@ -56,7 +75,7 @@ def stop_sign_frames(seconds: float, fps: int = 25):
 
 def frames(seconds: float, fps: int = 25):
     """Deterministic scene: static / moving rectangle / static. No people."""
-    for i in range(math.ceil(seconds * fps)):
+    for i in range(frame_limit(seconds, fps)):
         t = i / fps
         if t >= seconds:
             return
@@ -109,11 +128,12 @@ def object_scene_frames(
 ) -> Iterator[tuple[float, np.ndarray]]:
     """Deterministic object fixtures; four variants of one correlated drawing."""
     _object_layout(scene, 0)
+    count = frame_limit(seconds, OBJECT_FPS)
     if not math.isfinite(seconds) or not 0 < seconds <= 120:
         raise ValueError("Synthetic object duration must be in (0,120]")
     drawn = stop_sign_frame()
     background = np.full_like(drawn, 235)
-    for index in range(math.ceil(seconds * OBJECT_FPS)):
+    for index in range(count):
         timestamp = index / OBJECT_FPS
         if timestamp >= seconds:
             return

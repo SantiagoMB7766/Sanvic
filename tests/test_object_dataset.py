@@ -24,6 +24,14 @@ def manifest(role):
     return result
 
 
+@pytest.mark.parametrize("metadata", [None, [], "invalid", {1: "a", "1": "b"}, {"nested": [{1: 0, "1": 1}]}])
+def test_export_manifest_rejects_unreadable_metadata_before_writing(metadata):
+    output = StringIO()
+    with pytest.raises(ValueError):
+        PredictionWriter(output, "s01", metadata)
+    assert output.getvalue() == ""
+
+
 def frame(index=0, session="s01", *, prediction=False, empty=False):
     item = {"class_id": 11, "box": [0.2, 0.1, 0.8, 0.7]}
     if prediction:
@@ -247,6 +255,26 @@ def test_new_output_does_not_replace_existing_files_or_publish_failed_writes(tmp
         with new_output(target):
             pass
     assert len(list(tmp_path.iterdir())) == 1
+
+
+@pytest.mark.parametrize("output_flag", ["--report", "--sessions-report"])
+def test_evaluation_rejects_dangling_output_before_evaluating(monkeypatch, capsys, tmp_path, output_flag):
+    refs, preds, target = (tmp_path / name for name in ("refs.jsonl", "preds.jsonl", "out.jsonl"))
+    refs.write_bytes(dataset("reference"))
+    preds.write_bytes(dataset("predictions"))
+    try:
+        target.symlink_to(tmp_path / "absent.jsonl")
+    except OSError:
+        pytest.skip("Symlink creation unavailable on this platform")
+    monkeypatch.setattr(sys, "argv", ["evaluate", "--annotations", str(refs),
+        "--predictions", str(preds), output_flag, str(target), "--partition", "test"])
+    monkeypatch.setattr("sanvic.evaluate_objects.evaluate_streams", lambda *a, **k: pytest.fail("Evaluation started"))
+    with pytest.raises(SystemExit):
+        main()
+    captured = capsys.readouterr()
+    assert "Report already exists" in captured.err
+    assert captured.out == ""
+    assert target.is_symlink()
 
 
 def test_evaluation_cli_only_reports_complete_valid_data(monkeypatch, capsys, tmp_path):

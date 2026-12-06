@@ -233,7 +233,7 @@ def new_output(path: Path) -> Iterator[TextIO]:
     Hard-link publication in the same directory is atomic and refuses races.
     Filesystems without hard-link support fail without publishing partial data.
     """
-    if path.exists():
+    if path.exists() or path.is_symlink():
         raise FileExistsError("Output already exists; choose a new output file")
     temporary = None
     try:
@@ -269,6 +269,17 @@ class PredictionWriter:
         self, handle: TextIO, session_id: str, metadata: dict, score_floor: float = 0
     ) -> None:
         validate_session(session_id)
+        if not isinstance(metadata, dict):
+            raise ValueError("Expected a JSON object for export metadata")
+        try:
+            # Only once per stream, never per frame. Reject key coercions that
+            # would emit duplicates our strict reader cannot consume, even nested.
+            text = json.dumps(metadata, allow_nan=False, separators=(",", ":"))
+            if len(text.encode("utf-8")) > MAX_LINE_BYTES:
+                raise ValueError("Export metadata exceeds byte limit")
+            json.loads(text, object_pairs_hook=_unique_object)
+        except (TypeError, ValueError, RecursionError, UnicodeError) as exc:
+            raise ValueError("Invalid export metadata") from exc
         self.score_floor = _number(score_floor)
         if not 0 <= self.score_floor <= 1:
             raise ValueError("Invalid export score floor")

@@ -11,6 +11,119 @@ from sanvic.sources import VideoSource
 from sanvic.detection import Detection
 
 
+@pytest.mark.parametrize("arguments", [
+    ["--seconds", "0"], ["--seconds", "nan"], ["--seconds", "inf"],
+    ["--seconds", "1e308"], ["--source", "missing-source.mp4"],
+    ["--source", "synthetic_object_brief", "--seconds", "121"],
+])
+def test_invalid_source_fails_before_model_loading(monkeypatch, capsys, arguments):
+    monkeypatch.setattr(sys, "argv", ["sanvic", "--model", "test.onnx", *arguments])
+    with patch("sanvic.cli.YoloXDetector") as model, patch("sanvic.cli.open_source") as source:
+        with pytest.raises(SystemExit):
+            main()
+    model.assert_not_called()
+    source.assert_not_called()
+    assert capsys.readouterr().out == ""
+
+
+def test_invalid_export_parent_fails_before_model_loading(monkeypatch, capsys, tmp_path):
+    target = tmp_path / "missing" / "objects.jsonl"
+    monkeypatch.setattr(sys, "argv", ["sanvic", "--model", "test.onnx",
+        "--objects-jsonl", str(target), "--session-id", "s01"])
+    with patch("sanvic.cli.YoloXDetector") as model, patch("sanvic.cli.open_source") as source:
+        with pytest.raises(SystemExit):
+            main()
+    model.assert_not_called()
+    source.assert_not_called()
+    assert capsys.readouterr().out == ""
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("caller_trace", [False, True])
+@pytest.mark.parametrize("processing_failure", [False, True])
+def test_preview_cleanup_failure_always_cleans_owned_trace_and_preserves_primary_error(
+    monkeypatch, capsys, tmp_path, caller_trace, processing_failure
+):
+    import cv2
+    import tracemalloc
+
+    target = tmp_path / "report.json"
+    released = []
+
+    @contextmanager
+    def source(*args):
+        try:
+            yield VideoSource("test", iter([(0, np.zeros((10, 10, 3), dtype=np.uint8))]))
+        finally:
+            released.append(True)
+
+    monkeypatch.setattr(sys, "argv", ["sanvic", "--preview", "--report", str(target)])
+    if caller_trace:
+        tracemalloc.start()
+    try:
+        with (patch("sanvic.cli.open_source", source),
+              patch("sanvic.cli.cv2.imshow", side_effect=RuntimeError("primary failure") if processing_failure else None),
+              patch("sanvic.cli.cv2.waitKey", return_value=ord("q")),
+              patch("sanvic.cli.cv2.destroyAllWindows", side_effect=cv2.error("cleanup failure"))):
+            with pytest.raises(SystemExit):
+                main()
+        assert tracemalloc.is_tracing() is caller_trace
+    finally:
+        if not caller_trace and tracemalloc.is_tracing():
+            tracemalloc.stop()
+        if caller_trace:
+            tracemalloc.stop()
+    captured = capsys.readouterr()
+    assert ("primary failure" if processing_failure else "cleanup failure") in captured.err
+    assert captured.out == ""
+    assert released == [True]
+    assert not list(tmp_path.iterdir())
+
+
+def test_dangling_report_symlink_rejected_before_work(monkeypatch, capsys, tmp_path):
+    target = tmp_path / "report.json"
+    try:
+        target.symlink_to(tmp_path / "absent.json")
+    except OSError:
+        pytest.skip("Symlink creation unavailable on this platform")
+    monkeypatch.setattr(sys, "argv", ["sanvic", "--model", "test.onnx", "--report", str(target)])
+    with patch("sanvic.cli.YoloXDetector") as model, patch("sanvic.cli.open_source") as source:
+        with pytest.raises(SystemExit):
+            main()
+    model.assert_not_called()
+    source.assert_not_called()
+    assert target.is_symlink()
+    assert set(tmp_path.iterdir()) == {target}
+    assert capsys.readouterr().out == ""
+
+
+def test_preview_cleanup_failure_is_reported_inside_callers_exception_handler(monkeypatch, capsys):
+    import cv2
+    import tracemalloc
+
+    monkeypatch.setattr(sys, "argv", ["sanvic", "--preview", "--seconds", "0.04"])
+    with (patch("sanvic.cli.cv2.imshow"), patch("sanvic.cli.cv2.waitKey", return_value=ord("q")),
+          patch("sanvic.cli.cv2.destroyAllWindows", side_effect=cv2.error("cleanup failure"))):
+        try:
+            raise LookupError("caller's earlier error")
+        except LookupError:
+            with pytest.raises(SystemExit):
+                main()
+    assert not tracemalloc.is_tracing()
+    assert "cleanup failure" in capsys.readouterr().err
+
+
+def test_model_loading_failure_removes_reserved_outputs(monkeypatch, capsys, tmp_path):
+    report, export = tmp_path / "report.json", tmp_path / "objects.jsonl"
+    monkeypatch.setattr(sys, "argv", ["sanvic", "--model", "test.onnx",
+        "--objects-jsonl", str(export), "--session-id", "s01", "--report", str(report)])
+    with patch("sanvic.cli.YoloXDetector", side_effect=RuntimeError("load failed")):
+        with pytest.raises(SystemExit):
+            main()
+    assert not list(tmp_path.iterdir())
+    assert capsys.readouterr().out == ""
+
+
 @pytest.mark.parametrize("filename", ["metrics.json", "source.mp4", "model.onnx"])
 def test_existing_report_is_never_overwritten_and_work_does_not_start(
     monkeypatch, capsys, tmp_path, filename

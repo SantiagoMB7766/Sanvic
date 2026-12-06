@@ -1,6 +1,7 @@
 # Roadmap
 - 0.1: motor local, memoria acotada, pruebas y métricas experimentales.
   - Implementado: episodios de cambio visual y metadatos temporales acotados; no son reconocimiento semántico de acciones.
+  - Segunda revisión de errores/recursos completada en REVISION_002.md: validación previa al modelo, limpieza de fallos, bordes temporales sintéticos y evaluación de omisiones sin construir grafos vacíos.
 - 0.2: comparar modelos ligeros de objetos en escenas controladas y verificar licencias.
   - Parcial: adaptador YOLOX-S local con integridad verificada, presupuesto neuronal y demo sintética. Implementados evaluador por clase, JSONL/alineación/exportación completa e informes incrementales por sesión. Comparador de configuraciones implementado con validación de referencia/partición/umbrales y cobertura. Experimento de cadencia sintética 1/5 FPS completado con datos numéricos. Ráfaga neuronal acotada implementada como opción y ensayada en EXPERIMENTO_005.md. Pendientes: barrido de fases/duraciones/fondo cambiante, corpus representativo y comparación de modelos.
 - 0.3: comprensión temporal de eventos físicos, calibración e incertidumbre.

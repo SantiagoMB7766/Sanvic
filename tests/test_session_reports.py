@@ -97,6 +97,26 @@ def encoded(rows):
     )
 
 
+@pytest.mark.parametrize("output_flag", ["--report", "--sessions-report"])
+def test_comparison_rejects_dangling_output_before_work(monkeypatch, capsys, tmp_path, output_flag):
+    baseline, candidate, target = (tmp_path / name for name in ("a.jsonl", "b.jsonl", "out.jsonl"))
+    baseline.write_bytes(encoded(report_rows()))
+    candidate.write_bytes(encoded(report_rows()))
+    try:
+        target.symlink_to(tmp_path / "absent.jsonl")
+    except OSError:
+        pytest.skip("Symlink creation unavailable on this platform")
+    monkeypatch.setattr(sys, "argv", ["compare", "--baseline", str(baseline),
+        "--candidate", str(candidate), output_flag, str(target)])
+    monkeypatch.setattr("sanvic.compare_objects.compare_reports", lambda *a, **k: pytest.fail("Comparison started"))
+    with pytest.raises(SystemExit):
+        main()
+    captured = capsys.readouterr()
+    assert "Report already exists" in captured.err
+    assert captured.out == ""
+    assert target.is_symlink()
+
+
 def compare(a, b, **kwargs):
     return compare_reports(BytesIO(encoded(a)), BytesIO(encoded(b)), **kwargs)
 

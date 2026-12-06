@@ -10,7 +10,7 @@ import time
 import cv2
 import numpy as np
 
-from .synthetic import OBJECT_SCENES, frames, object_scene_frames, stop_sign_frames
+from .synthetic import OBJECT_SCENES, frame_limit, frames, object_scene_frames, stop_sign_frames
 
 
 FrameStream = Iterator[tuple[float, np.ndarray]]
@@ -42,11 +42,30 @@ def _capture_frames(cap: cv2.VideoCapture, live: bool, seconds: float) -> FrameS
         index += 1
 
 
+def validate_source(source: str, seconds: float) -> None:
+    """Preflight configuration without opening a device or decoding video.
+
+    open_source repeats this check: preflight cannot reserve a local input file.
+    """
+    try:
+        valid = not isinstance(seconds, bool) and math.isfinite(seconds) and seconds > 0
+    except (TypeError, OverflowError):
+        valid = False
+    if not valid:
+        raise ValueError("--seconds must be positive and finite")
+    objects = source in {f"synthetic_object_{scene}" for scene in OBJECT_SCENES}
+    if source in ("synthetic", "synthetic_stop_sign") or objects:
+        frame_limit(seconds)
+        if objects and seconds > 120:
+            raise ValueError("Synthetic object duration must be in (0,120]")
+    elif source != "webcam" and not Path(source).is_file():
+        raise ValueError("Only existing local video files are supported in this prototype")
+
+
 @contextmanager
 def open_source(source: str, seconds: float) -> Iterator[VideoSource]:
     """Open a bounded local source; release the capture even on failure."""
-    if not math.isfinite(seconds) or seconds <= 0:
-        raise ValueError("--seconds must be positive and finite")
+    validate_source(source, seconds)
     if source in ("synthetic", "synthetic_stop_sign"):
         generate = frames if source == "synthetic" else stop_sign_frames
         yield VideoSource(source, generate(seconds))
@@ -58,10 +77,6 @@ def open_source(source: str, seconds: float) -> Iterator[VideoSource]:
         )
         return
     live = source == "webcam"
-    if not live and not Path(source).is_file():
-        raise ValueError(
-            "Only existing local video files are supported in this prototype"
-        )
     cap = cv2.VideoCapture(0 if live else str(Path(source)))
     try:
         if not cap.isOpened():

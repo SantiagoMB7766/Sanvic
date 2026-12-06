@@ -1,5 +1,8 @@
 # Historial
 ## En desarrollo
+- Segunda revisión transversal: validación de fuentes y reserva de outputs antes del modelo, rechazo de destinos que son enlaces simbólicos colgantes, limpieza de tracemalloc independiente del cierre de preview y conservación del error inicial. El exportador rechaza metadata no válida antes de escribir el manifest.
+- Límite racional exacto para los generadores sintéticos: evita perder un último frame válido por redondeo de duración × FPS y rechaza configuraciones no representables antes de dibujar.
+- Evaluación de objetos sin grafos cuando falta un lado del emparejamiento, con FN/FP completos. Medición pareada y límites en REVISION_002.md; precisión y cadencia sin cambios.
 - Ráfaga neuronal opt-in con presupuesto compartido, pico, enfriamiento y estado O(1), observable en cada frame; parámetros/contadores en informes y exports. Comparación 1/5/ráfaga con orden rotado y modelo real en EXPERIMENTO_005.md. Valor por defecto conservado y menor cobertura global que 5 FPS declarada.
 - Revisión transversal: CLI y benchmark protegen informes existentes y publican resultados completos; la CLI conserva el perfil tracemalloc externo y declara su ámbito. Los exports se mantienen provisionales hasta serializar métricas, sin anunciar éxito antes de publicar.
 - IoU temporal estable mediante longitud del casco; tasas horarias no representables fallan explícitamente. Repeticiones booleanas rechazadas y frames sintéticos fraccionales completos con cierre temporal exclusivo.

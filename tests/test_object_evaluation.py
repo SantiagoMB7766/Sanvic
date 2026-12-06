@@ -81,6 +81,19 @@ def test_no_cross_frame_matching_and_skipped_frame_counts_as_miss():
     assert result["micro"]["false_positives"] == result["micro"]["false_negatives"] == 1
 
 
+def test_empty_sides_keep_class_counts_coverage_and_filtered_predictions():
+    evaluator = ObjectEvaluator()
+    evaluator.update([obj(0)] * 500, [])
+    evaluator.update([], [pred(1)] * 500)
+    evaluator.update([obj(2)] * 500, [pred(2, score=0.1)] * 500)
+    evaluator.update([], [])
+    result = evaluator.summary()
+    assert result["frames_evaluated"] == 4
+    assert result["micro"] == Counts(0, 500, 1000).as_dict()
+    assert result["per_class"] == {"0": Counts(0, 0, 500).as_dict(),
+        "1": Counts(0, 500, 0).as_dict(), "2": Counts(0, 0, 500).as_dict()}
+
+
 def test_thresholds_are_inclusive():
     evaluator = ObjectEvaluator(min_iou=0.5, score_threshold=0.5)
     evaluator.update(

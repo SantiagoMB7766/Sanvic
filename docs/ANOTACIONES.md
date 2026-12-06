@@ -30,6 +30,8 @@ Predicciones:
 
 Cada línea es un objeto JSON UTF-8. El manifiesto admite además un diccionario `metadata`; los demás campos son estrictos. `score_floor` declara el umbral mínimo aplicado al exportar. No se permite evaluar por debajo de él ni escribir predicciones con score inferior: los objetos ya descartados no pueden recuperarse cambiando un umbral de evaluación.
 
+`PredictionWriter` valida ese diccionario antes de escribir el manifiesto. Rechaza tipos no JSON, números no finitos y conversiones de claves que crearían duplicados, también dentro de listas/diccionarios anidados. Esta comprobación se hace una vez por flujo, no por frame; se conserva el límite de bytes de la línea completa.
+
 Las cajas son xyxy normalizadas a [0,1], finitas y de área positiva. Clase entera entre 0 y 79 por defecto, no booleana; score numérico finito en [0,1]. Se usan índices contiguos del modelo (0 = person, 11 = stop sign), no los category_id dispersos del dataset COCO original; cualquier importador debe convertirlos explícitamente. Cada frame contiene una lista `objects`, que puede estar vacía para declarar fondo o una inferencia sin detecciones.
 
 Los registros deben estar estrictamente ordenados por ID de sesión y número entero de frame. El orden de sesiones es lexicográfico, no numérico natural. No se admiten duplicados, retrocesos, campos desconocidos, claves JSON duplicadas, NaN/inf o líneas vacías. Los IDs de grabación son seudónimos técnicos de 1–64 caracteres ASCII (letras, números, punto, guion o guion bajo; el primero alfanumérico). No usar nombres, DNI ni identidades personales. El índice es entero no negativo inferior a 2**63, con origen cero para exportaciones de la CLI.
@@ -50,6 +52,8 @@ El manifiesto conserva metadatos del modelo, configuración del motor y cadencia
 
 Los exports y los informes del nuevo evaluador exigen rutas nuevas: no reemplazan archivos existentes. Se escriben temporalmente junto al destino y se publican completos mediante enlace duro exclusivo. Un error manejado elimina el temporal y no publica el archivo parcial; una carrera con otro escritor conserva el destino que ya exista. El sistema de archivos debe soportar enlaces duros; si no, se falla sin sobrescribir. No se garantiza durabilidad ante pérdida eléctrica ni limpieza de temporales tras terminar el proceso de forma abrupta.
 
+Un enlace simbólico colgante también ocupa el destino y se rechaza antes del trabajo de CLI/evaluación/comparación. La CLI reserva el temporal del export antes de cargar el modelo; una carpeta inexistente o no escribible no provoca una carga neuronal inútil. La publicación sigue esperando al resultado completo.
+
 ## Política de cobertura y métricas
 
 Toda anotación se evalúa. Si falta un registro predicho, se usan predicciones vacías y los objetos anotados cuentan como FN. `missing_prediction_frames` no distingue por sí solo muestreo, pérdida de captura o parada anticipada. Una predicción sin anotación correspondiente causa error; no se presupone que una fila no anotada sea fondo ni se omite silenciosamente de la evaluación.
@@ -58,7 +62,7 @@ Para un corpus anotado de forma dispersa, preparar explícitamente el flujo de p
 
 Los resultados son instancias de objetos por frame anotado. Si un objeto permanece 50 frames y solo hay inferencia en dos, puede resultar frame recall 2/50 aunque ambos frames inferidos sean correctos. Eso no es recall de acontecimientos ni conteo de individuos. Ver protocolo de matching y límites estadísticos en [EVALUACION_OBJETOS.md](EVALUACION_OBJETOS.md).
 
-El evaluador solo devuelve el resultado global y publica archivos después de validar ambos flujos completos. La comparación de configuraciones ya está implementada mediante [COMPARACION_OBJETOS.md](COMPARACION_OBJETOS.md). No calcula incertidumbre suponiendo que los frames son independientes. Siguiente paso: experimento comparativo de frecuencias en escenas sintéticas anotadas y, con muestras adecuadas, incertidumbre agrupada por sesiones.
+El evaluador solo devuelve el resultado global y publica archivos después de validar ambos flujos completos. La comparación de configuraciones ya está implementada mediante [COMPARACION_OBJETOS.md](COMPARACION_OBJETOS.md). No calcula incertidumbre suponiendo que los frames son independientes. Los ensayos 1/5 FPS y ráfaga están registrados en EXPERIMENTO_003/005; sigue pendiente ampliar fases/duraciones/fondos y, con muestras adecuadas, incertidumbre agrupada por sesiones.
 
 ## Informes incrementales por sesión
 
