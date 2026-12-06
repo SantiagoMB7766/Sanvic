@@ -1,0 +1,57 @@
+from unittest.mock import Mock, patch
+
+import numpy as np
+import pytest
+
+from sanvic.sources import open_source
+
+
+def test_synthetic_source():
+    with open_source('synthetic', 1) as source:
+        assert source.kind == 'synthetic'
+        timestamps = [t for t, _ in source.frames]
+    assert len(timestamps) == 25
+    assert timestamps == sorted(timestamps)
+
+
+@pytest.mark.parametrize('seconds', [0, -1, float('nan'), float('inf')])
+def test_invalid_duration(seconds):
+    with pytest.raises(ValueError), open_source('synthetic', seconds):
+        pass
+
+
+def test_missing_local_file(tmp_path):
+    with pytest.raises(ValueError), open_source(str(tmp_path / 'missing.mp4'), 1):
+        pass
+
+
+def test_file_capture_and_release(tmp_path):
+    path = tmp_path / 'test.mp4'
+    path.touch()
+    cap = Mock()
+    cap.isOpened.return_value = True
+    cap.get.return_value = 10
+    cap.read.side_effect = [(True, np.zeros((2, 2, 3), dtype=np.uint8)), (False, None)]
+    with patch('sanvic.sources.cv2.VideoCapture', return_value=cap):
+        with open_source(str(path), 1) as source:
+            assert source.kind == 'local_file'
+            assert [t for t, _ in source.frames] == [0.0]
+    cap.release.assert_called_once()
+
+
+def test_failed_capture_is_released():
+    cap = Mock()
+    cap.isOpened.return_value = False
+    with patch('sanvic.sources.cv2.VideoCapture', return_value=cap):
+        with pytest.raises(RuntimeError), open_source('webcam', 1):
+            pass
+    cap.release.assert_called_once()
+
+
+def test_release_on_consumer_error():
+    cap = Mock()
+    cap.isOpened.return_value = True
+    with patch('sanvic.sources.cv2.VideoCapture', return_value=cap):
+        with pytest.raises(RuntimeError), open_source('webcam', 1) as source:
+            raise RuntimeError('simulated consumer error')
+    cap.release.assert_called_once()
