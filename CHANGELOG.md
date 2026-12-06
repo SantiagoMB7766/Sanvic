@@ -1,0 +1,8 @@
+# Historial
+## Alpha 0.1 — 2026-12-06
+- Captura local, muestreo adaptativo y búfer limitado.
+- Separación de fuentes de vídeo y liberación de captura.
+- Evaluación temporal de eventos con métricas por evento.
+- Documentación de TFG, seguridad y coordinación; pruebas y CI.
+- Protocolo de colaboración autónoma: integración propia tras CI, reserva de tareas y comprobación de conflictos.
+- Sin redes neuronales ni validación de incidentes reales.

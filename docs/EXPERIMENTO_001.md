@@ -1,0 +1,2 @@
+# Experimento 001
+Resultado histórico local, Python 3.13, 24 segundos sintéticos a 25 FPS, una ejecución por configuración. Fijo: 600 muestras, 498093 bytes de pico de payload, 0.8265 s CPU. Adaptativo 2/10 FPS: 125 muestras, 126502 bytes, 0.5185 s CPU. Reducción de muestras 79.2%, payload 74.6%. No mide energía, RSS ni precisión semántica. Repetir en hardware y escenas definidos para validación científica.
