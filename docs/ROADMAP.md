@@ -2,7 +2,7 @@
 - 0.1: motor local, memoria acotada, pruebas y métricas experimentales.
   - Implementado: episodios de cambio visual y metadatos temporales acotados; no son reconocimiento semántico de acciones.
 - 0.2: comparar modelos ligeros de objetos en escenas controladas y verificar licencias.
-  - Parcial: adaptador YOLOX-S local con integridad verificada, presupuesto neuronal y demo sintética. Pendientes: evaluación de cajas por clase sobre anotaciones y comparación con una alternativa menor.
+  - Parcial: adaptador YOLOX-S local con integridad verificada, presupuesto neuronal y demo sintética. Implementado también el evaluador incremental de cajas por clase; pendientes conectar anotaciones/observaciones y comparar con una alternativa menor.
 - 0.3: comprensión temporal de eventos físicos, calibración e incertidumbre.
 - 0.4: RTSP/ONVIF, reconexión, autenticación, aceleración y búfer comprimido.
 - 0.5: procesamiento multicámara acotado, coordinación por eventos físicos, revisión humana y evidencias autorizadas.
@@ -17,7 +17,7 @@ Las issues y propuestas siguientes se cierran por petición de limpieza del repo
 | --- | --- | --- |
 | Seguridad y colaboradores | Parcial. Reglas de main y CI verificadas; falta comprobar 2FA, secret scanning y push protection. Ver SECURITY.md. | [#2](https://github.com/SantiagoMB7766/Sanvic/issues/2) |
 | Validación de Windows | Pendiente. Ejecutar pytest y escena sintética en Windows; webcam solo en un espacio autorizado. Registrar versiones y resultados sin imágenes personales. | [#3](https://github.com/SantiagoMB7766/Sanvic/issues/3) |
-| Modelo ligero de visión | Parcial. Adaptador YOLOX-S de OpenCV Zoo, archivo verificado, demo STOP y ensayo de recursos implementados. Siguiente: evaluador de cajas por clase, corpus anotado y comparación de modelos. Sin identificación personal. | [#5](https://github.com/SantiagoMB7766/Sanvic/issues/5), [#20](https://github.com/SantiagoMB7766/Sanvic/issues/20) |
+| Modelo ligero de visión | Parcial. Adaptador YOLOX-S de OpenCV Zoo, archivo verificado, demo STOP y ensayo de recursos implementados. Evaluador de cajas por clase implementado. Siguiente: alinear anotaciones/observaciones, corpus anotado y comparación de modelos. Sin identificación personal. | [#5](https://github.com/SantiagoMB7766/Sanvic/issues/5), [#20](https://github.com/SantiagoMB7766/Sanvic/issues/20) |
 | RTSP/ONVIF | Pendiente. Evaluar compatibilidad, límites de tiempo, reconexión y protección de credenciales, sin publicar URL privadas. | [#7](https://github.com/SantiagoMB7766/Sanvic/issues/7) |
 | Actualización de Actions | Pendiente de revisión de compatibilidad. Migrar explícitamente a las versiones mayores apropiadas conservando SHA pinning, permisos mínimos y checks. | [#9](https://github.com/SantiagoMB7766/Sanvic/pull/9), [#10](https://github.com/SantiagoMB7766/Sanvic/pull/10) |
 | OpenCV 5 | Pendiente de validar. Mantener el límite actual de OpenCV 4 hasta comprobar formatos, plataformas, rendimiento y licencias; las propuestas se cierran sin fusionar. | [#11](https://github.com/SantiagoMB7766/Sanvic/pull/11) |

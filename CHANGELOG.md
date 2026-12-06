@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Evaluador incremental de objetos por clase: IoU espacial estable, emparejamiento uno a uno de cardinalidad máxima, precisión/recall/F1 micro y por clase; acumulación acotada sin imágenes ni historial de frames.
 - Detector ONNX local opcional de objetos con OpenCV CPU, verificación de tamaño/SHA-256, decodificación raw YOLOX-S, clipping y NMS por clase sin dependencias de ejecución nuevas.
 - Presupuesto neuronal independiente (1 inferencia/s por defecto), colas de metadatos acotadas, métricas y demo STOP dibujada; sin identificación ni clasificación de incidentes.
 - README reorganizado como punto de continuidad con estado comprobado, comandos, límites, próximo entregable y autoinstrucciones; experimento de recursos y avisos de terceros documentados.

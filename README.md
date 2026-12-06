@@ -16,7 +16,7 @@ Detectar un objeto no permite concluir que se ha producido un hurto, una agresi�
 | Objetos | Adaptador CPU OpenCV DNN para el export ONNX concreto de YOLOX-S de OpenCV Zoo; tamaño y SHA-256 verificados antes del parser. Cajas, clase y score, sin identidades. |
 | Inferencia selectiva | Solo sobre fotogramas seleccionados y con máximo independiente de 1 inferencia/s por defecto. Un hilo de OpenCV por defecto. |
 | Episodios | Quietud, corte por huecos de captura y cierre en el último fotograma observado. |
-| Matemáticas | IoU temporal, emparejamiento de cardinalidad máxima y métricas por evento; pruebas de casos solapados y oráculo exhaustivo. |
+| Matemáticas | IoU temporal y espacial; emparejamiento de cardinalidad máxima; métricas por evento y evaluación incremental de objetos por clase (precisión, recall y F1 micro). |
 | Calidad | Benchmark aislado, configuración/versiones en JSON, pytest, Ruff, pip-audit estricto, Actions fijadas por SHA y main protegida. |
 
 ## Instalación y prueba básica
@@ -60,7 +60,9 @@ El JSON conserva las métricas del motor y añade `object_detection`, configurac
 
 ## Qué se ha comprobado y qué falta
 
-- 192 pruebas locales aprobadas con el modelo real proporcionado expresamente: geometría, NMS por clase, límites, hashes, errores, selección de fotogramas y regresiones.
+- Evaluador de objetos verificado con casos matemáticos, clases incorrectas, duplicados, omisiones, geometría extrema y 5.000 frames acumulados sin historial de cajas. Última batería: 219 aprobadas y 1 opt-in omitida sin pesos; 220 aprobadas al proporcionar el modelo real.
+
+- Verificación previa del detector: 192 pruebas locales aprobadas con el modelo real proporcionado expresamente: geometría, NMS por clase, límites, hashes, errores, selección de fotogramas y regresiones.
 - Carga e inferencia real CPU, demo STOP positiva y rectángulo sin detecciones al umbral utilizado. CI omite expresamente la prueba del modelo real cuando no se ha proporcionado el archivo.
 - Comparación del presupuesto neuronal sobre la misma escena sintética; condiciones, resultados y límites en [Experimento 002](docs/EXPERIMENTO_002.md).
 - Checks obligatorios de Python 3.11 y 3.12 con pytest, CLI, Ruff y auditoría. [SECURITY.md](SECURITY.md) distingue controles verificados y pendientes.
@@ -69,11 +71,11 @@ Falta medir precisión/recall de objetos sobre un conjunto anotado, calidad sem�
 
 ## Siguiente paso y autoinstrucciones de continuidad
 
-El siguiente entregable es un evaluador de objetos por clase con IoU de cajas, emparejamiento uno a uno y formato reproducible de anotaciones. Permitirá comparar umbral, resolución y presupuesto neuronal sobre las mismas escenas.
+Ya está implementado el evaluador incremental de cajas por clase, con IoU espacial estable, umbrales explícitos y conteos micro/por clase. No retiene fotogramas ni aplica intervalos binomiales a frames correlacionados. API, formato de entrada y limitaciones en [EVALUACION_OBJETOS.md](docs/EVALUACION_OBJETOS.md). El siguiente entregable es un lector de anotaciones JSONL por sesión/fotograma, alineación con las observaciones del detector y comparación reproducible de umbrales/FPS sobre escenas anotadas.
 
 1. Consultar main, PR, ramas e issues actuales; leer este README, [AGENTS.md](AGENTS.md) y el [protocolo de colaboración](docs/COLABORACION.md). El repositorio es la fuente de verdad.
 2. Registrar un entregable concreto y sus archivos antes de editar. Trabajar en una rama independiente sin solapar cambios ajenos.
-3. Implementar el evaluador de cajas y sus casos límite; preparar después escenas sintéticas anotadas y recreaciones consentidas. Separar ajuste y test por escena/sesión. No presentar el score como probabilidad calibrada ni como culpabilidad.
+3. Conectar el evaluador existente a anotaciones y observaciones sincronizadas, incluyendo frames omitidos por muestreo; preparar escenas sintéticas anotadas y recreaciones consentidas. Separar ajuste y test por escena/sesión. No presentar el score como probabilidad calibrada ni como culpabilidad.
 4. Comparar después YOLOX-S con una alternativa menor, como NanoDet. Verificar contrato y licencias de código/pesos y medir precisión junto a recursos antes de reducir más los FPS o cuantizar.
 5. Ejecutar pytest, CLI, Ruff y auditoría según SECURITY.md. Activar pruebas con pesos locales explícitos; nunca descargarlos implícitamente desde los tests. Registrar resultados y limitaciones reales.
 6. Abrir PR, esperar CI en el SHA correcto, comprobar base/conflictos, integrar y verificar main. Cerrar el registro terminado, conservar pendientes en el roadmap y actualizar este README con estado comprobado y siguiente acción concreta. Mantener metodología e historiales extensos en docs.
@@ -82,7 +84,7 @@ RTSP/ONVIF, Windows, supervisión humana, multicámara y comprensión temporal s
 
 ## Código y documentación
 
-`sanvic/sources.py` gestiona las fuentes; `engine.py` y `buffer.py`, el motor ligero; `detection.py`, el adaptador y los metadatos de objetos; `episodes.py`, los episodios; `evaluation.py`, las métricas temporales; `benchmark.py`, los ensayos aislados. `tests/` contiene las regresiones.
+`sanvic/sources.py` gestiona las fuentes; `engine.py` y `buffer.py`, el motor ligero; `detection.py`, el adaptador y los metadatos de objetos; `episodes.py`, los episodios; `evaluation.py`, las métricas temporales; `object_evaluation.py`, la evaluación de objetos; `benchmark.py`, los ensayos aislados. `tests/` contiene las regresiones.
 
 [Roadmap](docs/ROADMAP.md) · [TFG](docs/TFG.md) · [Detector](docs/DETECTORES.md) · [Episodios](docs/EPISODIOS.md) · [Evaluación](docs/EVALUACION.md) · [Benchmark](docs/BENCHMARK.md) · [Experimento 001](docs/EXPERIMENTO_001.md) · [Experimento 002](docs/EXPERIMENTO_002.md) · [Historial](CHANGELOG.md) · [Seguridad](SECURITY.md) · [Terceros](THIRD_PARTY_NOTICES.md).
 
