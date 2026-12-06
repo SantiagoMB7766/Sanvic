@@ -58,7 +58,7 @@ Para un corpus anotado de forma dispersa, preparar explícitamente el flujo de p
 
 Los resultados son instancias de objetos por frame anotado. Si un objeto permanece 50 frames y solo hay inferencia en dos, puede resultar frame recall 2/50 aunque ambos frames inferidos sean correctos. Eso no es recall de acontecimientos ni conteo de individuos. Ver protocolo de matching y límites estadísticos en [EVALUACION_OBJETOS.md](EVALUACION_OBJETOS.md).
 
-El evaluador solo devuelve el resultado global y publica archivos después de validar ambos flujos completos. No calcula incertidumbre suponiendo que los frames son independientes. Siguiente paso: comparación de configuraciones sobre el mismo corpus/partición, seguida de incertidumbre agrupada por sesiones cuando haya muestras suficientes.
+El evaluador solo devuelve el resultado global y publica archivos después de validar ambos flujos completos. La comparación de configuraciones ya está implementada mediante [COMPARACION_OBJETOS.md](COMPARACION_OBJETOS.md). No calcula incertidumbre suponiendo que los frames son independientes. Siguiente paso: experimento comparativo de frecuencias en escenas sintéticas anotadas y, con muestras adecuadas, incertidumbre agrupada por sesiones.
 
 ## Informes incrementales por sesión
 
