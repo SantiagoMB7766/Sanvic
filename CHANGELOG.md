@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Benchmark reproducible de recursos con ensayos aislados, orden alternado, métricas CPU/RSS/payload y resumen JSON; sin dependencias nuevas.
 - Evaluación temporal: emparejamiento bipartito de cardinalidad máxima mediante caminos aumentantes iterativos; sin dependencias nuevas.
 - Pruebas de eventos solapados, oráculo exhaustivo de grafos pequeños y caminos largos.
 
