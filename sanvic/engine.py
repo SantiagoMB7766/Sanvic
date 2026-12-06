@@ -14,9 +14,18 @@ class Settings:
     buffer_seconds: float = 10
     buffer_bytes: int = 8 * 1024 * 1024
     jpeg_quality: int = 70
-    def __post_init__(self):
+    height: int = 320
+
+    def __post_init__(self) -> None:
         values = (self.idle_fps, self.active_fps, self.motion_threshold, self.hold_seconds, self.buffer_seconds)
-        if not all(math.isfinite(x) for x in values) or not (0 < self.idle_fps <= self.active_fps <= 60 and 0 < self.motion_threshold <= 1 and self.hold_seconds >= 0 and self.width >= 64 and self.buffer_seconds > 0 and self.buffer_bytes > 0 and 1 <= self.jpeg_quality <= 100):
+        integers = (self.width, self.height, self.buffer_bytes, self.jpeg_quality)
+        if (not all(type(x) is int for x in integers)
+                or not all(math.isfinite(x) for x in values)
+                or not (0 < self.idle_fps <= self.active_fps <= 60
+                        and 0 < self.motion_threshold <= 1 and self.hold_seconds >= 0
+                        and 64 <= self.width <= 4096 and 64 <= self.height <= 4096
+                        and self.buffer_seconds > 0 and self.buffer_bytes > 0
+                        and 1 <= self.jpeg_quality <= 100)):
             raise ValueError('Invalid engine settings')
 
 class Engine:
@@ -31,15 +40,22 @@ class Engine:
         self.frames = self.samples = self.active_frames = self.peak_bytes = self.dropped = 0
 
     def process(self, frame: np.ndarray, now: float) -> dict:
-        if not math.isfinite(now) or now < self.last_time:
+        if not math.isfinite(now) or now < 0 or now < self.last_time:
             raise ValueError('Time must be finite and monotonic')
+        if (not isinstance(frame, np.ndarray) or frame.dtype != np.uint8
+                or frame.ndim != 3 or frame.shape[2] != 3
+                or frame.shape[0] == 0 or frame.shape[1] == 0):
+            raise ValueError('Expected a nonempty uint8 BGR frame with three channels')
+        height, width = frame.shape[:2]
+        # Bound both axes: width alone leaves portrait inputs unbounded.
+        scale = min(1.0, self.cfg.width / width, self.cfg.height / height)
+        size = (max(1, round(width * scale)), max(1, round(height * scale)))
+        small = cv2.resize(frame, size, interpolation=cv2.INTER_AREA)
+        gray = cv2.GaussianBlur(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY), (5,5), 0)
+        # Input rejection or preprocessing failure must not advance the stream.
         self.last_time = now
         self.frames += 1
         self.buffer.expire(now)
-        height, width = frame.shape[:2]
-        w = min(width, self.cfg.width)
-        small = cv2.resize(frame, (w, max(1, round(height*w/width))), interpolation=cv2.INTER_AREA)
-        gray = cv2.GaussianBlur(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY), (5,5), 0)
         motion = 0.0
         if self.previous is not None and self.previous.shape == gray.shape:
             motion = float(np.count_nonzero(cv2.absdiff(gray, self.previous) > 24) / gray.size)

@@ -1,4 +1,7 @@
 import pytest
+import cv2
+import numpy as np
+from unittest.mock import patch
 from sanvic.buffer import RingBuffer
 from sanvic.engine import Engine, Settings
 from sanvic.synthetic import frames
@@ -42,3 +45,60 @@ def test_long_stream_bounded():
         e.process(f,t)
         assert e.buffer.bytes_used<=20_000
     assert e.stats()['peak_buffer_payload_bytes']<=20_000
+
+
+@pytest.mark.parametrize('name', ['width', 'height', 'buffer_bytes', 'jpeg_quality'])
+@pytest.mark.parametrize('value', [True, 1.5, float('nan'), float('inf')])
+def test_integer_settings_reject_nonintegers(name, value):
+    with pytest.raises(ValueError):
+        Settings(**{name: value})
+
+
+@pytest.mark.parametrize('name', ['width', 'height'])
+@pytest.mark.parametrize('value', [0, 63, 4097])
+def test_preprocessing_dimensions_are_bounded(name, value):
+    with pytest.raises(ValueError):
+        Settings(**{name: value})
+
+
+@pytest.mark.parametrize('shape', [(1600, 16, 3), (16, 1600, 3), (1, 5000, 3), (5000, 1, 3), (10, 10, 3)])
+def test_both_axes_bounded_without_upscaling(shape):
+    engine = Engine(Settings(width=128, height=64))
+    engine.process(np.zeros(shape, dtype=np.uint8), 0)
+    height, width = engine.previous.shape
+    assert 1 <= height <= min(64, shape[0])
+    assert 1 <= width <= min(128, shape[1])
+
+
+@pytest.mark.parametrize('frame', [
+    None, np.zeros((0, 3, 3), dtype=np.uint8),
+    np.zeros((3, 0, 3), dtype=np.uint8), np.zeros((3, 3), dtype=np.uint8),
+    np.zeros((3, 3, 4), dtype=np.uint8), np.zeros((3, 3, 3), dtype=np.float32),
+])
+def test_bad_frame_preserves_stream_state(frame):
+    engine = Engine(Settings())
+    valid = np.zeros((10, 10, 3), dtype=np.uint8)
+    engine.process(valid, 0)
+    before = engine.stats()
+    with pytest.raises(ValueError):
+        engine.process(frame, 20)
+    assert engine.stats() == before
+    assert len(engine.buffer) == 1
+    engine.process(valid, 0.1)
+
+
+def test_preprocessing_error_preserves_stream_state():
+    engine = Engine(Settings())
+    frame = np.zeros((10, 10, 3), dtype=np.uint8)
+    with patch('sanvic.engine.cv2.resize', side_effect=cv2.error('simulated error')):
+        with pytest.raises(cv2.error):
+            engine.process(frame, 5)
+    assert engine.frames == 0
+    engine.process(frame, 0)
+
+
+def test_negative_time_rejected():
+    engine = Engine(Settings())
+    with pytest.raises(ValueError):
+        engine.process(np.zeros((10, 10, 3), dtype=np.uint8), -1)
+    assert engine.frames == 0

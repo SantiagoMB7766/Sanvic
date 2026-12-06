@@ -1,5 +1,7 @@
 # Historial
 ## En desarrollo
+- Límites de ancho y altura en preprocesado, validación de fotogramas BGR y rechazo de capacidades no enteras/no finitas que podían eludir límites del búfer.
+- Las entradas rechazadas y los errores de preprocesado no adelantan el estado temporal del motor.
 - Benchmark reproducible de recursos con ensayos aislados, orden alternado, métricas CPU/RSS/payload y resumen JSON; sin dependencias nuevas.
 - Evaluación temporal: emparejamiento bipartito de cardinalidad máxima mediante caminos aumentantes iterativos; sin dependencias nuevas.
 - Pruebas de eventos solapados, oráculo exhaustivo de grafos pequeños y caminos largos.
