@@ -213,7 +213,7 @@ def main():
     p.add_argument(
         "--source",
         default="synthetic",
-        help="synthetic, synthetic_stop_sign, webcam or path to a local video",
+        help="synthetic, synthetic_stop_sign, synthetic_object_{background,brief,moving,static}, webcam or local video",
     )
     p.add_argument("--seconds", type=float, default=24)
     p.add_argument("--idle-fps", type=float, default=2)
