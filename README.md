@@ -58,6 +58,8 @@ La demo dibuja una señal STOP sin fotografías de personas. El modelo real ha r
 
 El JSON conserva las métricas del motor y añade `object_detection`, configuración, versiones, tiempos y contadores de truncamiento. No incluye imágenes, rutas de la fuente ni identidades. Detectar la misma señal en dos fotogramas cuenta como dos detecciones, no como dos objetos distintos.
 
+`--report reports/metrics-01.json` guarda métricas en una ruta nueva; crear antes `reports/`. La CLI y el benchmark rechazan archivos existentes antes de procesar, y publican resultados completos sin reemplazarlos. Si ya hay un perfil `tracemalloc` activo, se conserva y el campo `python_trace_scope=caller_trace` indica que el pico corresponde a ese perfil, no a una medición aislada de esta llamada. La memoria nativa sigue fuera de esa medida.
+
 ## Evaluación con anotaciones
 
 El [formato JSONL](docs/ANOTACIONES.md) alinea sesión/fotograma, valida archivos completos y cuenta anotaciones sin inferencia como omisiones. Ejemplo sin pesos:
@@ -74,17 +76,18 @@ Dos informes completos se comparan con `python -m sanvic.compare_objects --basel
 
 ## Qué se ha comprobado y qué falta
 
-- Evaluador por clase, alineación JSONL, exportación, informes por sesión y comparador verificados con datos matemáticos, archivos corruptos/incompletos y errores de cobertura. Probados 10.000 frames, 10.000 sesiones y dos informes de 10.000 sesiones sin historial retenido; el límite de `tracemalloc` comprueba asignaciones Python, no RSS. La integración con el modelo real conserva las omisiones por muestreo. Última batería local: 410 pruebas aprobadas con pesos explícitos; la prueba neuronal opt-in se omite si no se proporciona el modelo.
+- Evaluador por clase, alineación JSONL, exportación, informes por sesión y comparador verificados con datos matemáticos, archivos corruptos/incompletos y errores de cobertura. Probados 10.000 frames, 10.000 sesiones y dos informes de 10.000 sesiones sin historial retenido; el límite de `tracemalloc` comprueba asignaciones Python, no RSS. La integración con el modelo real conserva las omisiones por muestreo. Última batería local: 452 pruebas aprobadas con pesos explícitos; la prueba neuronal opt-in se omite si no se proporciona el modelo.
 - Carga e inferencia real CPU, demo STOP positiva y rectángulo sin detecciones al umbral utilizado. CI omite expresamente la prueba del modelo real cuando no se ha proporcionado el archivo.
 - Comparación del presupuesto neuronal sobre la misma escena sintética; condiciones, resultados y límites en [Experimento 002](docs/EXPERIMENTO_002.md).
 - Ensayo de 1 frente a 5 FPS máximos sobre cuatro variantes de un dibujo anotadas por geometría, tres repeticiones: 4 frente a 14 TP por frame; CPU mediana 3.9562 frente a 10.7760 s para los mismos 200 frames. La aparición de 0.2 s se omitió a 1 FPS y se detectó en un frame a 5 FPS. Son resultados de esas escenas correlacionadas, sin estimar precisión real ni energía; [Experimento 003](docs/EXPERIMENTO_003.md) conserva método y datos.
 - Checks obligatorios de Python 3.11 y 3.12 con pytest, CLI, Ruff y auditoría. [SECURITY.md](SECURITY.md) distingue controles verificados y pendientes.
+- [Revisión transversal 001](docs/REVISION_001.md): corregidas sobrescrituras de informes, publicación prematura, interferencia con el perfil de memoria externo, desbordamientos de métricas temporales y redondeo de clips cortos. El evaluador de cajas filtra antes de ordenar: CPU mediana aproximadamente 11–13 % menor en los dos casos dispersos artificiales medidos; el caso denso no mejoró. No es una medida de inferencia neuronal ni energía.
 
 Falta medir precisión/recall de objetos sobre un conjunto representativo anotado, más allá de dibujos sintéticos, calidad semántica de incidentes, energía y rendimiento en el ordenador del usuario. La memoria nativa de la red y del decodificador no está limitada por el búfer JPEG ni medida por `tracemalloc`. Reducir la frecuencia neuronal puede omitir eventos rápidos; ese compromiso todavía debe evaluarse.
 
 ## Siguiente paso y autoinstrucciones de continuidad
 
-Ya están implementados evaluador, exportación/alineación JSONL, informes/comparador y experimento reproducible de cadencia con anotaciones independientes de predicciones. El [Experimento 003](docs/EXPERIMENTO_003.md) confirma una omisión por muestreo en una aparición breve, junto al coste de subir la frecuencia. Siguiente entregable: ensayar una ráfaga neuronal acotada ante el inicio de cambio visual, con presupuesto total y enfriamiento, comparada con 1/5 FPS sobre las mismas entradas y sin cambiar valores por defecto hasta validarla. Después, ampliar fases/duraciones, fondo cambiante y recreaciones consentidas y estimar incertidumbre agrupada con un diseño adecuado.
+Ya están implementados evaluador, exportación/alineación JSONL, informes/comparador y experimento reproducible de cadencia con anotaciones independientes de predicciones; la revisión transversal y sus regresiones están registradas en [REVISION_001.md](docs/REVISION_001.md). El [Experimento 003](docs/EXPERIMENTO_003.md) confirma una omisión por muestreo en una aparición breve, junto al coste de subir la frecuencia. Siguiente entregable: ensayar una ráfaga neuronal acotada ante el inicio de cambio visual, con presupuesto total y enfriamiento, comparada con 1/5 FPS sobre las mismas entradas y sin cambiar valores por defecto hasta validarla. Después, ampliar fases/duraciones, fondo cambiante y recreaciones consentidas y estimar incertidumbre agrupada con un diseño adecuado.
 
 1. Consultar main, PR, ramas e issues actuales; leer este README, [AGENTS.md](AGENTS.md) y el [protocolo de colaboración](docs/COLABORACION.md). El repositorio es la fuente de verdad.
 2. Registrar un entregable concreto y sus archivos antes de editar. Trabajar en una rama independiente sin solapar cambios ajenos.

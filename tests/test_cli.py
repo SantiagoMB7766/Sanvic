@@ -11,6 +11,130 @@ from sanvic.sources import VideoSource
 from sanvic.detection import Detection
 
 
+@pytest.mark.parametrize("filename", ["metrics.json", "source.mp4", "model.onnx"])
+def test_existing_report_is_never_overwritten_and_work_does_not_start(
+    monkeypatch, capsys, tmp_path, filename
+):
+    target = tmp_path / filename
+    target.write_bytes(b"existing evidence")
+    monkeypatch.setattr(sys, "argv", ["sanvic", "--report", str(target)])
+    with (
+        patch("sanvic.cli.YoloXDetector") as detector,
+        patch("sanvic.cli.open_source") as source,
+    ):
+        with pytest.raises(SystemExit) as exc:
+            main()
+    assert exc.value.code == 1
+    detector.assert_not_called()
+    source.assert_not_called()
+    assert target.read_bytes() == b"existing evidence"
+    assert capsys.readouterr().out == ""
+    assert set(tmp_path.iterdir()) == {target}
+
+
+def test_invalid_report_parent_fails_before_capture(monkeypatch, capsys, tmp_path):
+    target = tmp_path / "missing" / "report.json"
+    monkeypatch.setattr(sys, "argv", ["sanvic", "--report", str(target)])
+    with patch("sanvic.cli.open_source") as source:
+        with pytest.raises(SystemExit):
+            main()
+    source.assert_not_called()
+    assert capsys.readouterr().out == ""
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("failure", ["finish", "serialization"])
+def test_late_failure_rolls_back_metrics_and_completed_inference_export(
+    monkeypatch, capsys, tmp_path, failure
+):
+    report, export = tmp_path / "report.json", tmp_path / "objects.jsonl"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "sanvic",
+            "--seconds",
+            "0.04",
+            "--model",
+            "test.onnx",
+            "--objects-jsonl",
+            str(export),
+            "--session-id",
+            "s01",
+            "--report",
+            str(report),
+        ],
+    )
+    target = (
+        "sanvic.cli.EpisodeSegmenter.finish"
+        if failure == "finish"
+        else "sanvic.cli.Engine.stats"
+    )
+    options = (
+        {"side_effect": RuntimeError("late failure")}
+        if failure == "finish"
+        else {"return_value": {"bad": float("nan")}}
+    )
+    with (
+        patch("sanvic.cli.YoloXDetector", return_value=MockDetector()),
+        patch(target, **options),
+    ):
+        with pytest.raises(SystemExit):
+            main()
+    assert capsys.readouterr().out == ""
+    assert not list(tmp_path.iterdir())
+
+
+def test_report_publication_race_preserves_other_writer_and_prints_no_success(
+    monkeypatch, capsys, tmp_path
+):
+    import os
+
+    target = tmp_path / "report.json"
+    link = os.link
+
+    def race(source, destination):
+        target.write_text("concurrent evidence")
+        link(source, destination)
+
+    monkeypatch.setattr(
+        sys, "argv", ["sanvic", "--seconds", "0.04", "--report", str(target)]
+    )
+    with patch("sanvic.object_dataset.os.link", side_effect=race):
+        with pytest.raises(SystemExit):
+            main()
+    assert target.read_text() == "concurrent evidence"
+    assert capsys.readouterr().out == ""
+    assert set(tmp_path.iterdir()) == {target}
+
+
+@pytest.mark.parametrize("failure", [False, True])
+def test_callers_tracemalloc_session_is_preserved_and_memory_scope_is_declared(
+    monkeypatch, capsys, failure
+):
+    import tracemalloc
+
+    args = ["sanvic", "--seconds", "0.04"] + (
+        ["--source", "nonexistent-video"] if failure else []
+    )
+    monkeypatch.setattr(sys, "argv", args)
+    tracemalloc.start()
+    try:
+        if failure:
+            with pytest.raises(SystemExit):
+                main()
+            assert capsys.readouterr().out == ""
+        else:
+            main()
+            assert (
+                json.loads(capsys.readouterr().out)["python_trace_scope"]
+                == "caller_trace"
+            )
+        assert tracemalloc.is_tracing()
+    finally:
+        tracemalloc.stop()
+
+
 def test_cli_report_contains_bounded_episode_metadata(monkeypatch, capsys, tmp_path):
     report = tmp_path / "metrics.json"
     monkeypatch.setattr(

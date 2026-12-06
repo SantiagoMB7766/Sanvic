@@ -17,14 +17,22 @@ class Interval:
     end: float
 
     def __post_init__(self) -> None:
-        if not (math.isfinite(self.start) and math.isfinite(self.end)
-                and 0 <= self.start < self.end):
-            raise ValueError('Expected finite, nonnegative, nonempty interval')
+        if not (
+            math.isfinite(self.start)
+            and math.isfinite(self.end)
+            and 0 <= self.start < self.end
+        ):
+            raise ValueError("Expected finite, nonnegative, nonempty interval")
 
 
 def temporal_iou(a: Interval, b: Interval) -> float:
+    """An overlapping pair has a contiguous union equal to its enclosing hull.
+
+    With finite nonnegative endpoints that subtraction cannot overflow, unlike
+    adding the two durations. For disjoint pairs the zero numerator yields zero.
+    """
     overlap = max(0.0, min(a.end, b.end) - max(a.start, b.start))
-    return overlap / (a.end - a.start + b.end - b.start - overlap)
+    return overlap / (max(a.end, b.end) - min(a.start, b.start))
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,8 +82,12 @@ def _maximum_matching(adjacency: list[list[int]]) -> dict[int, int]:
     return left_to_right
 
 
-def evaluate_events(reference: Sequence[Interval], predicted: Sequence[Interval],
-                    duration: float, min_iou: float = 0.3) -> EventMetrics:
+def evaluate_events(
+    reference: Sequence[Interval],
+    predicted: Sequence[Interval],
+    duration: float,
+    min_iou: float = 0.3,
+) -> EventMetrics:
     """Evaluate event intervals (not people); undefined ratios return None.
 
     Intended for small offline benchmark sets. Maximize valid matches; prefer
@@ -83,9 +95,11 @@ def evaluate_events(reference: Sequence[Interval], predicted: Sequence[Interval]
     count as false positives.
     """
     if not math.isfinite(duration) or duration <= 0 or not 0 < min_iou <= 1:
-        raise ValueError('Invalid duration or IoU threshold')
-    if any(event.end > duration for events in (reference, predicted) for event in events):
-        raise ValueError('Event outside observation period')
+        raise ValueError("Invalid duration or IoU threshold")
+    if any(
+        event.end > duration for events in (reference, predicted) for event in events
+    ):
+        raise ValueError("Event outside observation period")
     adjacency = []
     for actual in reference:
         candidates = []
@@ -95,11 +109,21 @@ def evaluate_events(reference: Sequence[Interval], predicted: Sequence[Interval]
                 candidates.append((-score, j))
         adjacency.append([j for _, j in sorted(candidates)])
     matches = _maximum_matching(adjacency)
-    delays = [max(0.0, predicted[j].start - reference[i].start)
-              for i, j in matches.items()]
+    delays = [
+        max(0.0, predicted[j].start - reference[i].start) for i, j in matches.items()
+    ]
     tp = len(matches)
     fp = len(predicted) - tp
     fn = len(reference) - tp
-    return EventMetrics(tp, fp, fn, tp / len(predicted) if predicted else None,
-                        tp / len(reference) if reference else None,
-                        mean(delays) if delays else None, fp * 3600 / duration)
+    rate = fp * 3600 / duration
+    if not math.isfinite(rate):
+        raise ValueError("False-positive rate exceeds finite numeric range")
+    return EventMetrics(
+        tp,
+        fp,
+        fn,
+        tp / len(predicted) if predicted else None,
+        tp / len(reference) if reference else None,
+        mean(delays) if delays else None,
+        rate,
+    )

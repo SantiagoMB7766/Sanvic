@@ -31,9 +31,13 @@ def test_balanced_order_and_missing_rss():
     def fake(mode, seconds):
         calls.append(mode)
         return {
-            "mode": mode, "cpu_seconds": 1, "wall_seconds": 2,
-            "peak_rss_bytes": None, "peak_buffer_payload_bytes": 100,
-            "sample_fraction": 0.5, "throughput_input_fps": 50,
+            "mode": mode,
+            "cpu_seconds": 1,
+            "wall_seconds": 2,
+            "peak_rss_bytes": None,
+            "peak_buffer_payload_bytes": 100,
+            "sample_fraction": 0.5,
+            "throughput_input_fps": 50,
         }
 
     with patch("sanvic.benchmark._isolated_trial", side_effect=fake):
@@ -43,7 +47,9 @@ def test_balanced_order_and_missing_rss():
     assert result["summary"]["fixed"]["cpu_seconds"]["n"] == 2
 
 
-@pytest.mark.parametrize("seconds,repeats", [(0, 1), (121, 1), (float("nan"), 1), (1, 0), (1, 21)])
+@pytest.mark.parametrize(
+    "seconds,repeats", [(0, 1), (121, 1), (float("nan"), 1), (1, 0), (1, 21)]
+)
 def test_invalid_benchmark_parameters(seconds, repeats):
     with pytest.raises(ValueError):
         benchmark(seconds, repeats)
@@ -56,3 +62,64 @@ def test_empty_summary():
 def test_unknown_mode():
     with pytest.raises(ValueError):
         run_trial("invalid", 1)
+
+
+def test_boolean_repetition_count_is_not_accepted():
+    with pytest.raises(ValueError):
+        benchmark(1, True)
+
+
+def test_existing_benchmark_report_fails_before_launching_workers(
+    monkeypatch, capsys, tmp_path
+):
+    import sys
+    from sanvic.benchmark import main
+
+    report = tmp_path / "report.json"
+    report.write_text("previous results")
+    monkeypatch.setattr(sys, "argv", ["benchmark", "--report", str(report)])
+    with patch("sanvic.benchmark.benchmark") as work:
+        with pytest.raises(SystemExit):
+            main()
+    work.assert_not_called()
+    assert report.read_text() == "previous results"
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("result", [None, {"cpu_seconds": float("inf")}])
+def test_failed_benchmark_does_not_publish_partial_report(
+    monkeypatch, capsys, tmp_path, result
+):
+    import sys
+    from sanvic.benchmark import main
+
+    report = tmp_path / "report.json"
+    monkeypatch.setattr(sys, "argv", ["benchmark", "--report", str(report)])
+    options = (
+        {"side_effect": ValueError("worker failure")}
+        if result is None
+        else {"return_value": result}
+    )
+    with patch("sanvic.benchmark.benchmark", **options):
+        with pytest.raises(SystemExit):
+            main()
+    assert capsys.readouterr().out == ""
+    assert not list(tmp_path.iterdir())
+
+
+def test_benchmark_cli_publishes_complete_json(monkeypatch, capsys, tmp_path):
+    import json
+    import sys
+    from sanvic.benchmark import main
+
+    report = tmp_path / "report.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["benchmark", "--worker", "fixed", "--seconds", "1", "--report", str(report)],
+    )
+    main()
+    result = json.loads(capsys.readouterr().out)
+    assert result == json.loads(report.read_text())
+    assert result["input_frames"] == 25
+    assert set(tmp_path.iterdir()) == {report}

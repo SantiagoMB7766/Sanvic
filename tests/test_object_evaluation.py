@@ -192,3 +192,57 @@ def test_merge_rejects_configuration_mismatch_before_mutation(other):
     with pytest.raises(ValueError):
         evaluator.merge(evaluator)
     assert evaluator.summary() == before
+
+
+def test_small_random_frames_against_independent_exhaustive_matching_oracle():
+    from fractions import Fraction
+    from itertools import product
+    import random
+
+    rng = random.Random(731)
+    for _ in range(30):
+        reference = []
+        for _ in range(4):
+            x, y = rng.randrange(5), rng.randrange(5)
+            reference.append(
+                obj(rng.randrange(2), Box(x / 8, y / 8, (x + 3) / 8, (y + 3) / 8))
+            )
+        predicted = [
+            ObjectPrediction(rng.choice(reference), rng.choice((0.2, 0.4, 0.9)))
+            for _ in range(4)
+        ]
+        edges = []
+        for actual in reference:
+            row = []
+            for candidate in predicted:
+                a, b = actual.box, candidate.object.box
+                ax1, ay1, ax2, ay2 = map(Fraction, (a.x1, a.y1, a.x2, a.y2))
+                bx1, by1, bx2, by2 = map(Fraction, (b.x1, b.y1, b.x2, b.y2))
+                intersection = max(0, min(ax2, bx2) - max(ax1, bx1)) * max(
+                    0, min(ay2, by2) - max(ay1, by1)
+                )
+                union = (
+                    (ax2 - ax1) * (ay2 - ay1) + (bx2 - bx1) * (by2 - by1) - intersection
+                )
+                row.append(
+                    actual.class_id == candidate.object.class_id
+                    and candidate.score >= 0.4
+                    and intersection / union >= Fraction(1, 4)
+                )
+            edges.append(row)
+        expected = 0
+        for choices in product(range(-1, 4), repeat=4):
+            used = [j for j in choices if j >= 0]
+            if len(set(used)) == len(used) and all(
+                j < 0 or edges[i][j] for i, j in enumerate(choices)
+            ):
+                expected = max(expected, len(used))
+        evaluator = ObjectEvaluator(min_iou=0.25, score_threshold=0.4)
+        evaluator.update(reference, predicted)
+        summary = evaluator.summary()["micro"]
+        assert summary["true_positives"] == expected
+        assert summary["false_negatives"] == 4 - expected
+        assert (
+            summary["false_positives"]
+            == sum(p.score >= 0.4 for p in predicted) - expected
+        )

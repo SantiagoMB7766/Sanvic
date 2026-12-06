@@ -42,6 +42,8 @@ La migración explícita de Actions se completó el 6 de diciembre de 2026: chec
 
 Pendientes: análisis estático de seguridad adicional (Bandit/CodeQL), búsqueda de secretos (Gitleaks y configuración de GitHub), comprobación de tipos con mypy, lockfiles y matriz de compatibilidad Windows/modelos. No se presentan como controles activos.
 
+La revisión transversal de código del 6 de diciembre de 2026 corrigió también la escritura de métricas de CLI/benchmark: se usa salida temporal exclusiva y se rechazan destinos existentes antes del trabajo de captura/benchmark. Métricas y exports de CLI se preparan antes de publicar y solo se anuncian tras construir y serializar un resultado completo. Los errores de procesamiento/serialización eliminan temporales sin publicar esos resultados. No hay transacción atómica entre varios destinos ante una carrera o fallo de E/S en la publicación, ni garantía de durabilidad eléctrica. Requiere enlaces duros en el sistema de archivos. Pruebas y alcance en [REVISION_001.md](docs/REVISION_001.md); esa revisión no sustituye los controles pendientes anteriores.
+
 ## Modelos locales
 
 El detector opcional solo admite el export ONNX documentado de YOLOX-S: comprueba tamaño exacto y SHA-256, con lectura acotada, y entrega al parser los mismos bytes verificados. No descarga archivos, no utiliza pickle/Torch y se mantiene desactivado sin `--model`. La verificación de integridad no sustituye la confianza en el proveedor ni garantiza ausencia de vulnerabilidades de OpenCV. No modificar la lista de integridad para aceptar archivos desconocidos.

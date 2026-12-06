@@ -56,8 +56,10 @@ def stop_sign_frames(seconds: float, fps: int = 25):
 
 def frames(seconds: float, fps: int = 25):
     """Deterministic scene: static / moving rectangle / static. No people."""
-    for i in range(round(seconds * fps)):
+    for i in range(math.ceil(seconds * fps)):
         t = i / fps
+        if t >= seconds:
+            return
         image = np.zeros((360, 640, 3), dtype=np.uint8)
         phase = t % 12
         x = 20 if phase < 4 else (20 + int((phase - 4) * 100) if phase < 8 else 420)
