@@ -5,6 +5,7 @@ import platform
 import time
 import tracemalloc
 from collections import deque
+from contextlib import ExitStack
 from dataclasses import asdict
 from pathlib import Path
 import cv2
@@ -14,6 +15,8 @@ from .engine import Engine, Settings
 from .sources import open_source
 from .episodes import EpisodeSegmenter, EpisodeSettings
 from .detection import DetectionSession, DetectionSettings, YoloXDetector
+from .object_dataset import PredictionWriter, new_output, validate_session
+from .object_evaluation import Box, ObjectBox, ObjectPrediction
 
 
 def run(args):
@@ -25,6 +28,20 @@ def run(args):
         raise ValueError("--opencv-threads must be between 1 and 64")
     if not math.isfinite(args.detection_fps) or not 0 < args.detection_fps <= 60:
         raise ValueError("--detection-fps must be finite and in (0,60]")
+    if args.objects_jsonl is not None:
+        if args.model is None or args.session_id is None:
+            raise ValueError("--objects-jsonl requires --model and --session-id")
+        validate_session(args.session_id)
+        if args.objects_jsonl.exists():
+            raise FileExistsError(
+                "Object export already exists; choose a new output file"
+            )
+        if args.report and args.objects_jsonl.resolve() == Path(args.report).resolve():
+            raise ValueError(
+                "Object export and metrics report must use different paths"
+            )
+    elif args.session_id is not None:
+        raise ValueError("--session-id requires --objects-jsonl")
     cv2.setNumThreads(args.opencv_threads)
     cv2.ocl.setUseOpenCL(False)
     engine = Engine(
@@ -54,19 +71,52 @@ def run(args):
     )
     episodes = deque(maxlen=args.max_episodes)
     completed_episodes = 0
+    exporter = None
     tracemalloc.start()
     start = time.perf_counter()
     cpu = time.process_time()
     try:
-        with open_source(args.source, args.seconds) as source:
+        with ExitStack() as stack:
+            if args.objects_jsonl is not None:
+                output = stack.enter_context(new_output(args.objects_jsonl))
+                exporter = PredictionWriter(
+                    output,
+                    args.session_id,
+                    {
+                        "model": objects.detector.metadata(),
+                        "engine": asdict(engine.cfg),
+                        "max_inference_fps": args.detection_fps,
+                        "frame_index_basis": "zero_based_decoded_frame",
+                    },
+                    score_floor=detection_settings.score_threshold,
+                )
+            source = stack.enter_context(open_source(args.source, args.seconds))
             source_kind = source.kind
             for t, frame in source.frames:
                 status = engine.process(frame, t)
                 detections = (
                     objects.observe(frame, t)
                     if objects is not None and status["sampled"]
-                    else ()
+                    else None
                 )
+                if exporter is not None and detections is not None:
+                    height, width = frame.shape[:2]
+                    normalized = tuple(
+                        ObjectPrediction(
+                            ObjectBox(
+                                d.class_id,
+                                Box(
+                                    d.box_xyxy[0] / width,
+                                    d.box_xyxy[1] / height,
+                                    d.box_xyxy[2] / width,
+                                    d.box_xyxy[3] / height,
+                                ),
+                            ),
+                            d.score,
+                        )
+                        for d in detections
+                    )
+                    exporter.write(engine.frames - 1, normalized)
                 detections = detections or ()
                 episode = segmenter.update(t, status["motion"])
                 if episode is not None:
@@ -98,6 +148,10 @@ def run(args):
                     cv2.imshow("Sanvic local experiment", view)
                     if cv2.waitKey(1) & 255 == ord("q"):
                         break
+            if engine.frames == 0:
+                raise RuntimeError("No frames received")
+            if exporter is not None:
+                exporter.finish()
     finally:
         if args.preview:
             cv2.destroyAllWindows()
@@ -109,6 +163,10 @@ def run(args):
         completed_episodes += 1
     elapsed = time.perf_counter() - start
     result = engine.stats() | {
+        "object_export": {
+            "enabled": exporter is not None,
+            "records": exporter.records if exporter is not None else 0,
+        },
         "source_kind": source_kind,
         "environment": {
             "sanvic": __version__,
@@ -201,6 +259,14 @@ def main():
         type=float,
         default=1,
         help="Maximum neural inference FPS on selected frames (0,60]; default 1",
+    )
+    p.add_argument(
+        "--objects-jsonl",
+        type=Path,
+        help="Optional complete inference export to a NEW local JSONL file",
+    )
+    p.add_argument(
+        "--session-id", help="Pseudonymous recording ID required for JSONL export"
     )
     p.add_argument("--preview", action="store_true")
     p.add_argument(

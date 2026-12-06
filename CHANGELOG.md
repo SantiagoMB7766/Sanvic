@@ -1,5 +1,7 @@
 # Historial
 ## En desarrollo
+- Anotaciones y predicciones JSONL validadas por línea, alineación incremental por sesión/frame, cobertura explícita, hashes y evaluación CLI sin cargar el corpus completo.
+- Exportación opt-in completa de inferencias, independiente de la cola de metadatos; suelo de score declarado y salidas completas sin sobrescribir archivos existentes.
 - Evaluador incremental de objetos por clase: IoU espacial estable, emparejamiento uno a uno de cardinalidad máxima, precisión/recall/F1 micro y por clase; acumulación acotada sin imágenes ni historial de frames.
 - Detector ONNX local opcional de objetos con OpenCV CPU, verificación de tamaño/SHA-256, decodificación raw YOLOX-S, clipping y NMS por clase sin dependencias de ejecución nuevas.
 - Presupuesto neuronal independiente (1 inferencia/s por defecto), colas de metadatos acotadas, métricas y demo STOP dibujada; sin identificación ni clasificación de incidentes.

@@ -47,3 +47,7 @@ Pendientes: análisis estático de seguridad adicional (Bandit/CodeQL), búsqued
 El detector opcional solo admite el export ONNX documentado de YOLOX-S: comprueba tamaño exacto y SHA-256, con lectura acotada, y entrega al parser los mismos bytes verificados. No descarga archivos, no utiliza pickle/Torch y se mantiene desactivado sin `--model`. La verificación de integridad no sustituye la confianza en el proveedor ni garantiza ausencia de vulnerabilidades de OpenCV. No modificar la lista de integridad para aceptar archivos desconocidos.
 
 Los resultados son clases/cajas/scores sin identidad ni puntuación de peligrosidad. Los metadatos tienen límites independientes de los JPEG. Los tests normales no descargan pesos; la prueba del modelo real requiere el archivo local explícito y se omite de forma declarada si falta. Ver [DETECTORES.md](docs/DETECTORES.md) y [avisos de terceros](THIRD_PARTY_NOTICES.md).
+
+## Datasets de evaluación
+
+El lector JSONL limita bytes por línea antes del parser y valida tipo, orden, clases, geometría, duplicados, números finitos y cierre del archivo. No ejecuta contenido ni sigue enlaces presentes en metadatos. Los errores no incluyen las anotaciones crudas. Los exports completos requieren una ruta nueva y se publican sin reemplazar archivos existentes; ante un fallo manejado se elimina el temporal. Se necesitan enlaces duros en el sistema de archivos. Los datos JSONL se ignoran por defecto en git, salvo los dos ejemplos matemáticos públicos. Usar IDs técnicos de grabación, sin datos personales.

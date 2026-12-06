@@ -1,0 +1,4 @@
+{"kind":"manifest","schema_version":1,"role":"predictions","score_floor":0,"metadata":{"origin":"mathematical_example_not_neural_predictions"}}
+{"kind":"frame","session_id":"demo01","frame_index":0,"objects":[{"class_id":11,"box":[0.2,0.1,0.8,0.7],"score":0.9}]}
+{"kind":"frame","session_id":"demo01","frame_index":2,"objects":[{"class_id":11,"box":[0.2,0.1,0.8,0.7],"score":0.9}]}
+{"kind":"end","records":2}

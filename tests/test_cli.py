@@ -187,3 +187,182 @@ def test_inference_failure_releases_capture_and_tracing(monkeypatch, capsys):
     cap.release.assert_called_once()
     assert not tracemalloc.is_tracing()
     assert "simulated inference failure" in capsys.readouterr().err
+
+
+def test_jsonl_export_is_complete_even_when_report_tail_is_truncated(
+    monkeypatch, capsys, tmp_path
+):
+    from sanvic.object_dataset import FrameReader
+
+    export = tmp_path / "inferences.jsonl"
+    detector = MockDetector()
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "sanvic",
+            "--seconds",
+            "12",
+            "--model",
+            "test-only.onnx",
+            "--max-object-frames",
+            "1",
+            "--objects-jsonl",
+            str(export),
+            "--session-id",
+            "scene01",
+        ],
+    )
+    with patch("sanvic.cli.YoloXDetector", return_value=detector):
+        main()
+    result = json.loads(capsys.readouterr().out)
+    with export.open("rb") as handle:
+        rows = list(FrameReader(handle, "predictions"))
+    assert len(rows) == detector.calls == result["object_export"]["records"]
+    assert len(rows) > result["object_detection"]["retained_frames"] == 1
+    assert rows[0].frame_index == 0
+    assert rows[-1].frame_index < result["input_frames"]
+    assert rows[0].predicted[0].object.box.x1 == 10 / 640
+    assert rows[0].predicted[0].object.box.y1 == 10 / 360
+    assert str(tmp_path) not in export.read_text()
+    assert "test-only.onnx" not in export.read_text()
+
+
+def test_export_failure_does_not_publish_partial_file(monkeypatch, capsys, tmp_path):
+    from unittest.mock import Mock
+
+    target = tmp_path / "failed.jsonl"
+    detector = Mock()
+    detector.metadata.return_value = {}
+    detector.detect.side_effect = RuntimeError("inference failed")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "sanvic",
+            "--seconds",
+            "1",
+            "--model",
+            "test.onnx",
+            "--objects-jsonl",
+            str(target),
+            "--session-id",
+            "scene01",
+        ],
+    )
+    with patch("sanvic.cli.YoloXDetector", return_value=detector):
+        with pytest.raises(SystemExit):
+            main()
+    assert not target.exists()
+    assert not list(tmp_path.iterdir())
+    assert "inference failed" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        [],
+        ["--model", "test.onnx"],
+        ["--model", "test.onnx", "--session-id", "has spaces"],
+    ],
+)
+def test_invalid_export_configuration_fails_before_capture(
+    monkeypatch, capsys, tmp_path, extra
+):
+    monkeypatch.setattr(
+        sys, "argv", ["sanvic", "--objects-jsonl", str(tmp_path / "x.jsonl"), *extra]
+    )
+    with patch("sanvic.cli.open_source") as source:
+        with pytest.raises(SystemExit):
+            main()
+    source.assert_not_called()
+    assert "Sanvic:" in capsys.readouterr().err
+
+
+def test_export_cannot_be_overwritten_by_metrics_report(monkeypatch, capsys, tmp_path):
+    target = str(tmp_path / "same.jsonl")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "sanvic",
+            "--model",
+            "test.onnx",
+            "--session-id",
+            "scene01",
+            "--objects-jsonl",
+            target,
+            "--report",
+            target,
+        ],
+    )
+    with patch("sanvic.cli.YoloXDetector") as detector:
+        with pytest.raises(SystemExit):
+            main()
+    detector.assert_not_called()
+    assert not (tmp_path / "same.jsonl").exists()
+    assert "different paths" in capsys.readouterr().err
+
+
+def test_empty_source_does_not_publish_completed_export(monkeypatch, capsys, tmp_path):
+    @contextmanager
+    def empty_source(*args):
+        yield VideoSource("local_file", iter(()))
+
+    target = tmp_path / "empty.jsonl"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "sanvic",
+            "--model",
+            "test.onnx",
+            "--objects-jsonl",
+            str(target),
+            "--session-id",
+            "scene01",
+        ],
+    )
+    with (
+        patch("sanvic.cli.YoloXDetector", return_value=MockDetector()),
+        patch("sanvic.cli.open_source", empty_source),
+    ):
+        with pytest.raises(SystemExit):
+            main()
+    assert not target.exists()
+    assert not list(tmp_path.iterdir())
+    assert "No frames received" in capsys.readouterr().err
+
+
+def test_empty_inference_is_exported_instead_of_being_treated_as_skipped(
+    monkeypatch, capsys, tmp_path
+):
+    from sanvic.object_dataset import FrameReader
+
+    export = tmp_path / "empty-detections.jsonl"
+    detector = MockDetector()
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "sanvic",
+            "--seconds",
+            "1",
+            "--model",
+            "test.onnx",
+            "--objects-jsonl",
+            str(export),
+            "--session-id",
+            "scene01",
+        ],
+    )
+    with (
+        patch("sanvic.cli.YoloXDetector", return_value=detector),
+        patch.object(detector, "detect", return_value=()),
+    ):
+        main()
+    result = json.loads(capsys.readouterr().out)
+    with export.open("rb") as handle:
+        rows = list(FrameReader(handle, "predictions"))
+    assert len(rows) == result["object_detection"]["frames_inferred"] == 1
+    assert rows[0].predicted == ()

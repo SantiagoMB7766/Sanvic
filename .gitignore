@@ -63,3 +63,8 @@ models/private/
 *.tmp
 *.zip
 *.tar.gz
+
+# Object annotations/inference exports may contain private observations.
+*.jsonl
+!examples/objects/reference.jsonl
+!examples/objects/predictions.jsonl
