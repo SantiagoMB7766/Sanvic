@@ -3,7 +3,7 @@
 Proyecto experimental de inteligencia visual contextual para seguridad, con procesamiento local, supervisión humana y optimización de recursos. También sirve de base de investigación para el TFG de Matemáticas e Ingeniería de Software.
 
 ## Estado actual
-Motor de vídeo sintético, webcam y archivos locales; detección de cambios visuales, muestreo adaptativo, búfer acotado y evaluación matemática de intervalos. No hay todavía un modelo neuronal ni detección semántica de incidentes. No utilizar en vigilancia operativa.
+Motor de vídeo sintético, webcam y archivos locales; detección de cambios visuales, muestreo adaptativo, búfer acotado y evaluación matemática de intervalos con emparejamiento de cardinalidad máxima. No hay todavía un modelo neuronal ni detección semántica de incidentes. No utilizar en vigilancia operativa.
 
 ## Instalación (Windows PowerShell)
 ```powershell
@@ -33,7 +33,7 @@ Actualizar README cuando cambie el estado del proyecto, CHANGELOG para cambios y
 - sanvic/sources.py: fuentes y liberación de captura.
 - sanvic/engine.py: análisis básico y muestreo adaptativo.
 - sanvic/buffer.py: búfer por edad, bytes e ítems.
-- sanvic/evaluation.py: métricas temporales por evento.
+- sanvic/evaluation.py: métricas temporales por evento, sin perder aciertos por una asignación voraz.
 - tests/: pruebas automatizadas.
 - docs/: investigación, experimentos y roadmap.
 

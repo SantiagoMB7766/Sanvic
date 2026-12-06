@@ -1,13 +1,13 @@
 """One-to-one temporal event evaluation for controlled experiments.
 
 Intervals are half-open in seconds. A predicted event must overlap a reference
-and meet the chosen temporal IoU threshold. The greedy policy is deterministic
-and does not claim optimal matching in crowded scenes.
+and meet the chosen temporal IoU threshold. Matching maximizes the number of eligible one-to-one pairs.
 """
 
 from dataclasses import dataclass
 import math
 from statistics import mean
+from collections import deque
 from collections.abc import Sequence
 
 
@@ -38,33 +38,66 @@ class EventMetrics:
     false_positives_per_hour: float
 
 
+def _maximum_matching(adjacency: list[list[int]]) -> dict[int, int]:
+    """Find a maximum-cardinality bipartite matching without recursion.
+
+    Each search starts at an unmatched reference and reverses an augmenting
+    path if it reaches an unmatched prediction. The order is deterministic;
+    this maximizes cardinality, not the sum of IoU scores.
+    """
+    left_to_right: dict[int, int] = {}
+    right_to_left: dict[int, int] = {}
+    for root in range(len(adjacency)):
+        queue = deque([root])
+        seen_left = {root}
+        parent_right: dict[int, int] = {}
+        free_right = None
+        while queue and free_right is None:
+            left = queue.popleft()
+            for right in adjacency[left]:
+                if right in parent_right:
+                    continue
+                parent_right[right] = left
+                owner = right_to_left.get(right)
+                if owner is None:
+                    free_right = right
+                    break
+                if owner not in seen_left:
+                    seen_left.add(owner)
+                    queue.append(owner)
+        while free_right is not None:
+            left = parent_right[free_right]
+            previous = left_to_right.get(left)
+            left_to_right[left] = free_right
+            right_to_left[free_right] = left
+            free_right = previous
+    return left_to_right
+
+
 def evaluate_events(reference: Sequence[Interval], predicted: Sequence[Interval],
                     duration: float, min_iou: float = 0.3) -> EventMetrics:
     """Evaluate event intervals (not people); undefined ratios return None.
 
-    Intended for small offline benchmark sets. Match by descending IoU, with
-    stable input-order ties. A duplicate prediction counts as a false positive.
+    Intended for small offline benchmark sets. Maximize valid matches; prefer
+    higher IoU locally with stable input-order ties. Unmatched predictions
+    count as false positives.
     """
     if not math.isfinite(duration) or duration <= 0 or not 0 < min_iou <= 1:
         raise ValueError('Invalid duration or IoU threshold')
     if any(event.end > duration for events in (reference, predicted) for event in events):
         raise ValueError('Event outside observation period')
-    candidates = []
-    for i, actual in enumerate(reference):
+    adjacency = []
+    for actual in reference:
+        candidates = []
         for j, detected in enumerate(predicted):
             score = temporal_iou(actual, detected)
             if score >= min_iou:
-                candidates.append((-score, i, j))
-    matched_reference: set[int] = set()
-    matched_predictions: set[int] = set()
-    delays: list[float] = []
-    for _, i, j in sorted(candidates):
-        if i in matched_reference or j in matched_predictions:
-            continue
-        matched_reference.add(i)
-        matched_predictions.add(j)
-        delays.append(max(0.0, predicted[j].start - reference[i].start))
-    tp = len(matched_reference)
+                candidates.append((-score, j))
+        adjacency.append([j for _, j in sorted(candidates)])
+    matches = _maximum_matching(adjacency)
+    delays = [max(0.0, predicted[j].start - reference[i].start)
+              for i, j in matches.items()]
+    tp = len(matches)
     fp = len(predicted) - tp
     fn = len(reference) - tp
     return EventMetrics(tp, fp, fn, tp / len(predicted) if predicted else None,
