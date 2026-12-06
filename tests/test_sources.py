@@ -1,9 +1,11 @@
 from unittest.mock import Mock, patch
+import math
 
 import numpy as np
 import pytest
 
-from sanvic.sources import open_source
+from sanvic.sources import open_source, validate_source
+from sanvic.synthetic import frames, stop_sign_frames
 
 
 def test_synthetic_source():
@@ -23,10 +25,48 @@ def test_stop_sign_source_is_local_deterministic_and_duration_bounded():
     assert frames[1][1].max() > 0
 
 
-@pytest.mark.parametrize("seconds", [0, -1, float("nan"), float("inf")])
+@pytest.mark.parametrize("seconds", [0, -1, True, float("nan"), float("inf"), 1e308, 10**400])
 def test_invalid_duration(seconds):
     with pytest.raises(ValueError), open_source("synthetic", seconds):
         pass
+
+
+@pytest.mark.parametrize("generate", [frames, stop_sign_frames])
+@pytest.mark.parametrize("seconds,fps", [(0, 25), (-1, 25), (True, 25), (1e308, 25),
+    (float("nan"), 25), (1, 0), (1, -1), (1, True), (1, 2.5)])
+def test_synthetic_generators_reject_invalid_configuration_before_drawing(generate, seconds, fps):
+    with patch("sanvic.synthetic.stop_sign_frame") as drawing:
+        with pytest.raises(ValueError):
+            next(generate(seconds, fps))
+    drawing.assert_not_called()
+
+
+def test_preflight_does_not_open_capture_and_open_rechecks_local_file(tmp_path):
+    path = tmp_path / "source.mp4"
+    path.touch()
+    with patch("sanvic.sources.cv2.VideoCapture") as capture:
+        validate_source(str(path), 1)
+        path.unlink()
+        with pytest.raises(ValueError), open_source(str(path), 1):
+            pass
+    capture.assert_not_called()
+
+
+@pytest.mark.parametrize("generate", [frames, stop_sign_frames])
+@pytest.mark.parametrize("fps,index", [(3, 1), (7, 3), (25, 35), (30, 11), (60, 11)])
+def test_synthetic_endpoint_rounding_keeps_every_timestamp_before_duration(generate, fps, index):
+    endpoint = index / fps
+    for seconds in (math.nextafter(endpoint, 0), endpoint, math.nextafter(endpoint, math.inf)):
+        expected = [i / fps for i in range(index + 2) if i / fps < seconds]
+        assert [t for t, _ in generate(seconds, fps)] == expected
+
+
+@pytest.mark.parametrize("source", ["synthetic", "synthetic_stop_sign", "synthetic_object_brief"])
+def test_sources_preserve_last_frame_when_duration_times_fps_rounds_down(source):
+    seconds = math.nextafter(35 / 25, math.inf)
+    assert seconds * 25 == 35
+    with open_source(source, seconds) as stream:
+        assert [t for t, _ in stream.frames] == [i / 25 for i in range(36)]
 
 
 def test_missing_local_file(tmp_path):

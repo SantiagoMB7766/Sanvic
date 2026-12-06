@@ -130,7 +130,7 @@ def main() -> None:
     args = parser.parse_args()
     try:
         paths = [p for p in (args.report, args.sessions_report) if p is not None]
-        if any(p.exists() for p in paths):
+        if any(p.exists() or p.is_symlink() for p in paths):
             raise FileExistsError("Report already exists; choose a new output file")
         if len({p.resolve() for p in paths}) != len(paths):
             raise ValueError("Choose distinct report output files")

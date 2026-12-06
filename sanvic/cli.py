@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 from . import __version__
 from .engine import Engine, Settings
-from .sources import open_source
+from .sources import open_source, validate_source
 from .episodes import EpisodeSegmenter, EpisodeSettings
 from .detection import DetectionSession, DetectionSettings, YoloXDetector
 from .object_dataset import PredictionWriter, new_output, validate_session
@@ -36,6 +36,7 @@ def run(args: argparse.Namespace) -> None:
 
 
 def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
+    validate_source(args.source, args.seconds)
     if type(args.max_episodes) is not int or not 1 <= args.max_episodes <= 4096:
         raise ValueError("--max-episodes must be an integer between 1 and 4096")
     if not 1 <= args.max_object_frames <= 4096:
@@ -48,10 +49,6 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
         if args.model is None or args.session_id is None:
             raise ValueError("--objects-jsonl requires --model and --session-id")
         validate_session(args.session_id)
-        if args.objects_jsonl.exists():
-            raise FileExistsError(
-                "Object export already exists; choose a new output file"
-            )
         if args.report and args.objects_jsonl.resolve() == Path(args.report).resolve():
             raise ValueError(
                 "Object export and metrics report must use different paths"
@@ -60,8 +57,6 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
         raise ValueError("--session-id requires --objects-jsonl")
     if args.detection_burst and args.model is None:
         raise ValueError("--detection-burst requires --model")
-    cv2.setNumThreads(args.opencv_threads)
-    cv2.ocl.setUseOpenCL(False)
     engine = Engine(
         Settings(
             idle_fps=args.idle_fps,
@@ -91,6 +86,14 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
             "settings": {"baseline_fps": args.detection_fps, "peak_fps": effective_fps},
         }
     )
+    # Reserve both destinations before the native model parser or capture. The
+    # shared publication stack still keeps them provisional through serialization.
+    output = (
+        publication.enter_context(new_output(args.objects_jsonl))
+        if args.objects_jsonl is not None else None
+    )
+    cv2.setNumThreads(args.opencv_threads)
+    cv2.ocl.setUseOpenCL(False)
     objects = (
         DetectionSession(
             YoloXDetector(args.model, detection_settings),
@@ -114,10 +117,10 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
         tracemalloc.start()
     start = time.perf_counter()
     cpu = time.process_time()
+    processing_succeeded = False
     try:
         with ExitStack() as stack:
             if args.objects_jsonl is not None:
-                output = publication.enter_context(new_output(args.objects_jsonl))
                 exporter = PredictionWriter(
                     output,
                     args.session_id,
@@ -198,12 +201,20 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
                 # Include buffered export writes in processing time; publication
                 # still waits for the complete, serializable metrics result.
                 output.flush()
+        processing_succeeded = True
     finally:
-        if args.preview:
-            cv2.destroyAllWindows()
-        _, peak = tracemalloc.get_traced_memory()
-        if owns_trace:
-            tracemalloc.stop()
+        try:
+            if args.preview:
+                cv2.destroyAllWindows()
+        except cv2.error:
+            # A headless/native teardown error must not hide a processing error.
+            # With no earlier failure it still aborts publication and is reported.
+            if processing_succeeded:
+                raise
+        finally:
+            _, peak = tracemalloc.get_traced_memory()
+            if owns_trace:
+                tracemalloc.stop()
     episode = segmenter.finish()
     if episode is not None:
         episodes.append(episode)

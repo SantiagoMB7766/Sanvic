@@ -2,7 +2,7 @@
 
 Prototipo de visión artificial local para investigar acontecimientos observables en vídeo. Proyecto empresarial y base de investigación del TFG de Matemáticas e Ingeniería de Software.
 
-## Estado actual — 6 de diciembre de 2026
+## Estado actual — 7 de diciembre de 2026
 
 Sanvic procesa vídeo local, identifica cambios visuales, los agrupa en episodios temporales y puede ejecutar un detector neuronal de objetos. La red es opcional: requiere un modelo local aprobado y no se descarga nada durante la ejecución.
 
@@ -78,19 +78,20 @@ Dos informes completos se comparan con `python -m sanvic.compare_objects --basel
 
 ## Qué se ha comprobado y qué falta
 
-- Evaluador por clase, alineación JSONL, exportación, informes por sesión y comparador verificados con datos matemáticos, archivos corruptos/incompletos y errores de cobertura. Probados 10.000 frames, 10.000 sesiones y dos informes de 10.000 sesiones sin historial retenido; el límite de `tracemalloc` comprueba asignaciones Python, no RSS. La integración con el modelo real conserva las omisiones por muestreo. Última batería local: 490 pruebas aprobadas con pesos explícitos; la prueba neuronal opt-in se omite si no se proporciona el modelo.
+- Evaluador por clase, alineación JSONL, exportación, informes por sesión y comparador verificados con datos matemáticos, archivos corruptos/incompletos y errores de cobertura. Probados 10.000 frames, 10.000 sesiones y dos informes de 10.000 sesiones sin historial retenido; el límite de `tracemalloc` comprueba asignaciones Python, no RSS. La integración con el modelo real conserva las omisiones por muestreo. Última batería local: 549 pruebas aprobadas con pesos explícitos; la prueba neuronal opt-in se omite si no se proporciona el modelo.
 - Carga e inferencia real CPU, demo STOP positiva y rectángulo sin detecciones al umbral utilizado. CI omite expresamente la prueba del modelo real cuando no se ha proporcionado el archivo.
 - Comparación del presupuesto neuronal sobre la misma escena sintética; condiciones, resultados y límites en [Experimento 002](docs/EXPERIMENTO_002.md).
 - Ensayo de 1 frente a 5 FPS máximos sobre cuatro variantes de un dibujo anotadas por geometría, tres repeticiones: 4 frente a 14 TP por frame; CPU mediana 3.9562 frente a 10.7760 s para los mismos 200 frames. La aparición de 0.2 s se omitió a 1 FPS y se detectó en un frame a 5 FPS. Son resultados de esas escenas correlacionadas, sin estimar precisión real ni energía; [Experimento 003](docs/EXPERIMENTO_003.md) conserva método y datos.
 - Checks obligatorios de Python 3.11 y 3.12 con pytest, CLI, Ruff y auditoría. [SECURITY.md](SECURITY.md) distingue controles verificados y pendientes.
 - [Revisión transversal 001](docs/REVISION_001.md): corregidas sobrescrituras de informes, publicación prematura, interferencia con el perfil de memoria externo, desbordamientos de métricas temporales y redondeo de clips cortos. El evaluador de cajas filtra antes de ordenar: CPU mediana aproximadamente 11–13 % menor en los dos casos dispersos artificiales medidos; el caso denso no mejoró. No es una medida de inferencia neuronal ni energía.
 - [Experimento 005](docs/EXPERIMENTO_005.md): ráfaga opcional implementada y ensayada con tres repeticiones de los tres modos. Captó la aparición breve con 10 inferencias y CPU mediana 4.5849 s por corpus, frente a 25 inferencias/10.7379 s a 5 FPS; tuvo menor recall global por frame (6 frente a 14 TP). Las variantes de un dibujo no estiman precisión real ni energía. Las predicciones de los modos fijos coinciden con las del ensayo previo.
+- [Revisión transversal 002](docs/REVISION_002.md): fuentes/destinos inválidos se rechazan antes del modelo; el cierre de preview libera el perfil de memoria propio y conserva el fallo inicial. Corregidos manifests ilegibles y un frame perdido por redondeo en duraciones sintéticas. El evaluador evita grafos sin predicciones: CPU mediana aproximadamente 80 % menor en el caso artificial medido de 500 cajas, con todos los FN conservados; no es una mejora de inferencia ni energía. Exports reales de señal breve a 5 FPS y desplazada con ráfaga coinciden con el ensayo anterior.
 
 Falta medir precisión/recall de objetos sobre un conjunto representativo anotado, más allá de dibujos sintéticos, calidad semántica de incidentes, energía y rendimiento en el ordenador del usuario. La memoria nativa de la red y del decodificador no está limitada por el búfer JPEG ni medida por `tracemalloc`. Reducir la frecuencia neuronal puede omitir eventos rápidos; ese compromiso todavía debe evaluarse.
 
 ## Siguiente paso y autoinstrucciones de continuidad
 
-La ráfaga acotada ya está implementada como opción y comparada con 1/5 FPS en [EXPERIMENTO_005.md](docs/EXPERIMENTO_005.md). Captó una aparición omitida por la base, con menor coste que sostener 5 FPS y menor cobertura global; no se adopta por defecto. Siguiente entregable: barrido de fases/duraciones y fondo cambiante, primero con análisis de admisión sin red y después con un subconjunto neuronal de coste acotado. Definir presencia/latencia de observación separadas de recall por frame y entrega de alertas. Después, ampliar con recreaciones consentidas e incertidumbre agrupada válida.
+Completada una segunda revisión de errores y recursos, documentada en [REVISION_002.md](docs/REVISION_002.md). No cambia el modelo, los umbrales ni la cadencia por defecto. La ráfaga del [EXPERIMENTO_005.md](docs/EXPERIMENTO_005.md) sigue siendo opcional y conserva menor cobertura global que 5 FPS. Siguiente entregable: barrido de fases/duraciones y fondo cambiante, primero con análisis de admisión sin red y después con un subconjunto neuronal de coste acotado. Definir presencia/latencia de observación separadas de recall por frame y entrega de alertas. Después, ampliar con recreaciones consentidas e incertidumbre agrupada válida.
 
 1. Consultar main, PR, ramas e issues actuales; leer este README, [AGENTS.md](AGENTS.md) y el [protocolo de colaboración](docs/COLABORACION.md). El repositorio es la fuente de verdad.
 2. Registrar un entregable concreto y sus archivos antes de editar. Trabajar en una rama independiente sin solapar cambios ajenos.
