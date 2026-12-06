@@ -58,11 +58,19 @@ La demo dibuja una señal STOP sin fotografías de personas. El modelo real ha r
 
 El JSON conserva las métricas del motor y añade `object_detection`, configuración, versiones, tiempos y contadores de truncamiento. No incluye imágenes, rutas de la fuente ni identidades. Detectar la misma señal en dos fotogramas cuenta como dos detecciones, no como dos objetos distintos.
 
+## Evaluación con anotaciones
+
+El [formato JSONL](docs/ANOTACIONES.md) alinea sesión/fotograma, valida archivos completos y cuenta anotaciones sin inferencia como omisiones. Ejemplo sin pesos:
+
+```powershell
+.\.venv\Scripts\python.exe -m sanvic.evaluate_objects --annotations examples/objects/reference.jsonl --predictions examples/objects/predictions.jsonl
+```
+
+`--objects-jsonl reports/inferences.jsonl --session-id scene01` permite exportar todas las inferencias al ejecutar con `--model`, incluso si la cola de presentación se trunca. Estas salidas requieren rutas nuevas. Los resultados son por fotograma anotado, no recall de acontecimientos.
+
 ## Qué se ha comprobado y qué falta
 
-- Evaluador de objetos verificado con casos matemáticos, clases incorrectas, duplicados, omisiones, geometría extrema y 5.000 frames acumulados sin historial de cajas. Última batería: 219 aprobadas y 1 opt-in omitida sin pesos; 220 aprobadas al proporcionar el modelo real.
-
-- Verificación previa del detector: 192 pruebas locales aprobadas con el modelo real proporcionado expresamente: geometría, NMS por clase, límites, hashes, errores, selección de fotogramas y regresiones.
+- Evaluador por clase, alineación JSONL incremental y exportación completa verificados con datos matemáticos, archivos corruptos/incompletos, errores de cobertura y 10.000 frames sin cargar el corpus completo. La integración con el modelo real conserva las omisiones por muestreo. Última batería local: 276 pruebas aprobadas con pesos explícitos; sin pesos, 275 aprobadas y una opt-in omitida.
 - Carga e inferencia real CPU, demo STOP positiva y rectángulo sin detecciones al umbral utilizado. CI omite expresamente la prueba del modelo real cuando no se ha proporcionado el archivo.
 - Comparación del presupuesto neuronal sobre la misma escena sintética; condiciones, resultados y límites en [Experimento 002](docs/EXPERIMENTO_002.md).
 - Checks obligatorios de Python 3.11 y 3.12 con pytest, CLI, Ruff y auditoría. [SECURITY.md](SECURITY.md) distingue controles verificados y pendientes.
@@ -71,11 +79,11 @@ Falta medir precisión/recall de objetos sobre un conjunto anotado, calidad sem�
 
 ## Siguiente paso y autoinstrucciones de continuidad
 
-Ya está implementado el evaluador incremental de cajas por clase, con IoU espacial estable, umbrales explícitos y conteos micro/por clase. No retiene fotogramas ni aplica intervalos binomiales a frames correlacionados. API, formato de entrada y limitaciones en [EVALUACION_OBJETOS.md](docs/EVALUACION_OBJETOS.md). El siguiente entregable es un lector de anotaciones JSONL por sesión/fotograma, alineación con las observaciones del detector y comparación reproducible de umbrales/FPS sobre escenas anotadas.
+Ya está implementado el evaluador incremental de cajas por clase, con IoU espacial estable, umbrales explícitos y conteos micro/por clase. No retiene fotogramas ni aplica intervalos binomiales a frames correlacionados. API, formato de entrada y limitaciones en [EVALUACION_OBJETOS.md](docs/EVALUACION_OBJETOS.md). El lector JSONL, la exportación completa y la alineación ya están implementados. Siguiente entregable: resúmenes por sesión y comparación de configuraciones sobre el mismo corpus/partición; después estimar incertidumbre agrupada por sesiones cuando haya datos suficientes.
 
 1. Consultar main, PR, ramas e issues actuales; leer este README, [AGENTS.md](AGENTS.md) y el [protocolo de colaboración](docs/COLABORACION.md). El repositorio es la fuente de verdad.
 2. Registrar un entregable concreto y sus archivos antes de editar. Trabajar en una rama independiente sin solapar cambios ajenos.
-3. Conectar el evaluador existente a anotaciones y observaciones sincronizadas, incluyendo frames omitidos por muestreo; preparar escenas sintéticas anotadas y recreaciones consentidas. Separar ajuste y test por escena/sesión. No presentar el score como probabilidad calibrada ni como culpabilidad.
+3. Añadir resúmenes por sesión y comparación de configuraciones usando los flujos JSONL completos, conservando las omisiones por muestreo. Preparar escenas sintéticas anotadas y recreaciones consentidas. Separar ajuste y test por escena/sesión. No presentar el score como probabilidad calibrada ni como culpabilidad.
 4. Comparar después YOLOX-S con una alternativa menor, como NanoDet. Verificar contrato y licencias de código/pesos y medir precisión junto a recursos antes de reducir más los FPS o cuantizar.
 5. Ejecutar pytest, CLI, Ruff y auditoría según SECURITY.md. Activar pruebas con pesos locales explícitos; nunca descargarlos implícitamente desde los tests. Registrar resultados y limitaciones reales.
 6. Abrir PR, esperar CI en el SHA correcto, comprobar base/conflictos, integrar y verificar main. Cerrar el registro terminado, conservar pendientes en el roadmap y actualizar este README con estado comprobado y siguiente acción concreta. Mantener metodología e historiales extensos en docs.
@@ -84,7 +92,7 @@ RTSP/ONVIF, Windows, supervisión humana, multicámara y comprensión temporal s
 
 ## Código y documentación
 
-`sanvic/sources.py` gestiona las fuentes; `engine.py` y `buffer.py`, el motor ligero; `detection.py`, el adaptador y los metadatos de objetos; `episodes.py`, los episodios; `evaluation.py`, las métricas temporales; `object_evaluation.py`, la evaluación de objetos; `benchmark.py`, los ensayos aislados. `tests/` contiene las regresiones.
+`sanvic/sources.py` gestiona las fuentes; `engine.py` y `buffer.py`, el motor ligero; `detection.py`, el adaptador y los metadatos de objetos; `episodes.py`, los episodios; `evaluation.py`, las métricas temporales; `object_evaluation.py`, las métricas de objetos; `object_dataset.py` y `evaluate_objects.py`, JSONL y alineación incremental; `benchmark.py`, los ensayos aislados. `tests/` contiene las regresiones.
 
 [Roadmap](docs/ROADMAP.md) · [TFG](docs/TFG.md) · [Detector](docs/DETECTORES.md) · [Episodios](docs/EPISODIOS.md) · [Evaluación](docs/EVALUACION.md) · [Benchmark](docs/BENCHMARK.md) · [Experimento 001](docs/EXPERIMENTO_001.md) · [Experimento 002](docs/EXPERIMENTO_002.md) · [Historial](CHANGELOG.md) · [Seguridad](SECURITY.md) · [Terceros](THIRD_PARTY_NOTICES.md).
 

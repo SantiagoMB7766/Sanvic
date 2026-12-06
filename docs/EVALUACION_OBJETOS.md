@@ -13,7 +13,7 @@ result = evaluator.summary()
 assert result['micro']['true_positives'] == 1
 ```
 
-Box usa coordenadas xyxy normalizadas a [0,1], finitas y de área positiva. Para convertir una caja en píxeles, dividir sus coordenadas x por el ancho original y las y por la altura original. ObjectBox lleva clase entera no negativa; ObjectPrediction añade score finito en [0,1]. Cada update corresponde al mismo frame de una misma sesión/cámara en referencia y predicción; esa alineación la debe realizar el consumidor. Todavía no hay lector JSONL ni alineación automática de informes de la CLI.
+Box usa coordenadas xyxy normalizadas a [0,1], finitas y de área positiva. Para normalizar una caja expresada en píxeles, dividir sus coordenadas x por el ancho original y las y por la altura original. Para recuperar píxeles, multiplicar. ObjectBox lleva clase entera no negativa; ObjectPrediction añade score finito en [0,1]. Cada update corresponde al mismo frame de una misma sesión/cámara en referencia y predicción; la alineación está implementada mediante flujos JSONL completos en [ANOTACIONES.md](ANOTACIONES.md). La cola truncada del informe de la CLI no se usa como corpus.
 
 IoU es área de intersección dividida por área de unión. Se reescala cada eje por la extensión conjunta antes de multiplicar áreas, evitando underflow en cajas diminutas coincidentes; la precisión sigue limitada por float. Se prueban solapamiento conocido, bordes y geometría extrema.
 
