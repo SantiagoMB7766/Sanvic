@@ -19,7 +19,22 @@ from .object_dataset import PredictionWriter, new_output, validate_session
 from .object_evaluation import Box, ObjectBox, ObjectPrediction
 
 
-def run(args):
+def run(args: argparse.Namespace) -> None:
+    """Publish complete outputs exclusively before reporting success on stdout."""
+    with ExitStack() as publication:
+        report = (
+            publication.enter_context(new_output(Path(args.report)))
+            if args.report
+            else None
+        )
+        result = _run(args, publication)
+        text = json.dumps(result, indent=2, allow_nan=False)
+        if report is not None:
+            report.write(text + "\n")
+    print(text)
+
+
+def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
     if type(args.max_episodes) is not int or not 1 <= args.max_episodes <= 4096:
         raise ValueError("--max-episodes must be an integer between 1 and 4096")
     if not 1 <= args.max_object_frames <= 4096:
@@ -72,13 +87,15 @@ def run(args):
     episodes = deque(maxlen=args.max_episodes)
     completed_episodes = 0
     exporter = None
-    tracemalloc.start()
+    owns_trace = not tracemalloc.is_tracing()
+    if owns_trace:
+        tracemalloc.start()
     start = time.perf_counter()
     cpu = time.process_time()
     try:
         with ExitStack() as stack:
             if args.objects_jsonl is not None:
-                output = stack.enter_context(new_output(args.objects_jsonl))
+                output = publication.enter_context(new_output(args.objects_jsonl))
                 exporter = PredictionWriter(
                     output,
                     args.session_id,
@@ -152,11 +169,15 @@ def run(args):
                 raise RuntimeError("No frames received")
             if exporter is not None:
                 exporter.finish()
+                # Include buffered export writes in processing time; publication
+                # still waits for the complete, serializable metrics result.
+                output.flush()
     finally:
         if args.preview:
             cv2.destroyAllWindows()
         _, peak = tracemalloc.get_traced_memory()
-        tracemalloc.stop()
+        if owns_trace:
+            tracemalloc.stop()
     episode = segmenter.finish()
     if episode is not None:
         episodes.append(episode)
@@ -185,6 +206,7 @@ def run(args):
         "wall_seconds": round(elapsed, 4),
         "cpu_seconds": round(time.process_time() - cpu, 4),
         "python_peak_traced_bytes": peak,
+        "python_trace_scope": "run" if owns_trace else "caller_trace",
         "throughput_input_fps": round(engine.frames / max(elapsed, 1e-9), 2),
         "visual_activity": {
             "schema_version": 1,
@@ -200,12 +222,7 @@ def run(args):
         if objects is not None
         else {"enabled": False},
     }
-    if engine.frames == 0:
-        raise RuntimeError("No frames received")
-    text = json.dumps(result, indent=2, allow_nan=False)
-    print(text)
-    if args.report:
-        Path(args.report).write_text(text + "\n", encoding="utf-8")
+    return result
 
 
 def main():

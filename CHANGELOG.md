@@ -1,5 +1,8 @@
 # Historial
 ## En desarrollo
+- Revisión transversal: CLI y benchmark protegen informes existentes y publican resultados completos; la CLI conserva el perfil tracemalloc externo y declara su ámbito. Los exports se mantienen provisionales hasta serializar métricas, sin anunciar éxito antes de publicar.
+- IoU temporal estable mediante longitud del casco; tasas horarias no representables fallan explícitamente. Repeticiones booleanas rechazadas y frames sintéticos fraccionales completos con cierre temporal exclusivo.
+- Evaluador de cajas filtra aristas por IoU antes de ordenarlas; mismos conteos, con menor CPU en los casos dispersos artificiales medidos. Método, regresiones y límites en REVISION_001.md.
 - Corpus sintético anotado desde geometría (fondo, señal breve, desplazada y estática) y experimento de cadencia 1/5 FPS con procesos nuevos, repeticiones alternadas, exports completos y evaluación/comparación. Resultados reales y límites en EXPERIMENTO_003.md; no cambia el presupuesto por defecto.
 - Comparador incremental de informes de objetos por sesión, con diferencias candidato−base por clase/global/sesión, cobertura y hashes. Lector estricto que valida parámetros, conteos, ratios, orden y totales sin retener el historial; publicación solo tras completar ambos informes.
 - Actualizadas Actions checkout a 7.0.1 y setup-python a 7.1.0, fijadas por SHA, con revisión de cambios y CI conjunto en Python 3.11/3.12; se conservan permisos y protecciones.

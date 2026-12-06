@@ -8,6 +8,7 @@ import statistics
 import subprocess
 import sys
 import time
+from contextlib import ExitStack
 from dataclasses import asdict
 from pathlib import Path
 
@@ -17,6 +18,7 @@ import numpy as np
 from . import __version__
 from .engine import Engine, Settings
 from .synthetic import frames
+from .object_dataset import new_output
 
 
 CONFIGURATIONS = {
@@ -24,8 +26,12 @@ CONFIGURATIONS = {
     "adaptive": Settings(idle_fps=2, active_fps=10),
 }
 METRICS = (
-    "cpu_seconds", "wall_seconds", "peak_rss_bytes",
-    "peak_buffer_payload_bytes", "sample_fraction", "throughput_input_fps",
+    "cpu_seconds",
+    "wall_seconds",
+    "peak_rss_bytes",
+    "peak_buffer_payload_bytes",
+    "sample_fraction",
+    "throughput_input_fps",
 )
 
 
@@ -42,7 +48,7 @@ def _peak_rss_bytes() -> int | None:
 def _validate(seconds: float, repeats: int) -> None:
     if not math.isfinite(seconds) or not 1 <= seconds <= 120:
         raise ValueError("Duration must be between 1 and 120 seconds")
-    if not isinstance(repeats, int) or not 1 <= repeats <= 20:
+    if type(repeats) is not int or not 1 <= repeats <= 20:
         raise ValueError("Repetitions must be between 1 and 20")
 
 
@@ -72,8 +78,13 @@ def run_trial(mode: str, seconds: float) -> dict:
 
 def _isolated_trial(mode: str, seconds: float) -> dict:
     command = [
-        sys.executable, "-m", "sanvic.benchmark",
-        "--worker", mode, "--seconds", str(seconds),
+        sys.executable,
+        "-m",
+        "sanvic.benchmark",
+        "--worker",
+        mode,
+        "--seconds",
+        str(seconds),
     ]
     completed = subprocess.run(
         command, check=True, capture_output=True, text=True, timeout=300
@@ -90,9 +101,14 @@ def summarize(trials: list[dict]) -> dict:
         for key in METRICS:
             values = [trial[key] for trial in group if trial[key] is not None]
             metrics[key] = (
-                {"median": statistics.median(values), "min": min(values),
-                 "max": max(values), "n": len(values)}
-                if values else None
+                {
+                    "median": statistics.median(values),
+                    "min": min(values),
+                    "max": max(values),
+                    "n": len(values),
+                }
+                if values
+                else None
             )
         summary[mode] = metrics
     return summary
@@ -109,10 +125,14 @@ def benchmark(seconds: float = 24, repeats: int = 5) -> dict:
     return {
         "schema_version": 1,
         "environment": {
-            "sanvic": __version__, "python": platform.python_version(),
-            "numpy": np.__version__, "opencv": cv2.__version__,
-            "os": platform.system(), "architecture": platform.machine(),
-            "opencv_threads": 1, "opencl": False,
+            "sanvic": __version__,
+            "python": platform.python_version(),
+            "numpy": np.__version__,
+            "opencv": cv2.__version__,
+            "os": platform.system(),
+            "architecture": platform.machine(),
+            "opencv_threads": 1,
+            "opencl": False,
         },
         "input": {"source": "synthetic_rectangle", "seconds": seconds, "fps": 25},
         "configurations": {name: asdict(cfg) for name, cfg in CONFIGURATIONS.items()},
@@ -130,13 +150,20 @@ def main() -> None:
     parser.add_argument("--worker", choices=CONFIGURATIONS, help=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
-        result = (
-            run_trial(args.worker, args.seconds) if args.worker
-            else benchmark(args.seconds, args.repeats)
-        )
-        output = json.dumps(result, indent=2, allow_nan=False)
-        if args.report:
-            args.report.write_text(output + "\n", encoding="utf-8")
+        with ExitStack() as publication:
+            report = (
+                publication.enter_context(new_output(args.report))
+                if args.report
+                else None
+            )
+            result = (
+                run_trial(args.worker, args.seconds)
+                if args.worker
+                else benchmark(args.seconds, args.repeats)
+            )
+            output = json.dumps(result, indent=2, allow_nan=False)
+            if report is not None:
+                report.write(output + "\n")
         print(output)
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"Benchmark: {exc}\n")
