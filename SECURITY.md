@@ -10,7 +10,7 @@ Configurar 2FA, reglas de main, PR obligatoria sin aprobación humana mínima, c
 
 Verificado el 6 de diciembre de 2026 mediante lectura del ruleset `Protect main` (28872251): activo sobre la rama por defecto, PR obligatoria sin mínimo de aprobaciones humanas, resolución de conversaciones, checks `test (3.11)` y `test (3.12)` con base actualizada, bloqueo de borrado y force push, sin actores con bypass. El endpoint de protección clásica devuelve 403 a la integración disponible; la verificación anterior corresponde al ruleset, no a ese endpoint. No se ha verificado 2FA de colaboradores, secret scanning ni push protection.
 
-El workflow ejecuta pruebas, CLI sintética, Ruff para errores de sintaxis/variables/importaciones (E9/F) y pip-audit estricto, con permisos `contents: read`, sin persistencia de credenciales, Actions fijadas por SHA y límite de 10 minutos por job. Los controles se ejecutan dentro de los dos checks ya exigidos por el ruleset, sin crear un check adicional que pudiera quedar fuera de la protección. No se usa `continue-on-error` ni una lista de vulnerabilidades ignoradas.
+El workflow crea un entorno virtual aislado y ejecuta pruebas, CLI sintética, Ruff para errores de sintaxis/variables/importaciones (E9/F) y pip-audit estricto, con permisos `contents: read`, sin persistencia de credenciales, Actions fijadas por SHA y límite de 10 minutos por job. Los controles se ejecutan dentro de los dos checks ya exigidos por el ruleset, sin crear un check adicional que pudiera quedar fuera de la protección. No se usa `continue-on-error` ni una lista de vulnerabilidades ignoradas.
 
 ## Comprobaciones locales
 
@@ -28,6 +28,8 @@ python -m sanvic.cli --seconds 12
 
 Ruff 0.17.6 (MIT) y pip-audit 2.10.1 (Apache-2.0) solo se instalan con el extra `quality`; no forman parte del motor instalado normalmente. Sus versiones directas están fijadas para mantener estable el control; sus dependencias transitivas y las del motor todavía no tienen un lockfile.
 
+El backend de construcción y el extra `quality` exigen `setuptools>=84.1.0`. El primer ensayo de CI detectó vulnerabilidades conocidas en setuptools 79.0.1 preinstalado en el runner Python 3.11. Se exige una versión corregida también en el entorno de desarrollo, sin excluir setuptools de la auditoría.
+
 En PowerShell, crear `reports` con `New-Item -ItemType Directory -Force reports`; ejecutar los comandos con el Python del entorno virtual.
 
 pip-audit consulta una base externa de vulnerabilidades conocidas: requiere red en desarrollo/CI. Se genera un manifiesto con `pip freeze --all` que incluye herramientas, pip y todas las dependencias transitivas instaladas. Solo se excluye `sanvic-edge`, el código fuente local comprobado con lint y pruebas. `--no-deps` audita esas versiones exactas ya instaladas, sin resolver otras; no se omiten las transitivas del manifiesto. Usar un entorno limpio sin otras instalaciones editables. En pip-audit 2.10.1, combinar `--strict` con `--skip-editable` falla también con Sanvic editable; por eso se usa un manifiesto completo explícito, sin rebajar el modo estricto.
@@ -35,5 +37,7 @@ pip-audit consulta una base externa de vulnerabilidades conocidas: requiere red 
 Una consulta fallida o colección incompleta no es una auditoría aprobada. El resultado depende del entorno y de la fecha; no demuestra ausencia de vulnerabilidades desconocidas ni cubre por sí solo todos los componentes nativos de OpenCV/FFmpeg.
 
 Mantener los SHA verificados al revisar Dependabot. Los saltos mayores de Actions y OpenCV requieren revisión de compatibilidad; un pase de pruebas básicas no basta para integrarlos. La ejecución del motor sigue siendo local, sin consultas al auditor.
+
+Las Actions conservadas declaran Node 20; los runners observados avisan de su obsolescencia y las ejecutan con Node 24. Revisar la migración explícita de Actions en las PR de Dependabot abiertas; no se ha desactivado esa protección del runner.
 
 Pendientes: análisis estático de seguridad adicional (Bandit/CodeQL), búsqueda de secretos (Gitleaks y configuración de GitHub), comprobación de tipos con mypy, lockfiles y matriz de compatibilidad Windows/modelos. No se presentan como controles activos.
