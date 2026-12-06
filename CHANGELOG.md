@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Ráfaga neuronal opt-in con presupuesto compartido, pico, enfriamiento y estado O(1), observable en cada frame; parámetros/contadores en informes y exports. Comparación 1/5/ráfaga con orden rotado y modelo real en EXPERIMENTO_005.md. Valor por defecto conservado y menor cobertura global que 5 FPS declarada.
 - Revisión transversal: CLI y benchmark protegen informes existentes y publican resultados completos; la CLI conserva el perfil tracemalloc externo y declara su ámbito. Los exports se mantienen provisionales hasta serializar métricas, sin anunciar éxito antes de publicar.
 - IoU temporal estable mediante longitud del casco; tasas horarias no representables fallan explícitamente. Repeticiones booleanas rechazadas y frames sintéticos fraccionales completos con cierre temporal exclusivo.
 - Evaluador de cajas filtra aristas por IoU antes de ordenarlas; mismos conteos, con menor CPU en los casos dispersos artificiales medidos. Método, regresiones y límites en REVISION_001.md.

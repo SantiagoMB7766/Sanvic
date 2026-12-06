@@ -121,7 +121,10 @@ def _code_sha256() -> str:
     return digest.hexdigest()
 
 
-def _run_scene(scene: str, mode: int, model: Path, folder: Path) -> dict:
+def _run_scene(scene: str, mode: int | str, model: Path, folder: Path) -> dict:
+    if mode not in (*MODES, "burst"):
+        raise ValueError("Unknown experiment configuration")
+    peak_fps = 5 if mode == "burst" else mode
     command = [
         sys.executable,
         "-m",
@@ -133,7 +136,7 @@ def _run_scene(scene: str, mode: int, model: Path, folder: Path) -> dict:
         "--model",
         str(model),
         "--detection-fps",
-        str(mode),
+        "1" if mode == "burst" else str(mode),
         "--opencv-threads",
         "1",
         "--max-object-frames",
@@ -143,6 +146,8 @@ def _run_scene(scene: str, mode: int, model: Path, folder: Path) -> dict:
         "--session-id",
         scene,
     ]
+    if mode == "burst":
+        command.append("--detection-burst")
     start = time.perf_counter()
     with (folder / f"{scene}.metrics.json").open("x", encoding="utf-8") as output:
         subprocess.run(
@@ -159,7 +164,15 @@ def _run_scene(scene: str, mode: int, model: Path, folder: Path) -> dict:
         result["input_frames"] != OBJECT_FRAMES
         or result["source_kind"] != f"synthetic_object_{scene}"
         or not result["object_detection"]["enabled"]
-        or result["object_detection"]["max_inference_fps"] != mode
+        or result["object_detection"]["max_inference_fps"] != peak_fps
+        or (
+            mode == "burst"
+            and (
+                result.get("inference_policy", {}).get("kind") != "motion_burst"
+                or result["inference_policy"].get("settings", {}).get("baseline_fps")
+                != 1
+            )
+        )
         or result["object_export"]["records"]
         != result["object_detection"]["frames_inferred"]
     ):
@@ -168,7 +181,9 @@ def _run_scene(scene: str, mode: int, model: Path, folder: Path) -> dict:
     return result
 
 
-def run_experiment(model: Path, output_dir: Path, repeats: int = 3) -> dict:
+def run_experiment(
+    model: Path, output_dir: Path, repeats: int = 3, *, include_burst: bool = False
+) -> dict:
     """A new directory per run. Incomplete runs never publish experiment.json.
 
     Raw scene exports/metrics remain as diagnostics after failure. Three repeats
@@ -176,6 +191,8 @@ def run_experiment(model: Path, output_dir: Path, repeats: int = 3) -> dict:
     """
     if type(repeats) is not int or not 1 <= repeats <= 5:
         raise ValueError("Repetitions must be an integer in [1,5]")
+    if type(include_burst) is not bool:
+        raise ValueError("include_burst must be a boolean")
     if not model.is_file():
         raise ValueError("Provide the existing approved local ONNX model explicitly")
     fingerprint = _code_sha256()
@@ -183,9 +200,15 @@ def run_experiment(model: Path, output_dir: Path, repeats: int = 3) -> dict:
     reference = output_dir / "reference.jsonl"
     write_reference(reference)
     trials, comparisons = [], []
+    modes = (*MODES, "burst") if include_burst else MODES
+    policies = {}
     environment = settings = detector_settings = model_metadata = None
     for repetition in range(1, repeats + 1):
-        order = MODES if repetition % 2 else tuple(reversed(MODES))
+        if include_burst:
+            offset = (repetition - 1) % len(modes)
+            order = modes[offset:] + modes[:offset]
+        else:
+            order = MODES if repetition % 2 else tuple(reversed(MODES))
         session_paths = {}
         for mode in order:
             folder = output_dir / f"r{repetition}-fps{mode}"
@@ -194,6 +217,10 @@ def run_experiment(model: Path, output_dir: Path, repeats: int = 3) -> dict:
                 scene: _run_scene(scene, mode, model, folder) for scene in OBJECT_SCENES
             }
             for scene in scenes.values():
+                declared = scene.get("inference_policy", {})
+                policy = {k: declared[k] for k in ("kind", "settings") if k in declared}
+                if policy != policies.setdefault(str(mode), policy):
+                    raise ValueError("Inference policy changed during the experiment")
                 signature = {
                     k: scene["object_detection"][k]
                     for k in ("model_id", "model_sha256", "model_size_bytes", "backend")
@@ -239,7 +266,8 @@ def run_experiment(model: Path, output_dir: Path, repeats: int = 3) -> dict:
             trials.append(
                 {
                     "repetition": repetition,
-                    "max_inference_fps": mode,
+                    "configuration": str(mode),
+                    "max_inference_fps": 5 if mode == "burst" else mode,
                     "quality": quality,
                     "source_export_sha256": hashes,
                     "cpu_seconds": sum(s["cpu_seconds"] for s in scenes.values()),
@@ -262,24 +290,32 @@ def run_experiment(model: Path, output_dir: Path, repeats: int = 3) -> dict:
                             "input_frames": s["input_frames"],
                             "sampled_frames": s["sampled_frames"],
                             "frames_inferred": s["object_detection"]["frames_inferred"],
+                            "policy_counters": s.get("inference_policy", {}).get(
+                                "counters"
+                            ),
                         }
                         for name, s in scenes.items()
                     },
                 }
             )
-        with (
-            session_paths[1].open("rb") as baseline,
-            session_paths[5].open("rb") as candidate,
-            new_output(output_dir / f"r{repetition}-deltas.jsonl") as sink,
-        ):
-            comparisons.append(
-                compare_reports(baseline, candidate, session_report=sink)
-            )
+        for candidate_mode in modes[1:]:
+            suffix = "-burst-deltas" if candidate_mode == "burst" else "-deltas"
+            with (
+                session_paths[1].open("rb") as baseline,
+                session_paths[candidate_mode].open("rb") as candidate,
+                new_output(output_dir / f"r{repetition}{suffix}.jsonl") as sink,
+            ):
+                comparisons.append(
+                    {
+                        **compare_reports(baseline, candidate, session_report=sink),
+                        "candidate_configuration": str(candidate_mode),
+                    }
+                )
     if _code_sha256() != fingerprint:
         raise ValueError("Source code changed during the experiment")
     summary = {}
-    for mode in MODES:
-        group = [t for t in trials if t["max_inference_fps"] == mode]
+    for mode in modes:
+        group = [t for t in trials if t["configuration"] == str(mode)]
         summary[str(mode)] = {}
         for key in _COST:
             values = [t[key] for t in group]
@@ -297,6 +333,8 @@ def run_experiment(model: Path, output_dir: Path, repeats: int = 3) -> dict:
         "detector_settings": detector_settings,
         "model": model_metadata,
         "repeats_per_mode": repeats,
+        "configurations": policies,
+        "include_burst": include_burst,
         "input": {
             "fixture": "drawn_stop_v1",
             "scenes": list(OBJECT_SCENES),
@@ -320,9 +358,16 @@ def main() -> None:
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument(
+        "--include-burst",
+        action="store_true",
+        help="Compare 1/5 FPS and bounded motion-onset bursts, rotating configuration order",
+    )
     args = parser.parse_args()
     try:
-        result = run_experiment(args.model, args.output_dir, args.repeats)
+        result = run_experiment(
+            args.model, args.output_dir, args.repeats, include_burst=args.include_burst
+        )
         print(
             json.dumps(
                 {

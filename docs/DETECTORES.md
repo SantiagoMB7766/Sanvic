@@ -50,13 +50,31 @@ Por defecto se filtra con score >= 0.4, se conservan hasta 300 candidatos antes 
 
 ## Presupuesto y retención
 
-La CLI ofrece los fotogramas seleccionados por el motor a `DetectionSession`. El segmentador de actividad visual sigue recibiendo todos los fotogramas. El detector aplica además `--detection-fps` (1 por defecto); los seleccionados que llegan demasiado pronto se cuentan como `rate_limited_selected_frames`, sin ejecutar la red ni conservar imágenes.
+Por defecto, la CLI ofrece los fotogramas seleccionados por el motor a `DetectionSession`. El segmentador de actividad visual sigue recibiendo todos los fotogramas. El detector aplica además `--detection-fps` (1 por defecto); los seleccionados que llegan demasiado pronto se cuentan como `rate_limited_selected_frames`, sin ejecutar la red ni conservar imágenes.
 
 El presupuesto usa tiempos de la fuente, no un deadline de CPU ni un limitador global de energía. Puede ejecutar menos veces que el máximo solicitado porque depende también del muestreo ligero. No es un sistema de colas, sincronización multicámara o control adaptativo de latencia. En archivos se hereda la temporalización nominal por FPS de la fuente; VFR/PTS todavía no se ha validado.
 
 `--max-object-frames` conserva los últimos N fotogramas inferidos como metadatos (64 por defecto, 1–4096). `--max-detections` limita detecciones por fotograma (50 por defecto, 1–300). Los contadores agregados cubren todas las inferencias; `retained_frames` y `evicted_frames` declaran truncamiento. No calcular métricas del experimento completo sobre una cola truncada.
 
-Los tiempos de inferencia incluyen preprocesado, red y postprocesado. El tiempo de carga/hash se registra por separado y queda fuera de `wall_seconds` del procesamiento. `python_peak_traced_bytes` empieza después de cargar el modelo y no mide la memoria nativa de la red ni RSS. Los límites de metadatos y JPEG no limitan esas otras memorias. OpenCV usa un hilo y OpenCL desactivado por defecto en CLI; esto no limita otros runtimes o bibliotecas del proceso.
+Los tiempos de inferencia incluyen preprocesado, red y postprocesado. El tiempo de carga/hash se registra por separado y queda fuera de `wall_seconds` del procesamiento. `python_peak_traced_bytes` se mide después de cargar el modelo cuando la CLI inicia el perfil (`python_trace_scope=run`); si conserva uno externo (`caller_trace`), el pico pertenece a ese perfil. No mide la memoria nativa de la red ni RSS. Los límites de metadatos y JPEG no limitan esas otras memorias. OpenCV usa un hilo y OpenCL desactivado por defecto en CLI; esto no limita otros runtimes o bibliotecas del proceso.
+
+## Ráfaga experimental con límites
+
+```bash
+python -m sanvic.cli --source synthetic_object_brief --seconds 2 --model models/public/yolox_s.onnx --detection-burst
+```
+
+Esta opción exige un modelo y `--detection-fps <=5`. La base sigue siendo 1 FPS por defecto, con pico de 5 FPS. Se abre una ventana de 0.4 s al pasar la fracción de cambio de menor a mayor o igual que 0.004, y se exige enfriamiento de 2 s antes de otra apertura. Movimiento sostenido no extiende la ventana. Abrirla no garantiza inferencia: pueden impedirla el presupuesto o la separación mínima. Huecos >1 s la cierran; no se acumula un historial de frames. No es reconocimiento de un acontecimiento semántico.
+
+Base y ráfaga comparten dos créditos iniciales/máximos, repuestos a la frecuencia base. Cada intento consume uno y se exige separación de al menos 1/pico, con tolerancia de 1 ns. El depósito impone N <= C+rT por intervalo, sujeto a redondeo de float y al inicio de cada controlador. La cota es por flujo y timestamps de observación; reiniciar un controlador crea un presupuesto inicial nuevo. No es un límite global de energía/CPU ni una garantía de latencia real.
+
+La ráfaga observa todos los frames y puede inferir en uno que no haya sido elegido para JPEG. Conserva su índice original en el export y no elimina los FN de frames omitidos. Inferir no obliga a almacenar la imagen: no se garantiza JPEG de evidencia para cada inferencia extra. El contador `sampled_frames` sigue describiendo JPEG seleccionado, no todos los forwards.
+
+`object_detection.max_inference_fps` declara el pico efectivo; `inference_policy.settings` registra base, pico, capacidad, ventana, enfriamiento, umbral y hueco. Los contadores declaran admisiones base/ráfaga y rechazos por presupuesto/separación/enfriamiento. Una admisión reserva un intento incluso si el detector falla; una ejecución fallida no publica el informe final. Admisiones y forwards se contrastan al terminar correctamente. `burst_admissions` no significa ese número de forwards extra frente a la base: las ráfagas también desplazan futuras inferencias normales.
+
+En este modo, los descartes del controlador están en `inference_policy.counters`; `rate_limited_selected_frames` solo cuenta rechazos del límite posterior de `DetectionSession`. No se debe sumar ese contador a los forwards y esperar obtener el número de JPEG seleccionados cuando hay ráfaga.
+
+El ensayo [005](EXPERIMENTO_005.md) captó un frame de una aparición de 0.2 s con menor CPU que mantener el presupuesto 5 FPS, pero con menor recall global por frame. La opción sigue desactivada por defecto. Falta ampliar fases/duraciones, movimiento persistente/fondo cambiante y datos representativos.
 
 ## Prueba local opcional
 
@@ -67,4 +85,4 @@ SANVIC_TEST_MODEL=models/public/yolox_s.onnx .venv/bin/python -m pytest -q
 
 En PowerShell, establecer `$env:SANVIC_TEST_MODEL = 'models/public/yolox_s.onnx'` y usar el Python del entorno. Sin esa variable, la prueba del modelo real se omite de forma explícita; CI no descarga pesos. Las otras pruebas usan salidas raw matemáticas y dobles de prueba, sin atribuirles validación neuronal.
 
-La demo STOP solo comprueba una detección positiva reproducible sobre un dibujo. Ver [Experimento 002](EXPERIMENTO_002.md). El siguiente paso es evaluar objetos contra anotaciones por clase y comparar pérdida de información, latencia y recursos al variar FPS/modelo.
+La demo STOP solo comprueba una detección positiva reproducible sobre un dibujo. El evaluador por clase, los informes/comparador y los experimentos anotados de cadencia ya están implementados. Ver [Experimento 002](EXPERIMENTO_002.md), [003](EXPERIMENTO_003.md) y [005](EXPERIMENTO_005.md). El siguiente paso es ampliar escenarios/fases y medir presencia/latencia bien definidas, además de cobertura y recursos, antes de variar valores por defecto o modelo.
