@@ -3,6 +3,7 @@ import math
 import cv2
 import numpy as np
 from .buffer import RingBuffer
+from .images import bgr_frame_size
 
 @dataclass(frozen=True, slots=True)
 class Settings:
@@ -42,11 +43,7 @@ class Engine:
     def process(self, frame: np.ndarray, now: float) -> dict:
         if not math.isfinite(now) or now < 0 or now < self.last_time:
             raise ValueError('Time must be finite and monotonic')
-        if (not isinstance(frame, np.ndarray) or frame.dtype != np.uint8
-                or frame.ndim != 3 or frame.shape[2] != 3
-                or frame.shape[0] == 0 or frame.shape[1] == 0):
-            raise ValueError('Expected a nonempty uint8 BGR frame with three channels')
-        height, width = frame.shape[:2]
+        height, width = bgr_frame_size(frame)
         # Bound both axes: width alone leaves portrait inputs unbounded.
         scale = min(1.0, self.cfg.width / width, self.cfg.height / height)
         size = (max(1, round(width * scale)), max(1, round(height * scale)))

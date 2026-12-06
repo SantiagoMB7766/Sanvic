@@ -1,52 +1,91 @@
-# Sanvic — Alpha 0.1
+# Sanvic
 
-Proyecto experimental de inteligencia visual contextual para seguridad, con procesamiento local, supervisión humana y optimización de recursos. También sirve de base de investigación para el TFG de Matemáticas e Ingeniería de Software.
+Prototipo de visión artificial local para investigar acontecimientos observables en vídeo. Proyecto empresarial y base de investigación del TFG de Matemáticas e Ingeniería de Software.
 
-## Estado actual
-Motor de vídeo sintético, webcam y archivos locales; detección de cambios visuales, muestreo adaptativo, búfer acotado, agrupación incremental en episodios temporales y evaluación matemática de intervalos con emparejamiento de cardinalidad máxima. No hay todavía un modelo neuronal ni detección semántica de incidentes. No utilizar en vigilancia operativa.
+## Estado actual — 6 de diciembre de 2026
 
-## Instalación (Windows PowerShell)
+Sanvic procesa vídeo local, identifica cambios visuales, los agrupa en episodios temporales y puede ejecutar un detector neuronal de objetos. La red es opcional: requiere un modelo local aprobado y no se descarga nada durante la ejecución.
+
+Detectar un objeto no permite concluir que se ha producido un hurto, una agresión o un accidente. Todavía no hay clasificador de incidentes ni validación para vigilancia operativa.
+
+| Área | Implementado |
+| --- | --- |
+| Vídeo | Rectángulo y señal STOP sintéticos, webcam y archivos locales; liberación de captura al finalizar o fallar. |
+| Motor ligero | Cambios entre fotogramas, muestreo adaptativo y preprocesado dentro de 320 × 320 por defecto. |
+| Datos retenidos | Búfer JPEG con límites de edad, bytes e ítems; colas acotadas de metadatos de episodios y objetos. |
+| Objetos | Adaptador CPU OpenCV DNN para el export ONNX concreto de YOLOX-S de OpenCV Zoo; tamaño y SHA-256 verificados antes del parser. Cajas, clase y score, sin identidades. |
+| Inferencia selectiva | Solo sobre fotogramas seleccionados y con máximo independiente de 1 inferencia/s por defecto. Un hilo de OpenCV por defecto. |
+| Episodios | Quietud, corte por huecos de captura y cierre en el último fotograma observado. |
+| Matemáticas | IoU temporal, emparejamiento de cardinalidad máxima y métricas por evento; pruebas de casos solapados y oráculo exhaustivo. |
+| Calidad | Benchmark aislado, configuración/versiones en JSON, pytest, Ruff, pip-audit estricto, Actions fijadas por SHA y main protegida. |
+
+## Instalación y prueba básica
+
+Windows PowerShell, Python 3.12:
+
 ```powershell
 git clone https://github.com/SantiagoMB7766/Sanvic.git
 cd Sanvic
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[test]"
+.\.venv\Scripts\python.exe -m pip install -e ".[test,quality]"
 .\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m sanvic.cli --seconds 24
+.\.venv\Scripts\python.exe -m sanvic.cli --seconds 12
 ```
-Webcam opcional y autorizada:
+
+En Linux/macOS, crear el entorno con `python3 -m venv .venv` y usar `.venv/bin/python`. La instalación y la auditoría necesitan red; el procesamiento de vídeo funciona localmente. La prueba básica no necesita pesos neuronales.
+
+Webcam, solo en un espacio autorizado:
+
 ```powershell
 .\.venv\Scripts\python.exe -m sanvic.cli --source webcam --preview --seconds 60
 ```
-Q cierra la vista previa. En Linux/macOS usar python3 y .venv/bin/python. No hay conexiones de red durante la ejecución.
 
-## Colaboración
-Ambos socios y sus agentes de IA pueden integrar sus propios cambios sin esperar una aprobación humana, siempre que los checks obligatorios pasen y la rama esté actualizada. Las revisiones humanas son opcionales; no se simulan aprobaciones ni se eluden protecciones.
+Q cierra la vista previa. Las escenas sintéticas y los archivos se procesan offline; sus FPS de throughput no representan reproducción en tiempo real ni capacidad multicámara.
 
-Antes de editar, leer [AGENTS.md](AGENTS.md), consultar `main`, issues abiertas, PR y ramas activas. Anunciar en la issue qué archivos o módulo se van a modificar, quién lo trabaja y la rama elegida. Si ya hay trabajo activo que se solapa, elegir otra tarea o coordinar explícitamente. Las issues son un registro de coordinación, no un bloqueo atómico.
+## Activar objetos
 
-Trabajar en ramas cortas e independientes, abrir PR, documentar cambios y pruebas, comprobar CI y volver a verificar el estado de `main` antes de fusionar. Nunca escribir directamente en `main`, usar force push ni sobrescribir cambios ajenos. Ante conflictos, resolver conservando ambos trabajos y repetir pruebas; si no es posible con seguridad, dejar la PR abierta y avisar.
+El modelo admitido ocupa 35.858.002 bytes. La descarga es explícita y opcional; el programa nunca la inicia. Instrucciones de descarga, hash, licencia y contrato en [DETECTORES.md](docs/DETECTORES.md).
 
-Actualizar README cuando cambie el estado del proyecto, CHANGELOG para cambios y docs para experimentos. Ningún agente debe asumir que otra IA conoce conversaciones privadas. Al terminar, registrar en la issue el commit/PR, resultados, limitaciones y siguiente paso. Ver [protocolo de colaboración](docs/COLABORACION.md).
+Una vez proporcionado el archivo:
 
-## Arquitectura
-- sanvic/sources.py: fuentes y liberación de captura.
-- sanvic/engine.py: análisis básico y muestreo adaptativo.
-- sanvic/buffer.py: búfer por edad, bytes e ítems.
-- sanvic/benchmark.py: benchmark sintético reproducible en procesos aislados; ver [metodología](docs/BENCHMARK.md).
-- sanvic/evaluation.py: métricas temporales por evento, sin perder aciertos por una asignación voraz.
-- sanvic/episodes.py: episodios de cambio visual con cortes por huecos de captura, sin clasificar acciones.
-- tests/: pruebas automatizadas.
-- docs/: investigación, experimentos y roadmap.
+```powershell
+.\.venv\Scripts\python.exe -m sanvic.cli --source synthetic_stop_sign --model models/public/yolox_s.onnx --seconds 12 --preview
+```
 
-La detección básica inspecciona todos los fotogramas. El búfer guarda JPEG reducidos en RAM, no el vídeo original. Los resultados de payload no representan RSS ni energía. Las métricas temporales no validan todavía precisión semántica.
+La demo dibuja una señal STOP sin fotografías de personas. El modelo real ha reconocido esa señal en la comprobación local. Esto verifica la integración, no la precisión en un comercio.
 
-El preprocesado conserva la proporción dentro de 320 × 320 píxeles por defecto, sin ampliar imágenes pequeñas. `Settings.width` y `Settings.height` aceptan enteros entre 64 y 4096. Se admiten fotogramas BGR `uint8` de tres canales y tiempos no negativos, finitos y no decrecientes. Los límites de bytes e ítems del búfer deben ser enteros positivos. Estos límites acotan el preprocesado y el payload retenido; no limitan la memoria que use el decodificador al recibir el vídeo original.
+`--detection-fps` regula la frecuencia neuronal independientemente de los FPS del búfer. `--max-detections` limita los objetos por fotograma y `--max-object-frames` los fotogramas inferidos retenidos en el informe. Los scores no están calibrados como probabilidades de incidentes. La vista previa muestra cajas solo en el fotograma inferido.
 
-La CLI incluye `visual_activity` en su JSON con intervalos, fracción máxima de cambio y motivo de cierre. Retiene los últimos 128 episodios como máximo, configurable con `--max-episodes` (1–4096), y cuenta cuántos metadatos ha descartado. No guarda imágenes en el informe. Ver [contrato temporal y limitaciones](docs/EPISODIOS.md) antes de usar estos intervalos en experimentos.
+El JSON conserva las métricas del motor y añade `object_detection`, configuración, versiones, tiempos y contadores de truncamiento. No incluye imágenes, rutas de la fuente ni identidades. Detectar la misma señal en dos fotogramas cuenta como dos detecciones, no como dos objetos distintos.
 
-## Documentación
-[Roadmap](docs/ROADMAP.md) · [TFG](docs/TFG.md) · [Experimento 001](docs/EXPERIMENTO_001.md) · [Evaluación](docs/EVALUACION.md) · [Historial](CHANGELOG.md) · [Seguridad](SECURITY.md).
+## Qué se ha comprobado y qué falta
+
+- 192 pruebas locales aprobadas con el modelo real proporcionado expresamente: geometría, NMS por clase, límites, hashes, errores, selección de fotogramas y regresiones.
+- Carga e inferencia real CPU, demo STOP positiva y rectángulo sin detecciones al umbral utilizado. CI omite expresamente la prueba del modelo real cuando no se ha proporcionado el archivo.
+- Comparación del presupuesto neuronal sobre la misma escena sintética; condiciones, resultados y límites en [Experimento 002](docs/EXPERIMENTO_002.md).
+- Checks obligatorios de Python 3.11 y 3.12 con pytest, CLI, Ruff y auditoría. [SECURITY.md](SECURITY.md) distingue controles verificados y pendientes.
+
+Falta medir precisión/recall de objetos sobre un conjunto anotado, calidad semántica de incidentes, energía y rendimiento en el ordenador del usuario. La memoria nativa de la red y del decodificador no está limitada por el búfer JPEG ni medida por `tracemalloc`. Reducir la frecuencia neuronal puede omitir eventos rápidos; ese compromiso todavía debe evaluarse.
+
+## Siguiente paso y autoinstrucciones de continuidad
+
+El siguiente entregable es un evaluador de objetos por clase con IoU de cajas, emparejamiento uno a uno y formato reproducible de anotaciones. Permitirá comparar umbral, resolución y presupuesto neuronal sobre las mismas escenas.
+
+1. Consultar main, PR, ramas e issues actuales; leer este README, [AGENTS.md](AGENTS.md) y el [protocolo de colaboración](docs/COLABORACION.md). El repositorio es la fuente de verdad.
+2. Registrar un entregable concreto y sus archivos antes de editar. Trabajar en una rama independiente sin solapar cambios ajenos.
+3. Implementar el evaluador de cajas y sus casos límite; preparar después escenas sintéticas anotadas y recreaciones consentidas. Separar ajuste y test por escena/sesión. No presentar el score como probabilidad calibrada ni como culpabilidad.
+4. Comparar después YOLOX-S con una alternativa menor, como NanoDet. Verificar contrato y licencias de código/pesos y medir precisión junto a recursos antes de reducir más los FPS o cuantizar.
+5. Ejecutar pytest, CLI, Ruff y auditoría según SECURITY.md. Activar pruebas con pesos locales explícitos; nunca descargarlos implícitamente desde los tests. Registrar resultados y limitaciones reales.
+6. Abrir PR, esperar CI en el SHA correcto, comprobar base/conflictos, integrar y verificar main. Cerrar el registro terminado, conservar pendientes en el roadmap y actualizar este README con estado comprobado y siguiente acción concreta. Mantener metodología e historiales extensos en docs.
+
+RTSP/ONVIF, Windows, supervisión humana, multicámara y comprensión temporal semántica siguen pendientes en el [roadmap](docs/ROADMAP.md). Sanvic OS permanece como investigación futura, después de validar motor y modelos en hardware real.
+
+## Código y documentación
+
+`sanvic/sources.py` gestiona las fuentes; `engine.py` y `buffer.py`, el motor ligero; `detection.py`, el adaptador y los metadatos de objetos; `episodes.py`, los episodios; `evaluation.py`, las métricas temporales; `benchmark.py`, los ensayos aislados. `tests/` contiene las regresiones.
+
+[Roadmap](docs/ROADMAP.md) · [TFG](docs/TFG.md) · [Detector](docs/DETECTORES.md) · [Episodios](docs/EPISODIOS.md) · [Evaluación](docs/EVALUACION.md) · [Benchmark](docs/BENCHMARK.md) · [Experimento 001](docs/EXPERIMENTO_001.md) · [Experimento 002](docs/EXPERIMENTO_002.md) · [Historial](CHANGELOG.md) · [Seguridad](SECURITY.md) · [Terceros](THIRD_PARTY_NOTICES.md).
 
 ## Privacidad y propiedad intelectual
-No publicar grabaciones de personas, credenciales, datos privados o pesos no autorizados. No identificar personas ni construir historiales personales generalizados o puntuaciones individuales de peligrosidad. Las alertas futuras deben referirse a acontecimientos observables y requerir revisión humana. Licencia pendiente de acuerdo de socios; repositorio público no equivale a licencia de reutilización.
+
+No publicar grabaciones de personas, credenciales, URL privadas, datos personales ni pesos privados. No implementar identificación biométrica, historiales personales entre cámaras o puntuaciones individuales de peligrosidad. Las futuras incidencias exigirán revisión humana. Los pesos públicos no se incluyen en el repositorio. La licencia del código propio de Sanvic sigue pendiente de acuerdo de socios; la de sus componentes externos no sustituye ese acuerdo.

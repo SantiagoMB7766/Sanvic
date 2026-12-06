@@ -10,7 +10,7 @@ import time
 import cv2
 import numpy as np
 
-from .synthetic import frames
+from .synthetic import frames, stop_sign_frames
 
 
 FrameStream = Iterator[tuple[float, np.ndarray]]
@@ -47,8 +47,9 @@ def open_source(source: str, seconds: float) -> Iterator[VideoSource]:
     """Open a bounded local source; release the capture even on failure."""
     if not math.isfinite(seconds) or seconds <= 0:
         raise ValueError('--seconds must be positive and finite')
-    if source == 'synthetic':
-        yield VideoSource('synthetic', frames(seconds))
+    if source in ('synthetic', 'synthetic_stop_sign'):
+        generate = frames if source == 'synthetic' else stop_sign_frames
+        yield VideoSource(source, generate(seconds))
         return
     live = source == 'webcam'
     if not live and not Path(source).is_file():

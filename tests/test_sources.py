@@ -14,6 +14,15 @@ def test_synthetic_source():
     assert timestamps == sorted(timestamps)
 
 
+def test_stop_sign_source_is_local_deterministic_and_duration_bounded():
+    with open_source('synthetic_stop_sign', .1) as source:
+        frames = list(source.frames)
+        assert source.kind == 'synthetic_stop_sign'
+    assert [time for time, _ in frames] == [0, .04, .08]
+    frames[0][1][:] = 0
+    assert frames[1][1].max() > 0
+
+
 @pytest.mark.parametrize('seconds', [0, -1, float('nan'), float('inf')])
 def test_invalid_duration(seconds):
     with pytest.raises(ValueError), open_source('synthetic', seconds):
