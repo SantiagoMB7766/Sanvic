@@ -16,7 +16,7 @@ Detectar un objeto no permite concluir que se ha producido un hurto, una agresi�
 | Objetos | Adaptador CPU OpenCV DNN para el export ONNX concreto de YOLOX-S de OpenCV Zoo; tamaño y SHA-256 verificados antes del parser. Cajas, clase y score, sin identidades. |
 | Inferencia selectiva | Solo sobre fotogramas seleccionados y con máximo independiente de 1 inferencia/s por defecto. Un hilo de OpenCV por defecto. |
 | Episodios | Quietud, corte por huecos de captura y cierre en el último fotograma observado. |
-| Matemáticas | IoU temporal y espacial; emparejamiento de cardinalidad máxima; métricas por evento y evaluación incremental de objetos por clase (precisión, recall y F1 micro). |
+| Matemáticas | IoU temporal y espacial; emparejamiento de cardinalidad máxima; métricas por evento y evaluación incremental de objetos por clase y sesión (precisión, recall y F1 micro). |
 | Calidad | Benchmark aislado, configuración/versiones en JSON, pytest, Ruff, pip-audit estricto, Actions fijadas por SHA y main protegida. |
 
 ## Instalación y prueba básica
@@ -68,9 +68,11 @@ El [formato JSONL](docs/ANOTACIONES.md) alinea sesión/fotograma, valida archivo
 
 `--objects-jsonl reports/inferences.jsonl --session-id scene01` permite exportar todas las inferencias al ejecutar con `--model`, incluso si la cola de presentación se trunca. Estas salidas requieren rutas nuevas. Los resultados son por fotograma anotado, no recall de acontecimientos.
 
+Para obtener también un JSONL por sesión, añadir `--sessions-report reports/sessions.jsonl --partition test` al comando de evaluación. Crear previamente `reports/`. La partición (`train`, `validation` o `test`) es una declaración del responsable del corpus; no comprueba por sí sola que las sesiones de ajuste y test sean distintas. El informe conserva cobertura y omisiones, no acumula sesiones en memoria y solo se publica tras validar las entradas completas.
+
 ## Qué se ha comprobado y qué falta
 
-- Evaluador por clase, alineación JSONL incremental y exportación completa verificados con datos matemáticos, archivos corruptos/incompletos, errores de cobertura y 10.000 frames sin cargar el corpus completo. La integración con el modelo real conserva las omisiones por muestreo. Última batería local: 276 pruebas aprobadas con pesos explícitos; sin pesos, 275 aprobadas y una opt-in omitida.
+- Evaluador por clase, alineación JSONL, exportación completa e informes por sesión verificados con datos matemáticos, archivos corruptos/incompletos y errores de cobertura. Probados 10.000 frames y 10.000 sesiones generadas sin historial retenido; el límite de `tracemalloc` comprueba asignaciones Python, no RSS. La integración con el modelo real conserva las omisiones por muestreo. Última batería local: 293 pruebas aprobadas con pesos explícitos; la prueba neuronal opt-in se omite si no se proporciona el modelo.
 - Carga e inferencia real CPU, demo STOP positiva y rectángulo sin detecciones al umbral utilizado. CI omite expresamente la prueba del modelo real cuando no se ha proporcionado el archivo.
 - Comparación del presupuesto neuronal sobre la misma escena sintética; condiciones, resultados y límites en [Experimento 002](docs/EXPERIMENTO_002.md).
 - Checks obligatorios de Python 3.11 y 3.12 con pytest, CLI, Ruff y auditoría. [SECURITY.md](SECURITY.md) distingue controles verificados y pendientes.
@@ -79,11 +81,11 @@ Falta medir precisión/recall de objetos sobre un conjunto anotado, calidad sem�
 
 ## Siguiente paso y autoinstrucciones de continuidad
 
-Ya está implementado el evaluador incremental de cajas por clase, con IoU espacial estable, umbrales explícitos y conteos micro/por clase. No retiene fotogramas ni aplica intervalos binomiales a frames correlacionados. API, formato de entrada y limitaciones en [EVALUACION_OBJETOS.md](docs/EVALUACION_OBJETOS.md). El lector JSONL, la exportación completa y la alineación ya están implementados. Siguiente entregable: resúmenes por sesión y comparación de configuraciones sobre el mismo corpus/partición; después estimar incertidumbre agrupada por sesiones cuando haya datos suficientes.
+Ya están implementados el evaluador de cajas por clase, el lector JSONL, la exportación completa, la alineación y los informes incrementales por sesión con cobertura explícita. Los conteos de las sesiones se suman sin repetir el matching ni promediar sus porcentajes; los cocientes sin denominador siguen siendo `null`. No se retienen historiales ni se aplican intervalos binomiales a frames correlacionados. API y límites en [EVALUACION_OBJETOS.md](docs/EVALUACION_OBJETOS.md) y [ANOTACIONES.md](docs/ANOTACIONES.md). Siguiente entregable: comparación de dos configuraciones sobre las mismas anotaciones y partición, validando hashes, umbrales, sesiones y cobertura; después estimar incertidumbre agrupada por sesiones cuando haya datos suficientes.
 
 1. Consultar main, PR, ramas e issues actuales; leer este README, [AGENTS.md](AGENTS.md) y el [protocolo de colaboración](docs/COLABORACION.md). El repositorio es la fuente de verdad.
 2. Registrar un entregable concreto y sus archivos antes de editar. Trabajar en una rama independiente sin solapar cambios ajenos.
-3. Añadir resúmenes por sesión y comparación de configuraciones usando los flujos JSONL completos, conservando las omisiones por muestreo. Preparar escenas sintéticas anotadas y recreaciones consentidas. Separar ajuste y test por escena/sesión. No presentar el score como probabilidad calibrada ni como culpabilidad.
+3. Implementar la comparación de dos configuraciones usando los informes completos por sesión: exigir la misma referencia/partición/umbrales, comprobar integridad y totales, alinear sesiones y mostrar diferencias de TP/FP/FN, métricas y cobertura. No ocultar las omisiones por muestreo ni declarar un ganador estadístico sin incertidumbre válida. Preparar escenas sintéticas anotadas y recreaciones consentidas, separando ajuste y test por escena/sesión. No presentar el score como probabilidad calibrada ni como culpabilidad.
 4. Comparar después YOLOX-S con una alternativa menor, como NanoDet. Verificar contrato y licencias de código/pesos y medir precisión junto a recursos antes de reducir más los FPS o cuantizar.
 5. Ejecutar pytest, CLI, Ruff y auditoría según SECURITY.md. Activar pruebas con pesos locales explícitos; nunca descargarlos implícitamente desde los tests. Registrar resultados y limitaciones reales.
 6. Abrir PR, esperar CI en el SHA correcto, comprobar base/conflictos, integrar y verificar main. Cerrar el registro terminado, conservar pendientes en el roadmap y actualizar este README con estado comprobado y siguiente acción concreta. Mantener metodología e historiales extensos en docs.

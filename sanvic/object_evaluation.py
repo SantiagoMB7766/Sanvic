@@ -184,6 +184,23 @@ class ObjectEvaluator:
             self._counts[class_id] = self._counts.get(class_id, Counts()) + counts
         self.frames += 1
 
+    def merge(self, other: "ObjectEvaluator") -> None:
+        """Sum disjoint evaluations without repeating matching or averaging ratios.
+
+        Callers must ensure that the inputs are disjoint; no frame IDs are kept.
+        Reject incompatible configurations before changing any counters.
+        """
+        fields = ("min_iou", "score_threshold", "num_classes", "max_boxes_per_frame")
+        if (
+            not isinstance(other, ObjectEvaluator)
+            or other is self
+            or any(getattr(self, field) != getattr(other, field) for field in fields)
+        ):
+            raise ValueError("Cannot merge incompatible or identical evaluators")
+        for class_id, counts in other._counts.items():
+            self._counts[class_id] = self._counts.get(class_id, Counts()) + counts
+        self.frames += other.frames
+
     def summary(self) -> dict:
         micro = Counts()
         for counts in self._counts.values():

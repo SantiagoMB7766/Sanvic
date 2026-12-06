@@ -156,3 +156,39 @@ def test_invalid_score(score):
 
 def test_disjoint_tiny_boxes_do_not_divide_by_zero():
     assert box_iou(Box(0, 0, 1e-300, 1e-300), Box(0.5, 0.5, 0.6, 0.6)) == 0
+
+
+def test_merge_sums_counts_instead_of_averaging_session_ratios():
+    first, second, combined = (ObjectEvaluator() for _ in range(3))
+    first.update([obj()], [pred()])
+    second.update([obj(), obj(1)], [pred(1), pred(1), pred(2)])
+    combined.update([obj()], [pred()])
+    combined.update([obj(), obj(1)], [pred(1), pred(1), pred(2)])
+    before = second.summary()
+    first.merge(second)
+    assert first.summary() == combined.summary()
+    assert first.summary()["micro"]["precision"] == 0.5
+    assert second.summary() == before
+    first.merge(ObjectEvaluator())
+    assert first.summary() == combined.summary()
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        None,
+        ObjectEvaluator(min_iou=0.6),
+        ObjectEvaluator(score_threshold=0.5),
+        ObjectEvaluator(num_classes=2),
+        ObjectEvaluator(max_boxes_per_frame=1),
+    ],
+)
+def test_merge_rejects_configuration_mismatch_before_mutation(other):
+    evaluator = ObjectEvaluator()
+    evaluator.update([obj()], [pred()])
+    before = evaluator.summary()
+    with pytest.raises(ValueError):
+        evaluator.merge(other)
+    with pytest.raises(ValueError):
+        evaluator.merge(evaluator)
+    assert evaluator.summary() == before
