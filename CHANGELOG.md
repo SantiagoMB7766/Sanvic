@@ -1,7 +1,7 @@
 # Historial
 ## En desarrollo
 - CI añade Ruff (E9/F) y auditoría estricta de dependencias con pip-audit dentro de los checks existentes; Actions fijadas por SHA y jobs limitados a 10 minutos.
-- CI usa un entorno virtual aislado y exige setuptools corregido (>=84.1.0) también en el backend de construcción, tras detectar vulnerabilidades de la versión preinstalada del runner.
+- CI usa un entorno virtual aislado y versiones corregidas de setuptools (>=84.1.0, también en el backend de construcción) y pip (>=26.2), tras detectar vulnerabilidades de las herramientas preinstaladas.
 - Episodios incrementales de actividad visual, corte por huecos de captura y cierre sin extrapolar al terminar la fuente; metadatos acotados en los informes de la CLI.
 - Límites de ancho y altura en preprocesado, validación de fotogramas BGR y rechazo de capacidades no enteras/no finitas que podían eludir límites del búfer.
 - Las entradas rechazadas y los errores de preprocesado no adelantan el estado temporal del motor.

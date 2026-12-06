@@ -28,7 +28,7 @@ python -m sanvic.cli --seconds 12
 
 Ruff 0.17.6 (MIT) y pip-audit 2.10.1 (Apache-2.0) solo se instalan con el extra `quality`; no forman parte del motor instalado normalmente. Sus versiones directas están fijadas para mantener estable el control; sus dependencias transitivas y las del motor todavía no tienen un lockfile.
 
-El backend de construcción y el extra `quality` exigen `setuptools>=84.1.0`. El primer ensayo de CI detectó vulnerabilidades conocidas en setuptools 79.0.1 preinstalado en el runner Python 3.11. Se exige una versión corregida también en el entorno de desarrollo, sin excluir setuptools de la auditoría.
+El backend de construcción y el extra `quality` exigen `setuptools>=84.1.0`; el extra también exige `pip>=26.2`. Los ensayos de CI detectaron vulnerabilidades conocidas en setuptools 79.0.1 del runner Python 3.11 y en pip 25.0.1 sembrado por el entorno virtual Python 3.12. CI actualiza pip al crear el entorno, y el extra mantiene los mínimos corregidos también en desarrollo, sin excluir estas herramientas de la auditoría.
 
 En PowerShell, crear `reports` con `New-Item -ItemType Directory -Force reports`; ejecutar los comandos con el Python del entorno virtual.
 
