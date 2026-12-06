@@ -1,0 +1,386 @@
+"""Explicit, local YOLOX inference through OpenCV DNN on CPU.
+
+Only the raw-output OpenCV Zoo YOLOX-S export is supported. Model files are
+not bundled or downloaded. See docs/DETECTORES.md for the model contract,
+upstream attribution and the distinction between scores and probabilities.
+"""
+
+from collections import deque
+from dataclasses import asdict, dataclass
+from functools import lru_cache
+import hashlib
+import math
+from pathlib import Path
+import time
+from typing import Protocol
+
+import cv2
+import numpy as np
+
+from .images import bgr_frame_size
+
+
+MODEL_ID = "opencv-zoo-yolox-s-2022nov"
+MODEL_SHA256 = "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063"
+MODEL_SIZE_BYTES = 35_858_002
+INPUT_SIZE = 640
+COCO_LABELS = (
+    "person",
+    "bicycle",
+    "car",
+    "motorcycle",
+    "airplane",
+    "bus",
+    "train",
+    "truck",
+    "boat",
+    "traffic light",
+    "fire hydrant",
+    "stop sign",
+    "parking meter",
+    "bench",
+    "bird",
+    "cat",
+    "dog",
+    "horse",
+    "sheep",
+    "cow",
+    "elephant",
+    "bear",
+    "zebra",
+    "giraffe",
+    "backpack",
+    "umbrella",
+    "handbag",
+    "tie",
+    "suitcase",
+    "frisbee",
+    "skis",
+    "snowboard",
+    "sports ball",
+    "kite",
+    "baseball bat",
+    "baseball glove",
+    "skateboard",
+    "surfboard",
+    "tennis racket",
+    "bottle",
+    "wine glass",
+    "cup",
+    "fork",
+    "knife",
+    "spoon",
+    "bowl",
+    "banana",
+    "apple",
+    "sandwich",
+    "orange",
+    "broccoli",
+    "carrot",
+    "hot dog",
+    "pizza",
+    "donut",
+    "cake",
+    "chair",
+    "couch",
+    "potted plant",
+    "bed",
+    "dining table",
+    "toilet",
+    "tv",
+    "laptop",
+    "mouse",
+    "remote",
+    "keyboard",
+    "cell phone",
+    "microwave",
+    "oven",
+    "toaster",
+    "sink",
+    "refrigerator",
+    "book",
+    "clock",
+    "vase",
+    "scissors",
+    "teddy bear",
+    "hair drier",
+    "toothbrush",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DetectionSettings:
+    score_threshold: float = 0.4
+    nms_iou: float = 0.5
+    max_detections: int = 50
+    pre_nms_top_k: int = 300
+
+    def __post_init__(self) -> None:
+        if (
+            not math.isfinite(self.score_threshold)
+            or not 0 < self.score_threshold <= 1
+            or not math.isfinite(self.nms_iou)
+            or not 0 < self.nms_iou <= 1
+            or type(self.max_detections) is not int
+            or type(self.pre_nms_top_k) is not int
+            or not 1 <= self.max_detections <= self.pre_nms_top_k <= 1000
+        ):
+            raise ValueError("Invalid object detection settings")
+
+
+@dataclass(frozen=True, slots=True)
+class Detection:
+    class_id: int
+    label: str
+    score: float
+    box_xyxy: tuple[float, float, float, float]
+
+
+@lru_cache(maxsize=1)
+def _grid() -> tuple[np.ndarray, np.ndarray]:
+    """Raw YOLOX cells in row-major order, strides 8, 16 and 32."""
+    cells, strides = [], []
+    for stride in (8, 16, 32):
+        side = INPUT_SIZE // stride
+        x, y = np.meshgrid(np.arange(side), np.arange(side))
+        cells.append(np.column_stack((x.ravel(), y.ravel())))
+        strides.append(np.full((side * side, 1), stride))
+    grid = np.concatenate(cells).astype(np.float64)
+    expanded = np.concatenate(strides).astype(np.float64)
+    grid.setflags(write=False)
+    expanded.setflags(write=False)
+    return grid, expanded
+
+
+def prepare_input(frame: np.ndarray) -> tuple[np.ndarray, tuple[float, float]]:
+    """RGB, unnormalized 0..255, top-left letterbox with value 114.
+
+    Return exact horizontal/vertical resize scales to undo integer rounding.
+    Only the fixed network canvas is converted to float32, not the full input.
+    """
+    height, width = bgr_frame_size(frame)
+    ratio = min(INPUT_SIZE / width, INPUT_SIZE / height)
+    resized_width = max(1, int(width * ratio))
+    resized_height = max(1, int(height * ratio))
+    canvas = np.full((INPUT_SIZE, INPUT_SIZE, 3), 114, dtype=np.uint8)
+    canvas[:resized_height, :resized_width] = cv2.resize(
+        frame, (resized_width, resized_height), interpolation=cv2.INTER_LINEAR
+    )
+    blob = cv2.dnn.blobFromImage(canvas, swapRB=True, ddepth=cv2.CV_32F)
+    return blob, (resized_width / width, resized_height / height)
+
+
+def _nms(
+    boxes: np.ndarray, classes: np.ndarray, limit: int, threshold: float
+) -> list[int]:
+    """Class-aware greedy NMS on score-sorted, positive-area clipped boxes."""
+    pending = np.arange(len(boxes))
+    kept = []
+    areas = (boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1])
+    while pending.size and len(kept) < limit:
+        index = int(pending[0])
+        kept.append(index)
+        pending = pending[1:]
+        if not pending.size:
+            break
+        overlap_size = np.maximum(
+            0,
+            np.minimum(boxes[index, 2:], boxes[pending, 2:])
+            - np.maximum(boxes[index, :2], boxes[pending, :2]),
+        )
+        intersection = overlap_size[:, 0] * overlap_size[:, 1]
+        iou = intersection / (areas[index] + areas[pending] - intersection)
+        suppress = (classes[pending] == classes[index]) & (iou > threshold)
+        pending = pending[~suppress]
+    return kept
+
+
+def decode_output(
+    output: np.ndarray,
+    frame_size: tuple[int, int],
+    scales: tuple[float, float],
+    settings: DetectionSettings,
+) -> tuple[Detection, ...]:
+    """Decode the fixed (1,8400,85) raw export without modifying its buffer.
+
+    Score = objectness * maximum class score. Keep at most pre_nms_top_k
+    candidates before class-aware NMS, then at most max_detections results.
+    Scores are not calibrated probabilities of an event or of culpability.
+    """
+    if (
+        not isinstance(output, np.ndarray)
+        or output.shape != (1, 8400, 85)
+        or output.dtype.kind != "f"
+        or not np.isfinite(output).all()
+    ):
+        raise ValueError("Expected finite raw YOLOX output of shape (1,8400,85)")
+    height, width = frame_size
+    if (
+        type(height) is not int
+        or type(width) is not int
+        or min(height, width) <= 0
+        or not all(math.isfinite(value) and value > 0 for value in scales)
+    ):
+        raise ValueError("Invalid image dimensions or resize scales")
+    raw = output[0]
+    if np.any(raw[:, 4:] < 0) or np.any(raw[:, 4:] > 1):
+        raise ValueError("Expected objectness and class scores in [0,1]")
+    classes = np.argmax(raw[:, 5:], axis=1)
+    scores = raw[:, 4] * raw[np.arange(len(raw)), classes + 5]
+    candidates = np.flatnonzero(scores >= settings.score_threshold)
+    if not candidates.size:
+        return ()
+    order = np.argsort(-scores[candidates], kind="stable")[: settings.pre_nms_top_k]
+    candidates = candidates[order]
+    selected = raw[candidates, :4].astype(np.float64)
+    # Reject pathological geometry before exponentiation instead of hiding overflow.
+    if np.any(np.abs(selected[:, 2:]) > 50) or np.any(np.abs(selected[:, :2]) > 1e6):
+        raise ValueError("Model produced unbounded box geometry")
+    grid, strides = _grid()
+    centers = (selected[:, :2] + grid[candidates]) * strides[candidates]
+    sizes = np.exp(selected[:, 2:]) * strides[candidates]
+    boxes = np.column_stack((centers - sizes / 2, centers + sizes / 2))
+    boxes[:, (0, 2)] = np.clip(boxes[:, (0, 2)] / scales[0], 0, width)
+    boxes[:, (1, 3)] = np.clip(boxes[:, (1, 3)] / scales[1], 0, height)
+    valid = (boxes[:, 2] > boxes[:, 0]) & (boxes[:, 3] > boxes[:, 1])
+    boxes, candidates = boxes[valid], candidates[valid]
+    chosen_classes = classes[candidates]
+    kept = _nms(boxes, chosen_classes, settings.max_detections, settings.nms_iou)
+    return tuple(
+        Detection(
+            int(chosen_classes[i]),
+            COCO_LABELS[chosen_classes[i]],
+            float(scores[candidates[i]]),
+            tuple(float(v) for v in boxes[i]),
+        )
+        for i in kept
+    )
+
+
+class YoloXDetector:
+    """Single-threaded local CPU adapter; construction never connects to a server."""
+
+    def __init__(
+        self, model_path: str | Path, settings: DetectionSettings | None = None
+    ) -> None:
+        self.settings = settings if settings is not None else DetectionSettings()
+        start = time.perf_counter()
+        path = Path(model_path)
+        if not path.is_file():
+            raise ValueError("Expected an existing local ONNX model file")
+        with path.open("rb") as handle:
+            # A bounded, single read also avoids hashing a different file from the
+            # one parsed if the supplied path changes between those operations.
+            payload = handle.read(MODEL_SIZE_BYTES + 1)
+        if (
+            len(payload) != MODEL_SIZE_BYTES
+            or hashlib.sha256(payload).hexdigest() != MODEL_SHA256
+        ):
+            raise ValueError(
+                "Model size/SHA-256 mismatch; use the documented OpenCV Zoo export"
+            )
+        self._net = cv2.dnn.readNetFromONNX(np.frombuffer(payload, dtype=np.uint8))
+        self._net.setPreferableBackend(cv2.dnn.DNN_BACKEND_OPENCV)
+        self._net.setPreferableTarget(cv2.dnn.DNN_TARGET_CPU)
+        self.load_wall_seconds = time.perf_counter() - start
+
+    def detect(self, frame: np.ndarray) -> tuple[Detection, ...]:
+        size = bgr_frame_size(frame)
+        blob, scales = prepare_input(frame)
+        self._net.setInput(blob)
+        output = self._net.forward()
+        return decode_output(output, size, scales, self.settings)
+
+    def metadata(self) -> dict:
+        return {
+            "model_id": MODEL_ID,
+            "model_sha256": MODEL_SHA256,
+            "model_size_bytes": MODEL_SIZE_BYTES,
+            "input_size": [INPUT_SIZE, INPUT_SIZE],
+            "backend": "opencv_cpu",
+            "settings": asdict(self.settings),
+            "load_wall_seconds": self.load_wall_seconds,
+            "score_calibrated": False,
+        }
+
+
+class ObjectDetector(Protocol):
+    def detect(self, frame: np.ndarray) -> tuple[Detection, ...]: ...
+    def metadata(self) -> dict: ...
+
+
+@dataclass(frozen=True, slots=True)
+class ObjectObservation:
+    timestamp: float
+    frame_width: int
+    frame_height: int
+    detections: tuple[Detection, ...]
+
+
+class DetectionSession:
+    """Record a bounded tail of inferred frames; no tracking or identity state."""
+
+    def __init__(
+        self, detector: ObjectDetector, max_frames: int = 64, max_fps: float = 1
+    ) -> None:
+        if type(max_frames) is not int or not 1 <= max_frames <= 4096:
+            raise ValueError(
+                "Object observation capacity must be an integer in [1,4096]"
+            )
+        if not math.isfinite(max_fps) or not 0 < max_fps <= 60:
+            raise ValueError("Object inference FPS must be finite and in (0,60]")
+        self.detector = detector
+        self.max_fps = max_fps
+        self._observations: deque[ObjectObservation] = deque(maxlen=max_frames)
+        self.frames_inferred = 0
+        self.detections_total = 0
+        self.inference_wall_seconds = 0.0
+        self.max_inference_wall_seconds = 0.0
+        self._last_time = -math.inf
+        self._last_inferred_time = -math.inf
+        self.rate_limited_frames = 0
+
+    def observe(self, frame: np.ndarray, now: float) -> tuple[Detection, ...] | None:
+        if not math.isfinite(now) or now < 0 or now < self._last_time:
+            raise ValueError(
+                "Object observation time must be finite, nonnegative and monotonic"
+            )
+        height, width = bgr_frame_size(frame)
+        if now - self._last_inferred_time + 1e-9 < 1 / self.max_fps:
+            self.rate_limited_frames += 1
+            self._last_time = now
+            return None
+        start = time.perf_counter()
+        detections = self.detector.detect(frame)
+        elapsed = time.perf_counter() - start
+        self._observations.append(ObjectObservation(now, width, height, detections))
+        self.frames_inferred += 1
+        self.detections_total += len(detections)
+        self.inference_wall_seconds += elapsed
+        self.max_inference_wall_seconds = max(self.max_inference_wall_seconds, elapsed)
+        self._last_time = now
+        self._last_inferred_time = now
+        return detections
+
+    def summary(self) -> dict:
+        return {
+            "enabled": True,
+            "schema_version": 1,
+            **self.detector.metadata(),
+            "frames_inferred": self.frames_inferred,
+            "max_inference_fps": self.max_fps,
+            "rate_limited_selected_frames": self.rate_limited_frames,
+            "detections_counted_across_frames": self.detections_total,
+            "retained_frames": len(self._observations),
+            "evicted_frames": self.frames_inferred - len(self._observations),
+            "inference_wall_seconds": self.inference_wall_seconds,
+            "mean_inference_wall_seconds": (
+                self.inference_wall_seconds / self.frames_inferred
+                if self.frames_inferred
+                else None
+            ),
+            "max_inference_wall_seconds": (
+                self.max_inference_wall_seconds if self.frames_inferred else None
+            ),
+            "observations": [asdict(item) for item in self._observations],
+        }

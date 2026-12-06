@@ -41,3 +41,9 @@ Mantener los SHA verificados al revisar Dependabot. Los saltos mayores de Action
 Las Actions conservadas declaran Node 20; los runners observados avisan de su obsolescencia y las ejecutan con Node 24. La migración explícita de Actions sigue pendiente en docs/ROADMAP.md, que conserva los enlaces de las propuestas cerradas por limpieza administrativa; no se ha desactivado esa protección del runner.
 
 Pendientes: análisis estático de seguridad adicional (Bandit/CodeQL), búsqueda de secretos (Gitleaks y configuración de GitHub), comprobación de tipos con mypy, lockfiles y matriz de compatibilidad Windows/modelos. No se presentan como controles activos.
+
+## Modelos locales
+
+El detector opcional solo admite el export ONNX documentado de YOLOX-S: comprueba tamaño exacto y SHA-256, con lectura acotada, y entrega al parser los mismos bytes verificados. No descarga archivos, no utiliza pickle/Torch y se mantiene desactivado sin `--model`. La verificación de integridad no sustituye la confianza en el proveedor ni garantiza ausencia de vulnerabilidades de OpenCV. No modificar la lista de integridad para aceptar archivos desconocidos.
+
+Los resultados son clases/cajas/scores sin identidad ni puntuación de peligrosidad. Los metadatos tienen límites independientes de los JPEG. Los tests normales no descargan pesos; la prueba del modelo real requiere el archivo local explícito y se omite de forma declarada si falta. Ver [DETECTORES.md](docs/DETECTORES.md) y [avisos de terceros](THIRD_PARTY_NOTICES.md).
