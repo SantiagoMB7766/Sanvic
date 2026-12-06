@@ -38,6 +38,6 @@ Una consulta fallida o colección incompleta no es una auditoría aprobada. El r
 
 Mantener los SHA verificados al revisar Dependabot. Los saltos mayores de Actions y OpenCV requieren revisión de compatibilidad; un pase de pruebas básicas no basta para integrarlos. La ejecución del motor sigue siendo local, sin consultas al auditor.
 
-Las Actions conservadas declaran Node 20; los runners observados avisan de su obsolescencia y las ejecutan con Node 24. Revisar la migración explícita de Actions en las PR de Dependabot abiertas; no se ha desactivado esa protección del runner.
+Las Actions conservadas declaran Node 20; los runners observados avisan de su obsolescencia y las ejecutan con Node 24. La migración explícita de Actions sigue pendiente en docs/ROADMAP.md, que conserva los enlaces de las propuestas cerradas por limpieza administrativa; no se ha desactivado esa protección del runner.
 
 Pendientes: análisis estático de seguridad adicional (Bandit/CodeQL), búsqueda de secretos (Gitleaks y configuración de GitHub), comprobación de tipos con mypy, lockfiles y matriz de compatibilidad Windows/modelos. No se presentan como controles activos.
