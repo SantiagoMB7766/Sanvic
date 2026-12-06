@@ -21,7 +21,13 @@ Webcam opcional y autorizada:
 Q cierra la vista previa. En Linux/macOS usar python3 y .venv/bin/python. No hay conexiones de red durante la ejecución.
 
 ## Colaboración
-Antes de programar, leer [AGENTS.md](AGENTS.md), consultar main y las issues, crear una rama y abrir PR. Cada PR debe documentar cambios, pruebas ejecutadas, limitaciones y mediciones. No modificar main directamente. Actualizar README si cambia el estado, CHANGELOG para cambios y docs para experimentos. Ningún agente debe asumir que otra IA conoce conversaciones privadas.
+Ambos socios y sus agentes de IA pueden integrar sus propios cambios sin esperar una aprobación humana, siempre que los checks obligatorios pasen y la rama esté actualizada. Las revisiones humanas son opcionales; no se simulan aprobaciones ni se eluden protecciones.
+
+Antes de editar, leer [AGENTS.md](AGENTS.md), consultar `main`, issues abiertas, PR y ramas activas. Anunciar en la issue qué archivos o módulo se van a modificar, quién lo trabaja y la rama elegida. Si ya hay trabajo activo que se solapa, elegir otra tarea o coordinar explícitamente. Las issues son un registro de coordinación, no un bloqueo atómico.
+
+Trabajar en ramas cortas e independientes, abrir PR, documentar cambios y pruebas, comprobar CI y volver a verificar el estado de `main` antes de fusionar. Nunca escribir directamente en `main`, usar force push ni sobrescribir cambios ajenos. Ante conflictos, resolver conservando ambos trabajos y repetir pruebas; si no es posible con seguridad, dejar la PR abierta y avisar.
+
+Actualizar README cuando cambie el estado del proyecto, CHANGELOG para cambios y docs para experimentos. Ningún agente debe asumir que otra IA conoce conversaciones privadas. Al terminar, registrar en la issue el commit/PR, resultados, limitaciones y siguiente paso. Ver [protocolo de colaboración](docs/COLABORACION.md).
 
 ## Arquitectura
 - sanvic/sources.py: fuentes y liberación de captura.
