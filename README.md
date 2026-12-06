@@ -3,7 +3,7 @@
 Proyecto experimental de inteligencia visual contextual para seguridad, con procesamiento local, supervisión humana y optimización de recursos. También sirve de base de investigación para el TFG de Matemáticas e Ingeniería de Software.
 
 ## Estado actual
-Motor de vídeo sintético, webcam y archivos locales; detección de cambios visuales, muestreo adaptativo, búfer acotado y evaluación matemática de intervalos con emparejamiento de cardinalidad máxima. No hay todavía un modelo neuronal ni detección semántica de incidentes. No utilizar en vigilancia operativa.
+Motor de vídeo sintético, webcam y archivos locales; detección de cambios visuales, muestreo adaptativo, búfer acotado, agrupación incremental en episodios temporales y evaluación matemática de intervalos con emparejamiento de cardinalidad máxima. No hay todavía un modelo neuronal ni detección semántica de incidentes. No utilizar en vigilancia operativa.
 
 ## Instalación (Windows PowerShell)
 ```powershell
@@ -35,12 +35,15 @@ Actualizar README cuando cambie el estado del proyecto, CHANGELOG para cambios y
 - sanvic/buffer.py: búfer por edad, bytes e ítems.
 - sanvic/benchmark.py: benchmark sintético reproducible en procesos aislados; ver [metodología](docs/BENCHMARK.md).
 - sanvic/evaluation.py: métricas temporales por evento, sin perder aciertos por una asignación voraz.
+- sanvic/episodes.py: episodios de cambio visual con cortes por huecos de captura, sin clasificar acciones.
 - tests/: pruebas automatizadas.
 - docs/: investigación, experimentos y roadmap.
 
 La detección básica inspecciona todos los fotogramas. El búfer guarda JPEG reducidos en RAM, no el vídeo original. Los resultados de payload no representan RSS ni energía. Las métricas temporales no validan todavía precisión semántica.
 
 El preprocesado conserva la proporción dentro de 320 × 320 píxeles por defecto, sin ampliar imágenes pequeñas. `Settings.width` y `Settings.height` aceptan enteros entre 64 y 4096. Se admiten fotogramas BGR `uint8` de tres canales y tiempos no negativos, finitos y no decrecientes. Los límites de bytes e ítems del búfer deben ser enteros positivos. Estos límites acotan el preprocesado y el payload retenido; no limitan la memoria que use el decodificador al recibir el vídeo original.
+
+La CLI incluye `visual_activity` en su JSON con intervalos, fracción máxima de cambio y motivo de cierre. Retiene los últimos 128 episodios como máximo, configurable con `--max-episodes` (1–4096), y cuenta cuántos metadatos ha descartado. No guarda imágenes en el informe. Ver [contrato temporal y limitaciones](docs/EPISODIOS.md) antes de usar estos intervalos en experimentos.
 
 ## Documentación
 [Roadmap](docs/ROADMAP.md) · [TFG](docs/TFG.md) · [Experimento 001](docs/EXPERIMENTO_001.md) · [Evaluación](docs/EVALUACION.md) · [Historial](CHANGELOG.md) · [Seguridad](SECURITY.md).
