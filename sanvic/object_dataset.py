@@ -66,56 +66,18 @@ class FrameRecord:
         return self.session_id, self.frame_index
 
 
-class FrameReader(Iterator[FrameRecord]):
-    """Consume one row at a time; hash is available only after valid completion."""
+class _JSONLReader:
+    """Shared bounded parser; schema/completion validation belongs to callers."""
 
-    def __init__(
-        self,
-        stream: BinaryIO,
-        role: str,
-        *,
-        num_classes: int = 80,
-        max_boxes: int = 500,
-        max_line_bytes: int = MAX_LINE_BYTES,
-    ) -> None:
+    def __init__(self, stream: BinaryIO, max_line_bytes: int = MAX_LINE_BYTES) -> None:
         if (
-            role not in ("reference", "predictions")
-            or type(num_classes) is not int
-            or not 1 <= num_classes <= 1000
-            or type(max_boxes) is not int
-            or not 1 <= max_boxes <= 1000
-            or type(max_line_bytes) is not int
+            type(max_line_bytes) is not int
             or not 128 <= max_line_bytes <= MAX_LINE_BYTES
         ):
-            raise ValueError("Invalid dataset reader configuration")
-        self.stream, self.role = stream, role
-        self.num_classes, self.max_boxes = num_classes, max_boxes
-        self.max_line_bytes = max_line_bytes
-        self.records = 0
+            raise ValueError("Invalid JSONL line capacity")
+        self.stream, self.max_line_bytes = stream, max_line_bytes
         self._line = 0
         self._hash = hashlib.sha256()
-        self._last_key: tuple[str, int] | None = None
-        self._complete = False
-        self._failed = False
-        manifest = self._read_json()
-        required = {"kind", "schema_version", "role"} | (
-            {"score_floor"} if role == "predictions" else set()
-        )
-        if (
-            not required <= manifest.keys()
-            or set(manifest) - required - {"metadata"}
-            or manifest.get("kind") != "manifest"
-            or type(manifest.get("schema_version")) is not int
-            or manifest["schema_version"] != 1
-            or manifest.get("role") != role
-            or not isinstance(manifest.get("metadata", {}), dict)
-        ):
-            raise ValueError("Invalid dataset manifest or role")
-        self.score_floor = (
-            _number(manifest["score_floor"]) if role == "predictions" else None
-        )
-        if self.score_floor is not None and not 0 <= self.score_floor <= 1:
-            raise ValueError("Invalid prediction export score floor")
 
     def _read_json(self) -> dict:
         raw = self.stream.readline(self.max_line_bytes + 1)
@@ -138,6 +100,54 @@ class FrameReader(Iterator[FrameRecord]):
         if not isinstance(value, dict):
             raise ValueError("Expected a JSON object per dataset line")
         return value
+
+
+class FrameReader(_JSONLReader, Iterator[FrameRecord]):
+    """Consume one row at a time; hash is available only after valid completion."""
+
+    def __init__(
+        self,
+        stream: BinaryIO,
+        role: str,
+        *,
+        num_classes: int = 80,
+        max_boxes: int = 500,
+        max_line_bytes: int = MAX_LINE_BYTES,
+    ) -> None:
+        if (
+            role not in ("reference", "predictions")
+            or type(num_classes) is not int
+            or not 1 <= num_classes <= 1000
+            or type(max_boxes) is not int
+            or not 1 <= max_boxes <= 1000
+        ):
+            raise ValueError("Invalid dataset reader configuration")
+        super().__init__(stream, max_line_bytes)
+        self.role = role
+        self.num_classes, self.max_boxes = num_classes, max_boxes
+        self.records = 0
+        self._last_key: tuple[str, int] | None = None
+        self._complete = False
+        self._failed = False
+        manifest = self._read_json()
+        required = {"kind", "schema_version", "role"} | (
+            {"score_floor"} if role == "predictions" else set()
+        )
+        if (
+            not required <= manifest.keys()
+            or set(manifest) - required - {"metadata"}
+            or manifest.get("kind") != "manifest"
+            or type(manifest.get("schema_version")) is not int
+            or manifest["schema_version"] != 1
+            or manifest.get("role") != role
+            or not isinstance(manifest.get("metadata", {}), dict)
+        ):
+            raise ValueError("Invalid dataset manifest or role")
+        self.score_floor = (
+            _number(manifest["score_floor"]) if role == "predictions" else None
+        )
+        if self.score_floor is not None and not 0 <= self.score_floor <= 1:
+            raise ValueError("Invalid prediction export score floor")
 
     def __iter__(self) -> "FrameReader":
         return self
