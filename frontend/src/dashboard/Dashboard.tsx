@@ -11,6 +11,11 @@ export function Dashboard({ client, open, goAlerts }: { client: Client; open: (i
   const alerts = useRemote(load, true)
   const service = useRemote(health, true)
   const items = alerts.data?.items
+  const states = [
+    { label: 'Pendientes', key: 'pending', count: items?.filter(item => item.state === 'pending_review').length ?? 0 },
+    { label: 'Confirmadas', key: 'confirmed', count: items?.filter(item => item.state === 'confirmed_observation').length ?? 0 },
+    { label: 'Descartadas', key: 'discarded', count: items?.filter(item => item.state === 'dismissed').length ?? 0 },
+  ]
   const cards = [
     { label: 'Alertas cargadas', value: items?.length, icon: Layers, hint: 'Primera página · hasta 25' },
     { label: 'Pendientes', value: items?.filter(item => item.state === 'pending_review').length, icon: Clock3, hint: 'En la página cargada' },
@@ -31,6 +36,16 @@ export function Dashboard({ client, open, goAlerts }: { client: Client; open: (i
         <small>API v1 · SQLite</small>
       </article>
     </div>
+    {items && !alerts.error && <section className="panel review-overview" aria-labelledby="review-overview-title">
+      <h2 id="review-overview-title">Distribución de revisiones</h2>
+      <p className="muted">Solo las {items.length} alertas de esta página; no son totales del sistema.</p>
+      {items.length > 0 && <div className="review-bar" aria-hidden="true">
+        {states.map(({ key, count }) => <span key={key} className={key} style={{ width: `${100 * count / items.length}%` }} />)}
+      </div>}
+      <div className="review-key">
+        {states.map(({ label, key, count }) => <span key={key}><i className={key} aria-hidden="true" />{label}: <strong>{count}</strong></span>)}
+      </div>
+    </section>}
     <section className="panel" aria-labelledby="activity-title">
       <div className="panel-header">
         <div><h2 id="activity-title">Actividad de la página cargada</h2><p className="muted">Hasta cinco últimas admisiones de esta página; no son totales globales.</p></div>

@@ -163,6 +163,10 @@ test('teclado, diseño móvil y capturas reales opcionales', async ({ page, back
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { name: 'Panel de control' })).toBeVisible()
   await expect(page.getByRole('table').getByRole('row')).toHaveCount(6)
+  const distribution = page.getByRole('region', { name: 'Distribución de revisiones' })
+  await expect(distribution).toContainText('Pendientes: 6')
+  await expect(distribution).toContainText('Confirmadas: 0')
+  await expect(distribution).toContainText('Descartadas: 0')
   const output = process.env.SANVIC_SCREENSHOTS
   if (output) {
     mkdirSync(output, { recursive: true })
