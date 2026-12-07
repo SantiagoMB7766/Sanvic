@@ -192,14 +192,14 @@
     "integrated_after": 20,
     "prepared_points": 4,
     "pending_points": 76,
-    "reason": "PR #61, #64 y #67 propias abiertas. C01 preparado (4); optimización de IoU mantiene F02 y no completa otro criterio. El perfil sintético aprobado y PR #66 de Miguel no validan salidas IA reales.",
+    "reason": "PR #69 en revisión optimiza NMS de los adaptadores ya integrados (F01) sin completar nuevos criterios. PR #61/#64/#67 siguen pendientes; corpus autorizado ausente.",
     "partial_evidence": {
       "C03": [
         "Verificador explícito de bytes con presupuestos y pruebas en corpus_media.py",
         "No hay corpus real ni alineación decodificada o independencia revisadas"
       ]
     },
-    "local_checks": "Optimización sobre main c677b37: 784 tests con ambos ONNX, sin omisiones; Ruff, pip check, CLI 12 s y auditoría estricta aprobados. Combinación temporal con #61/#64: 896 tests; combinación final incluyendo #66: 968 tests sin omisiones, Ruff y CLI aprobados.",
+    "local_checks": "PR #69: 848 tests con ambos ONNX locales sin omisiones; Ruff, pip check, CLI 12 s y pip-audit estrictos aprobados. NMS y oráculo racional. Registro histórico de compatibilidad #61/#64/#66/#67: 968 tests.",
     "maintenance_evidence": {
       "issue": 63,
       "pull_request": 64,
@@ -234,6 +234,22 @@
       "new_criteria_completed": [],
       "combined_tests_with_synthetic_alerts": 968,
       "synthetic_alerts_commit": "5263907ec9b6be7c9bbba8e9cc66479254e3594c"
+    },
+    "nms_evidence": {
+      "issue": 68,
+      "pull_request": 69,
+      "commit": "85fa7d326279f4dea5df377cd8c03a47c616c523",
+      "baseline_main": "817b04d504ed19764f186a2bacfbbb7cd74b3176",
+      "local_tests": 848,
+      "comparison": "docs/EXPERIMENTO_013.md en PR #69",
+      "cpu_reduction_multi_class_percent_range": [
+        33.5,
+        68.2
+      ],
+      "single_class_percent": 7.0,
+      "test_data": "cajas sintéticas; índices idénticos",
+      "real_quality_validated": false,
+      "criteria_completed": []
     }
   }
 }

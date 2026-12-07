@@ -78,6 +78,14 @@ Recuento de `santiago-mvp-v1`: F01–F05 siguen integrados (5 × 4 = 20); C01 pr
 
 Última consulta durante el cierre: Miguel integró #66 y main avanzó a `817b04d` (alertas sintéticas). La combinación de 968 pruebas ya incluye su contenido de runtime `5263907`. La PR #53 queda cerrada por esa integración; #54 conserva sus decisiones/fase pendientes y no se inicia desde nuestra línea. Las PR propias #61/#64/#67 siguen sin integrar; la integración de infraestructura sintética no completa criterios de IA ni cambia el 20 %. Se revisó el diff de main y no introduce cambios en el evaluador optimizado. Se resolvieron las colisiones documentales de CHANGELOG de #64/#67 reubicando nuestras entradas junto al historial de sus módulos, mediante commits normales sin merges ni reescritura.
 
+## Quinta pasada — supresión de cajas por clase
+
+Issue #68 y [PR #69](https://github.com/SantiagoMB7766/Sanvic/pull/69), rama `perf/68-santi-class-aware-nms` desde main `817b04d`. El NMS que usan YOLOX-S y NanoDet evita calcular IoU de candidatos de distintas clases, con camino directo cuando solo hay una clase. No se modifican los umbrales, formatos, modelos, captura ni la revisión sintética de Miguel. El oráculo independiente de áreas racionales comprueba índices y umbrales en 1/2/20/80 clases.
+
+[Experimento 013 en PR #69](https://github.com/SantiagoMB7766/Sanvic/blob/perf/68-santi-class-aware-nms/docs/EXPERIMENTO_013.md) registra siete pares alternados contra el módulo exacto de main. Mismos índices seleccionados; CPU mediana del posprocesado −33,5 a −68,2 % en controles geométricos multiclase y −7,0 % con una clase. La primera variante causó una regresión en una clase; se corrigió y se repitió la medición. Memoria Python pico menor en varios casos multiclase y ligeramente mayor en el de una clase; no es RSS. Entorno limpio con lock: **848 pruebas aprobadas sin omisiones** y ambos ONNX locales explícitos; Ruff, pip check, CLI 12 segundos y auditoría estricta aprobados. Sin medidas de throughput ONNX, precisión real, energía, Windows o piloto.
+
+F01–F05 continúan integrados (20 %), C01 preparado (4 puntos) en #61 y 19 criterios pendientes (76). La PR #69 mantiene F01; **20 % anterior → 20 % actual**. No completa O01/O02: precisan datos/hardware representativos y comparación de calidad neuronal. Sigue pendiente aplicar las herramientas de #50 a corpus autorizado con referencias independientes. No se realizó merge.
+
 ## Seguimiento de nuestra parte
 
 La versión `santiago-mvp-v1` fija **25 criterios de 4 puntos** para nuestra contribución al primer MVP acotado: un contexto, un evento observable, una cámara y revisión humana. Los criterios y evidencias están en [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json).
