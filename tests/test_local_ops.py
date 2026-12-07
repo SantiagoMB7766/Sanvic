@@ -114,8 +114,9 @@ def instance(tmp_path):
     with socket.socket() as first, socket.socket() as second:
         for sock in (first, second):
             sock.bind(("127.0.0.1", 0))
+        # Default startup budget: cold imports on shared runners can exceed a few seconds.
         config = Config(backend_port=first.getsockname()[1], frontend_port=second.getsockname()[1],
-                        max_events=2, startup_seconds=5)
+                        max_events=2, startup_seconds=12)
     write_json(state / "config.json", asdict(config))
     (state / "venv").symlink_to(sys.prefix, target_is_directory=True)
     dist = state / "frontend/dist"
@@ -138,7 +139,7 @@ def instance(tmp_path):
 
 
 def wait_for(predicate):
-    deadline = time.monotonic() + 8
+    deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
         if predicate():
             return
