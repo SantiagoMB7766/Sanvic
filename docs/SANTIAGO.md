@@ -50,6 +50,18 @@ Validación final local: **819 pruebas aprobadas, sin omisiones**, con ambos ONN
 
 [Experimento 010](EXPERIMENTO_010.md): seis procesos sobre los mismos 64 MiB artificiales. La implementación por bloques tuvo RSS pico mediana de 16,625 MiB y CPU de 0,046415 s, frente a 79,375 MiB y 0,218717 s en una referencia experimental que lee todo el archivo. Esa referencia no es una versión anterior de Sanvic. No son resultados de vídeo, inferencia ni energía. Las referencias/datos/escenas de corpus real siguen ausentes.
 
+## Tercera pasada - cajas legibles de webcam
+
+Santiago autorizó expresamente la corrección de la demo de inferencia (#63). Se preparó en una rama independiente desde main, [PR #64](https://github.com/SantiagoMB7766/Sanvic/pull/64), commit `4a0ebd63f31e988d275ca21124f29c286dcf8a52`. La PR #61 sigue limitada a corpus y continuidad; no incorpora el arreglo de preview. Ninguna se ha fusionado.
+
+La nueva caché conserva solo cajas/scores de la última inferencia hasta 1,5 s, con edad visible, fondo legible, borrado ante una inferencia vacía y caducidad por reloj de fuente/pared, tamaño o hueco. No añade inferencias, imágenes retenidas, identidades, tracking ni predicciones artificiales. Las posiciones son las últimas observadas; el score no se presenta como precisión real.
+
+La rama del arreglo aprobó 783 pruebas con ambos ONNX. En checkouts temporales se probaron además sus cambios junto a la captura de Miguel: 811 pruebas sobre `dcc49a1` y 813 sobre la actualización `bdc95b4`, sin alterar su rama. Ruff, CLI 12 s, pip check y auditoría estricta aprobados. El contrato mínimo de captura de #49 consta aprobado; el contrato v1 completo y otros acuerdos de #48 siguen pendientes.
+
+Seis procesos con el mismo dibujo de 100 frames: cajas visibles en 100/100 en vez de 4/100, con las mismas cuatro inferencias y contenido predicho. RSS pico mediana 322,1641 → 322,2617 MiB; CPU 1,9228 → 1,8758 s con rangos solapados, sin afirmar ahorro ni coste gráfico cero. Rasterización e inferencia reales con ventanas simuladas; falta la webcam física de Windows.
+
+Se entrega un ZIP nuevo de doble clic con el código de la demo aislado y manifiesto de hashes. Usa el Python/modelo Windows ya preparado por el lanzador anterior, sin reinstalar, descargar o sustituir esa copia. El ZIP extraído se probó con el entorno/modelo Linux existente; el CMD físico de Windows sigue pendiente. La corrección mejora presentación y pruebas de compatibilidad; no completa nuevos criterios del MVP ni sustituye corpus/datos representativos.
+
 ## Seguimiento de nuestra parte
 
 La versión `santiago-mvp-v1` fija **25 criterios de 4 puntos** para nuestra contribución al primer MVP acotado: un contexto, un evento observable, una cámara y revisión humana. Los criterios y evidencias están en [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json).

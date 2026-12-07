@@ -192,13 +192,27 @@
     "integrated_after": 20,
     "prepared_points": 4,
     "pending_points": 76,
-    "reason": "PR #61 aún abierta. C01 sigue preparado; verificar bytes sintéticos y ejecutar ONNX no completa otro criterio.",
+    "reason": "PR #61 y #64 abiertas. C01 sigue preparado; la corrección de preview y sus pruebas son mantenimiento, sin completar otro criterio.",
     "partial_evidence": {
       "C03": [
         "Verificador explícito de bytes con presupuestos y pruebas en corpus_media.py",
         "No hay corpus real ni alineación decodificada o independencia revisadas"
       ]
     },
-    "local_checks": "819 pruebas aprobadas sin omisiones con ambos ONNX; Ruff, CLI, pip check y auditoría estricta aprobados"
+    "local_checks": "Corpus: 819 con ambos ONNX; preview independiente: 783; combinación preview/captura bdc95b4: 813. Ruff, CLI y auditoría aprobados.",
+    "maintenance_evidence": {
+      "issue": 63,
+      "pull_request": 64,
+      "commit": "4a0ebd63f31e988d275ca21124f29c286dcf8a52",
+      "local_tests": 783,
+      "capture_compatibility_tests": 813,
+      "capture_compatibility_commit": "bdc95b487d4a94b2f485c5184a5b9b9f38a4ddb9",
+      "frames_with_boxes_before": 4,
+      "frames_with_boxes_after": 100,
+      "frames_total": 100,
+      "forwards_before": 4,
+      "forwards_after": 4,
+      "windows_physical_webcam_tested": false
+    }
   }
 }
