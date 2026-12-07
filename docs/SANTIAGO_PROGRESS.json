@@ -1,0 +1,300 @@
+{
+  "schema_version": 1,
+  "plan_version": "santiago-mvp-v1",
+  "updated_date": "2026-12-07",
+  "owner": "SantiagoMB7766",
+  "scope": "Contribución de IA/visión al primer MVP: un contexto, un evento observable, una cámara, revisión humana; excluye infraestructura de Miguel e investigación futura abierta. El evento/contexto y objetivos siguen pendientes de acuerdo.",
+  "baseline_commit": "dfa1d2d",
+  "measurement": "25 criterios binarios de 4 puntos. Porcentaje de planificación, no esfuerzo, plazo, precisión ni preparación comercial. Solo integrated suma al principal; prepared se informa aparte. Reabrir criterios ante regresiones y versionar el denominador si cambia el alcance.",
+  "items": [
+    {
+      "id": "F01",
+      "criterion": "Adaptadores de los dos exports verificados",
+      "weight": 4,
+      "status": "integrated",
+      "evidence": "sanvic/detection.py; sanvic/nanodet.py; docs/DETECTORES.md; docs/NANODET.md"
+    },
+    {
+      "id": "F02",
+      "criterion": "Lectores, exportación y evaluación matemática de cajas",
+      "weight": 4,
+      "status": "integrated",
+      "evidence": "sanvic/object_dataset.py; sanvic/object_evaluation.py; tests/test_object_dataset.py"
+    },
+    {
+      "id": "F03",
+      "criterion": "Evaluación y comparación incremental por sesión",
+      "weight": 4,
+      "status": "integrated",
+      "evidence": "sanvic/evaluate_objects.py; sanvic/session_reports.py; sanvic/compare_objects.py"
+    },
+    {
+      "id": "F04",
+      "criterion": "Cadencia acotada y base matemática temporal",
+      "weight": 4,
+      "status": "integrated",
+      "evidence": "sanvic/cadence.py; sanvic/presence.py; sanvic/evaluation.py"
+    },
+    {
+      "id": "F05",
+      "criterion": "Experimentos sintéticos reproducibles con costes y límites",
+      "weight": 4,
+      "status": "integrated",
+      "evidence": "docs/EXPERIMENTO_003.md; docs/EXPERIMENTO_007.md; docs/EXPERIMENTO_008.md; docs/EXPERIMENTO_009.md"
+    },
+    {
+      "id": "C01",
+      "criterion": "Protocolo del corpus y controles estructurales probados",
+      "weight": 4,
+      "status": "integrated",
+      "evidence": "Integración #76 (candidato: solo válido en main tras CI y merge); docs/CORPUS_PROTOCOL.md; sanvic/corpus_preflight.py; tests/test_corpus_preflight.py; sanvic/corpus_media.py; tests/test_corpus_media.py"
+    },
+    {
+      "id": "C02",
+      "criterion": "Medios autorizados y expediente de procedencia comprobado",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "No hay corpus externo autorizado disponible en esta sesión"
+    },
+    {
+      "id": "C03",
+      "criterion": "Grupos, particiones reservadas y alineación con medios revisados",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Requiere medios y revisión independiente"
+    },
+    {
+      "id": "C04",
+      "criterion": "Anotaciones representativas y control de calidad completados",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Requiere referencias independientes y condiciones documentadas"
+    },
+    {
+      "id": "C05",
+      "criterion": "Auditoría final aplicada al corpus y cierre de #50",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "La herramienta existente no completa el corpus"
+    },
+    {
+      "id": "M01",
+      "criterion": "Comparación de objetos sobre corpus real, mismos frames/admisiones",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Issue #51; depende de C05"
+    },
+    {
+      "id": "M02",
+      "criterion": "Negativos y condiciones difíciles con incertidumbre agrupada",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Issue #51; definir tamaño muestral según el caso"
+    },
+    {
+      "id": "M03",
+      "criterion": "Modelo y punto operativo justificados en test reservado",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Issue #51; no ajustar umbrales con test"
+    },
+    {
+      "id": "T01",
+      "criterion": "Evento, taxonomía y criterios medibles acordados",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Issues #48 y #52; decisión conjunta"
+    },
+    {
+      "id": "T02",
+      "criterion": "Componente temporal del evento con errores e incertidumbre",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Issue #52; no confundir episodios de cambio con acciones"
+    },
+    {
+      "id": "T03",
+      "criterion": "Validación temporal independiente con omisiones y falsos avisos",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Issue #52; referencias anotadas"
+    },
+    {
+      "id": "T04",
+      "criterion": "Abstención o calibración evaluadas con criterios predeclarados",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Issue #52; score no equivale a probabilidad"
+    },
+    {
+      "id": "O01",
+      "criterion": "Referencia de coste sobre datos/hardware representativos",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Contribución IA a #57; los dibujos son solo base experimental"
+    },
+    {
+      "id": "O02",
+      "criterion": "Optimización neuronal comparada sin pérdida inaceptable de calidad",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Contribución IA a #57; medir misma entrada/hardware"
+    },
+    {
+      "id": "O03",
+      "criterion": "Estabilidad prolongada y portabilidad del motor IA validadas",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Windows/equipo de Santiago y plataformas objetivo acordadas"
+    },
+    {
+      "id": "I01",
+      "criterion": "Salidas IA y ejemplos conformes al contrato compartido aprobado",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Perfil sintético mínimo de #53 aprobado en comentario 7489298062 e integrado por Miguel mediante PR #66; falta conformidad de salidas IA reales al contrato acordado, sin completar I01"
+    },
+    {
+      "id": "I02",
+      "criterion": "Contribución IA a integración extremo a extremo comprobada",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Colaboración con Miguel en #53-#56"
+    },
+    {
+      "id": "I03",
+      "criterion": "Aceptación de IA en piloto autorizado y límites documentados",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Contribución a #56; no equivale a cerrar infraestructura"
+    },
+    {
+      "id": "R01",
+      "criterion": "Model cards y trazabilidad de modelos/datos/evaluaciones finales",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Contribución IA a #58; las fichas actuales son parciales"
+    },
+    {
+      "id": "R02",
+      "criterion": "Regresiones, actualización, retirada y degradación verificadas",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Contribución IA a #58"
+    }
+  ],
+  "last_review": {
+    "date": "2026-12-07",
+    "main_checked": "e5aec3f1d39db60b72f998ab717bc189b77ca318",
+    "branch": "feat/santi-integracion-ia-20261207",
+    "issue": 76,
+    "integrated_before": 20,
+    "integrated_after": 24,
+    "prepared_points": 0,
+    "pending_points": 76,
+    "reason": "Estado objetivo exclusivamente si este árbol se integra tras CI. C01 protocolo y controles estructurales. Antes del merge 20 integrado, 4 preparado. Mantenimiento F01/F02/F04 y preparación CVAT no completan nuevos criterios; corpus real ausente.",
+    "source_prs": [
+      {
+        "number": 61,
+        "sha": "2ae282d5f54715b44e5fd687645d7629356ebf09"
+      },
+      {
+        "number": 64,
+        "sha": "e9622a48da3e5046990edcee6dc1137593c988ce"
+      },
+      {
+        "number": 67,
+        "sha": "fba44e6a6701c31d572bd924b4bb320d40a90bea"
+      },
+      {
+        "number": 69,
+        "sha": "85fa7d326279f4dea5df377cd8c03a47c616c523"
+      },
+      {
+        "number": 72,
+        "sha": "f38297b277d7c52ca43adabb19e2947746934d3d"
+      },
+      {
+        "number": 74,
+        "sha": "027f1316b45f7dca083dc400faf4847b404b5b22"
+      }
+    ],
+    "checks": "CI individual verde en los seis heads; nueva CI conjunta pendiente al crear candidato. DNS local bloqueado, no se afirma ejecución local completa.",
+    "partial_evidence": {
+      "C03": [
+        "Verificación acotada de bytes; falta corpus real, alineación e independencia"
+      ]
+    }
+  },
+  "history": [
+    {
+      "date": "2026-12-07",
+      "main_checked": "817b04d504ed19764f186a2bacfbbb7cd74b3176",
+      "branch": "feat/50-santi-corpus-audit",
+      "pull_request": 61,
+      "integrated_before": 20,
+      "integrated_after": 20,
+      "prepared_points": 4,
+      "pending_points": 76,
+      "reason": "PR #69 en revisión optimiza NMS de los adaptadores ya integrados (F01) sin completar nuevos criterios. PR #61/#64/#67 siguen pendientes; corpus autorizado ausente.",
+      "partial_evidence": {
+        "C03": [
+          "Verificador explícito de bytes con presupuestos y pruebas en corpus_media.py",
+          "No hay corpus real ni alineación decodificada o independencia revisadas"
+        ]
+      },
+      "local_checks": "PR #69: 848 tests con ambos ONNX locales sin omisiones; Ruff, pip check, CLI 12 s y pip-audit estrictos aprobados. NMS y oráculo racional. Registro histórico de compatibilidad #61/#64/#66/#67: 968 tests.",
+      "maintenance_evidence": {
+        "issue": 63,
+        "pull_request": 64,
+        "commit": "4a0ebd63f31e988d275ca21124f29c286dcf8a52",
+        "local_tests": 783,
+        "capture_compatibility_tests": 813,
+        "capture_compatibility_commit": "bdc95b487d4a94b2f485c5184a5b9b9f38a4ddb9",
+        "frames_with_boxes_before": 4,
+        "frames_with_boxes_after": 100,
+        "frames_total": 100,
+        "forwards_before": 4,
+        "forwards_after": 4,
+        "windows_physical_webcam_tested": false
+      },
+      "main_update": "Miguel integró PR #66: main 817b04d incluye captura #62 y revisión de alertas sintéticas #66. La combinación temporal de 968 tests incluye su contenido de runtime 5263907. PR #60 con descripción antigua de #49 señalada. PR propias #61/#64/#67 sin integrar; no se hicieron merges desde esta sesión ni se completan criterios IA. Se separaron las entradas de CHANGELOG de #64/#67 para resolver conflictos documentales concurrentes sin hacer merge ni modificar código de Miguel.",
+      "optimization_evidence": {
+        "issue": 65,
+        "pull_request": 67,
+        "commit": "bdda2256f5341afed7141e76a4b68954a019db25",
+        "main_base": "c677b3723a2e21e2546170ab4369a84174fe97a0",
+        "local_tests": 784,
+        "combined_tests_without_alerts": 896,
+        "baseline_experiment": "docs/EXPERIMENTO_012.md en PR #67",
+        "cpu_reduction_sparse_percent_range": [
+          73.3,
+          74.2
+        ],
+        "cpu_reduction_dense_percent": 6.1,
+        "same_iou_matrices_and_full_summaries": true,
+        "memory_measured": "tracemalloc Python; RSS no medido",
+        "real_corpus_validated": false,
+        "new_criteria_completed": [],
+        "combined_tests_with_synthetic_alerts": 968,
+        "synthetic_alerts_commit": "5263907ec9b6be7c9bbba8e9cc66479254e3594c"
+      },
+      "nms_evidence": {
+        "issue": 68,
+        "pull_request": 69,
+        "commit": "85fa7d326279f4dea5df377cd8c03a47c616c523",
+        "baseline_main": "817b04d504ed19764f186a2bacfbbb7cd74b3176",
+        "local_tests": 848,
+        "comparison": "docs/EXPERIMENTO_013.md en PR #69",
+        "cpu_reduction_multi_class_percent_range": [
+          33.5,
+          68.2
+        ],
+        "single_class_percent": 7,
+        "test_data": "cajas sintéticas; índices idénticos",
+        "real_quality_validated": false,
+        "criteria_completed": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,228 @@
+"""Bounded frame-by-frame object evaluation at a fixed score/IoU threshold.
+
+This is maximum-cardinality matching, not COCO AP or score-greedy matching.
+Images, identities and previous-frame annotations are never retained.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+import math
+
+from .evaluation import _maximum_matching
+
+
+@dataclass(frozen=True, slots=True)
+class Box:
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+
+    def __post_init__(self) -> None:
+        if not (
+            all(math.isfinite(v) for v in (self.x1, self.y1, self.x2, self.y2))
+            and 0 <= self.x1 < self.x2 <= 1
+            and 0 <= self.y1 < self.y2 <= 1
+        ):
+            raise ValueError("Expected finite positive-area normalized xyxy box")
+
+
+def box_iou(a: Box, b: Box) -> float:
+    """Rescale each axis before area products, preserving IoU for tiny boxes."""
+    iw = min(a.x2, b.x2) - max(a.x1, b.x1)
+    if iw <= 0:
+        return 0.0
+    ih = min(a.y2, b.y2) - max(a.y1, b.y1)
+    if ih <= 0:
+        return 0.0
+    # Disjoint/tangent boxes need no normalization or area arithmetic. Keep
+    # the original scaled operations for positive overlap, including tiny boxes.
+    sx = max(a.x2, b.x2) - min(a.x1, b.x1)
+    sy = max(a.y2, b.y2) - min(a.y1, b.y1)
+    iw /= sx
+    ih /= sy
+    intersection = iw * ih
+    if intersection == 0:
+        return 0.0
+    area_a = ((a.x2 - a.x1) / sx) * ((a.y2 - a.y1) / sy)
+    area_b = ((b.x2 - b.x1) / sx) * ((b.y2 - b.y1) / sy)
+    return intersection / (area_a + area_b - intersection)
+
+
+@dataclass(frozen=True, slots=True)
+class ObjectBox:
+    class_id: int
+    box: Box
+
+    def __post_init__(self) -> None:
+        if (
+            type(self.class_id) is not int
+            or self.class_id < 0
+            or not isinstance(self.box, Box)
+        ):
+            raise ValueError("Expected nonnegative integer class and validated box")
+
+
+@dataclass(frozen=True, slots=True)
+class ObjectPrediction:
+    object: ObjectBox
+    score: float
+
+    def __post_init__(self) -> None:
+        if (
+            not isinstance(self.object, ObjectBox)
+            or not math.isfinite(self.score)
+            or not 0 <= self.score <= 1
+        ):
+            raise ValueError("Expected validated object and finite score in [0,1]")
+
+
+@dataclass(frozen=True, slots=True)
+class Counts:
+    true_positives: int = 0
+    false_positives: int = 0
+    false_negatives: int = 0
+
+    @property
+    def precision(self) -> float | None:
+        denominator = self.true_positives + self.false_positives
+        return self.true_positives / denominator if denominator else None
+
+    @property
+    def recall(self) -> float | None:
+        denominator = self.true_positives + self.false_negatives
+        return self.true_positives / denominator if denominator else None
+
+    @property
+    def f1(self) -> float | None:
+        denominator = (
+            2 * self.true_positives + self.false_positives + self.false_negatives
+        )
+        return 2 * self.true_positives / denominator if denominator else None
+
+    def __add__(self, other: "Counts") -> "Counts":
+        return Counts(
+            self.true_positives + other.true_positives,
+            self.false_positives + other.false_positives,
+            self.false_negatives + other.false_negatives,
+        )
+
+    def as_dict(self) -> dict:
+        return {
+            "true_positives": self.true_positives,
+            "false_positives": self.false_positives,
+            "false_negatives": self.false_negatives,
+            "precision": self.precision,
+            "recall": self.recall,
+            "f1": self.f1,
+        }
+
+
+class ObjectEvaluator:
+    """Accumulate counts only; callers supply synchronized reference/predicted frames.
+
+    Call update with an empty prediction list for an annotated skipped frame
+    when evaluating the end-to-end sampling policy. Do not silently drop it.
+    """
+
+    def __init__(
+        self,
+        min_iou: float = 0.5,
+        score_threshold: float = 0.4,
+        num_classes: int = 80,
+        max_boxes_per_frame: int = 500,
+    ) -> None:
+        if (
+            not math.isfinite(min_iou)
+            or not 0 < min_iou <= 1
+            or not math.isfinite(score_threshold)
+            or not 0 <= score_threshold <= 1
+            or type(num_classes) is not int
+            or not 1 <= num_classes <= 1000
+            or type(max_boxes_per_frame) is not int
+            or not 1 <= max_boxes_per_frame <= 1000
+        ):
+            raise ValueError("Invalid object evaluation configuration")
+        self.min_iou, self.score_threshold = min_iou, score_threshold
+        self.num_classes, self.max_boxes_per_frame = num_classes, max_boxes_per_frame
+        self.frames = 0
+        self._counts: dict[int, Counts] = {}
+
+    def update(
+        self, reference: Sequence[ObjectBox], predicted: Sequence[ObjectPrediction]
+    ) -> None:
+        """Validate before mutation; match only within this frame and class."""
+        if max(len(reference), len(predicted)) > self.max_boxes_per_frame:
+            raise ValueError("Frame exceeds box evaluation capacity")
+        if any(
+            not isinstance(o, ObjectBox) or o.class_id >= self.num_classes
+            for o in reference
+        ) or any(
+            not isinstance(p, ObjectPrediction) or p.object.class_id >= self.num_classes
+            for p in predicted
+        ):
+            raise ValueError(
+                "Invalid annotation or class outside configured vocabulary"
+            )
+        refs: dict[int, list[Box]] = {}
+        preds: dict[int, list[Box]] = {}
+        for item in reference:
+            refs.setdefault(item.class_id, []).append(item.box)
+        for item in predicted:
+            if item.score >= self.score_threshold:
+                preds.setdefault(item.object.class_id, []).append(item.object.box)
+        additions = {}
+        for class_id in refs.keys() | preds.keys():
+            actual, detected = refs.get(class_id, []), preds.get(class_id, [])
+            tp = 0
+            # Missing/filtered predictions are common under selective inference.
+            # They still count as FN; no graph is needed when either side is empty.
+            if actual and detected:
+                adjacency = []
+                for box in actual:
+                    eligible = [
+                        (score, j)
+                        for j, candidate in enumerate(detected)
+                        if (score := box_iou(box, candidate)) >= self.min_iou
+                    ]
+                    adjacency.append(
+                        [j for score, j in sorted(eligible, key=lambda x: (-x[0], x[1]))]
+                    )
+                tp = len(_maximum_matching(adjacency))
+            additions[class_id] = Counts(tp, len(detected) - tp, len(actual) - tp)
+        for class_id, counts in additions.items():
+            self._counts[class_id] = self._counts.get(class_id, Counts()) + counts
+        self.frames += 1
+
+    def merge(self, other: "ObjectEvaluator") -> None:
+        """Sum disjoint evaluations without repeating matching or averaging ratios.
+
+        Callers must ensure that the inputs are disjoint; no frame IDs are kept.
+        Reject incompatible configurations before changing any counters.
+        """
+        fields = ("min_iou", "score_threshold", "num_classes", "max_boxes_per_frame")
+        if (
+            not isinstance(other, ObjectEvaluator)
+            or other is self
+            or any(getattr(self, field) != getattr(other, field) for field in fields)
+        ):
+            raise ValueError("Cannot merge incompatible or identical evaluators")
+        for class_id, counts in other._counts.items():
+            self._counts[class_id] = self._counts.get(class_id, Counts()) + counts
+        self.frames += other.frames
+
+    def summary(self) -> dict:
+        micro = Counts()
+        for counts in self._counts.values():
+            micro = micro + counts
+        return {
+            "schema_version": 1,
+            "frames_evaluated": self.frames,
+            "matching": "maximum_cardinality_per_frame_and_class",
+            "min_iou": self.min_iou,
+            "score_threshold": self.score_threshold,
+            "micro": micro.as_dict(),
+            "per_class": {
+                str(key): self._counts[key].as_dict() for key in sorted(self._counts)
+            },
+        }
