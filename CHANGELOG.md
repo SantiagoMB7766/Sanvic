@@ -1,6 +1,5 @@
 # Historial
 ## En desarrollo
-- IoU espacial devuelve cero antes de normalizar pares separados o tangentes; conserva matching y conteos. Comparación reproducible, oráculo racional y límites en EXPERIMENTO_012.md; sin cambios de detector, captura o contratos.
 - Fase 1.5: propuesta de reparto, arquitectura lógica y contratos versionados para trabajar en paralelo; guía de coordinación y backlog por fases. No modifica el comportamiento del motor.
 - Estabilización del núcleo: hilos de OpenCV solicitados y reportados por separado; timestamps de archivos compatibles con VFR cuando el backend los facilita, diagnóstico de fin incierto y métricas separadas de lectura, procesamiento y RSS.
 - Instalación de desarrollo con lock de versiones/hashes y comprobación de macOS 3.12 en CI sin alterar los nombres de los checks Linux obligatorios.
@@ -19,6 +18,7 @@
 - Revisión transversal: CLI y benchmark protegen informes existentes y publican resultados completos; la CLI conserva el perfil tracemalloc externo y declara su ámbito. Los exports se mantienen provisionales hasta serializar métricas, sin anunciar éxito antes de publicar.
 - IoU temporal estable mediante longitud del casco; tasas horarias no representables fallan explícitamente. Repeticiones booleanas rechazadas y frames sintéticos fraccionales completos con cierre temporal exclusivo.
 - Evaluador de cajas filtra aristas por IoU antes de ordenarlas; mismos conteos, con menor CPU en los casos dispersos artificiales medidos. Método, regresiones y límites en REVISION_001.md.
+- IoU espacial devuelve cero antes de normalizar pares separados o tangentes; conserva matching y conteos. Comparación reproducible, oráculo racional y límites en EXPERIMENTO_012.md; sin cambios de detector, captura o contratos.
 - Corpus sintético anotado desde geometría (fondo, señal breve, desplazada y estática) y experimento de cadencia 1/5 FPS con procesos nuevos, repeticiones alternadas, exports completos y evaluación/comparación. Resultados reales y límites en EXPERIMENTO_003.md; no cambia el presupuesto por defecto.
 - Comparador incremental de informes de objetos por sesión, con diferencias candidato−base por clase/global/sesión, cobertura y hashes. Lector estricto que valida parámetros, conteos, ratios, orden y totales sin retener el historial; publicación solo tras completar ambos informes.
 - Actualizadas Actions checkout a 7.0.1 y setup-python a 7.1.0, fijadas por SHA, con revisión de cambios y CI conjunto en Python 3.11/3.12; se conservan permisos y protecciones.
