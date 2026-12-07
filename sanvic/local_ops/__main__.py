@@ -38,6 +38,12 @@ def main(argv: list[str] | None = None) -> int:
     benchmark.add_argument("--counts", type=int, nargs="+", default=[0, 100, 1000])
     benchmark.add_argument("--repetitions", type=int, default=3)
     benchmark.add_argument("--samples", type=int, default=20)
+    loadtest = actions.add_parser("loadtest", help="Medir carga concurrente con bases desechables")
+    loadtest.add_argument("--counts", type=int, nargs="+", default=[100, 1000, 10000])
+    loadtest.add_argument("--concurrency", type=int, nargs="+", default=[1, 4, 8])
+    loadtest.add_argument("--write-events", type=int, default=200)
+    loadtest.add_argument("--read-requests", type=int, default=200)
+    loadtest.add_argument("--repetitions", type=int, default=1)
     actions.add_parser("_supervise").add_argument("generation")
     args = parser.parse_args(argv)
     os.umask(0o077)
@@ -85,6 +91,13 @@ def main(argv: list[str] | None = None) -> int:
 
                 services.stopped(state)
                 result = measure(state, config, args.counts, args.repetitions, args.samples)
+                print(json.dumps(result, indent=2))
+            elif action == "loadtest":
+                from .loadtest import measure
+
+                services.stopped(state)
+                result = measure(state, config, args.counts, args.concurrency,
+                                 args.write_events, args.read_requests, args.repetitions)
                 print(json.dumps(result, indent=2))
         return 0
     except OperationError as error:
