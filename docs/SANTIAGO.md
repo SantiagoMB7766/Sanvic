@@ -62,6 +62,8 @@ Seis procesos con el mismo dibujo de 100 frames: cajas visibles en 100/100 en ve
 
 Se entrega un ZIP nuevo de doble clic con el código de la demo aislado y manifiesto de hashes. Usa el Python/modelo Windows ya preparado por el lanzador anterior, sin reinstalar, descargar o sustituir esa copia. El ZIP extraído se probó con el entorno/modelo Linux existente; el CMD físico de Windows sigue pendiente. La corrección mejora presentación y pruebas de compatibilidad; no completa nuevos criterios del MVP ni sustituye corpus/datos representativos.
 
+Última comprobación de GitHub: Miguel integró #62 durante esta entrega; `main` avanzó a `c677b3723a2e21e2546170ab4369a84174fe97a0`. La prueba combinada de 813 tests corresponde a su contenido de runtime `bdc95b4`. Las PR #61 y #64 propias siguen abiertas, sin fusionar. Ese avance de infraestructura no añade puntos a los criterios de IA de Santiago.
+
 ## Seguimiento de nuestra parte
 
 La versión `santiago-mvp-v1` fija **25 criterios de 4 puntos** para nuestra contribución al primer MVP acotado: un contexto, un evento observable, una cámara y revisión humana. Los criterios y evidencias están en [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json).

@@ -185,7 +185,7 @@
   ],
   "last_review": {
     "date": "2026-12-07",
-    "main_checked": "dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed",
+    "main_checked": "c677b3723a2e21e2546170ab4369a84174fe97a0",
     "branch": "feat/50-santi-corpus-audit",
     "pull_request": 61,
     "integrated_before": 20,
@@ -213,6 +213,7 @@
       "forwards_before": 4,
       "forwards_after": 4,
       "windows_physical_webcam_tested": false
-    }
+    },
+    "main_update": "Miguel integró PR #62 durante esta entrega. Preview compatible con runtime bdc95b4: 813 tests. PR #61/#64 propias sin integrar; porcentajes iguales."
   }
 }
