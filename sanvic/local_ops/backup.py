@@ -141,7 +141,8 @@ def _metadata(path: Path) -> dict:
         raise BackupError("backup_missing_metadata") from None
     except (OSError, ValueError, TypeError):
         raise BackupError("backup_invalid_metadata") from None
-    if not isinstance(value, dict) or value.get("format") != _FORMAT:
+    if (not isinstance(value, dict) or value.get("format") != _FORMAT
+            or type(value.get("created_at_unix")) is not int):
         raise BackupError("backup_invalid_metadata")
     return value
 
@@ -192,7 +193,7 @@ def _scan(directory: Path) -> list[dict]:
             entries.append({"name": database.name, "database": database, "metadata": {},
                             "size_bytes": database.stat().st_size if database.is_file() else 0,
                             "invalid": True})
-    entries.sort(key=lambda item: (item["metadata"].get("created_at_unix", 0), item["name"]), reverse=True)
+    entries.sort(key=lambda item: (item["metadata"].get("created_at_unix", 0) if type(item["metadata"].get("created_at_unix")) is int else 0, item["name"]), reverse=True)
     return entries
 
 
@@ -212,7 +213,7 @@ def _plan_prune(entries: list[dict], config: Config, *, keep: int, incoming: int
             selected.add(entry["name"])
     for entry in valid[keep:]:
         selected.add(entry["name"])
-    total = sum(entry["size_bytes"] for entry in valid if entry["name"] not in selected)
+    total = sum(entry["size_bytes"] for entry in entries if entry["name"] not in selected)
     limit = config.backup_max_mib * 1024**2
     for entry in reversed(valid):
         if total + incoming <= limit:
@@ -238,10 +239,12 @@ def _cleanup_temporary(directory: Path, *, now: float | None = None) -> None:
             continue
 
 
-def _cleanup_restore_temporary(directory: Path, *, now: float | None = None) -> None:
+def _cleanup_restore_temporary(directory: Path, *, target_name: str, now: float | None = None) -> None:
     """Remove stale restore copies left next to a destination by an interrupted process."""
     moment = time.time() if now is None else now
     for temporary in directory.glob(".*.restore.tmp"):
+        if not temporary.name.startswith(f".{target_name}-"):
+            continue
         try:
             if temporary.is_file() and not temporary.is_symlink() and moment - temporary.stat().st_mtime > _STALE_TEMP_SECONDS:
                 temporary.unlink()
@@ -284,6 +287,8 @@ def create(state: Path, config: Config, *, label: str | None = None, clock=None)
             observed = temporary_database.stat().st_size
             if observed > limit:
                 raise BackupError("backup_quota_exceeded")
+            planned = _plan_prune(_scan(directory), config, keep=config.backup_keep - 1,
+                                  incoming=observed, now=now)
             inspected = _inspect(temporary_database)
             metadata = {
                 "format": _FORMAT,
@@ -375,15 +380,17 @@ def restore(state: Path, config: Config, name: str, *, target: Path | None = Non
     destination = _restore_target(state, config, target)
     if destination == source or destination == source.with_name(_metadata_name(source.name)):
         raise BackupError("restore_target_is_backup")
-    if destination.parent == directory:
+    if destination.resolve().is_relative_to(directory.resolve()):
         raise BackupError("restore_target_is_backup")
+    if destination.is_symlink():
+        raise BackupError("restore_target_symlink")
     if destination.exists() and not replace:
         raise BackupError("restore_target_exists")
     if metadata["events"] > config.max_events:
         raise BackupError("backup_exceeds_event_limit")
     if metadata["size_bytes"] > config.max_db_mib * 1024**2:
         raise BackupError("backup_exceeds_database_limit")
-    _cleanup_restore_temporary(destination.parent)
+    _cleanup_restore_temporary(destination.parent, target_name=destination.name)
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=f".{destination.name}-", suffix=".restore.tmp", dir=destination.parent,
     )
