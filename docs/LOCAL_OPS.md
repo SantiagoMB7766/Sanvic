@@ -64,7 +64,7 @@ python3.12 -m sanvic.local_ops stop
 python3.12 -m sanvic.local_ops benchmark --counts 0 100 1000 --repetitions 3 --samples 20
 ```
 
-El JSON incluye tiempo desde la solicitud de arranque hasta la verificación de ambos servicios, RSS/CPU de los procesos, bytes del archivo principal de SQLite y latencias p50/p95 de `GET /api/v1/health` directo y `GET /api/v1/alerts?limit=25` por el proxy. Las peticiones se hacen en serie, con conexión nueva, tras admitir los eventos. Una muestra de RSS no es pico ni memoria exclusiva, y el porcentaje de `ps` depende del sistema. El ensayo no mide cámara, decodificación, inferencia, navegador, concurrencia ni energía. Las magnitudes sirven como referencia local de infraestructura, no para dimensionar un piloto o estimar reconocimiento de incidentes.
+El JSON incluye tiempo desde la solicitud de arranque hasta la verificación de ambos servicios, RSS/CPU de los procesos, bytes del archivo principal de SQLite y latencias p50/p95 de `GET /api/v1/health` directo y `GET /api/v1/alerts?limit=25` por el proxy. Las peticiones se hacen en serie, con conexión nueva, tras admitir los eventos. Una muestra de RSS no es pico ni memoria exclusiva, y el porcentaje de `ps` depende del sistema. El ensayo no mide cámara, decodificación, inferencia, navegador ni energía; para concurrencia y escrituras simultáneas se usa `loadtest`. Las magnitudes sirven como referencia local de infraestructura, no para dimensionar un piloto o estimar reconocimiento de incidentes.
 
 ### Referencia del 7 de diciembre de 2026
 
@@ -77,3 +77,35 @@ Apple M3 (16 GiB), macOS 27.2.1 arm64, Python 3.12.15, Node 26.14.0, Vite 8.4.1,
 | 1.000 | 0,417 (0,416–0,422) | 52,8 / 122,0 | 1,15 / 0,18 | 500 | 1,09 / 1,18 | 2,27 / 3,35 |
 
 El tiempo CPU acumulado incluye arranque e ingesta. Los tres procesos de gestión sumaron alrededor de 75 MiB de RSS declarado por `ps`, con posibles páginas compartidas, y ~0,10 s de CPU acumulada por ensayo. La instalación medida ocupó unos 449 MiB asignados (`du -sm`: 252 del entorno Python y 197 del frontend y su árbol npm), fuera de SQLite. La carga eleva almacenamiento y CPU de ingesta; las latencias de una página de hasta 25 alertas quedaron en el mismo orden de magnitud. Las tres repeticiones describen la dispersión de este equipo, no acreditan una diferencia de latencia entre cargas.
+
+## Carga concurrente
+
+`loadtest` mide admisión, lectura y escritura simultáneas sobre instancias sintéticas desechables. Cada ensayo crea su propia configuración, credenciales y SQLite dentro del directorio privado, arranca un backend aislado y lo termina al acabar; la base de la demo no se modifica. Requiere una instalación completa y los servicios detenidos:
+
+```bash
+python3.12 -m sanvic.local_ops stop
+python3.12 -m sanvic.local_ops loadtest --counts 100 1000 10000 \
+  --concurrency 1 4 8 --write-events 200 --read-requests 100 --repetitions 3
+```
+
+Admite hasta cinco cargas de 0 a 10.000 eventos (acotadas por `max_events` y 20.000), concurrencia 1–16, 1–2.000 escrituras por ensayo, 1–5.000 lecturas y 1–3 repeticiones. La ingesta usa como máximo cuatro trabajadores. Para cada carga publica p50/p95/p99/máximo y req/s de ingesta, lecturas en cada nivel de concurrencia, un duplicado concurrente (espera `200`), un conflicto de contenido (`409`) y, si se alcanza `max_events`, una sonda de saturación (`507`). Añade CPU y RSS de `ps`, bytes y conteos de SQLite con `quick_check`, y comprobaciones de recuperación (salud y alertas) antes de cerrar el proceso. La serie de escritura concurrente repite el ensayo para cada nivel.
+
+Cada trabajador reutiliza una conexión HTTP persistente. Abrir una conexión por petición medía también el agotamiento de puertos efímeros del equipo: en macOS llegó a producir errores de transporte locales con 10.000 altas. Los errores de transporte y los estados inesperados se cuentan y se publican; no se reintentan en silencio. La medición no incluye TLS, navegador, cámara, decodificación, inferencia, frontend ni otros equipos. Una muestra de RSS no es pico ni memoria exclusiva; la resolución de CPU de `ps` es de 10 ms. Los resultados describen una configuración local y no acreditan capacidad de despliegue.
+
+### Referencia concurrente del 7 de diciembre de 2026
+
+Apple M3 (16 GiB), macOS 27.2.1 arm64, Python 3.12.15, SQLite 3.53.1, FastAPI 0.165.2, Uvicorn 0.56.0, sanvic-edge 0.1.0a1. Configuración de fábrica (`max_events` 10.000, `max_db_mib` 32), backend sobre el entorno editable del repositorio y tres repeticiones por celda; la tabla muestra la mediana. No hubo errores de transporte ni estados inesperados en ninguna repetición.
+
+| Eventos | Ingesta, req/s | Ingesta p50 / p95 / p99, ms | Lectura c=1 p50 / p95 / p99 | Lectura c=4 | Lectura c=8 | RSS tras ingesta, MiB | SQLite, KiB |
+|---:|---:|---|---|---|---|---:|---:|
+| 100 | 1162 | 1,22 / 5,59 / 24,21 | 0,79 / 0,91 / 1,10 | 2,72 / 3,44 / 4,74 | 8,91 / 11,81 / 13,74 | 52,8 | 72 |
+| 1000 | 1265 | 1,25 / 6,22 / 27,40 | 0,79 / 0,88 / 0,94 | 2,72 / 3,39 / 4,78 | 8,99 / 11,73 / 12,67 | 53,2 | 500 |
+| 10000 | 1201 | 1,27 / 8,18 / 36,22 | 0,79 / 0,89 / 0,93 | 2,75 / 3,44 / 4,58 | 9,10 / 12,38 / 12,72 | 54,1 | 4732 |
+
+| Concurrencia | Escritura p50 / p95 / p99, ms | req/s | CPU, s |
+|---:|---|---:|---:|
+| 1 | 0,97 / 1,16 / 1,35 | 997 | 0,15 |
+| 4 | 1,27 / 7,49 / 22,45 | 1210 | 0,16 |
+| 8 | 1,27 / 15,34 / 64,30 | 1228 | 0,17 |
+
+Las 600 altas de cada nivel de escritura (200 por repetición) devolvieron `201`. El duplicado concurrente devolvió `200` en las cuatro peticiones y el conflicto de contenido `409`; con 10.000 eventos la sonda adicional devolvió `507` en las tres repeticiones. La CPU de ingesta pasó de 0,08 s (100 eventos) a 0,83 s (1.000) y 8,54 s (10.000), con RSS de 53–54 MiB. La recuperación posterior respondió en 2,3–3,4 ms con `quick_check` correcto. Las lecturas en serie y con cuatro conexiones se mantuvieron cerca de 1,2–1,4 mil req/s; con ocho conexiones persistentes la p50 subió a ~9 ms y el rendimiento bajó a ~0,86–0,89 mil req/s. El ensayo registra ese cambio pero no atribuye la causa.
