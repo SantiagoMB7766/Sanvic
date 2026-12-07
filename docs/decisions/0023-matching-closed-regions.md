@@ -1,0 +1,3 @@
+# 0023 — Evitar búsquedas repetidas en matching
+
+Estado: propuesta en PR borrador (#71); sin integración. La evaluación temporal y espacial comparte un matching determinista de cardinalidad máxima. Se conserva el primer vecino libre y se poda una región cerrada únicamente después de que una BFS no encuentre un camino aumentante; no se cambia el contrato, las puntuaciones ni los desempates. Los índices derechos son enteros y los propietarios izquierdos no negativos; -1 representa solo una región cerrada en el mapa inverso local. La asignación directa sigue siendo la salida. Véanse pruebas y límites en [experimento 014](../EXPERIMENTO_014.md). Mantener la versión anterior hasta validar CI y compatibilidad; no hay evidencia de precisión real ni de ahorro energético.

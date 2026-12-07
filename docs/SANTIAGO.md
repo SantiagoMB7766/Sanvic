@@ -1,0 +1,112 @@
+# Contexto de continuidad de Santiago
+
+Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
+
+## Objetivo del proyecto
+
+Sanvic busca un motor local y modular de análisis de vídeo: detectar objetos, interpretar secuencias de acciones físicas observables y proporcionar eventos con evidencia e incertidumbre a un sistema de revisión humana. Tiene una finalidad empresarial y puede sustentar el TFG de Matemáticas e Ingeniería de Software de Santiago. Su evolución general puede cubrir comercio, instalaciones, industria u otros contextos, siempre con validación específica. No es únicamente un detector de personas ni una demo de webcam.
+
+La primera entrega comercial debe acotar contexto, evento, hardware y criterios medibles. Una observación no prueba intención ni culpabilidad. El motor debe poder abstenerse y comunicar fallos y datos insuficientes. Sin identificación biométrica, perfiles personales, seguimiento generalizado entre cámaras ni sanciones automáticas. Los datos se procesan localmente por defecto, con recursos acotados, sin descargas implícitas ni publicación de grabaciones.
+
+## Responsabilidades
+
+| Santiago y su asistente de programación | Miguel |
+| --- | --- |
+| Procedencia y preparación de corpus; anotación y separación de datos. | Captura, recuperación, cámaras e infraestructura. |
+| Adaptadores neuronales, evaluación, entrenamiento cuando esté justificado. | Arquitectura operativa, backend/API y persistencia. |
+| Reconocimiento temporal de eventos observables, incertidumbre y abstención. | Alertas revisables, frontend y permisos. |
+| Precisión/recall, falsos avisos, optimización de inferencia y memoria del motor IA. | Seguridad operativa, despliegue, monitorización y escalabilidad del sistema. |
+| Model cards, licencias y evidencia de IA; pruebas de integración de sus salidas. | Instalación y operación del producto. |
+
+Ambos acuerdan contratos, caso de uso, objetivos, privacidad, derechos, presupuestos y criterios de piloto/lanzamiento. Santiago no crea un backend, frontend, captura o sistema de alertas paralelo. Las contribuciones de IA a #57 y #58 no cambian la responsabilidad principal de infraestructura de Miguel.
+
+## Estado comprobado y límites
+
+- Las PR #47 y #59 están integradas en main. No había PR abiertas al comienzo de esta revisión; durante ella Miguel publicó la PR #60, documental, que se revisó para evitar solapamientos. #48 sigue abierta; #50, #51 y #52 también. Los cierres administrativos históricos no cuentan como funcionalidades terminadas.
+- Hay procesamiento sintético/webcam/archivo, JPEG y colas de metadatos acotados, admisión neuronal, episodios de cambio visual y evaluadores matemáticos temporales/espaciales. La captura y sus límites corresponden a Miguel.
+- Hay adaptadores CPU de dos exports exactos de OpenCV Zoo: YOLOX-S (35.858.002 bytes, entrada 640) y NanoDet FP32 (3.800.954 bytes, entrada 416), verificados por tamaño/hash. Referencias y atribuciones: DETECTORES.md, NANODET.md y THIRD_PARTY_NOTICES.md. No se descargan ni se cambian automáticamente.
+- El experimento 009 compara dibujos correlacionados: NanoDet costó menos y perdió detecciones al punto operativo fijado. Eso no decide el modelo final ni mide precisión en comercios. Se conserva YOLOX-S por defecto.
+- Los evaluadores producen precisión/recall/F1 con matching de cardinalidad máxima; no implementan COCO AP/mAP. Los scores no están calibrados como probabilidades de eventos.
+- No hay corpus externo representativo, modelo de acciones validado, entrenamiento propio demostrado, API, interfaz de revisión o producto comercial operativo. La caja amarilla de una persona en webcam solo demuestra detección de objetos en ese fotograma.
+- El Project figura configurado según el comentario de Miguel en #48. Su estado privado no se verificó directamente con la integración disponible; no se confunde ese comentario con una lectura del tablero.
+
+Revisión: inventario completo de los 111 archivos versionados de la base (48 Python), parseo AST de los Python, lectura del núcleo y de documentación de arquitectura/IA/evaluación, comprobación de issues/PR y suite completa. Esto es una revisión técnica y de regresiones, no una prueba formal de ausencia de errores en todos los algoritmos.
+
+## Primera pasada - referencia histórica
+
+Se detectó que un audit_corpus válido puede describir datos incompletos o particiones vacías, comportamiento correcto durante preparación. Se añade corpus_preflight sin modificar esa función, sus resultados ni los esquemas JSONL. Expone mínimos por clase/partición, cobertura completa y fallos estructurales. Reutiliza lectores y publicación exclusiva, no conserva vídeo ni añade dependencias. El protocolo detallado está en [CORPUS_PROTOCOL.md](CORPUS_PROTOCOL.md) y la decisión 0015.
+
+Validación local, Linux x86_64/Python 3.12.16 con lock: **765 passed, 2 skipped**. Las omitidas requieren los dos ONNX que no están provisionados en este entorno. Ruff, pip check, CLI sintética de 12 segundos y pip-audit estricto aprobaron. No se ejecutó una evaluación neuronal nueva ni se midió una mejora de precisión, CPU/RSS o energía. Los resultados neuronales previos son históricos, documentados por sus autores, no reproducidos en esta pasada.
+
+#50 sigue abierta: el protocolo y los controles no sustituyen medios autorizados y anotaciones independientes. No se comienza a afirmar calidad representativa en #51 ni semántica en #52. Los contratos v1 siguen siendo propuestas; no se modifican por esta entrega. Rama y PR contienen trabajo revisable, sin merge de main en esta sesión.
+
+## Segunda pasada - verificación de medios y modelos
+
+Main continúa en `dfa1d2d`; PR #60 de Miguel y PR #61 propia siguen abiertas. Se continúa la rama propia y la PR #61, sin crear trabajo paralelo duplicado ni hacer merge. La preparación offline no cambia el estado de #48 ni autoriza a cerrar #50.
+
+Se añade [corpus_media](CORPUS_MEDIA.md), verificador de bytes de archivos locales contra el manifiesto con un índice privado separado. Lee por bloques de 1 MiB, limita bytes por archivo/total, comprueba cambios de archivo y correspondencia exacta de sesiones y publica solo al completar ambos inventarios. No modifica `corpus_audit`, preflight, JSONL compartido, captura, detectores, umbrales o dependencias. Los flags de decodificación/alineación, derechos e independencia permanecen en falso.
+
+Validación final local: **819 pruebas aprobadas, sin omisiones**, con ambos ONNX locales proporcionados explícitamente en un entorno limpio de Python 3.12.16 con lock. Ruff, pip check, CLI sintética de 12 segundos y pip-audit estricto aprobados. Se comprobó también el recorrido real CLI/export/evaluador de ambos modelos en el dibujo STOP: dos inferencias exportadas, una en cola y 48 frames omitidos conservados, sin convertir esos resultados en evidencia representativa. No se ha ejecutado Windows.
+
+[Experimento 010](EXPERIMENTO_010.md): seis procesos sobre los mismos 64 MiB artificiales. La implementación por bloques tuvo RSS pico mediana de 16,625 MiB y CPU de 0,046415 s, frente a 79,375 MiB y 0,218717 s en una referencia experimental que lee todo el archivo. Esa referencia no es una versión anterior de Sanvic. No son resultados de vídeo, inferencia ni energía. Las referencias/datos/escenas de corpus real siguen ausentes.
+
+## Tercera pasada - cajas legibles de webcam
+
+Santiago autorizó expresamente la corrección de la demo de inferencia (#63). Se preparó en una rama independiente desde main, [PR #64](https://github.com/SantiagoMB7766/Sanvic/pull/64), commit `4a0ebd63f31e988d275ca21124f29c286dcf8a52`. La PR #61 sigue limitada a corpus y continuidad; no incorpora el arreglo de preview. Ninguna se ha fusionado.
+
+La nueva caché conserva solo cajas/scores de la última inferencia hasta 1,5 s, con edad visible, fondo legible, borrado ante una inferencia vacía y caducidad por reloj de fuente/pared, tamaño o hueco. No añade inferencias, imágenes retenidas, identidades, tracking ni predicciones artificiales. Las posiciones son las últimas observadas; el score no se presenta como precisión real.
+
+La rama del arreglo aprobó 783 pruebas con ambos ONNX. En checkouts temporales se probaron además sus cambios junto a la captura de Miguel: 811 pruebas sobre `dcc49a1` y 813 sobre la actualización `bdc95b4`, sin alterar su rama. Ruff, CLI 12 s, pip check y auditoría estricta aprobados. El contrato mínimo de captura de #49 consta aprobado; el contrato v1 completo y otros acuerdos de #48 siguen pendientes.
+
+Seis procesos con el mismo dibujo de 100 frames: cajas visibles en 100/100 en vez de 4/100, con las mismas cuatro inferencias y contenido predicho. RSS pico mediana 322,1641 → 322,2617 MiB; CPU 1,9228 → 1,8758 s con rangos solapados, sin afirmar ahorro ni coste gráfico cero. Rasterización e inferencia reales con ventanas simuladas; falta la webcam física de Windows.
+
+Se entrega un ZIP nuevo de doble clic con el código de la demo aislado y manifiesto de hashes. Usa el Python/modelo Windows ya preparado por el lanzador anterior, sin reinstalar, descargar o sustituir esa copia. El ZIP extraído se probó con el entorno/modelo Linux existente; el CMD físico de Windows sigue pendiente. La corrección mejora presentación y pruebas de compatibilidad; no completa nuevos criterios del MVP ni sustituye corpus/datos representativos.
+
+Última comprobación de GitHub: Miguel integró #62 durante esta entrega; `main` avanzó a `c677b3723a2e21e2546170ab4369a84174fe97a0`. La prueba combinada de 813 tests corresponde a su contenido de runtime `bdc95b4`. Las PR #61 y #64 propias siguen abiertas, sin fusionar. Ese avance de infraestructura no añade puntos a los criterios de IA de Santiago.
+
+## Cuarta pasada — evaluación espacial y revisión de PR
+
+Se verificó main `c677b3723a2e21e2546170ab4369a84174fe97a0`, con captura de Miguel #62 integrada. Se reservaron issue #65 y rama `perf/santi-spatial-iou`; [PR #67](https://github.com/SantiagoMB7766/Sanvic/pull/67) reduce operaciones de IoU para pares separados sin cambiar matching, conteos, umbrales, modelos, captura ni contratos. Script, datos, hashes y límites en `docs/EXPERIMENTO_012.md` de esa PR.
+
+Siete repeticiones alternadas contra el módulo exacto de main, con las mismas cajas: CPU del evaluador −73,3 a −74,2 % en controles geométricos dispersos y −6,1 % en denso. Matrices IoU e informes completos idénticos. Memoria Python similar; controles vacíos con rangos solapados. No se midió RSS, energía, mejora de precisión ni aceleración neuronal/webcam. Tests adicionales con áreas racionales independientes, subnormales, contacto y un ULP a cada lado. La complejidad sigue siendo cuadrática y conserva límites por frame.
+
+Rama independiente: **784 pruebas aprobadas sin omisiones**, con ambos ONNX explícitos, entorno limpio del lock, Ruff, pip check, CLI 12 s y pip-audit estricto aprobados. Combinación temporal de código/tests de main, #61, #64 y esta optimización: **896 pruebas aprobadas**, Ruff y CLI aprobados; no modifica ni integra esas ramas publicadas.
+
+Las PR #60/#61/#64 seguían abiertas, sin conflictos y con CI verde en sus commits consultados, aunque sus bases preceden a la captura integrada. Se señaló en #60 su descripción anticuada de #49, sin editar la rama de Miguel. Durante la sesión Miguel publicó [PR #66](https://github.com/SantiagoMB7766/Sanvic/pull/66), cola local acotada de revisión de alertas **sintéticas**: se leyó su implementación y el acuerdo limitado de #53, comentario 7489298062. No es detección real, API, persistencia o frontend; #48 conserva los demás acuerdos y #54 su dependencia con #53. Prueba final al añadir también código/tests de #66 a la combinación temporal: **968 pruebas aprobadas sin omisiones**, Ruff y CLI aprobados. Las decisiones de contexto/evento, corpus y aceptación siguen pendientes. Se reservó ADR 0020 para la optimización al detectar el nuevo ADR 0019 de Miguel.
+
+Recuento de `santiago-mvp-v1`: F01–F05 siguen integrados (5 × 4 = 20); C01 preparado en #61 (4); los otros 19 criterios pendientes (76). La optimización mantiene F02; no completa O01/O02, que requieren datos/hardware representativos y validación neuronal. El perfil de alertas sintéticas tampoco completa I01/I02. **20 % anterior → 20 % actual**, sin cambio de alcance ni plan. Los cuatro puntos preparados siguen pendientes de integración, sin puntos nuevos por repetir pruebas.
+
+Última consulta durante el cierre: Miguel integró #66 y main avanzó a `817b04d` (alertas sintéticas). La combinación de 968 pruebas ya incluye su contenido de runtime `5263907`. La PR #53 queda cerrada por esa integración; #54 conserva sus decisiones/fase pendientes y no se inicia desde nuestra línea. Las PR propias #61/#64/#67 siguen sin integrar; la integración de infraestructura sintética no completa criterios de IA ni cambia el 20 %. Se revisó el diff de main y no introduce cambios en el evaluador optimizado. Se resolvieron las colisiones documentales de CHANGELOG de #64/#67 reubicando nuestras entradas junto al historial de sus módulos, mediante commits normales sin merges ni reescritura.
+
+## Quinta pasada — supresión de cajas por clase
+
+Issue #68 y [PR #69](https://github.com/SantiagoMB7766/Sanvic/pull/69), rama `perf/68-santi-class-aware-nms` desde main `817b04d`. El NMS que usan YOLOX-S y NanoDet evita calcular IoU de candidatos de distintas clases, con camino directo cuando solo hay una clase. No se modifican los umbrales, formatos, modelos, captura ni la revisión sintética de Miguel. El oráculo independiente de áreas racionales comprueba índices y umbrales en 1/2/20/80 clases.
+
+[Experimento 013 en PR #69](https://github.com/SantiagoMB7766/Sanvic/blob/perf/68-santi-class-aware-nms/docs/EXPERIMENTO_013.md) registra siete pares alternados contra el módulo exacto de main. Mismos índices seleccionados; CPU mediana del posprocesado −33,5 a −68,2 % en controles geométricos multiclase y −7,0 % con una clase. La primera variante causó una regresión en una clase; se corrigió y se repitió la medición. Memoria Python pico menor en varios casos multiclase y ligeramente mayor en el de una clase; no es RSS. Entorno limpio con lock: **848 pruebas aprobadas sin omisiones** y ambos ONNX locales explícitos; Ruff, pip check, CLI 12 segundos y auditoría estricta aprobados. Sin medidas de throughput ONNX, precisión real, energía, Windows o piloto.
+
+F01–F05 continúan integrados (20 %), C01 preparado (4 puntos) en #61 y 19 criterios pendientes (76). La PR #69 mantiene F01; **20 % anterior → 20 % actual**. No completa O01/O02: precisan datos/hardware representativos y comparación de calidad neuronal. Sigue pendiente aplicar las herramientas de #50 a corpus autorizado con referencias independientes. No se realizó merge.
+
+## Sexta pasada — integración conjunta
+
+Santiago autorizó integrar nuestras PR en esta sesión. PR de integración #77 (issue #76), rama feat/santi-integracion-ia-20261207, base e5aec3f1d39db60b72f998ab717bc189b77ca318. Se conservan los commits de #61, #64, #67, #69, #72 y #74, y se verifica por árbol que las únicas colisiones son README/CHANGELOG. ADR espacial 0022 conserva el 0020 de Miguel. No se toca #75 (frontend de Miguel). Los seis heads originales tienen CI verde; la integración exige nueva CI completa y merge protegido antes de contar C01.
+
+Corrección nueva: validar los límites en píxeles antes de dividir en CVAT. Un valor -5e-324 dividido por 100 da -0.0 y podía pasar el límite de Box; dos regresiones x/y. No cambia formato ni dependencias. El importador permanece limitado a tareas revisadas declaradas, sin verificar derechos, alineación o independencia. #71 conserva equivalencia matemática y sus medianas históricas; los ensayos no miden calidad real.
+
+El estado objetivo tras integrar es **24/100** (F01–F05 y C01), 0 preparados, 76 pendientes; antes de integrar sigue **20/100**, 4 preparados. Solo C01 cambia por protocolo y controles estructurales integrados y probados; ningún criterio de modelo real, eventos, integración operativa o rendimiento representativo se completa. #50/#51/#52 siguen bloqueadas por corpus autorizado y acuerdos. DNS local impide checkout/lock; comprobación conjunta mediante CI remota, sin ONNX locales, Windows ni hardware real en esta sesión.
+
+## Seguimiento de nuestra parte
+
+La versión `santiago-mvp-v1` fija **25 criterios de 4 puntos** para nuestra contribución al primer MVP acotado: un contexto, un evento observable, una cámara y revisión humana. Los criterios y evidencias están en [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json).
+
+**Estado objetivo de este candidato una vez integrado y verificado: 24/100 puntos integrados, 0 preparados y 76 pendientes.** Hasta entonces el estado comprobado sigue siendo 20/100 integrados y 4 preparados. Es una estimación de planificación por criterios, no de esfuerzo, horas restantes, precisión ni probabilidad de éxito. No es un porcentaje de todo Sanvic ni de toda su investigación futura. Cinco fundamentos ya integrados aportan los 20 puntos; la unidad C01 aporta cuatro puntos adicionales únicamente tras la integración. El registro pasa de 20 % a 24 % solo en main tras la integración de C01; la comprobación de bytes aporta evidencia parcial a C03, pero faltan medios reales, alineación decodificada y revisión de grupos. No completa otro criterio ni aumenta los puntos preparados.
+
+Cada ejecución recalcula desde evidencia vigente. Un criterio solo pasa a integrated si tiene evidencia y cambios integrados. El trabajo parcial no aumenta el porcentaje principal; una regresión puede hacerlo bajar. Si cambia el alcance, versionar el plan y mostrar el cambio de denominador. No asignar más peso a una tarea por haber generado más líneas ni por repetir pruebas.
+
+## Próxima ejecución
+
+1. Actualizar main/PR/issues, comprobar si Miguel ha abierto trabajo concurrente y verificar el estado del entregable de #50.
+2. Revisar la propuesta de contrato/caso/criterios todavía abierta en #48 sin volver a pedir aprobación del reparto ya confirmado por Santiago.
+3. Resolver la procedencia de un corpus autorizado: reutilizar solo medios disponibles con derechos comprobados. Si faltan, documentar exactamente el acceso o los datos necesarios y continuar con tareas independientes; no inventar un corpus ni afirmar que los dibujos validan el producto.
+4. Aplicar auditoría, preflight, verificación explícita de bytes y revisión manual; preparar expediente de anotaciones/grupos antes de #51. Con corpus válido, adaptar la comparación fija al corpus autorizado manteniendo lectores/evaluadores y omisiones existentes.
+
+El PDF de contexto es una referencia para las fuentes del proyecto; GitHub y este registro vivo prevalecen para el estado actual. No se presupone memoria perfecta entre conversaciones ni se prometen avances fuera de una sesión iniciada por Santiago.

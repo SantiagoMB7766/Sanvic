@@ -1,6 +1,9 @@
 # Historial
 ## En desarrollo
 - Consola local de alertas sintéticas (#55): consulta paginada, revisión humana con verificación de conflictos, auditoría por rol y pruebas de navegador contra el backend real.
+- Línea Santiago: integración conjunta de #61/#64/#67/#69/#72/#74; corpus preflight, verificación acotada de bytes y protocolo (#50 sigue abierto), demo de cajas legibles sin más inferencias, rechazo temprano de IoU, NMS por clase y matching con poda de regiones cerradas; experimentos 010–014.
+- Importación offline de referencias CVAT con mapeo explícito, huecos conservados y publicación exclusiva; comprobar límites en píxeles antes de normalizar para rechazar coordenadas subnormales negativas. Sin nuevas dependencias, cambios de contratos ni datos reales.
+- ADR espacial renumerado 0022 para conservar ADR 0020 del backend.
 - Backend local opt-in (#54): API v1 FastAPI/OpenAPI, SQLite transaccional, credenciales técnicas por rol, revisión y auditoría persistentes, retención y borrado verificable de alertas sintéticas.
 - Alertas sintéticas v1 (#53): simulador reproducible, validación estricta, cola acotada con deduplicación y revisión manual concurrente con auditoría en memoria. Sin persistencia ni integración neuronal.
 - Registrado el reparto acordado entre Miguel y Santiago y la referencia histórica de captura previa a #49.

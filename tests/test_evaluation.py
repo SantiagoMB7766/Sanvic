@@ -145,3 +145,40 @@ def test_tiny_duration_without_false_positives_and_finite_extreme_rate():
     json.dumps(asdict(result), allow_nan=False)
     result = evaluate_events([], [Interval(0, 1e-304)], 1e-304)
     assert result.false_positives_per_hour == pytest.approx(3.6e307)
+
+
+@pytest.mark.parametrize(
+    "adjacency, expected",
+    [
+        ([[], [], []], []),
+        ([[1], [], [2]], [(0, 1), (2, 2)]),
+        ([[0, 1], [0, 2]], [(0, 0), (1, 2)]),
+        ([[0, 1], [0]], [(0, 1), (1, 0)]),
+        ([[0], [0], [0]], [(0, 0)]),
+        ([[0, 1], [0, 0]], [(0, 1), (1, 0)]),
+        ([[2, 1], [2, 1], [2]], [(0, 2), (1, 1)]),
+    ],
+)
+def test_matching_preserves_order_and_augmenting_paths(adjacency, expected):
+    from sanvic.evaluation import _maximum_matching
+
+    assert list(_maximum_matching(adjacency).items()) == expected
+
+
+@pytest.mark.parametrize(
+    "adjacency, expected",
+    [
+        ([[0, 1], [1, 0], [0, 1], [1, 0]], [(0, 0), (1, 1)]),
+        ([[0, 1], [1, 0], [0], [0, 2, 3], [2]],
+         [(0, 0), (1, 1), (3, 3), (4, 2)]),
+        ([[0, 1], [1, 0], [0], [2, 3], [0, 2], [1, 3]],
+         [(0, 0), (1, 1), (3, 3), (4, 2)]),
+        ([[0, 0], [0, 0], [0, 1], [1, 2], [1]],
+         [(0, 0), (2, 1), (3, 2)]),
+        ([[0, 1, 2], [0, 1], [0], [1]], [(0, 2), (1, 1), (2, 0)]),
+    ],
+)
+def test_closed_region_does_not_change_later_matching(adjacency, expected):
+    from sanvic.evaluation import _maximum_matching
+
+    assert list(_maximum_matching(adjacency).items()) == expected

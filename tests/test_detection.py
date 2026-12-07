@@ -121,6 +121,35 @@ def test_nms_boundary_and_stable_score_ties():
     assert [item.class_id for item in decode(output)] == [16, 15]
 
 
+def test_nms_mixed_classes_matches_independent_greedy_oracle():
+    # Exact rational overlap on integer boxes; score order is the supplied order.
+    from fractions import Fraction
+    rng = np.random.default_rng(20261207)
+    for class_count in (1, 2, 20, 80):
+        for limit in (1, 12, 64):
+            x = rng.integers(0, 80, size=(64, 2))
+            sides = rng.integers(1, 45, size=(64, 2))
+            boxes = np.column_stack((x, x + sides)).astype(np.float64)
+            labels = rng.integers(0, class_count, size=64)
+            def exact_iou(a, b):
+                ax, ay, ar, ab = map(int, a)
+                bx, by, br, bb = map(int, b)
+                overlap = max(0, min(ar, br) - max(ax, bx)) * max(
+                    0, min(ab, bb) - max(ay, by)
+                )
+                area = (ar - ax) * (ab - ay) + (br - bx) * (bb - by) - overlap
+                return Fraction(overlap, area)
+
+            expected = []
+            for i, (box, label) in enumerate(zip(boxes, labels)):
+                if all(label != labels[j] or exact_iou(box, boxes[j]) <= Fraction(1, 2)
+                       for j in expected):
+                    expected.append(i)
+                if len(expected) == limit:
+                    break
+            assert _nms(boxes, labels, limit, 0.5) == expected
+
+
 def test_pre_nms_and_detection_limits():
     output = prediction_output()
     for index, score in enumerate([0.7, 0.8, 0.9]):
