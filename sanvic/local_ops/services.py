@@ -211,12 +211,16 @@ def supervise(state: Path, generation: str) -> int:
                         raise TimeoutError
                     pids[role] = int(worker.stdout.readline(32))
                     worker.stdout.close()
+                backend_ready = False
+                frontend_ready = False
                 while not stop_file.exists() and time.monotonic() < deadline:
                     exited = next((name for name, worker in workers.items() if worker.poll() is not None), None)
                     if exited:
                         failure = f"{exited}_exited_during_startup"
                         break
-                    if healthy(config.backend_port) and healthy(config.frontend_port, frontend=True):
+                    backend_ready = healthy(config.backend_port)
+                    frontend_ready = healthy(config.frontend_port, frontend=True)
+                    if backend_ready and frontend_ready:
                         ready = True
                         publish("running", "ready")
                         break
@@ -229,7 +233,9 @@ def supervise(state: Path, generation: str) -> int:
                             break
                         time.sleep(0.1)
                 elif not stop_file.exists() and failure is None:
-                    failure = "startup_not_ready"
+                    # Bounded codes identify the unhealthy side without logging raw output.
+                    unhealthy = ("backend" if not backend_ready else "") + ("frontend" if not frontend_ready else "")
+                    failure = f"startup_not_ready_{unhealthy or 'unknown'}"
             except OperationError:
                 failure = "invalid_runtime_or_port"
             except (OSError, ValueError):
