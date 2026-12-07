@@ -259,3 +259,77 @@ def test_small_random_frames_against_independent_exhaustive_matching_oracle():
             summary["false_positives"]
             == sum(p.score >= 0.4 for p in predicted) - expected
         )
+
+
+def rational_iou(a, b):
+    """Independent exact areas on the supplied binary floating-point endpoints."""
+    from fractions import Fraction
+
+    ax, ay, ar, ab = map(Fraction, (a.x1, a.y1, a.x2, a.y2))
+    bx, by, br, bb = map(Fraction, (b.x1, b.y1, b.x2, b.y2))
+    intersection = max(0, min(ar, br) - max(ax, bx)) * max(0, min(ab, bb) - max(ay, by))
+    return intersection / ((ar - ax) * (ab - ay) + (br - bx) * (bb - by) - intersection)
+
+
+@pytest.mark.parametrize('scale', [.25, 1e-150, 1e-300, math.ulp(0.) * 16])
+def test_scaled_overlap_and_separation_against_exact_rational_areas(scale):
+    boxes = [
+        Box(0., 0., scale, scale),
+        Box(scale / 2, 0., scale * 1.5, scale),
+        Box(0., scale / 2, scale, scale * 1.5),
+        Box(scale, 0., scale * 2, scale),
+        Box(0., scale, scale, scale * 2),
+        Box(scale * 2, scale * 2, scale * 3, scale * 3),
+    ]
+    for a in boxes:
+        for b in boxes:
+            expected = float(rational_iou(a, b))
+            actual = box_iou(a, b)
+            assert actual == pytest.approx(expected, rel=2e-15, abs=0)
+            assert 0 <= actual <= 1 and actual == box_iou(b, a)
+
+
+@pytest.mark.parametrize('edge', [math.nextafter(.5, 0), .5, math.nextafter(.5, 1)])
+def test_one_ulp_overlap_touch_and_gap_are_not_conflated(edge):
+    a, b = Box(0., 0., .5, 1.), Box(edge, 0., 1., 1.)
+    expected = float(rational_iou(a, b))
+    assert box_iou(a, b) == pytest.approx(expected, rel=2e-15, abs=0)
+    if edge < .5:
+        assert box_iou(a, b) > 0
+        evaluator = ObjectEvaluator(min_iou=box_iou(a, b))
+        evaluator.update([obj(box=a)], [pred(box=b)])
+        assert evaluator.summary()['micro']['true_positives'] == 1
+    else:
+        assert box_iou(a, b) == 0
+
+
+def test_rectangles_with_random_scales_match_independent_rational_oracle():
+    import random
+
+    rng = random.Random(20261207)
+    boxes = []
+    for i in range(60):
+        scale = (1., 1e-150, 1e-300)[i % 3]
+        x1, x2 = sorted(rng.sample(range(1, 128), 2))
+        y1, y2 = sorted(rng.sample(range(1, 128), 2))
+        boxes.append(Box(x1 / 256 * scale, y1 / 256 * scale,
+                         x2 / 256 * scale, y2 / 256 * scale))
+    for a in boxes:
+        for b in boxes:
+            expected = float(rational_iou(a, b))
+            actual = box_iou(a, b)
+            assert abs(actual - expected) <= max(4 * math.ulp(expected), expected * 3e-15)
+
+
+def test_sparse_disjoint_dense_and_skipped_updates_keep_all_error_counts():
+    n = 64
+    reference = [obj(0, Box(i / 128, 0, (i + .5) / 128, .25)) for i in range(n)]
+    shifted = [pred(0, Box(i / 128, .5, (i + .5) / 128, .75)) for i in range(n)]
+    evaluator = ObjectEvaluator()
+    evaluator.update(reference, shifted)
+    evaluator.update(reference, [ObjectPrediction(o, .9) for o in reversed(reference)])
+    evaluator.update([obj()] * n, [pred()] * n)
+    evaluator.update(reference, [])
+    result = evaluator.summary()
+    assert result['frames_evaluated'] == 4
+    assert result['micro'] == Counts(2 * n, n, 2 * n).as_dict()

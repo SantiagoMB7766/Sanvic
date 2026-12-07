@@ -1,0 +1,11 @@
+# Referencias externas para la línea de Miguel (propuesta)
+
+No inicia fases ni cambia responsabilidades acordadas. Revisar #48/#55/#56/#57, reservar issue y rama, acordar cambios de contratos; no fusionar sin autorización.
+
+- [Frigate](https://github.com/blakeblackshear/frigate) y [video pipeline](https://docs.frigate.video/frigate/video_pipeline/): referencia de separación de captura, decodificación, análisis y grabación; [retención](https://docs.frigate.video/configuration/record/) por segmento, validación antes de persistir, cuotas y limpieza. Aprovechar mecanismos necesarios en vez de clonar el NVR. No importar perfiles personales ni identificación.
+- [go2rtc](https://github.com/AlexxIT/go2rtc) y [restream de Frigate](https://docs.frigate.video/configuration/restream/): evaluar un restream local por cámara para evitar conexiones redundantes, RTSP/ONVIF, permisos, protección de URL/credenciales, límites y reconexión. No activar cámaras sin permiso, exponer servicio ni habilitar comandos arbitrarios.
+- [DL Streamer](https://github.com/open-edge-platform/dlstreamer): estudiar GStreamer, colas, backpressure, decodificación por hardware y instrumentación, comparar antes de sustituir captura existente.
+- [Intel Loss Prevention](https://github.com/intel-retail/loss-prevention): referencia de benchmark de pipelines edge, saturación, latencia, FPS efectivos, CPU/RSS; no asumir precisión real ni importar pesos sin licencia.
+- Para #55, estudiar flujo de revisión de Frigate, mantener API v1/SQLite ya integradas; mostrar evidencia observable, incertidumbre, permisos, confirmar/descartar con revisión humana y auditoría; no etiquetar culpabilidad ni sancionar automáticamente. Priorizar esto si fase autorizada; #56 y #57 conservan sus dependencias.
+
+En cada reutilización fijar SHA, verificar licencia del archivo exacto (incluidas dependencias y pesos por separado), conservar avisos y documentar atribución, riesgo, versión y pruebas. Evitar dependencia nueva si basta una adaptación pequeña. Medir misma entrada/hardware, casos de desconexión, presión de cola, disco lleno, corrupción y parada; separar RSS de bytes de vídeo y tiempo de CPU de energía. Mantener el servicio local por defecto. No hay corpus ni piloto autorizado en esta entrega.
