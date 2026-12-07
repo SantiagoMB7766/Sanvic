@@ -185,7 +185,7 @@
   ],
   "last_review": {
     "date": "2026-12-07",
-    "main_checked": "768c86bbb83b49979a6087b3977a285bdd6d8388",
+    "main_checked": "b6601623dd6c8c612aca37b32e9d04bf6bbcd515",
     "branch": "fix/santi-corpus-validation-cost",
     "issue": 80,
     "integrated_before": 24,
@@ -193,7 +193,7 @@
     "prepared_points": 0,
     "pending_points": 76,
     "reason": "C01 integrado mediante #77; nuevas correcciones de integridad y coste de auditoría mantienen criterios existentes. No corpus real, no nuevos criterios.",
-    "checks": "CI de main b4931c0 47885768165 y main 768c86b 47899254461/47899254202 aprobadas; CI de head anterior 66b181a 47897561358 aprobada. Nueva CI pendiente tras actualizar base; no se afirma ejecución local.",
+    "checks": "CI anterior de head 66b181a 47897561358 verde; CI de actualización 6f043bc: frontend 47900348699 startup_failure, 0 jobs. Nueva CI pendiente, sin suite local.",
     "partial_evidence": {
       "C03": [
         "Verificación acotada de bytes y controles de anotaciones; alineación y revisión real pendientes"
