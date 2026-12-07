@@ -51,7 +51,19 @@ def convert_images(
         )
     ):
         raise ValueError("Invalid explicit class mapping")
-    raw = source.read(MAX_XML_BYTES + 1)
+    # Binary streams may return fewer bytes than requested before EOF.
+    # A single read can silently ignore trailing XML or exceed the budget
+    # on the following read. Accumulate at most the declared cap plus one.
+    raw_buffer = bytearray()
+    while len(raw_buffer) <= MAX_XML_BYTES:
+        chunk = source.read(min(65536, MAX_XML_BYTES + 1 - len(raw_buffer)))
+        if not isinstance(chunk, bytes):
+            raise ValueError("Expected a blocking binary XML stream")
+        if not chunk:
+            break
+        raw_buffer.extend(chunk)
+    raw = bytes(raw_buffer)
+    del raw_buffer
     if len(raw) > MAX_XML_BYTES or b"\0" in raw or b"<!" in raw:
         # Strict UTF-8 only; reject DTD, entity declarations, CDATA and comments
         # before invoking the parser. No ZIP, network, or paths are resolved.
@@ -66,12 +78,26 @@ def convert_images(
         or root.findtext("version") != "1.1"
         or len(root.findall("meta")) != 1
         or len(root.findall("meta/task")) != 1
-        or root.findtext("meta/task/mode") != "annotation"
-        or root.findtext("meta/task/flipped") != "False"
+        or root.attrib
+        or (root.text or "").strip()
+        or any((child.tail or "").strip() for child in root)
         or any(child.tag not in ("version", "meta", "image") for child in root)
     ):
         raise ValueError("Expected unflipped CVAT for images 1.1 task")
-    declared = _uint(root.findtext("meta/task/size"), MAX_IMAGES)
+    task = root.find("meta/task")
+    # Critical fields must be unique scalar values, not the first of
+    # conflicting declarations or a value with nested markup.
+    for parent, key, expected in (
+        (root, "version", "1.1"),
+        (task, "mode", "annotation"),
+        (task, "flipped", "False"),
+        (task, "size", None),
+    ):
+        nodes = parent.findall(key)
+        if (len(nodes) != 1 or len(nodes[0]) or nodes[0].attrib
+                or (expected is not None and nodes[0].text != expected)):
+            raise ValueError("Ambiguous CVAT task metadata")
+    declared = _uint(task.findtext("size"), MAX_IMAGES)
     if not declared or declared != len(root.findall("image")):
         raise ValueError("Incomplete or oversized CVAT image task")
     last = -1
@@ -88,6 +114,10 @@ def convert_images(
         },
     })
     for image in root.iterfind("image"):
+        if (set(image.attrib) != {"id", "name", "width", "height"}
+                or (image.text or "").strip()
+                or any((child.tail or "").strip() for child in image)):
+            raise ValueError("Unsupported CVAT image metadata")
         match = _FRAME_NAME.fullmatch(image.get("name", ""))
         if match is None:
             raise ValueError("Expected canonical decoded frame filename")
@@ -106,6 +136,7 @@ def convert_images(
             if (
                 shape.tag != "box"
                 or len(shape)
+                or (shape.text or "").strip()
                 or set(shape.attrib) - {
                     "label", "xtl", "ytl", "xbr", "ybr", "occluded",
                     "z_order", "source", "rotation",
