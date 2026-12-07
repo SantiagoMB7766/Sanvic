@@ -154,3 +154,28 @@ def test_cli_publishes_only_complete_reports_and_never_overwrites(monkeypatch, t
         main()
     assert exists.value.code == 1
     assert output.read_text() == saved
+
+
+def test_many_repeated_classes_preserve_counts_and_partition_isolation():
+    inventory = manifest(
+        session("a", "train", count=3),
+        session("b", "train", count=1),
+        session("c", "test", count=2),
+    )
+    labels = annotations(
+        annotation("a", 0, *([0] * 500)),
+        annotation("a", 2, 0, 79, 79),
+        annotation("b", 0, 79),
+        annotation("c", 0, 0, 0), annotation("c", 1),
+    )
+    result = run(inventory, labels)["partitions"]
+    assert result["train"]["per_class"] == {
+        "0": {"instances": 501, "frames": 2, "sessions": 1},
+        "79": {"instances": 3, "frames": 2, "sessions": 2},
+    }
+    assert result["test"]["per_class"] == {
+        "0": {"instances": 2, "frames": 1, "sessions": 1},
+    }
+    assert result["train"]["missing_annotation_frames"] == 1
+    assert result["train"]["negative_sessions"] == 0
+    assert result["validation"]["per_class"] == {}
