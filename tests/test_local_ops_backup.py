@@ -224,14 +224,17 @@ def test_restore_cleans_stale_restore_temporaries(tmp_path):
     created = backup.create(state, config)
     directory = tmp_path / "restore-dir"
     directory.mkdir()
-    stale = directory / ".old.restore.tmp"
+    stale = directory / ".restored.sqlite3-old.restore.tmp"
     stale.write_bytes(b"partial")
     old = time.time() - 3600
     os.utime(stale, (old, old))
-    fresh = directory / ".new.restore.tmp"
+    fresh = directory / ".restored.sqlite3-new.restore.tmp"
     fresh.write_bytes(b"partial")
+    unrelated = directory / ".other.sqlite3-old.restore.tmp"
+    unrelated.write_bytes(b"unrelated")
+    os.utime(unrelated, (old, old))
     backup.restore(state, config, created["name"], target=directory / "restored.sqlite3")
-    assert not stale.exists() and fresh.exists()
+    assert not stale.exists() and fresh.exists() and unrelated.exists()
 
 
 def test_cli_exposes_backup_list_verify_and_restore(tmp_path, capsys):
@@ -253,3 +256,29 @@ def test_cli_exposes_backup_list_verify_and_restore(tmp_path, capsys):
     assert main(["--state-dir", str(state), "restore", created["name"], "--to", str(target)]) == 0
     assert json.loads(capsys.readouterr().out)["restored_events"] == 3
     assert _counts(target) == (3, 2)
+
+
+def test_restore_rejects_nested_backup_destination(tmp_path):
+    state, config = _instance(tmp_path)
+    _seed(state, config)
+    created = backup.create(state, config)
+    nested = state / "backups" / "nested"
+    nested.mkdir()
+    target = nested / "restored.sqlite3"
+    with pytest.raises(backup.BackupError) as error:
+        backup.restore(state, config, created["name"], target=target)
+    assert error.value.code == "restore_target_is_backup"
+    assert not target.exists()
+
+
+def test_invalid_backup_still_counts_towards_quota(tmp_path):
+    state, config = _instance(tmp_path)
+    _seed(state, config)
+    created = backup.create(state, config)
+    directory = state / "backups"
+    (directory / (created["name"] + ".json")).unlink()
+    (directory / created["name"]).write_bytes(b"x" * (1024 * 1024))
+    with pytest.raises(backup.BackupError) as error:
+        backup.create(state, replace(config, backup_max_mib=1))
+    assert error.value.code == "backup_quota_exceeded"
+    assert (directory / created["name"]).exists()
