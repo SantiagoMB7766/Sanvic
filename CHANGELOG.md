@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Fase 1.5: propuesta de reparto, arquitectura lógica y contratos versionados para trabajar en paralelo; guía de coordinación y backlog por fases. No modifica el comportamiento del motor.
 - Estabilización del núcleo: hilos de OpenCV solicitados y reportados por separado; timestamps de archivos compatibles con VFR cuando el backend los facilita, diagnóstico de fin incierto y métricas separadas de lectura, procesamiento y RSS.
 - Instalación de desarrollo con lock de versiones/hashes y comprobación de macOS 3.12 en CI sin alterar los nombres de los checks Linux obligatorios.
 - Auditoría local de manifiestos y referencias JSONL: separación de grupos, huellas declaradas duplicadas, cobertura, negativos completos y soporte por clase reproducible sin decodificar vídeo.

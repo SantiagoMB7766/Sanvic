@@ -2,6 +2,8 @@
 
 Decisión de los socios: no exigir aprobación mutua para cada cambio. Mantener PR obligatoria, checks verdes, base actualizada y bloqueo de eliminación y force push en main. La revisión de código humano es opcional y no se sustituye por aprobaciones ficticias.
 
+Para coordinación entre líneas, convenciones propuestas y Projects, consultar [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md). La política de integración se aplica solo cuando la autorización de la tarea permite el merge.
+
 ## Flujo de trabajo para cada agente
 
 1. Leer README, AGENTS, roadmap y documentación del módulo. Consultar SHA actual de main, issues y PR abiertas.
