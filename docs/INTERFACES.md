@@ -1,6 +1,6 @@
 # Contratos de comunicación — propuesta v1
 
-**Estado: pendiente de aprobación en [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48).** Los ejemplos son sintéticos y estos contratos no están implementados. Actualmente la fuente entrega `(timestamp_s, ndarray BGR)`, los detectores devuelven cajas en píxeles y la exportación usa [JSONL de objetos](ANOTACIONES.md). Una futura adaptación convertirá explícitamente esos formatos, sin cambiar sus consumidores en silencio.
+**Estado: pendiente de aprobación en [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48).** El reparto de responsabilidades está aprobado, pero no cambia el estado de esta propuesta. Los ejemplos son sintéticos y estos contratos no están implementados. Actualmente la fuente entrega `(timestamp_s, ndarray BGR)`, los detectores devuelven cajas en píxeles y la exportación usa [JSONL de objetos](ANOTACIONES.md). Una futura adaptación convertirá explícitamente esos formatos, sin cambiar sus consumidores en silencio.
 
 ## Reglas comunes
 

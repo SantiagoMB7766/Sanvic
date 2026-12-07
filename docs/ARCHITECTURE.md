@@ -4,9 +4,9 @@
 
 **Propuesta para revisión:** `fuente → frame y metadatos → preprocesado/inferencia → observaciones temporales → evento observable → alerta pendiente → revisión humana`. La rama de evaluación lee referencias y resultados sin depender del backend del producto. Un productor sintético podrá sustituir inferencia y eventos para probar infraestructura. El procesamiento permanece local; los productos futuros consumen metadatos versionados, con imágenes solo cuando se autorice su conservación. No hay servidor, base de datos, frontend de producto, cámaras IP ni despliegue operativo implementados. Esta separación no implica todavía nuevos paquetes, microservicios ni cambios de rutas.
 
-## Matriz de propiedad propuesta
+## Matriz de responsabilidad
 
-**M**: Miguel · **S**: Santiago. «Propuesto» distingue interfaces futuras de las llamadas que existen hoy; ninguna fila asigna trabajo de forma definitiva.
+**M**: Miguel · **S**: Santiago. La responsabilidad principal refleja el [reparto aprobado](TEAM.md); la secundaria identifica a quién consultar. «Propuesto» distingue interfaces futuras, aún pendientes de aprobación, de las llamadas que existen hoy.
 
 | Módulo | Principal / secundario | Archivos actuales relacionados | Dependencias | Interfaz pública o límite | Riesgo de conflicto |
 |---|---|---|---|---|---|
