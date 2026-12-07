@@ -11,6 +11,26 @@ from sanvic.sources import VideoSource
 from sanvic.detection import Detection
 
 
+def test_opt_in_motion_controls_are_reported_consistently(monkeypatch, capsys):
+    monkeypatch.setattr(sys, 'argv', ['sanvic', '--seconds', '.04', '--compensate-lighting', '--motion-max-gap', '.5'])
+    main()
+    result = json.loads(capsys.readouterr().out)
+    assert result['engine_settings']['compensate_illumination'] is True
+    assert result['engine_settings']['max_gap_seconds'] == .5
+    assert result['visual_activity']['settings']['max_gap_seconds'] == .5
+
+
+@pytest.mark.parametrize('gap', ['0', 'nan', 'inf', '3601'])
+def test_invalid_motion_gap_rejected_before_model_and_capture(monkeypatch, capsys, gap):
+    monkeypatch.setattr(sys, 'argv', ['sanvic', '--model', 'test.onnx', '--motion-max-gap', gap])
+    with patch('sanvic.cli.YoloXDetector') as model, patch('sanvic.cli.open_source') as source:
+        with pytest.raises(SystemExit):
+            main()
+    model.assert_not_called()
+    source.assert_not_called()
+    assert capsys.readouterr().out == ''
+
+
 @pytest.mark.parametrize("arguments", [
     ["--seconds", "0"], ["--seconds", "nan"], ["--seconds", "inf"],
     ["--seconds", "1e308"], ["--source", "missing-source.mp4"],

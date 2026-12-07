@@ -65,8 +65,8 @@ class SessionReportReader(_JSONLReader, Iterator[dict]):
         self, stream: BinaryIO, *, max_line_bytes: int = MAX_LINE_BYTES
     ) -> None:
         super().__init__(stream, max_line_bytes)
-        self.manifest = self._read_json()
-        m = self.manifest
+        self._manifest = self._read_json()
+        m = self._manifest
         if (
             set(m)
             != {
@@ -101,6 +101,11 @@ class SessionReportReader(_JSONLReader, Iterator[dict]):
         self._complete = self._failed = False
         self._summary: dict | None = None
 
+    @property
+    def manifest(self) -> dict:
+        """Return a snapshot; validated flat parameters remain owned by the reader."""
+        return dict(self._manifest)
+
     def _validate_summary(self, row: dict, extra: set[str]) -> dict[str, Counts]:
         if (
             set(row) != _SUMMARY | set(_COVERAGE) | extra
@@ -110,13 +115,13 @@ class SessionReportReader(_JSONLReader, Iterator[dict]):
         ):
             raise ValueError("Invalid session metrics schema or matching protocol")
         for key in ("min_iou", "score_threshold"):
-            if _number(row[key]) != self.manifest[key]:
+            if _number(row[key]) != self._manifest[key]:
                 raise ValueError("Session report parameters disagree")
         frames, aligned, missing = (_count(row[key]) for key in _COVERAGE)
         if frames != aligned + missing:
             raise ValueError("Report frame coverage is inconsistent")
         classes = row["per_class"]
-        if not isinstance(classes, dict) or len(classes) > self.manifest["num_classes"]:
+        if not isinstance(classes, dict) or len(classes) > self._manifest["num_classes"]:
             raise ValueError("Invalid class metrics or capacity exceeded")
         result, micro = {}, Counts()
         for key, metrics in classes.items():
@@ -125,7 +130,7 @@ class SessionReportReader(_JSONLReader, Iterator[dict]):
                 or not key.isdecimal()
                 or len(key) > 4
                 or str(int(key)) != key
-                or int(key) >= self.manifest["num_classes"]
+                or int(key) >= self._manifest["num_classes"]
             ):
                 raise ValueError("Invalid report class index")
             counts = _counts(metrics)
@@ -133,7 +138,7 @@ class SessionReportReader(_JSONLReader, Iterator[dict]):
             micro = micro + counts
         if _counts(row["micro"]) != micro:
             raise ValueError("Micro counts disagree with per-class counts")
-        capacity = self.manifest["max_boxes_per_frame"]
+        capacity = self._manifest["max_boxes_per_frame"]
         if (
             micro.true_positives + micro.false_negatives > frames * capacity
             or micro.true_positives + micro.false_positives > aligned * capacity
@@ -207,7 +212,7 @@ class SessionReportReader(_JSONLReader, Iterator[dict]):
         if (
             not 0
             <= _number(summary["prediction_score_floor"])
-            <= self.manifest["score_threshold"]
+            <= self._manifest["score_threshold"]
         ):
             raise ValueError("Invalid report export score floor")
         if self.stream.read(1):

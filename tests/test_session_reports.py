@@ -97,6 +97,25 @@ def encoded(rows):
     )
 
 
+def test_public_manifest_cannot_change_validated_reader_contract():
+    rows = report_rows()
+    rows[1]["score_threshold"] = rows[-1]["summary"]["score_threshold"] = 0.3
+    reader = SessionReportReader(BytesIO(encoded(rows)))
+    reader.manifest["score_threshold"] = 0.3
+    with pytest.raises(ValueError, match="parameters disagree"):
+        list(reader)
+
+
+def test_public_manifest_snapshot_does_not_invalidate_valid_input():
+    reader = SessionReportReader(BytesIO(encoded(report_rows())))
+    snapshot = reader.manifest
+    snapshot["num_classes"] = 1
+    snapshot["partition"] = "train"
+    assert len(list(reader)) == 1
+    assert reader.manifest["num_classes"] == 80
+    assert reader.manifest["partition"] == "test"
+
+
 @pytest.mark.parametrize("output_flag", ["--report", "--sessions-report"])
 def test_comparison_rejects_dangling_output_before_work(monkeypatch, capsys, tmp_path, output_flag):
     baseline, candidate, target = (tmp_path / name for name in ("a.jsonl", "b.jsonl", "out.jsonl"))

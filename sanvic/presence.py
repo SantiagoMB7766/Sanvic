@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 import math
+from .cadence import _finite_number
 
 
 def _time(value: object) -> bool:
@@ -22,6 +23,7 @@ class PresenceRun:
     first_observation_seconds: float | None
     left_censored: bool
     right_censored: bool
+    end_reason: str = "negative_label"
 
     @property
     def first_observation_delay_seconds(self) -> float | None:
@@ -40,10 +42,17 @@ class PresenceEvaluator:
     Delays use labelled video time, not inference or alert delivery time.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, max_gap_seconds: float | None = None) -> None:
+        if max_gap_seconds is not None and (
+            not _finite_number(max_gap_seconds) or not 0 < max_gap_seconds <= 3600
+        ):
+            raise ValueError("Invalid presence observation gap threshold")
+        self.max_gap_seconds = max_gap_seconds
         self.frames = self.positive_frames = self.observed_frames = 0
         self.observed_positive_frames = self.runs = self.observed_runs = 0
         self.left_censored_runs = self.right_censored_runs = 0
+        self.observation_gaps = 0
+        self._left_censored = False
         self._mean_delay = self._max_delay = 0.0
         self._last_time: float | None = None
         self._start: tuple[int, float] | None = None
@@ -70,9 +79,19 @@ class PresenceEvaluator:
                 "Expected consecutive frames, increasing time and boolean labels"
             )
         completed = None
+        gap = (
+            self.max_gap_seconds is not None
+            and self._last_time is not None
+            and timestamp - self._last_time > self.max_gap_seconds
+        )
+        if gap:
+            self.observation_gaps += 1
+            if self._start is not None:
+                completed = self._close(True, "observation_gap")
         if present:
             if self._start is None:
                 self._start = (frame_index, timestamp)
+                self._left_censored = frame_index == 0 or gap
             if observed and self._first is None:
                 self._first = (frame_index, timestamp)
             self._last_positive = frame_index
@@ -87,7 +106,9 @@ class PresenceEvaluator:
         self._last_time = timestamp
         return completed
 
-    def _close(self, right_censored: bool) -> PresenceRun:
+    def _close(
+        self, right_censored: bool, reason: str = "negative_label"
+    ) -> PresenceRun:
         start, start_time = self._start
         first_frame, first_time = (
             self._first if self._first is not None else (None, None)
@@ -100,8 +121,9 @@ class PresenceEvaluator:
             start_time,
             first_frame,
             first_time,
-            start == 0,
+            self._left_censored,
             right_censored,
+            reason,
         )
         self.runs += 1
         self.left_censored_runs += int(run.left_censored)
@@ -121,7 +143,7 @@ class PresenceEvaluator:
         if self._finished:
             return None
         self._finished = True
-        return self._close(True) if self._start is not None else None
+        return self._close(True, "stream_end") if self._start is not None else None
 
     def merge(self, other: "PresenceEvaluator") -> None:
         """Sum finished, disjoint evaluations; caller guarantees equal semantics.
@@ -134,6 +156,7 @@ class PresenceEvaluator:
             or other is self
             or not self._finished
             or not other._finished
+            or self.max_gap_seconds != other.max_gap_seconds
         ):
             raise ValueError("Merge requires distinct, finished presence evaluations")
         hits = self.observed_runs + other.observed_runs
@@ -151,6 +174,7 @@ class PresenceEvaluator:
             "observed_runs",
             "left_censored_runs",
             "right_censored_runs",
+            "observation_gaps",
         ):
             setattr(self, field, getattr(self, field) + getattr(other, field))
 
@@ -159,7 +183,13 @@ class PresenceEvaluator:
             raise RuntimeError("Presence evaluation has not finished")
         return {
             "schema_version": 1,
-            "boundary_basis": "contiguous_positive_annotation_frames",
+            "max_gap_seconds": self.max_gap_seconds,
+            "observation_gaps": self.observation_gaps,
+            "boundary_basis": (
+                "positive_annotation_frames_split_at_observation_gaps"
+                if self.max_gap_seconds is not None
+                else "contiguous_positive_annotation_frames"
+            ),
             "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
             "frames_evaluated": self.frames,
             "positive_frames": self.positive_frames,

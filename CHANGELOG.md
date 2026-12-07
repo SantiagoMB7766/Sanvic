@@ -1,5 +1,8 @@
 # Historial
 ## En desarrollo
+- Compensación de iluminación global opt-in mediante mediana en rejilla acotada; reset de comparación temporal configurable y compartido en CLI con episodios/ráfaga. Defaults conservados; menos actividad/JPEG a cambio de más CPU ligera en el ensayo, con límites explícitos.
+- Presencia con censura por huecos y merge compatible; corpus con validation/test por grupos, negativos, distractores, apariciones repetidas y huecos. Hashes rechazan streams idénticos renombrados. Tres repeticiones y contraste neuronal acotado registrados en EXPERIMENTO_008.md.
+- Corregida la mutabilidad pública del manifest de SessionReportReader: copia de consulta y parámetros privados para impedir cambios accidentales del contrato durante validación.
 - Evaluador incremental de presencia anotada: cobertura de tramos y frames, primera observación en tiempo de vídeo, censura y fusión ponderada sin historial. Admisión y detección emparejada se mantienen separadas de alertas e incidentes.
 - Barrido reproducible de fase/duración/fondo, 200 casos sin red y ocho casos neuronales predeclarados, con presupuesto de forwards y salidas completas. Una carga del modelo y reutilización del resultado por frame entre políticas; métricas verificadas desde JSONL. Resultados y límites en EXPERIMENTO_007.md; defaults conservados.
 - Segunda revisión transversal: validación de fuentes y reserva de outputs antes del modelo, rechazo de destinos que son enlaces simbólicos colgantes, limpieza de tracemalloc independiente del cierre de preview y conservación del error inicial. El exportador rechaza metadata no válida antes de escribir el manifest.

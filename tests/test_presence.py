@@ -166,3 +166,34 @@ def test_all_short_binary_streams_match_an_independent_run_oracle():
             assert result["mean_first_observation_delay_seconds"] == (
                 pytest.approx(mean(delays)) if delays else None
             )
+
+
+def test_gap_splits_unknown_continuity_and_censors_both_sides():
+    evaluator = PresenceEvaluator(max_gap_seconds=1)
+    evaluator.update(0, 0, False, False)
+    evaluator.update(1, 0.1, True, False)
+    closed = evaluator.update(2, 2, True, True)
+    assert closed.start_frame == 1 and closed.end_frame_exclusive == 2
+    assert closed.end_reason == "observation_gap" and closed.right_censored
+    assert not closed.left_censored
+    final = evaluator.update(3, 2.1, False, False)
+    assert final.start_frame == 2 and final.left_censored and not final.right_censored
+    assert final.first_observation_delay_seconds == 0
+    evaluator.finish()
+    summary = evaluator.summary()
+    assert summary["presence_runs"] == 2 and summary["observation_gaps"] == 1
+    assert summary["positive_frames"] == 2 and summary["observed_presence_runs"] == 1
+    other = PresenceEvaluator(max_gap_seconds=0.5)
+    other.finish()
+    before = evaluator.summary()
+    with pytest.raises(ValueError):
+        evaluator.merge(other)
+    assert evaluator.summary() == before
+
+
+@pytest.mark.parametrize(
+    "gap", [0, -1, True, float("nan"), float("inf"), 3601, 10**400]
+)
+def test_presence_gap_threshold_is_finite_positive_and_nonboolean(gap):
+    with pytest.raises(ValueError):
+        PresenceEvaluator(max_gap_seconds=gap)
