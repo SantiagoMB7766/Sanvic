@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import sys
 
-from . import install, services
+from . import backup, install, services
 from .config import DEFAULT_STATE, ROLES, OperationError, load_config, lock, private_directory
 
 
@@ -34,6 +34,15 @@ def main(argv: list[str] | None = None) -> int:
         actions.add_parser(action, help=help_text)
     actions.add_parser("token", help="Mostrar una credencial; no redirigir a logs").add_argument("role", choices=ROLES)
     actions.add_parser("seed", help="Añadir eventos sintéticos").add_argument("--count", type=int, default=8)
+    backup_command = actions.add_parser("backup", help="Crear una copia consistente de SQLite")
+    backup_command.add_argument("--label", help="Etiqueta local opcional (máximo 64 caracteres)")
+    actions.add_parser("backups", help="Listar copias y su estado básico")
+    verify_command = actions.add_parser("backup-verify", help="Verificar SHA-256, esquema e integridad")
+    verify_command.add_argument("name")
+    restore_command = actions.add_parser("restore", help="Validar y restaurar una copia")
+    restore_command.add_argument("name")
+    restore_command.add_argument("--to", type=Path, help="destino independiente; por defecto, la base de la instancia")
+    restore_command.add_argument("--replace", action="store_true", help="sustituir un destino existente")
     benchmark = actions.add_parser("benchmark", help="Medir bases desechables independientes")
     benchmark.add_argument("--counts", type=int, nargs="+", default=[0, 100, 1000])
     benchmark.add_argument("--repetitions", type=int, default=3)
@@ -80,6 +89,16 @@ def main(argv: list[str] | None = None) -> int:
                 if not services.running(state) or snapshot["phase"] != "running":
                     raise OperationError("Arranca primero los servicios de esta instancia.")
                 print(f"Eventos admitidos: {services.seed(state, snapshot['backend_port'], args.count)}.")
+            elif action == "backup":
+                print(json.dumps(backup.create(state, config, label=args.label), indent=2))
+            elif action == "backups":
+                print(json.dumps(backup.list_backups(state, config), indent=2))
+            elif action == "backup-verify":
+                print(json.dumps(backup.verify(state, args.name), indent=2))
+            elif action == "restore":
+                print(json.dumps(backup.restore(
+                    state, config, args.name, target=args.to, replace=args.replace,
+                ), indent=2))
             elif action == "benchmark":
                 from .benchmark import measure
 

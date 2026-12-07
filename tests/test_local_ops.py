@@ -20,6 +20,7 @@ from sanvic.local_ops.config import Config, OperationError, load_config, lock, p
     {"database": "../foreign.sqlite3"}, {"environment": "production"}, {"max_events": 0},
     {"max_db_mib": 1025}, {"retention_seconds": False}, {"sweep_seconds": 3601},
     {"startup_seconds": 0}, {"restart_attempts": 4}, {"log_level": "debug"},
+    {"backup_keep": 0}, {"backup_max_mib": 1025}, {"backup_max_age_days": 0},
 ])
 def test_invalid_config(changes):
     with pytest.raises(OperationError):
@@ -206,8 +207,12 @@ def test_exit_recovers_once_then_stops_pair(instance):
     state, config, _ = instance
     old = services.start(state)["services"]["backend"]
     os.kill(old, signal.SIGTERM)
-    wait_for(lambda: (services.status(state)["phase"] == "running"
-                      and services.status(state)["restart_count"] == 1))
+
+    def recovered():
+        snapshot = services.status(state)
+        return snapshot.get("phase") == "running" and snapshot.get("restart_count") == 1
+
+    wait_for(recovered)
     new = services.status(state)["services"]["backend"]
     assert old != new
     os.kill(new, signal.SIGTERM)

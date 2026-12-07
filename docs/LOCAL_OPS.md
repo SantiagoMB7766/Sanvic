@@ -37,6 +37,7 @@ Por defecto, todo se guarda en `data/local-ops/`, ignorado por Git. Para una ubi
 | `max_events`, `max_db_mib` | 10.000 eventos (1–100.000) y 32 MiB (1–1.024) de archivo SQLite principal. El límite no incluye journal, copias, RAM o tamaño de la instalación. |
 | `retention_seconds`, `sweep_seconds` | 604.800 y 60 s; retención entre 1 s y 365 días, barrido entre 1 y 3.600 s. Política existente del backend. |
 | `startup_seconds`, `restart_attempts` | 12 s (2–30) y un reintento (0–3) por arranque del supervisor. |
+| `backup_keep`, `backup_max_mib`, `backup_max_age_days` | 10 copias (1–100), 64 MiB (1–1.024) y 30 días (1–3.650). La cuota cubre archivos de copia; los metadatos son pequeños. |
 | `log_level`, `environment` | `info` o `warning` para los eventos de ciclo de vida; `environment` solo admite `synthetic`. |
 
 El directorio es `0700`. Los tokens de 24 horas y verificadores están en archivos `0600`, separados de la configuración. Las generaciones antiguas quedan privadas e inactivas una vez arrancado el backend con la nueva. No reutilices el directorio de una demo previa para probar una configuración alternativa.
@@ -52,6 +53,33 @@ python3.12 -m sanvic.local_ops stop
 El gestor rechaza puertos ocupados y arranques concurrentes. La parada se comunica al supervisor mediante el directorio privado: **nunca se envían señales a PID leídos de disco**. Cada guardián solo termina su propio proceso hijo, incluso si se cierra la conexión con el supervisor. Si un servicio termina después de estar listo, el supervisor cierra el otro y reintenta el par según el presupuesto configurado. Un fallo de arranque, una configuración inválida o un puerto ocupado requieren intervención; si un proceso sigue vivo pero no responde, `diagnose` lo muestra y se puede solicitar un `restart`. El gestor no se registra para arrancar al reiniciar el equipo.
 
 `diagnose` comprueba HTTP directo y a través del proxy del frontend, SQLite en modo lectura (`quick_check`), disco libre, tiempo desde el arranque del par, versiones instaladas y los últimos 20 eventos del supervisor. RSS, porcentaje de CPU y tiempo acumulado vienen de `ps`; `null` significa que la cifra no está disponible. Las estadísticas de servicios y guardianes se presentan por separado. Los mensajes de ciclo de vida son códigos acotados, sin cuerpos de peticiones, credenciales ni salida cruda de los procesos. No se envían métricas fuera del equipo.
+
+## Copias de seguridad y restauración
+
+Las copias usan `sqlite3.Connection.backup()` sobre la base sintética de la instancia. Se guardan en `data/local-ops/backups/` (directorio `0700`, archivos `0600`) con metadatos separados: fecha UTC, SHA-256, tamaño, versión de esquema, identificador de aplicación y conteos de eventos, revisiones y auditoría. Las credenciales viven fuera de la copia y no se incluyen.
+
+```bash
+python3.12 -m sanvic.local_ops backup --label antes-de-una-prueba
+python3.12 -m sanvic.local_ops backups
+python3.12 -m sanvic.local_ops backup-verify backup-20261207T193000Z-a1b2c3d4.sqlite3
+```
+
+`backup` puede ejecutarse con los servicios activos porque SQLite garantiza una instantánea consistente; la escritura de la copia sí requiere que el proceso padre mantenga el bloqueo de control. La retención elimina copias por antigüedad y por número, y rechaza crear una copia que no quepa en `backup_max_mib`. La eliminación local no se presenta como borrado físico irreversible: SSD, copias del sistema y journal pueden conservar bytes.
+
+La restauración exige los servicios detenidos y valida nombre, metadatos, tamaño, SHA-256, `quick_check`, esquema y conteos antes de tocar el destino. Después copia a un temporal privado, aplica migraciones, purga eventos fuera de `retention_seconds` y solo entonces sustituye el destino de forma atómica. Un fallo de validación no modifica una base existente.
+
+```bash
+# Restaurar sobre la base de la instancia (requiere parada y confirmación explícita)
+python3.12 -m sanvic.local_ops stop
+python3.12 -m sanvic.local_ops restore backup-20261207T193000Z-a1b2c3d4.sqlite3 --replace
+python3.12 -m sanvic.local_ops start
+
+# Restaurar en una ubicación independiente sin tocar la base de la instancia
+python3.12 -m sanvic.local_ops restore backup-20261207T193000Z-a1b2c3d4.sqlite3 \
+  --to /ruta/privada/restaurada.sqlite3
+```
+
+Sin `--replace`, un destino existente se rechaza. Los temporales de operaciones interrumpidas se limpian en la siguiente copia. Las pruebas automatizadas cubren pérdida simulada de la base, corrupción por cambio de bytes, restauración fallida sin destruir el destino, retención, cuota, permisos y purga de registros caducados.
 
 El gestor se probó con el frontend real en macOS Apple Silicon. La instalación completa, arranque, ingesta, diagnóstico y parada también se verificaron en Linux el 7 de diciembre de 2026 (contenedor `python:3.12-bookworm`, ARM64, Node.js 26.14.0, npm 11.21.3, Python 3.12.16, SQLite 3.40.1; sin `sudo` en el host). Linux es un objetivo del gestor POSIX; los tests del supervisor usan el backend real y un sustituto mínimo del frontend. La instalación y el ciclo de vida en Windows requieren una validación y un gestor compatibles con esa plataforma; los comandos de operación de esta página no se aplican allí.
 
