@@ -47,7 +47,7 @@
       "criterion": "Protocolo del corpus y controles estructurales probados",
       "weight": 4,
       "status": "integrated",
-      "evidence": "PR #77 integrada en b4931c0; CI 47885768165; docs/CORPUS_PROTOCOL.md; sanvic/corpus_preflight.py; tests/test_corpus_preflight.py; sanvic/corpus_media.py; tests/test_corpus_media.py"
+      "evidence": "PR #77 integrada en b4931c0; CI 47885768165 aprobada; docs/CORPUS_PROTOCOL.md; sanvic/corpus_preflight.py; tests/test_corpus_preflight.py; sanvic/corpus_media.py; tests/test_corpus_media.py"
     },
     {
       "id": "C02",
@@ -185,15 +185,16 @@
   ],
   "last_review": {
     "date": "2026-12-08",
-    "main_checked": "b6601623dd6c8c612aca37b32e9d04bf6bbcd515",
+    "main_checked": "a7d2bc80d85de6a8a86defdaee6283be1508b626",
     "branch": "perf/santi-yolox-objectness-gate",
     "issue": 90,
+    "pull_request": 91,
     "integrated_before": 24,
     "integrated_after": 24,
     "prepared_points": 0,
     "pending_points": 76,
-    "reason": "Mantenimiento F01: filtro exacto de ranking YOLOX, candidato sin nuevos criterios. #77 integrada; #50 corpus real pendiente.",
-    "checks": "72 pruebas aisladas de ranking, siete densidades con igualdad exacta; suite y CI del candidato pendientes; DNS local bloqueado.",
+    "reason": "Mantenimiento F01: ranking exacto YOLOX; #81 integrada y #80 cerrada, sin criterios adicionales. #50 corpus real pendiente.",
+    "checks": "72 pruebas aisladas de ranking, siete densidades con igualdad exacta; CI previa aece3b8 (47941607450/47941607197) verde, Linux 3.12 1127 passed, 2 skipped. Nueva CI pendiente tras actualizar base. DNS bloquea suite local.",
     "partial_evidence": {
       "C03": [
         "Verificación acotada de bytes; corpus real, alineación e independencia pendientes"
@@ -313,6 +314,24 @@
         ]
       },
       "pull_request": 77
+    },
+    {
+      "date": "2026-12-07",
+      "main_checked": "b6601623dd6c8c612aca37b32e9d04bf6bbcd515",
+      "branch": "fix/santi-corpus-validation-cost",
+      "issue": 80,
+      "integrated_before": 24,
+      "integrated_after": 24,
+      "prepared_points": 0,
+      "pending_points": 76,
+      "reason": "C01 integrado mediante #77; nuevas correcciones de integridad y coste de auditoría mantienen criterios existentes. No corpus real, no nuevos criterios.",
+      "checks": "CI del head 64873ba aprobada (47941781357/47941781264); Linux 3.12 1060 passed, 2 skipped; PR #81 integrada a7d2bc8.",
+      "partial_evidence": {
+        "C03": [
+          "Verificación acotada de bytes y controles de anotaciones; alineación y revisión real pendientes"
+        ]
+      },
+      "pull_request": 81
     }
   ]
 }

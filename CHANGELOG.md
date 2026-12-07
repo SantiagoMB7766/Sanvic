@@ -3,6 +3,7 @@
 - Operación de la consola sintética (#83): instalación desde locks, configuración privada, supervisor con recuperación acotada, diagnóstico sin secretos y benchmark de API sobre SQLite desechable. Instalación completa y ciclo de vida verificados en macOS Apple Silicon y Linux ARM64; presupuesto de arranque de las pruebas ampliado para runners fríos.
 - Consola local de alertas sintéticas (#55): consulta paginada, revisión humana con verificación de conflictos, auditoría por rol y pruebas de navegador contra el backend real.
 - Línea Santiago: integración conjunta de #61/#64/#67/#69/#72/#74; corpus preflight, verificación acotada de bytes y protocolo (#50 sigue abierto), demo de cajas legibles sin más inferencias, rechazo temprano de IoU, NMS por clase y matching con poda de regiones cerradas; experimentos 010–014.
+- #80: importación CVAT estricta ante metadatos ambiguos y lecturas cortas; auditoría de corpus evita asignaciones temporales redundantes por caja. Sin cambios de contrato, conteos ni dependencias.
 - #90: ranking YOLOX con filtro exacto por objectness, validación completa, orden estable y camino denso; ensayo aislado 016.
 - Importación offline de referencias CVAT con mapeo explícito, huecos conservados y publicación exclusiva; comprobar límites en píxeles antes de normalizar para rechazar coordenadas subnormales negativas. Sin nuevas dependencias, cambios de contratos ni datos reales.
 - ADR espacial renumerado 0022 para conservar ADR 0020 del backend.
