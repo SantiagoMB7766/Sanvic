@@ -152,7 +152,7 @@
       "criterion": "Salidas IA y ejemplos conformes al contrato compartido aprobado",
       "weight": 4,
       "status": "pending",
-      "evidence": "Perfil sintético mínimo de #53 aprobado en comentario 7489298062 y propuesto en PR #66; falta conformidad de salidas IA reales al contrato acordado, sin completar I01"
+      "evidence": "Perfil sintético mínimo de #53 aprobado en comentario 7489298062 e integrado por Miguel mediante PR #66; falta conformidad de salidas IA reales al contrato acordado, sin completar I01"
     },
     {
       "id": "I02",
@@ -185,7 +185,7 @@
   ],
   "last_review": {
     "date": "2026-12-07",
-    "main_checked": "c677b3723a2e21e2546170ab4369a84174fe97a0",
+    "main_checked": "817b04d504ed19764f186a2bacfbbb7cd74b3176",
     "branch": "feat/50-santi-corpus-audit",
     "pull_request": 61,
     "integrated_before": 20,
@@ -214,7 +214,7 @@
       "forwards_after": 4,
       "windows_physical_webcam_tested": false
     },
-    "main_update": "Main c677b37 contiene PR #62 de Miguel. PR #60 documental con estado antiguo de #49 señalado; PR #66 de alertas sintéticas abierta desde c677b37. No se hicieron merges.",
+    "main_update": "Miguel integró PR #66: main 817b04d incluye captura #62 y revisión de alertas sintéticas #66. La combinación temporal de 968 tests incluye su contenido de runtime 5263907. PR #60 con descripción antigua de #49 señalada. PR propias #61/#64/#67 sin integrar; no se hicieron merges desde esta sesión ni se completan criterios IA. Se separaron las entradas de CHANGELOG de #64/#67 para resolver conflictos documentales concurrentes sin hacer merge ni modificar código de Miguel.",
     "optimization_evidence": {
       "issue": 65,
       "pull_request": 67,

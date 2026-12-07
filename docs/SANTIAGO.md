@@ -76,6 +76,8 @@ Las PR #60/#61/#64 seguían abiertas, sin conflictos y con CI verde en sus commi
 
 Recuento de `santiago-mvp-v1`: F01–F05 siguen integrados (5 × 4 = 20); C01 preparado en #61 (4); los otros 19 criterios pendientes (76). La optimización mantiene F02; no completa O01/O02, que requieren datos/hardware representativos y validación neuronal. El perfil de alertas sintéticas tampoco completa I01/I02. **20 % anterior → 20 % actual**, sin cambio de alcance ni plan. Los cuatro puntos preparados siguen pendientes de integración, sin puntos nuevos por repetir pruebas.
 
+Última consulta durante el cierre: Miguel integró #66 y main avanzó a `817b04d` (alertas sintéticas). La combinación de 968 pruebas ya incluye su contenido de runtime `5263907`. La PR #53 queda cerrada por esa integración; #54 conserva sus decisiones/fase pendientes y no se inicia desde nuestra línea. Las PR propias #61/#64/#67 siguen sin integrar; la integración de infraestructura sintética no completa criterios de IA ni cambia el 20 %. Se revisó el diff de main y no introduce cambios en el evaluador optimizado. Se resolvieron las colisiones documentales de CHANGELOG de #64/#67 reubicando nuestras entradas junto al historial de sus módulos, mediante commits normales sin merges ni reescritura.
+
 ## Seguimiento de nuestra parte
 
 La versión `santiago-mvp-v1` fija **25 criterios de 4 puntos** para nuestra contribución al primer MVP acotado: un contexto, un evento observable, una cámara y revisión humana. Los criterios y evidencias están en [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json).
