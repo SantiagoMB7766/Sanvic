@@ -62,6 +62,19 @@ Tras `health_failures` comprobaciones consecutivas fallidas, el supervisor regis
 
 La vigilancia está activada por defecto. Con los servicios detenidos, `watchdog: false` en `config.json` la desactiva para depurar; en ese caso un proceso vivo pero bloqueado permanece así hasta una intervención. `diagnose` muestra `enabled`, `interval_seconds` y `consecutive_failures`. Las pruebas automatizadas suspenden (`SIGSTOP`) el backend: verifican que el supervisor detecta la falta de respuesta mientras el PID sigue vivo, reinicia una sola vez, respeta el presupuesto agotado y la desactivación. La recuperación no se declara por la existencia del proceso.
 
+## Retención, desinstalación y datos
+
+El backend elimina eventos y revisiones fuera de `retention_seconds` según `sweep_seconds`; el límite `max_events` rechaza altas adicionales con `HTTP 507` hasta que el barrido libere espacio. Los archivos de copia, si se usan, siguen su propia retención por número, antigüedad y cuota. La eliminación lógica y el borrado de archivos locales no garantizan un borrado físico irreversible: el sistema de archivos, el SSD, los journals y las copias externas pueden conservar bytes. No se afirma lo contrario.
+
+El gestor no instala servicios del sistema, tareas de arranque ni `sudo`. Para desinstalar la instancia sintética, detén los servicios y elimina su directorio privado:
+
+```bash
+python3.12 -m sanvic.local_ops stop
+rm -rf data/local-ops          # o la ruta indicada con --state-dir
+```
+
+Eliminar el directorio borra configuración, credenciales, SQLite, frontend instalado y entorno de la instancia. No borra el checkout, el entorno de desarrollo del repositorio ni bases de demostración creadas fuera de esa ruta. Antes de borrar, comprueba la ruta y conserva una copia si la necesitas; la operación no se puede deshacer desde el gestor.
+
 El gestor se probó con el frontend real en macOS Apple Silicon. La instalación completa, arranque, ingesta, diagnóstico y parada también se verificaron en Linux el 7 de diciembre de 2026 (contenedor `python:3.12-bookworm`, ARM64, Node.js 26.14.0, npm 11.21.3, Python 3.12.16, SQLite 3.40.1; sin `sudo` en el host). Linux es un objetivo del gestor POSIX; los tests del supervisor usan el backend real y un sustituto mínimo del frontend. La instalación y el ciclo de vida en Windows requieren una validación y un gestor compatibles con esa plataforma; los comandos de operación de esta página no se aplican allí.
 
 ## Medición reproducible
