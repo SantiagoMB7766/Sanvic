@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- #73: importación offline de referencias CVAT for images 1.1, con huecos conservados, validación de cajas y publicación exclusiva; sin dependencias nuevas.
 - Backend local opt-in (#54): API v1 FastAPI/OpenAPI, SQLite transaccional, credenciales técnicas por rol, revisión y auditoría persistentes, retención y borrado verificable de alertas sintéticas.
 - Alertas sintéticas v1 (#53): simulador reproducible, validación estricta, cola acotada con deduplicación y revisión manual concurrente con auditoría en memoria. Sin persistencia ni integración neuronal.
 - Registrado el reparto acordado entre Miguel y Santiago y la referencia histórica de captura previa a #49.
