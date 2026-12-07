@@ -84,6 +84,15 @@ test('carga anunciada y credencial invalidada durante la sesión', async ({ page
     await expect(page.getByText('Cargando actividad…')).toBeVisible()
   } finally { release() }
   await expect(page.getByText('No hay alertas en esta página.')).toBeVisible()
+  const distribution = page.getByRole('region', { name: 'Distribución de revisiones' })
+  await expect(distribution).toContainText('Pendientes: 0')
+  await expect(distribution).toContainText('Confirmadas: 0')
+  await expect(distribution).toContainText('Descartadas: 0')
+  await page.unroute(dashboardAlerts)
+  await page.route(dashboardAlerts, route => route.fulfill({ status: 503, json: {} }))
+  await page.getByRole('button', { name: 'Actualizar' }).click()
+  await expect(page.getByRole('alert')).toContainText('No se pudo completar')
+  await expect(distribution).toHaveCount(0)
   await page.unroute(dashboardAlerts)
   await page.route(dashboardAlerts, route => route.fulfill({
     status: 401, json: { schema_version: 1, kind: 'error', retryable: false, code: 'unauthenticated' },
@@ -185,7 +194,41 @@ test('teclado, diseño móvil y capturas reales opcionales', async ({ page, back
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'Enviar decisión' })).toBeFocused()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.getByRole('button', { name: 'Enviar decisión' }).scrollIntoViewIfNeeded()
+  await expect(page.getByText('Datos sintéticos', { exact: true })).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await expect(page.getByRole('button', { name: 'Enviar decisión' })).toHaveCSS('transition-duration', '0s')
+  await page.setViewportSize({ width: 390, height: 844 })
   if (output) await page.screenshot({ path: join(output, 'revision-movil.png'), fullPage: true })
   await page.keyboard.press('Enter')
   await expect(page.getByRole('status')).toContainText('Decisión guardada')
+})
+
+test('distribución de estados de la página cargada con revisiones mixtas', async ({ page, backend, request }) => {
+  await backend.seed(3)
+  const response = await request.get('http://127.0.0.1:18080/api/v1/alerts', {
+    headers: { Authorization: `Bearer ${backend.token.peer}` },
+  })
+  expect(response.ok()).toBe(true)
+  const rows = (await response.json()).items
+  const decisions = [
+    { decision: 'confirmed_observation', reason_code: 'visible_example' },
+    { decision: 'dismissed', reason_code: 'test_discard' },
+  ]
+  for (const [index, decision] of decisions.entries()) {
+    const saved = await request.post(`http://127.0.0.1:18080/api/v1/alerts/${rows[index].alert_id}/review`, {
+      headers: { Authorization: `Bearer ${backend.token.peer}` },
+      data: { expected_revision: 0, ...decision },
+    })
+    expect(saved.ok()).toBe(true)
+  }
+  await page.goto('/')
+  await login(page, backend.token.reviewer)
+  const distribution = page.getByRole('region', { name: 'Distribución de revisiones' })
+  await expect(distribution).toContainText('Solo las 3 alertas')
+  await expect(distribution).toContainText('Pendientes: 1')
+  await expect(distribution).toContainText('Confirmadas: 1')
+  await expect(distribution).toContainText('Descartadas: 1')
 })

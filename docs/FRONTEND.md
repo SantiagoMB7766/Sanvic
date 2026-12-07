@@ -6,6 +6,8 @@ La consola permite consultar y revisar observaciones genéricas del [backend loc
 
 ## Demostración en un Mac
 
+Para una instalación aislada con arranque, parada y diagnóstico unificados en macOS o Linux, usa el [gestor de operación local](LOCAL_OPS.md). El procedimiento manual de abajo también está disponible.
+
 Usa Python 3.12 y Node.js LTS **26.14.0** (p. ej. `cd frontend && nvm install && nvm use` si ya tienes nvm). Desde la raíz del repositorio:
 
 ```bash

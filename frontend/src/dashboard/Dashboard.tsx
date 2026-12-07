@@ -10,16 +10,18 @@ export function Dashboard({ client, open, goAlerts }: { client: Client; open: (i
   const load = useCallback((signal: AbortSignal) => client.alerts('0', false, signal), [client])
   const alerts = useRemote(load, true)
   const service = useRemote(health, true)
-  const items = alerts.data?.items
+  const items = alerts.error ? undefined : alerts.data?.items
+  const counts = { pending_review: 0, confirmed_observation: 0, dismissed: 0 }
+  for (const item of items ?? []) counts[item.state] += 1
   const states = [
-    { label: 'Pendientes', key: 'pending', count: items?.filter(item => item.state === 'pending_review').length ?? 0 },
-    { label: 'Confirmadas', key: 'confirmed', count: items?.filter(item => item.state === 'confirmed_observation').length ?? 0 },
-    { label: 'Descartadas', key: 'discarded', count: items?.filter(item => item.state === 'dismissed').length ?? 0 },
+    { label: 'Pendientes', key: 'pending', count: counts.pending_review },
+    { label: 'Confirmadas', key: 'confirmed', count: counts.confirmed_observation },
+    { label: 'Descartadas', key: 'discarded', count: counts.dismissed },
   ]
   const cards = [
     { label: 'Alertas cargadas', value: items?.length, icon: Layers, hint: 'Primera página · hasta 25' },
-    { label: 'Pendientes', value: items?.filter(item => item.state === 'pending_review').length, icon: Clock3, hint: 'En la página cargada' },
-    { label: 'Resueltas', value: items?.filter(item => item.state !== 'pending_review').length, icon: CheckCircle2, hint: 'Confirmadas y descartadas' },
+    { label: 'Pendientes', value: items && counts.pending_review, icon: Clock3, hint: 'En la página cargada' },
+    { label: 'Resueltas', value: items && (counts.confirmed_observation + counts.dismissed), icon: CheckCircle2, hint: 'Confirmadas y descartadas' },
   ]
   return <>
     <PageHeader label="Centro de operaciones" title="Panel de control"
@@ -36,7 +38,7 @@ export function Dashboard({ client, open, goAlerts }: { client: Client; open: (i
         <small>API v1 · SQLite</small>
       </article>
     </div>
-    {items && !alerts.error && <section className="panel review-overview" aria-labelledby="review-overview-title">
+    {items && <section className="panel review-overview" aria-labelledby="review-overview-title">
       <h2 id="review-overview-title">Distribución de revisiones</h2>
       <p className="muted">Solo las {items.length} alertas de esta página; no son totales del sistema.</p>
       {items.length > 0 && <div className="review-bar" aria-hidden="true">
