@@ -1,0 +1,312 @@
+{
+  "study": "synthetic_media_bytes_v1",
+  "completed": true,
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "fixture_bytes": 67108864,
+  "repetitions_per_mode": 3,
+  "warm_filesystem_cache": true,
+  "scope": "whole byte verification; RSS isolated process lifetime; no video decode, inference, energy or corpus quality",
+  "reference_is_previous_sanvic_version": false,
+  "source_sha256": "9491a4066923ff1a2ba5396e2f05c256db7c09f55c4ed6092f2b8ddcc1fc686a",
+  "runs": [
+    {
+      "mode": "read_all_reference",
+      "cpu_seconds": 0.22121533000000002,
+      "wall_seconds": 0.22121204699988084,
+      "peak_rss_bytes": 83361792,
+      "verification": {
+        "schema_version": 1,
+        "verification": "local_media_sha256_v1",
+        "media_bytes_verified": true,
+        "decode_alignment_verified": false,
+        "rights_verified": false,
+        "group_independence_verified": false,
+        "manifest_sha256": "4c907ba8e00b137c64a60050ed3e3679c4a82db1ecf4ab214f369ca9e55e00d1",
+        "media_index_sha256": "0dea2f484427b9d405e6156026e8773456ab630627a6810e27d5b7144da6d314",
+        "verified_bytes": 67108864,
+        "sessions_verified": 1,
+        "partitions": {
+          "train": {
+            "sessions": 0,
+            "verified_bytes": 0
+          },
+          "validation": {
+            "sessions": 0,
+            "verified_bytes": 0
+          },
+          "test": {
+            "sessions": 1,
+            "verified_bytes": 67108864
+          }
+        },
+        "budgets": {
+          "max_file_bytes": 67108864,
+          "max_total_bytes": 67108864
+        },
+        "hash_buffer_bytes": 1048576
+      },
+      "repetition": 1,
+      "order": [
+        "read_all_reference",
+        "bounded"
+      ]
+    },
+    {
+      "mode": "bounded",
+      "cpu_seconds": 0.048616633,
+      "wall_seconds": 0.04861654499995893,
+      "peak_rss_bytes": 17432576,
+      "verification": {
+        "schema_version": 1,
+        "verification": "local_media_sha256_v1",
+        "media_bytes_verified": true,
+        "decode_alignment_verified": false,
+        "rights_verified": false,
+        "group_independence_verified": false,
+        "manifest_sha256": "4c907ba8e00b137c64a60050ed3e3679c4a82db1ecf4ab214f369ca9e55e00d1",
+        "media_index_sha256": "0dea2f484427b9d405e6156026e8773456ab630627a6810e27d5b7144da6d314",
+        "verified_bytes": 67108864,
+        "sessions_verified": 1,
+        "partitions": {
+          "train": {
+            "sessions": 0,
+            "verified_bytes": 0
+          },
+          "validation": {
+            "sessions": 0,
+            "verified_bytes": 0
+          },
+          "test": {
+            "sessions": 1,
+            "verified_bytes": 67108864
+          }
+        },
+        "budgets": {
+          "max_file_bytes": 67108864,
+          "max_total_bytes": 67108864
+        },
+        "hash_buffer_bytes": 1048576
+      },
+      "repetition": 1,
+      "order": [
+        "read_all_reference",
+        "bounded"
+      ]
+    },
+    {
+      "mode": "bounded",
+      "cpu_seconds": 0.046415006999999994,
+      "wall_seconds": 0.046414347000109046,
+      "peak_rss_bytes": 17432576,
+      "verification": {
+        "schema_version": 1,
+        "verification": "local_media_sha256_v1",
+        "media_bytes_verified": true,
+        "decode_alignment_verified": false,
+        "rights_verified": false,
+        "group_independence_verified": false,
+        "manifest_sha256": "4c907ba8e00b137c64a60050ed3e3679c4a82db1ecf4ab214f369ca9e55e00d1",
+        "media_index_sha256": "0dea2f484427b9d405e6156026e8773456ab630627a6810e27d5b7144da6d314",
+        "verified_bytes": 67108864,
+        "sessions_verified": 1,
+        "partitions": {
+          "train": {
+            "sessions": 0,
+            "verified_bytes": 0
+          },
+          "validation": {
+            "sessions": 0,
+            "verified_bytes": 0
+          },
+          "test": {
+            "sessions": 1,
+            "verified_bytes": 67108864
+          }
+        },
+        "budgets": {
+          "max_file_bytes": 67108864,
+          "max_total_bytes": 67108864
+        },
+        "hash_buffer_bytes": 1048576
+      },
+      "repetition": 2,
+      "order": [
+        "bounded",
+        "read_all_reference"
+      ]
+    },
+    {
+      "mode": "read_all_reference",
+      "cpu_seconds": 0.218717316,
+      "wall_seconds": 0.21873039000001882,
+      "peak_rss_bytes": 83230720,
+      "verification": {
+        "schema_version": 1,
+        "verification": "local_media_sha256_v1",
+        "media_bytes_verified": true,
+        "decode_alignment_verified": false,
+        "rights_verified": false,
+        "group_independence_verified": false,
+        "manifest_sha256": "4c907ba8e00b137c64a60050ed3e3679c4a82db1ecf4ab214f369ca9e55e00d1",
+        "media_index_sha256": "0dea2f484427b9d405e6156026e8773456ab630627a6810e27d5b7144da6d314",
+        "verified_bytes": 67108864,
+        "sessions_verified": 1,
+        "partitions": {
+          "train": {
+            "sessions": 0,
+            "verified_bytes": 0
+          },
+          "validation": {
+            "sessions": 0,
+            "verified_bytes": 0
+          },
+          "test": {
+            "sessions": 1,
+            "verified_bytes": 67108864
+          }
+        },
+        "budgets": {
+          "max_file_bytes": 67108864,
+          "max_total_bytes": 67108864
+        },
+        "hash_buffer_bytes": 1048576
+      },
+      "repetition": 2,
+      "order": [
+        "bounded",
+        "read_all_reference"
+      ]
+    },
+    {
+      "mode": "read_all_reference",
+      "cpu_seconds": 0.15115272,
+      "wall_seconds": 0.15116761400008727,
+      "peak_rss_bytes": 83230720,
+      "verification": {
+        "schema_version": 1,
+        "verification": "local_media_sha256_v1",
+        "media_bytes_verified": true,
+        "decode_alignment_verified": false,
+        "rights_verified": false,
+        "group_independence_verified": false,
+        "manifest_sha256": "4c907ba8e00b137c64a60050ed3e3679c4a82db1ecf4ab214f369ca9e55e00d1",
+        "media_index_sha256": "0dea2f484427b9d405e6156026e8773456ab630627a6810e27d5b7144da6d314",
+        "verified_bytes": 67108864,
+        "sessions_verified": 1,
+        "partitions": {
+          "train": {
+            "sessions": 0,
+            "verified_bytes": 0
+          },
+          "validation": {
+            "sessions": 0,
+            "verified_bytes": 0
+          },
+          "test": {
+            "sessions": 1,
+            "verified_bytes": 67108864
+          }
+        },
+        "budgets": {
+          "max_file_bytes": 67108864,
+          "max_total_bytes": 67108864
+        },
+        "hash_buffer_bytes": 1048576
+      },
+      "repetition": 3,
+      "order": [
+        "read_all_reference",
+        "bounded"
+      ]
+    },
+    {
+      "mode": "bounded",
+      "cpu_seconds": 0.045956748,
+      "wall_seconds": 0.045956657999795425,
+      "peak_rss_bytes": 17432576,
+      "verification": {
+        "schema_version": 1,
+        "verification": "local_media_sha256_v1",
+        "media_bytes_verified": true,
+        "decode_alignment_verified": false,
+        "rights_verified": false,
+        "group_independence_verified": false,
+        "manifest_sha256": "4c907ba8e00b137c64a60050ed3e3679c4a82db1ecf4ab214f369ca9e55e00d1",
+        "media_index_sha256": "0dea2f484427b9d405e6156026e8773456ab630627a6810e27d5b7144da6d314",
+        "verified_bytes": 67108864,
+        "sessions_verified": 1,
+        "partitions": {
+          "train": {
+            "sessions": 0,
+            "verified_bytes": 0
+          },
+          "validation": {
+            "sessions": 0,
+            "verified_bytes": 0
+          },
+          "test": {
+            "sessions": 1,
+            "verified_bytes": 67108864
+          }
+        },
+        "budgets": {
+          "max_file_bytes": 67108864,
+          "max_total_bytes": 67108864
+        },
+        "hash_buffer_bytes": 1048576
+      },
+      "repetition": 3,
+      "order": [
+        "read_all_reference",
+        "bounded"
+      ]
+    }
+  ],
+  "summary": {
+    "read_all_reference": {
+      "cpu_seconds": {
+        "median": 0.218717316,
+        "min": 0.15115272,
+        "max": 0.22121533000000002,
+        "n": 3
+      },
+      "wall_seconds": {
+        "median": 0.21873039000001882,
+        "min": 0.15116761400008727,
+        "max": 0.22121204699988084,
+        "n": 3
+      },
+      "peak_rss_bytes": {
+        "median": 83230720,
+        "min": 83230720,
+        "max": 83361792,
+        "n": 3
+      }
+    },
+    "bounded": {
+      "cpu_seconds": {
+        "median": 0.046415006999999994,
+        "min": 0.045956748,
+        "max": 0.048616633,
+        "n": 3
+      },
+      "wall_seconds": {
+        "median": 0.046414347000109046,
+        "min": 0.045956657999795425,
+        "max": 0.04861654499995893,
+        "n": 3
+      },
+      "peak_rss_bytes": {
+        "median": 17432576,
+        "min": 17432576,
+        "max": 17432576,
+        "n": 3
+      }
+    }
+  }
+}

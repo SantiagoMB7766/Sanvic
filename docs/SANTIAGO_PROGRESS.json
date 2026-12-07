@@ -182,5 +182,23 @@
       "status": "pending",
       "evidence": "Contribución IA a #58"
     }
-  ]
+  ],
+  "last_review": {
+    "date": "2026-12-07",
+    "main_checked": "dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed",
+    "branch": "feat/50-santi-corpus-audit",
+    "pull_request": 61,
+    "integrated_before": 20,
+    "integrated_after": 20,
+    "prepared_points": 4,
+    "pending_points": 76,
+    "reason": "PR #61 aún abierta. C01 sigue preparado; verificar bytes sintéticos y ejecutar ONNX no completa otro criterio.",
+    "partial_evidence": {
+      "C03": [
+        "Verificador explícito de bytes con presupuestos y pruebas en corpus_media.py",
+        "No hay corpus real ni alineación decodificada o independencia revisadas"
+      ]
+    },
+    "local_checks": "819 pruebas aprobadas sin omisiones con ambos ONNX; Ruff, CLI, pip check y auditoría estricta aprobados"
+  }
 }

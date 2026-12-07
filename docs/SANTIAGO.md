@@ -32,7 +32,7 @@ Ambos acuerdan contratos, caso de uso, objetivos, privacidad, derechos, presupue
 
 Revisión: inventario completo de los 111 archivos versionados de la base (48 Python), parseo AST de los Python, lectura del núcleo y de documentación de arquitectura/IA/evaluación, comprobación de issues/PR y suite completa. Esto es una revisión técnica y de regresiones, no una prueba formal de ausencia de errores en todos los algoritmos.
 
-## Entregable de esta sesión
+## Primera pasada - referencia histórica
 
 Se detectó que un audit_corpus válido puede describir datos incompletos o particiones vacías, comportamiento correcto durante preparación. Se añade corpus_preflight sin modificar esa función, sus resultados ni los esquemas JSONL. Expone mínimos por clase/partición, cobertura completa y fallos estructurales. Reutiliza lectores y publicación exclusiva, no conserva vídeo ni añade dependencias. El protocolo detallado está en [CORPUS_PROTOCOL.md](CORPUS_PROTOCOL.md) y la decisión 0015.
 
@@ -40,11 +40,21 @@ Validación local, Linux x86_64/Python 3.12.16 con lock: **765 passed, 2 skipped
 
 #50 sigue abierta: el protocolo y los controles no sustituyen medios autorizados y anotaciones independientes. No se comienza a afirmar calidad representativa en #51 ni semántica en #52. Los contratos v1 siguen siendo propuestas; no se modifican por esta entrega. Rama y PR contienen trabajo revisable, sin merge de main en esta sesión.
 
+## Segunda pasada - verificación de medios y modelos
+
+Main continúa en `dfa1d2d`; PR #60 de Miguel y PR #61 propia siguen abiertas. Se continúa la rama propia y la PR #61, sin crear trabajo paralelo duplicado ni hacer merge. La preparación offline no cambia el estado de #48 ni autoriza a cerrar #50.
+
+Se añade [corpus_media](CORPUS_MEDIA.md), verificador de bytes de archivos locales contra el manifiesto con un índice privado separado. Lee por bloques de 1 MiB, limita bytes por archivo/total, comprueba cambios de archivo y correspondencia exacta de sesiones y publica solo al completar ambos inventarios. No modifica `corpus_audit`, preflight, JSONL compartido, captura, detectores, umbrales o dependencias. Los flags de decodificación/alineación, derechos e independencia permanecen en falso.
+
+Validación final local: **819 pruebas aprobadas, sin omisiones**, con ambos ONNX locales proporcionados explícitamente en un entorno limpio de Python 3.12.16 con lock. Ruff, pip check, CLI sintética de 12 segundos y pip-audit estricto aprobados. Se comprobó también el recorrido real CLI/export/evaluador de ambos modelos en el dibujo STOP: dos inferencias exportadas, una en cola y 48 frames omitidos conservados, sin convertir esos resultados en evidencia representativa. No se ha ejecutado Windows.
+
+[Experimento 010](EXPERIMENTO_010.md): seis procesos sobre los mismos 64 MiB artificiales. La implementación por bloques tuvo RSS pico mediana de 16,625 MiB y CPU de 0,046415 s, frente a 79,375 MiB y 0,218717 s en una referencia experimental que lee todo el archivo. Esa referencia no es una versión anterior de Sanvic. No son resultados de vídeo, inferencia ni energía. Las referencias/datos/escenas de corpus real siguen ausentes.
+
 ## Seguimiento de nuestra parte
 
 La versión `santiago-mvp-v1` fija **25 criterios de 4 puntos** para nuestra contribución al primer MVP acotado: un contexto, un evento observable, una cámara y revisión humana. Los criterios y evidencias están en [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json).
 
-**20/100 puntos integrados; 4/100 adicionales preparados y probados en la rama; 76/100 pendientes.** La suma de integrados y preparados es 24/100, pero el porcentaje principal sigue siendo 20 % mientras no se integre el entregable. Es una estimación de planificación por criterios, no de esfuerzo, horas restantes, precisión ni probabilidad de éxito. No es un porcentaje de todo Sanvic ni de toda su investigación futura. Cinco fundamentos ya integrados aportan los 20 puntos; la unidad C01 aporta los cuatro preparados.
+**20/100 puntos integrados; 4/100 adicionales preparados y probados en la rama; 76/100 pendientes.** La suma de integrados y preparados es 24/100, pero el porcentaje principal sigue siendo 20 % mientras no se integre el entregable. Es una estimación de planificación por criterios, no de esfuerzo, horas restantes, precisión ni probabilidad de éxito. No es un porcentaje de todo Sanvic ni de toda su investigación futura. Cinco fundamentos ya integrados aportan los 20 puntos; la unidad C01 aporta los cuatro preparados. Esta segunda pasada mantiene 20 % → 20 %: la comprobación de bytes aporta evidencia parcial a C03, pero faltan medios reales, alineación decodificada y revisión de grupos. No completa otro criterio ni aumenta los puntos preparados.
 
 Cada ejecución recalcula desde evidencia vigente. Un criterio solo pasa a integrated si tiene evidencia y cambios integrados. El trabajo parcial no aumenta el porcentaje principal; una regresión puede hacerlo bajar. Si cambia el alcance, versionar el plan y mostrar el cambio de denominador. No asignar más peso a una tarea por haber generado más líneas ni por repetir pruebas.
 
@@ -53,6 +63,6 @@ Cada ejecución recalcula desde evidencia vigente. Un criterio solo pasa a integ
 1. Actualizar main/PR/issues, comprobar si Miguel ha abierto trabajo concurrente y verificar el estado del entregable de #50.
 2. Revisar la propuesta de contrato/caso/criterios todavía abierta en #48 sin volver a pedir aprobación del reparto ya confirmado por Santiago.
 3. Resolver la procedencia de un corpus autorizado: reutilizar solo medios disponibles con derechos comprobados. Si faltan, documentar exactamente el acceso o los datos necesarios y continuar con tareas independientes; no inventar un corpus ni afirmar que los dibujos validan el producto.
-4. Aplicar auditoría, preflight y revisión manual; preparar expediente de anotaciones/grupos antes de #51. Con corpus válido, adaptar la comparación fija al corpus autorizado manteniendo lectores/evaluadores y omisiones existentes.
+4. Aplicar auditoría, preflight, verificación explícita de bytes y revisión manual; preparar expediente de anotaciones/grupos antes de #51. Con corpus válido, adaptar la comparación fija al corpus autorizado manteniendo lectores/evaluadores y omisiones existentes.
 
 El PDF de contexto es una referencia para las fuentes del proyecto; GitHub y este registro vivo prevalecen para el estado actual. No se presupone memoria perfecta entre conversaciones ni se prometen avances fuera de una sesión iniciada por Santiago.

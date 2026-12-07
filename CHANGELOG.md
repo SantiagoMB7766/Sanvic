@@ -2,6 +2,8 @@
 
 ## En preparación - línea Santiago, corpus (#50)
 
+- Verificación explícita de bytes locales mediante índice privado, lectura por bloques/presupuestos, rechazo de cambios y publicación completa; no acredita decodificación, derechos o independencia. Ensayo de costes en EXPERIMENTO_010.md frente a una referencia de lectura completa.
+
 - Comprobación offline separada de mínimos estructurales por clase/partición, con cobertura completa y diagnóstico de bloqueos; conserva el auditor y los JSONL vigentes.
 - Protocolo de preparación y revisión manual del corpus, contexto de responsabilidades y registro versionado de progreso. No completa #50 ni valida modelos sobre datos representativos.
 - Pruebas de requisitos, datos parciales/ausentes, soporte incorrecto, cierres inválidos y publicación exclusiva; sin nuevas dependencias, cambios de defaults ni módulos de Miguel.

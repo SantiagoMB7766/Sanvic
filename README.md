@@ -124,7 +124,7 @@ Falta medir precisión/recall de objetos sobre un conjunto representativo anotad
 
 ## Continuidad de la línea de Santiago
 
-[Alcance y estado de IA/visión](docs/SANTIAGO.md) · [criterios de progreso](docs/SANTIAGO_PROGRESS.json) · [preparación del corpus](docs/CORPUS_PROTOCOL.md). La comprobación opt-in `python -m sanvic.corpus_preflight` distingue un inventario válido de uno que satisface mínimos estructurales explícitos. No certifica permisos, independencia ni representatividad; #50 sigue pendiente del corpus autorizado.
+[Alcance y estado de IA/visión](docs/SANTIAGO.md) · [criterios de progreso](docs/SANTIAGO_PROGRESS.json) · [preparación del corpus](docs/CORPUS_PROTOCOL.md). El [verificador explícito de bytes](docs/CORPUS_MEDIA.md), `python -m sanvic.corpus_media`, contrasta archivos locales con el manifiesto usando presupuestos y un búfer de 1 MiB, sin decodificar vídeo. La comprobación opt-in `python -m sanvic.corpus_preflight` distingue un inventario válido de uno que satisface mínimos estructurales explícitos. No certifica permisos, independencia ni representatividad; #50 sigue pendiente del corpus autorizado.
 
 ## Siguiente paso y autoinstrucciones de continuidad
 
