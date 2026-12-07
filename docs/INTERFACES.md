@@ -2,6 +2,8 @@
 
 **Estado: propuesta general pendiente de aprobación en [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48).** Se aprobaron por separado el [perfil v1 de alertas sintéticas (#53)](decisions/0019-synthetic-alerts.md) y el [contrato HTTP local y persistente (#54)](BACKEND.md) para probar exclusivamente ese perfil. Los ejemplos de abajo ilustran la propuesta general. Actualmente la fuente entrega `(timestamp_s, ndarray BGR)`, los detectores devuelven cajas en píxeles y la exportación usa [JSONL de objetos](ANOTACIONES.md). Una futura adaptación convertirá explícitamente esos formatos, sin cambiar sus consumidores en silencio.
 
+El [reparto aprobado](TEAM.md) no altera el estado de los contratos pendientes.
+
 ## Reglas comunes
 
 - Todo mensaje serializable lleva `schema_version` entero y un `kind` conocido. En v1, validar campos requeridos, tipos, rangos, enumeraciones, duplicados y referencias antes de procesar. Rechazar desconocidos salvo `extensions` opcional con claves de espacio de nombres; ninguna extensión altera la validez base. Cambios incompatibles requieren nueva versión y ejemplo de migración. Adiciones compatibles van en `extensions` hasta acordar su incorporación al esquema principal.

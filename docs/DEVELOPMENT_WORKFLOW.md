@@ -1,6 +1,6 @@
 # Flujo de desarrollo paralelo
 
-Esta guía amplía el [protocolo vigente](COLABORACION.md). Las protecciones existentes y el flujo de PR/CI siguen vigentes. Los patrones nominales y el reparto son propuestas; validarlos en [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48). Para esta fase el merge no está autorizado y las fases siguientes requieren autorización explícita.
+Esta guía amplía el [protocolo vigente](COLABORACION.md). Las protecciones existentes y el flujo de PR/CI siguen vigentes. El [reparto de responsabilidades](TEAM.md) está aprobado; las variantes de nombres de ramas y los contratos propuestos son decisiones separadas. Un acuerdo de equipo no levanta por sí mismo las dependencias registradas en [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48). El merge requiere la autorización correspondiente.
 
 ## Antes y después de programar
 
@@ -26,18 +26,15 @@ Tablero propuesto: **Sanvic — Development Board**. Usar las issues como fuente
 | Blocked | Motivo y dependencia documentados en la issue (etiqueta `Blocked`). |
 | Done | Cambios integrados o entregable aprobado, con verificación registrada. |
 
-Campos: **Estado** (`Status`) y **Responsable** (`Assignees`) nativos; usar **Responsable propuesto** como texto hasta la confirmación. **Prioridad** (P0/P1/P2), **Fase** (usar `Milestone`; selector si se necesita en el tablero), **Área técnica** (etiquetas o selector), **Dependencias** (relaciones de issue si están disponibles; texto con links como respaldo), **Complejidad** (baja/media/alta) y **Riesgo** (bajo/medio/alto). No copiar información sensible al tablero.
+Campos: **Estado** (`Status`) y **Responsable** (`Assignees`) nativos; **Responsable propuesto** es un campo auxiliar y no prevalece sobre la asignación efectiva. **Prioridad** (P0/P1/P2), **Fase** (`Milestone`), **Área técnica**, **Dependencias** (relaciones nativas; texto como respaldo), **Complejidad** (baja/media/alta) y **Riesgo** (bajo/medio/alto). No copiar información sensible al tablero.
 
 ### Habilitar GitHub Projects
 
-Los permisos del repositorio no dan acceso automático a un Project personal. Si la consulta no puede listar los Projects, el propietario `SantiagoMB7766` debe revisar primero la pestaña **Projects** de su perfil y reutilizar el tablero si existe. Para hacerlo mediante CLI desde la cuenta propietaria:
+El [tablero existente](https://github.com/users/SantiagoMB7766/projects/1/views/1) es privado y está enlazado al repositorio. Santiago es el propietario y Miguel puede editarlo. Los permisos del repositorio no dan acceso automático al Project personal. Si se pierde acceso, comprobar permisos del tablero y scope `project` antes de intentar crear otro. El propietario puede verificar el enlace desde CLI:
 
 ```bash
 gh auth refresh --hostname github.com --scopes project
-gh project list --owner SantiagoMB7766
-# Solo si no existe el tablero:
-gh project create --owner SantiagoMB7766 --title 'Sanvic — Development Board'
-gh project link <numero> --owner SantiagoMB7766 --repo SantiagoMB7766/Sanvic
+gh project view 1 --owner SantiagoMB7766
 ```
 
 En el Project: **Settings → Manage access → Invite collaborators**, añadir `MiguelMorenoMur` con **Write** para editar elementos (el propietario conserva la administración). Configurar `Status`, campos y agrupación por estado desde el Project, y añadir las issues del roadmap. Miguel necesitará autorizar `project` en su GitHub CLI si va a editar el tablero desde CLI; para solo listar, basta `read:project` y acceso al tablero. Este procedimiento no cambia permisos ni visibilidad del repositorio.

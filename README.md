@@ -141,7 +141,7 @@ El [backend local](docs/BACKEND.md) expone revisión de alertas sintéticas con 
 
 ## Código y documentación
 
-Para organizar el desarrollo en paralelo: [equipo y responsabilidades propuestas](docs/TEAM.md) · [arquitectura lógica](docs/ARCHITECTURE.md) · [contratos propuestos](docs/INTERFACES.md) · [flujo de desarrollo](docs/DEVELOPMENT_WORKFLOW.md). La fase 1.5 documenta y coordina; su planificación no autoriza el inicio de la fase 2.
+Para organizar el desarrollo en paralelo: [equipo y responsabilidades aprobadas](docs/TEAM.md) · [arquitectura lógica](docs/ARCHITECTURE.md) · [contratos y estado de aprobación](docs/INTERFACES.md) · [flujo de desarrollo](docs/DEVELOPMENT_WORKFLOW.md). La [auditoría inicial de captura](docs/CAPTURE_RESILIENCE_AUDIT.md) conserva la referencia histórica de #49.
 
 `sanvic/sources.py` gestiona las fuentes; `engine.py` y `buffer.py`, el motor ligero; `detection.py`, YOLOX y metadatos de objetos; `nanodet.py`, el segundo contrato de red; `model_comparison.py`, comparación aislada y verificación de exports; `cadence.py`, la ráfaga acotada; `episodes.py`, los episodios; `evaluation.py`, las métricas temporales; `presence.py`, presencia anotada; `scenarios.py` y `presence_experiment.py`, el barrido temporal; `validation_scenarios.py` y `validation_experiment.py`, grupos/controles/compensación; `object_evaluation.py`, las métricas de objetos; `object_dataset.py` y `evaluate_objects.py`, JSONL y alineación incremental; `session_reports.py` y `compare_objects.py`, validación y comparación de informes; `benchmark.py` y `cadence_experiment.py`, los ensayos. `tests/` contiene las regresiones.
 

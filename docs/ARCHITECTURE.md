@@ -4,9 +4,9 @@
 
 **Propuesta para revisión:** `fuente → frame y metadatos → preprocesado/inferencia → observaciones temporales → evento observable → alerta pendiente → revisión humana`. La rama de evaluación lee referencias y resultados sin depender del backend. El [backend local](BACKEND.md) prueba la infraestructura con un productor sintético y SQLite. La integración con eventos reales, el frontend de producto, las cámaras IP y el despliegue operativo quedan pendientes.
 
-## Matriz de propiedad propuesta
+## Matriz de responsabilidad
 
-**M**: Miguel · **S**: Santiago. «Propuesto» distingue interfaces futuras de las llamadas que existen hoy; ninguna fila asigna trabajo de forma definitiva.
+**M**: Miguel · **S**: Santiago. La responsabilidad principal refleja el [reparto aprobado](TEAM.md); la secundaria identifica a quién consultar. «Propuesto» distingue interfaces futuras, aún pendientes de aprobación, de las llamadas que existen hoy.
 
 | Módulo | Principal / secundario | Archivos actuales relacionados | Dependencias | Interfaz pública o límite | Riesgo de conflicto |
 |---|---|---|---|---|---|
