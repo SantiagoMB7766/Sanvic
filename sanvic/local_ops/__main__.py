@@ -1,0 +1,100 @@
+"""Install and operate an isolated Sanvic synthetic instance on macOS or Linux."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import sys
+
+from . import install, services
+from .config import DEFAULT_STATE, ROLES, OperationError, load_config, lock, private_directory
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if sys.platform not in ("darwin", "linux"):
+        print("El gestor operativo se admite en macOS y Linux.", file=sys.stderr)
+        return 2
+    if argv[:1] == ["_guard"]:
+        return services.guard(argv[1:])
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--state-dir", type=Path, default=DEFAULT_STATE, help="directorio privado de la instancia")
+    actions = parser.add_subparsers(dest="action", required=True)
+    for action, help_text in {
+        "init": "Crear configuración privada editable",
+        "install": "Instalar desde ambos locks, validar y preparar la base",
+        "start": "Arrancar backend y frontend",
+        "stop": "Detener los servicios propios",
+        "restart": "Reiniciar los servicios propios",
+        "status": "Mostrar estado y disponibilidad HTTP",
+        "diagnose": "Mostrar recursos, disco, SQLite, versiones y eventos recientes",
+        "renew": "Renovar credenciales temporales con los servicios detenidos",
+    }.items():
+        actions.add_parser(action, help=help_text)
+    actions.add_parser("token", help="Mostrar una credencial; no redirigir a logs").add_argument("role", choices=ROLES)
+    actions.add_parser("seed", help="Añadir eventos sintéticos").add_argument("--count", type=int, default=8)
+    benchmark = actions.add_parser("benchmark", help="Medir bases desechables independientes")
+    benchmark.add_argument("--counts", type=int, nargs="+", default=[0, 100, 1000])
+    benchmark.add_argument("--repetitions", type=int, default=3)
+    benchmark.add_argument("--samples", type=int, default=20)
+    actions.add_parser("_supervise").add_argument("generation")
+    args = parser.parse_args(argv)
+    os.umask(0o077)
+    try:
+        state = private_directory(args.state_dir)
+        action = args.action
+        if action == "_supervise":
+            return services.supervise(state, args.generation)
+        with lock(state / "control.lock") as control:
+            if control is None:
+                raise OperationError("Otra operación está en curso para esta instancia.")
+            if action == "stop":
+                services.stop(state)
+                print("Servicios detenidos; se conserva SQLite.")
+                return 0
+            config = load_config(state, create=action in ("init", "install"))
+            if action == "init":
+                print(f"Configuración: {state / 'config.json'}")
+            elif action == "install":
+                services.stopped(state)
+                print(json.dumps(install.install(state, config)))
+            elif action in ("start", "restart"):
+                if action == "restart":
+                    services.stop(state)
+                started = services.start(state)
+                print(f"Consola: http://{services.LOOPBACK}:{started['frontend_port']}")
+            elif action in ("status", "diagnose"):
+                print(json.dumps(services.diagnose(state, config, detailed=action == "diagnose"), indent=2))
+            elif action == "renew":
+                services.stopped(state)
+                services.installed_runtime(state)
+                install.provision(state)
+                print("Credenciales de 24 horas renovadas.")
+            elif action == "token":
+                print(services.token(state, args.role))
+            elif action == "seed":
+                if not 1 <= args.count <= 1000:
+                    raise OperationError("Usa entre 1 y 1.000 eventos por ejecución.")
+                snapshot = services.status(state)
+                if not services.running(state) or snapshot["phase"] != "running":
+                    raise OperationError("Arranca primero los servicios de esta instancia.")
+                print(f"Eventos admitidos: {services.seed(state, snapshot['backend_port'], args.count)}.")
+            elif action == "benchmark":
+                from .benchmark import measure
+
+                services.stopped(state)
+                result = measure(state, config, args.counts, args.repetitions, args.samples)
+                print(json.dumps(result, indent=2))
+        return 0
+    except OperationError as error:
+        print(error, file=sys.stderr)
+    except (OSError, ValueError):
+        print("No se pudo completar la operación. Revisa permisos, configuración y espacio.", file=sys.stderr)
+    except KeyboardInterrupt:
+        print("Operación interrumpida.", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
