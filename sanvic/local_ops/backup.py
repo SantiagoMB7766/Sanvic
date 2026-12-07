@@ -238,6 +238,17 @@ def _cleanup_temporary(directory: Path, *, now: float | None = None) -> None:
             continue
 
 
+def _cleanup_restore_temporary(directory: Path, *, now: float | None = None) -> None:
+    """Remove stale restore copies left next to a destination by an interrupted process."""
+    moment = time.time() if now is None else now
+    for temporary in directory.glob(".*.restore.tmp"):
+        try:
+            if temporary.is_file() and not temporary.is_symlink() and moment - temporary.stat().st_mtime > _STALE_TEMP_SECONDS:
+                temporary.unlink()
+        except OSError:
+            continue
+
+
 def create(state: Path, config: Config, *, label: str | None = None, clock=None) -> dict:
     """Create a consistent copy without stopping the services that read/write SQLite."""
     if label is not None and (not isinstance(label, str) or not _LABEL.fullmatch(label)):
@@ -372,6 +383,7 @@ def restore(state: Path, config: Config, name: str, *, target: Path | None = Non
         raise BackupError("backup_exceeds_event_limit")
     if metadata["size_bytes"] > config.max_db_mib * 1024**2:
         raise BackupError("backup_exceeds_database_limit")
+    _cleanup_restore_temporary(destination.parent)
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=f".{destination.name}-", suffix=".restore.tmp", dir=destination.parent,
     )

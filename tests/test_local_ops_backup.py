@@ -218,6 +218,22 @@ def test_restore_rejects_targets_inside_backup_store(tmp_path):
     assert not (state / "backups" / "another.sqlite3").exists()
 
 
+def test_restore_cleans_stale_restore_temporaries(tmp_path):
+    state, config = _instance(tmp_path)
+    _seed(state, config)
+    created = backup.create(state, config)
+    directory = tmp_path / "restore-dir"
+    directory.mkdir()
+    stale = directory / ".old.restore.tmp"
+    stale.write_bytes(b"partial")
+    old = time.time() - 3600
+    os.utime(stale, (old, old))
+    fresh = directory / ".new.restore.tmp"
+    fresh.write_bytes(b"partial")
+    backup.restore(state, config, created["name"], target=directory / "restored.sqlite3")
+    assert not stale.exists() and fresh.exists()
+
+
 def test_cli_exposes_backup_list_verify_and_restore(tmp_path, capsys):
     import json
 
