@@ -1,6 +1,6 @@
 """Private, deadline-bounded transport for a single capture worker."""
 
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 import json
 import multiprocessing
 import os
@@ -12,6 +12,7 @@ from typing import Callable
 
 
 _HEADER_LIMIT = 4096
+_SOCKET_BUFFER_BYTES = 256 * 1024
 _CANCEL_INTERVAL = 0.025
 _REAP_SECONDS = 0.5
 
@@ -56,6 +57,13 @@ class CaptureProcess:
             self.channel, peer = socket.socketpair()
             setup.callback(self.channel.close)
             with peer:
+                # Bound kernel buffering independently of the frame limit, but
+                # allow larger chunks than a typical local socket's default.
+                for endpoint, option in (
+                    (peer, socket.SO_SNDBUF), (self.channel, socket.SO_RCVBUF)
+                ):
+                    with suppress(OSError):
+                        endpoint.setsockopt(socket.SOL_SOCKET, option, _SOCKET_BUFFER_BYTES)
                 self.selector = setup.enter_context(selectors.DefaultSelector())
                 self.process = multiprocessing.get_context("spawn").Process(
                     target=_child_run, args=(peer, worker, args), daemon=True
@@ -94,12 +102,14 @@ class CaptureProcess:
         view = memoryview(data)
         offset = 0
         while offset < size:
-            remaining = self._remaining(deadline, cancel)
-            if not self.selector.select(min(remaining, _CANCEL_INTERVAL) if cancel else remaining):
-                continue
+            self._remaining(deadline, cancel)
             try:
+                # The frame header and chunks of its payload often arrive
+                # together. Only wait with the selector if no bytes are ready.
                 count = self.channel.recv_into(view[offset:])
             except BlockingIOError:
+                remaining = self._remaining(deadline, cancel)
+                self.selector.select(min(remaining, _CANCEL_INTERVAL) if cancel else remaining)
                 continue
             except OSError:
                 raise CaptureFault("worker_disconnected") from None

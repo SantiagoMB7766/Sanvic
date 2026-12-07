@@ -3,7 +3,9 @@ import json
 import multiprocessing
 import os
 from pathlib import Path
+import socket
 import threading
+from unittest.mock import Mock
 
 import cv2
 import numpy as np
@@ -31,6 +33,7 @@ def scripted_source(source, seconds):
         raise RuntimeError("private native diagnostics must not be forwarded")
 
     def samples():
+        timestamps = script.get("timestamps")
         for index, action in enumerate(script["frames"]):
             if action == "block":
                 threading.Event().wait()
@@ -41,7 +44,8 @@ def scripted_source(source, seconds):
             elif action == "invalid":
                 yield 0.0, np.zeros((2, 2), dtype=np.uint8)
             else:
-                yield index / 25, np.full((2, 3, 3), action, dtype=np.uint8)
+                timestamp = timestamps[index] if timestamps is not None else index / 25
+                yield timestamp, np.full((2, 3, 3), action, dtype=np.uint8)
 
     try:
         yield VideoSource("synthetic_scripted", samples())
@@ -79,6 +83,15 @@ def test_synthetic_source_and_retained_frame_are_compatible():
     assert source.diagnostics.decoded_frames == 3
     assert [t for t, _ in actual] == [t for t, _ in expected]
     assert all(np.array_equal(a[1], b[1]) for a, b in zip(actual, expected))
+
+
+def test_offline_supervision_preserves_nonuniform_video_timestamps(case):
+    timestamps = [0.0, 0.04, 0.21, 0.24]
+    with open_supervised(
+        case({"frames": [1, 2, 3, 4], "timestamps": timestamps}),
+        1, CaptureOptions(), factory=scripted_source,
+    ) as stream:
+        assert [timestamp for timestamp, _ in stream.frames] == timestamps
 
 
 @pytest.mark.parametrize(
@@ -282,6 +295,21 @@ def send_bad_message(channel, payload, block):
     channel.sendall(payload)
     if block:
         threading.Event().wait()
+
+
+def test_ready_bytes_bypass_selector_but_still_need_to_meet_deadline(monkeypatch):
+    client, peer = socket.socketpair()
+    with client, peer:
+        worker = CaptureProcess.__new__(CaptureProcess)
+        worker.channel = client
+        worker.channel.setblocking(False)
+        worker.selector = Mock()
+        peer.sendall(b"ok")
+        # The complete message arrives before checking its completion time.
+        monkeypatch.setattr("sanvic._capture_process.time.monotonic", iter([0, 0, 2]).__next__)
+        with pytest.raises(CaptureFault, match="timeout"):
+            worker.receive(2, 1, None)
+        worker.selector.select.assert_not_called()
 
 
 def send_partial_frame(channel, factory, source, seconds, limit):
