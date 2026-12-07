@@ -1,6 +1,6 @@
 # Contratos de comunicación — propuesta v1
 
-**Estado: propuesta general pendiente de aprobación en [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48).** La excepción aprobada para [#53](https://github.com/SantiagoMB7766/Sanvic/issues/53) es el [perfil v1 de alertas sintéticas y revisión en memoria](decisions/0019-synthetic-alerts.md), cuyo contrato local se detalla por separado. Los ejemplos de abajo ilustran la propuesta general. Actualmente la fuente entrega `(timestamp_s, ndarray BGR)`, los detectores devuelven cajas en píxeles y la exportación usa [JSONL de objetos](ANOTACIONES.md). Una futura adaptación convertirá explícitamente esos formatos, sin cambiar sus consumidores en silencio.
+**Estado: propuesta general pendiente de aprobación en [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48).** Se aprobaron por separado el [perfil v1 de alertas sintéticas (#53)](decisions/0019-synthetic-alerts.md) y el [contrato HTTP local y persistente (#54)](BACKEND.md) para probar exclusivamente ese perfil. Los ejemplos de abajo ilustran la propuesta general. Actualmente la fuente entrega `(timestamp_s, ndarray BGR)`, los detectores devuelven cajas en píxeles y la exportación usa [JSONL de objetos](ANOTACIONES.md). Una futura adaptación convertirá explícitamente esos formatos, sin cambiar sus consumidores en silencio.
 
 ## Reglas comunes
 

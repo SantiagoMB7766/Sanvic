@@ -1,0 +1,9 @@
+# 0020 · API local y persistencia de alertas sintéticas
+
+**Alcance aprobado:** [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7489769728) y [#54](https://github.com/SantiagoMB7766/Sanvic/issues/54#issuecomment-7489768975). La API se limita al [perfil sintético aprobado en #53](0019-synthetic-alerts.md). El contrato HTTP, los ejemplos, los límites y la operación se documentan en [BACKEND.md](../BACKEND.md).
+
+FastAPI y Pydantic aportan OpenAPI, validación de comandos y salidas tipadas para el futuro frontend. Uvicorn (sin extras) sirve el adaptador ASGI en loopback. `sqlite3` aporta transacciones en un archivo sin servidor de base de datos ni ORM. La API y SQLite reutilizan el decodificador y la comprobación de transiciones de `sanvic.alerts`; captura, modelos, configuración neuronal y JSONL conservan sus propios contratos.
+
+La admisión almacena evento y alerta pendiente en una sola fila. Una revisión es la inserción de una fila única en `reviews`, que actúa como estado final y auditoría; no hay dos escrituras que puedan divergir. `BEGIN IMMEDIATE` serializa las comprobaciones y escrituras. La API asigna un ID de alerta a cada admisión durable: recrear un evento después de borrarlo no permite aplicar una orden retrasada para la alerta anterior. La compatibilidad con #53 está en el mensaje y la semántica de revisión, no en la igualdad entre IDs de ambos tipos.
+
+El límite de páginas controla el archivo principal, con presupuesto aparte para el journal y el sistema de archivos. La purga elimina por cascada la identidad del evento y el historial de su alerta; verifica el borrado lógico antes del commit. No conserva lápidas y no promete borrado físico. Ninguna decisión de esta fase altera los permisos, privacidad o retención de futuras evidencias reales.
