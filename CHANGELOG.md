@@ -48,3 +48,5 @@
 - Documentación de TFG, seguridad y coordinación; pruebas y CI.
 - Protocolo de colaboración autónoma: integración propia tras CI, reserva de tareas y comprobación de conflictos.
 - Sin redes neuronales ni validación de incidentes reales.
+
+- #71: propuesta de matching determinista con poda de regiones cerradas y validación matemática reproducible (experimento 014; CI pendiente al publicar el borrador).

@@ -126,6 +126,8 @@ El barrido se ejecuta con `python -m sanvic.presence_experiment --output-dir rep
 
 Falta medir precisión/recall de objetos sobre un conjunto representativo anotado, más allá de dibujos sintéticos, calidad semántica de incidentes, energía y rendimiento en el ordenador del usuario. La memoria nativa de la red y del decodificador no está limitada por el búfer JPEG ni medida por `tracemalloc`; el ensayo009 sí registra RSS de procesos completos aislados. Reducir la frecuencia neuronal puede omitir eventos rápidos; ese compromiso todavía debe evaluarse en escenas representativas.
 
+- [Experimento 014](docs/EXPERIMENTO_014.md): matching determinista con poda de regiones cerradas; comparación matemática local y límites, sin evaluación neuronal representativa.
+
 ## Siguiente paso y autoinstrucciones de continuidad
 
 El segundo adaptador y la comparación aislada ya están implementados y medidos en [EXPERIMENTO_009.md](docs/EXPERIMENTO_009.md). NanoDet consume menos CPU/RSS en ese ensayo, pero pierde detecciones al punto operativo fijado; se conserva YOLOX-S. La herramienta de [auditoría de corpus](docs/CORPUS.md) ya está implementada y probada con datos sintéticos. El siguiente entregable es aplicarla a un corpus externo autorizado con anotaciones independientes, recreaciones consentidas y contextos diversos antes de inferir. Mantener separación entre admisión, detección, recall por frame y entrega de alertas. Los umbrales y la cadencia por defecto siguen iguales.

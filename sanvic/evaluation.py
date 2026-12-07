@@ -55,24 +55,53 @@ def _maximum_matching(adjacency: list[list[int]]) -> dict[int, int]:
     """
     left_to_right: dict[int, int] = {}
     right_to_left: dict[int, int] = {}
-    for root in range(len(adjacency)):
-        queue = deque([root])
-        seen_left = {root}
+    for root, neighbors in enumerate(adjacency):
+        if not neighbors:
+            continue
+        # BFS would inspect all of the root's edges before visiting any
+        # queued owner. A free neighbor therefore gives the same one-edge
+        # augmenting path, including the original tie order.
+        for right in neighbors:
+            if right not in right_to_left:
+                left_to_right[root] = right
+                right_to_left[right] = root
+                break
+        else:
+            right = None
+        if right is not None:
+            continue
+        # A failed search proves all reached right vertices are occupied
+        # and their owners cannot reach a free right. Future augmentations
+        # cannot enter that closed region. Mark their owners as -1 in the
+        # reverse map (the final left_to_right map remains intact).
+        if len(neighbors) == 1 and right_to_left[neighbors[0]] == -1:
+            continue
         parent_right: dict[int, int] = {}
+        queue = deque()
+        for right in neighbors:
+            owner = right_to_left[right]
+            if owner != -1 and right not in parent_right:
+                parent_right[right] = root
+                queue.append(owner)
         free_right = None
         while queue and free_right is None:
             left = queue.popleft()
             for right in adjacency[left]:
                 if right in parent_right:
                     continue
-                parent_right[right] = left
                 owner = right_to_left.get(right)
+                if owner == -1:
+                    continue
+                parent_right[right] = left
                 if owner is None:
                     free_right = right
                     break
-                if owner not in seen_left:
-                    seen_left.add(owner)
-                    queue.append(owner)
+                # Each matched left has just one matched right. Since
+                # each right is visited once, its owner is queued once.
+                queue.append(owner)
+        if free_right is None:
+            for right in parent_right:
+                right_to_left[right] = -1
         while free_right is not None:
             left = parent_right[free_right]
             previous = left_to_right.get(left)
