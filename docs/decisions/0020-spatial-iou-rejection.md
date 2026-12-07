@@ -1,4 +1,4 @@
-# ADR 0019 — Rechazo temprano en IoU espacial
+# ADR 0020 — Rechazo temprano en IoU espacial
 
 Comprobar primero las longitudes de intersección. Si alguna no es positiva, el IoU es cero y no hace falta normalizar ni calcular áreas. Para solapes positivos conservar el reescalado por eje, orden aritmético y guardia de subdesbordamiento existentes. Evitar una estructura de indexación o estado entre frames para esta mejora local.
 
