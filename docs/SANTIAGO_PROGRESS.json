@@ -152,7 +152,7 @@
       "criterion": "Salidas IA y ejemplos conformes al contrato compartido aprobado",
       "weight": 4,
       "status": "pending",
-      "evidence": "No aprobar unilateralmente el contrato propuesto en #48"
+      "evidence": "Perfil sintético mínimo de #53 aprobado en comentario 7489298062 y propuesto en PR #66; falta conformidad de salidas IA reales al contrato acordado, sin completar I01"
     },
     {
       "id": "I02",
@@ -192,14 +192,14 @@
     "integrated_after": 20,
     "prepared_points": 4,
     "pending_points": 76,
-    "reason": "PR #61 y #64 abiertas. C01 sigue preparado; la corrección de preview y sus pruebas son mantenimiento, sin completar otro criterio.",
+    "reason": "PR #61, #64 y #67 propias abiertas. C01 preparado (4); optimización de IoU mantiene F02 y no completa otro criterio. El perfil sintético aprobado y PR #66 de Miguel no validan salidas IA reales.",
     "partial_evidence": {
       "C03": [
         "Verificador explícito de bytes con presupuestos y pruebas en corpus_media.py",
         "No hay corpus real ni alineación decodificada o independencia revisadas"
       ]
     },
-    "local_checks": "Corpus: 819 con ambos ONNX; preview independiente: 783; combinación preview/captura bdc95b4: 813. Ruff, CLI y auditoría aprobados.",
+    "local_checks": "Optimización sobre main c677b37: 784 tests con ambos ONNX, sin omisiones; Ruff, pip check, CLI 12 s y auditoría estricta aprobados. Combinación temporal con #61/#64: 896 tests; combinación final incluyendo #66: 968 tests sin omisiones, Ruff y CLI aprobados.",
     "maintenance_evidence": {
       "issue": 63,
       "pull_request": 64,
@@ -214,6 +214,26 @@
       "forwards_after": 4,
       "windows_physical_webcam_tested": false
     },
-    "main_update": "Miguel integró PR #62 durante esta entrega. Preview compatible con runtime bdc95b4: 813 tests. PR #61/#64 propias sin integrar; porcentajes iguales."
+    "main_update": "Main c677b37 contiene PR #62 de Miguel. PR #60 documental con estado antiguo de #49 señalado; PR #66 de alertas sintéticas abierta desde c677b37. No se hicieron merges.",
+    "optimization_evidence": {
+      "issue": 65,
+      "pull_request": 67,
+      "commit": "bdda2256f5341afed7141e76a4b68954a019db25",
+      "main_base": "c677b3723a2e21e2546170ab4369a84174fe97a0",
+      "local_tests": 784,
+      "combined_tests_without_alerts": 896,
+      "baseline_experiment": "docs/EXPERIMENTO_012.md en PR #67",
+      "cpu_reduction_sparse_percent_range": [
+        73.3,
+        74.2
+      ],
+      "cpu_reduction_dense_percent": 6.1,
+      "same_iou_matrices_and_full_summaries": true,
+      "memory_measured": "tracemalloc Python; RSS no medido",
+      "real_corpus_validated": false,
+      "new_criteria_completed": [],
+      "combined_tests_with_synthetic_alerts": 968,
+      "synthetic_alerts_commit": "5263907ec9b6be7c9bbba8e9cc66479254e3594c"
+    }
   }
 }
