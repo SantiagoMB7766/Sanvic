@@ -86,26 +86,53 @@ FRONTEND_FIXTURE = '''
 import http.client
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import os
+import socketserver
 import sys
+import traceback
+
+LOG = "frontend-fixture.log"
+
+def record(message):
+    with open(LOG, "a", encoding="utf-8") as stream:
+        stream.write(message + "\\n")
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path == "/":
-            status, body = 200, b'<title>Sanvic</title><div id="root"></div>'
-        else:
-            conn = http.client.HTTPConnection("127.0.0.1", int(os.environ["SANVIC_BACKEND_PORT"]))
-            try:
-                conn.request("GET", self.path)
-                response = conn.getresponse()
-                status, body = response.status, response.read()
-            finally:
-                conn.close()
-        self.send_response(status)
-        self.end_headers()
-        self.wfile.write(body)
+        record(f"request {self.path}")
+        try:
+            if self.path == "/":
+                status, body = 200, b'<title>Sanvic</title><div id="root"></div>'
+                record(f"root {status} {len(body)}")
+            else:
+                port = int(os.environ["SANVIC_BACKEND_PORT"])
+                conn = http.client.HTTPConnection("127.0.0.1", port)
+                try:
+                    conn.request("GET", self.path)
+                    response = conn.getresponse()
+                    status, body = response.status, response.read()
+                finally:
+                    conn.close()
+            self.send_response(status)
+            self.end_headers()
+            self.wfile.write(body)
+        except Exception:
+            record(traceback.format_exc())
+            raise
 
+class Server(HTTPServer):
+    def server_bind(self):
+        # HTTPServer resolves the hostname here; reverse DNS can stall on shared CI runners.
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name = host
+        self.server_port = port
+
+port = int(sys.argv[sys.argv.index("--port") + 1])
+record(f"start pid={os.getpid()} port={port} backend={os.environ.get('SANVIC_BACKEND_PORT')}")
 print("secret-fixture-not-a-log", file=sys.stderr, flush=True)
-HTTPServer(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1])), Handler).serve_forever()
+server = Server(("127.0.0.1", port), Handler)
+record("listening")
+server.serve_forever()
 '''
 
 
@@ -139,18 +166,31 @@ def instance(tmp_path):
             os.umask(previous_mask)
 
 
-def wait_for(predicate):
+def wait_for(predicate, state=None):
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
         if predicate():
             return
         time.sleep(0.05)
-    pytest.fail("State transition did not complete")
+    detail = ""
+    if state is not None:
+        log = state / "frontend/frontend-fixture.log"
+        detail = f" status={services.status(state)} fixture={log.read_text() if log.exists() else 'missing'}"
+    pytest.fail("State transition did not complete" + detail)
+
+
+def start_or_report(state):
+    try:
+        return services.start(state)
+    except OperationError as error:
+        log = state / "frontend/frontend-fixture.log"
+        pytest.fail(f"{error} status={services.status(state)} "
+                    f"fixture={log.read_text() if log.exists() else 'missing'}")
 
 
 def test_start_stop_restart_and_persistent_limits(instance):
     state, config, _ = instance
-    assert services.start(state)["phase"] == "running"
+    assert start_or_report(state)["phase"] == "running"
     with pytest.raises(OperationError, match="Ya hay"):
         services.start(state)
     with lock(state / "control.lock") as first:
@@ -167,7 +207,7 @@ def test_start_stop_restart_and_persistent_limits(instance):
     assert services.status(state)["phase"] == "stopped"
     assert not services.healthy(config.backend_port)
     install.initialize_db(state, config)
-    services.start(state)
+    start_or_report(state)
     with pytest.raises(OperationError, match="HTTP 507"):
         services.seed(state, config.backend_port, 1)
     digest = services.token(state, "reader")
@@ -205,7 +245,7 @@ def test_failed_start_cleans_up_peer_and_suppresses_raw_error(instance):
 
 def test_exit_recovers_once_then_stops_pair(instance):
     state, config, _ = instance
-    old = services.start(state)["services"]["backend"]
+    old = start_or_report(state)["services"]["backend"]
     os.kill(old, signal.SIGTERM)
 
     def recovered():
@@ -230,7 +270,7 @@ def test_guards_stop_services_if_supervisor_dies(instance):
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     try:
-        wait_for(lambda: services.status(state)["phase"] == "running")
+        wait_for(lambda: services.status(state)["phase"] == "running", state)
     finally:
         supervisor.kill()
         supervisor.wait(timeout=5)
