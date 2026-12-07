@@ -1,4 +1,24 @@
 # Roadmap
+
+## Plan de ejecución por fases
+
+Las versiones 0.x describen la evolución técnica existente. Las fases de GitHub agrupan entregables y no son números de versión. No hay fechas comprometidas. La fase 1 está completada; **la fase 1.5 solo organiza y propone acuerdos**. Las fases siguientes son backlog y no se inician con esta PR.
+
+| Fase / milestone | Entregable y dependencias principales |
+|---|---|
+| [1 · Estabilización](https://github.com/SantiagoMB7766/Sanvic/milestone/1) | Completada: [#46](https://github.com/SantiagoMB7766/Sanvic/issues/46) y [PR #47](https://github.com/SantiagoMB7766/Sanvic/pull/47), línea 0.1. |
+| [1.5 · Organización y arquitectura](https://github.com/SantiagoMB7766/Sanvic/milestone/2) | [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48), reparto y contratos para revisión conjunta. |
+| [2 · Validación de modelos e infraestructura](https://github.com/SantiagoMB7766/Sanvic/milestone/3) | Recuperación de captura [#49](https://github.com/SantiagoMB7766/Sanvic/issues/49) en paralelo con corpus [#50](https://github.com/SantiagoMB7766/Sanvic/issues/50) → modelos [#51](https://github.com/SantiagoMB7766/Sanvic/issues/51). Completa evidencia 0.2 y prepara 0.4. |
+| [3 · Eventos observables y alertas revisables](https://github.com/SantiagoMB7766/Sanvic/milestone/4) | Validación temporal [#52](https://github.com/SantiagoMB7766/Sanvic/issues/52) y alertas sintéticas [#53](https://github.com/SantiagoMB7766/Sanvic/issues/53) en paralelo con contratos aprobados. Corresponde a 0.3 y parte de 0.5. |
+| [4 · Backend y persistencia](https://github.com/SantiagoMB7766/Sanvic/milestone/5) | [#54](https://github.com/SantiagoMB7766/Sanvic/issues/54), API, autorización y datos mínimos para revisión, tras #53. |
+| [5 · Interfaz gráfica](https://github.com/SantiagoMB7766/Sanvic/milestone/6) | [#55](https://github.com/SantiagoMB7766/Sanvic/issues/55), interfaz de revisión humana, tras #54. |
+| [6 · Cámaras IP y despliegue piloto](https://github.com/SantiagoMB7766/Sanvic/milestone/7) | [#56](https://github.com/SantiagoMB7766/Sanvic/issues/56), piloto autorizado de una cámara, tras #49, #52 y #55. Conserva el historial de diseño RTSP/ONVIF de #7 (0.4). |
+| [7 · Optimización y escalabilidad](https://github.com/SantiagoMB7766/Sanvic/milestone/8) | [#57](https://github.com/SantiagoMB7766/Sanvic/issues/57), capacidad y saturación del piloto antes de multicámara (0.5). |
+| [8 · Preparación comercial](https://github.com/SantiagoMB7766/Sanvic/milestone/9) | [#58](https://github.com/SantiagoMB7766/Sanvic/issues/58), criterios de salida, cumplimiento y operación tras el piloto y las medidas de capacidad. |
+
+El MVP se propone para un solo contexto y evento observable, una cámara y revisión humana; ambos socios deben acordar el caso y las métricas de éxito. Ver [equipo y dependencias](TEAM.md).
+
+## Evolución técnica 0.x
 - 0.1: motor local, memoria acotada, pruebas y métricas experimentales.
   - Implementado: episodios de cambio visual y metadatos temporales acotados; no son reconocimiento semántico de acciones.
   - Segunda revisión de errores/recursos completada en REVISION_002.md. La estabilización añade medición de hilos OpenCV, diagnóstico de captura, timestamps de archivo con estimaciones explícitas y lock de desarrollo; ver [decisión 0014](decisions/0014-core-stabilization.md).
