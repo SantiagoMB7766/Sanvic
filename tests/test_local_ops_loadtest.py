@@ -5,6 +5,7 @@ import sys
 import pytest
 
 pytest.importorskip("fastapi")
+pytestmark = pytest.mark.skipif(sys.platform not in ("darwin", "linux"), reason="POSIX supervisor")
 
 from sanvic.local_ops import loadtest
 from sanvic.local_ops.config import Config, OperationError, private_directory, write_json
