@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "santiago-mvp-v1",
-  "updated_date": "2026-12-07",
+  "updated_date": "2026-12-08",
   "owner": "SantiagoMB7766",
   "scope": "Contribución de IA/visión al primer MVP: un contexto, un evento observable, una cámara, revisión humana; excluye infraestructura de Miguel e investigación futura abierta. El evento/contexto y objetivos siguen pendientes de acuerdo.",
   "baseline_commit": "dfa1d2d",
@@ -47,7 +47,7 @@
       "criterion": "Protocolo del corpus y controles estructurales probados",
       "weight": 4,
       "status": "integrated",
-      "evidence": "PR #77 (issue #76; solo válido en main tras CI y merge); docs/CORPUS_PROTOCOL.md; sanvic/corpus_preflight.py; tests/test_corpus_preflight.py; sanvic/corpus_media.py; tests/test_corpus_media.py"
+      "evidence": "PR #77 integrada en b4931c0; CI 47885768165; docs/CORPUS_PROTOCOL.md; sanvic/corpus_preflight.py; tests/test_corpus_preflight.py; sanvic/corpus_media.py; tests/test_corpus_media.py"
     },
     {
       "id": "C02",
@@ -184,48 +184,21 @@
     }
   ],
   "last_review": {
-    "date": "2026-12-07",
-    "main_checked": "e5aec3f1d39db60b72f998ab717bc189b77ca318",
-    "branch": "feat/santi-integracion-ia-20261207",
-    "issue": 76,
-    "integrated_before": 20,
+    "date": "2026-12-08",
+    "main_checked": "b6601623dd6c8c612aca37b32e9d04bf6bbcd515",
+    "branch": "perf/santi-yolox-objectness-gate",
+    "issue": 90,
+    "integrated_before": 24,
     "integrated_after": 24,
     "prepared_points": 0,
     "pending_points": 76,
-    "reason": "Estado objetivo exclusivamente si este árbol se integra tras CI. C01 protocolo y controles estructurales. Antes del merge 20 integrado, 4 preparado. Mantenimiento F01/F02/F04 y preparación CVAT no completan nuevos criterios; corpus real ausente.",
-    "source_prs": [
-      {
-        "number": 61,
-        "sha": "2ae282d5f54715b44e5fd687645d7629356ebf09"
-      },
-      {
-        "number": 64,
-        "sha": "e9622a48da3e5046990edcee6dc1137593c988ce"
-      },
-      {
-        "number": 67,
-        "sha": "fba44e6a6701c31d572bd924b4bb320d40a90bea"
-      },
-      {
-        "number": 69,
-        "sha": "85fa7d326279f4dea5df377cd8c03a47c616c523"
-      },
-      {
-        "number": 72,
-        "sha": "f38297b277d7c52ca43adabb19e2947746934d3d"
-      },
-      {
-        "number": 74,
-        "sha": "027f1316b45f7dca083dc400faf4847b404b5b22"
-      }
-    ],
-    "checks": "CI individual verde en los seis heads; nueva CI conjunta pendiente al crear candidato. DNS local bloqueado, no se afirma ejecución local completa.",
+    "reason": "Mantenimiento F01: filtro exacto de ranking YOLOX, candidato sin nuevos criterios. #77 integrada; #50 corpus real pendiente.",
+    "checks": "72 pruebas aisladas de ranking, siete densidades con igualdad exacta; suite y CI del candidato pendientes; DNS local bloqueado.",
     "partial_evidence": {
       "C03": [
-        "Verificación acotada de bytes; falta corpus real, alineación e independencia"
+        "Verificación acotada de bytes; corpus real, alineación e independencia pendientes"
       ]
-    },
-    "pull_request": 77
+    }
   },
   "history": [
     {
@@ -296,6 +269,50 @@
         "real_quality_validated": false,
         "criteria_completed": []
       }
+    },
+    {
+      "date": "2026-12-07",
+      "main_checked": "e5aec3f1d39db60b72f998ab717bc189b77ca318",
+      "branch": "feat/santi-integracion-ia-20261207",
+      "issue": 76,
+      "integrated_before": 20,
+      "integrated_after": 24,
+      "prepared_points": 0,
+      "pending_points": 76,
+      "reason": "Estado objetivo exclusivamente si este árbol se integra tras CI. C01 protocolo y controles estructurales. Antes del merge 20 integrado, 4 preparado. Mantenimiento F01/F02/F04 y preparación CVAT no completan nuevos criterios; corpus real ausente.",
+      "source_prs": [
+        {
+          "number": 61,
+          "sha": "2ae282d5f54715b44e5fd687645d7629356ebf09"
+        },
+        {
+          "number": 64,
+          "sha": "e9622a48da3e5046990edcee6dc1137593c988ce"
+        },
+        {
+          "number": 67,
+          "sha": "fba44e6a6701c31d572bd924b4bb320d40a90bea"
+        },
+        {
+          "number": 69,
+          "sha": "85fa7d326279f4dea5df377cd8c03a47c616c523"
+        },
+        {
+          "number": 72,
+          "sha": "f38297b277d7c52ca43adabb19e2947746934d3d"
+        },
+        {
+          "number": 74,
+          "sha": "027f1316b45f7dca083dc400faf4847b404b5b22"
+        }
+      ],
+      "checks": "CI individual verde en los seis heads; nueva CI conjunta pendiente al crear candidato. DNS local bloqueado, no se afirma ejecución local completa.",
+      "partial_evidence": {
+        "C03": [
+          "Verificación acotada de bytes; falta corpus real, alineación e independencia"
+        ]
+      },
+      "pull_request": 77
     }
   ]
 }

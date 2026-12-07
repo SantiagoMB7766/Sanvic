@@ -94,6 +94,10 @@ Corrección nueva: validar los límites en píxeles antes de dividir en CVAT. Un
 
 El estado objetivo tras integrar es **24/100** (F01–F05 y C01), 0 preparados, 76 pendientes; antes de integrar sigue **20/100**, 4 preparados. Solo C01 cambia por protocolo y controles estructurales integrados y probados; ningún criterio de modelo real, eventos, integración operativa o rendimiento representativo se completa. #50/#51/#52 siguen bloqueadas por corpus autorizado y acuerdos. DNS local impide checkout/lock; comprobación conjunta mediante CI remota, sin ONNX locales, Windows ni hardware real en esta sesión.
 
+## Pasada del 8 de diciembre — ranking YOLOX
+
+Base b6601623; #90, rama perf/santi-yolox-objectness-gate. Se mantiene F01 sin nuevos criterios. [Experimento 016](EXPERIMENTO_016.md): 72 controles de ranking aislados y comparación CPU de siete densidades; sin validación real ni medición RSS. DNS impide checkout/lock y auditoría local; candidato pendiente de CI. Las PR #79/#81 anteriores siguen condicionadas por revisión, checks y base; no se modifican contratos ni infraestructura de Miguel. El backend, consola y operación local sintéticos están integrados (#54/#55/#84); no constituyen reconocimiento de eventos reales. Corpus #50 y acuerdos #48 siguen bloqueando #51/#52.
+
 ## Seguimiento de nuestra parte
 
 La versión `santiago-mvp-v1` fija **25 criterios de 4 puntos** para nuestra contribución al primer MVP acotado: un contexto, un evento observable, una cámara y revisión humana. Los criterios y evidencias están en [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json).
