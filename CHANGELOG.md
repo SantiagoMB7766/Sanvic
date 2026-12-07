@@ -1,5 +1,8 @@
 # Historial
 ## En desarrollo
+- Estabilización del núcleo: hilos de OpenCV solicitados y reportados por separado; timestamps de archivos compatibles con VFR cuando el backend los facilita, diagnóstico de fin incierto y métricas separadas de lectura, procesamiento y RSS.
+- Instalación de desarrollo con lock de versiones/hashes y comprobación de macOS 3.12 en CI sin alterar los nombres de los checks Linux obligatorios.
+- Auditoría local de manifiestos y referencias JSONL: separación de grupos, huellas declaradas duplicadas, cobertura, negativos completos y soporte por clase reproducible sin decodificar vídeo.
 - NanoDet FP32 local opt-in con contrato/licencia/tamaño/hash verificados antes de aprovisionar; decodificación DFL estable, validación de seis tensores, canvas acotado y NMS por clase. Selector explícito de CLI y comprobación de bytes compartida; YOLOX-S sigue por defecto, sin descargas o dependencias nuevas.
 - Comparación de modelos en procesos nuevos con presupuesto/timeout, tres repeticiones alternadas, CPU/pared/RSS y calidad completa por frame/presencia. Exports reevaluados por partición, entradas/admisiones y predicciones estables; errores no anuncian comparación completa. EXPERIMENTO_009.md registra menor coste de NanoDet junto a pérdida de detecciones en el dibujo al umbral fijado, sin adoptar otro default.
 - Compensación de iluminación global opt-in mediante mediana en rejilla acotada; reset de comparación temporal configurable y compartido en CLI con episodios/ráfaga. Defaults conservados; menos actividad/JPEG a cambio de más CPU ligera en el ensayo, con límites explícitos.

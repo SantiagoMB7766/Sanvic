@@ -19,12 +19,14 @@ from . import __version__
 from .engine import Engine, Settings
 from .synthetic import frames
 from .object_dataset import new_output
+from .resources import peak_rss_bytes
 
 
 CONFIGURATIONS = {
     "fixed": Settings(idle_fps=25, active_fps=25),
     "adaptive": Settings(idle_fps=2, active_fps=10),
 }
+OPENCV_THREADS_REQUESTED = 1
 METRICS = (
     "cpu_seconds",
     "wall_seconds",
@@ -33,16 +35,6 @@ METRICS = (
     "sample_fraction",
     "throughput_input_fps",
 )
-
-
-def _peak_rss_bytes() -> int | None:
-    # ru_maxrss is KiB on Linux and bytes on macOS; avoid assumptions elsewhere.
-    if sys.platform not in ("linux", "darwin"):
-        return None
-    import resource
-
-    value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return int(value * (1024 if sys.platform == "linux" else 1))
 
 
 def _validate(seconds: float, repeats: int) -> None:
@@ -57,7 +49,7 @@ def run_trial(mode: str, seconds: float) -> dict:
     _validate(seconds, 1)
     if mode not in CONFIGURATIONS:
         raise ValueError("Unknown configuration")
-    cv2.setNumThreads(1)
+    cv2.setNumThreads(OPENCV_THREADS_REQUESTED)
     cv2.ocl.setUseOpenCL(False)
     engine = Engine(CONFIGURATIONS[mode])
     start_wall = time.perf_counter()
@@ -69,9 +61,11 @@ def run_trial(mode: str, seconds: float) -> dict:
     return {
         **engine.stats(),
         "mode": mode,
+        "opencv_threads_reported": cv2.getNumThreads(),
+        "opencl": cv2.ocl.useOpenCL(),
         "cpu_seconds": cpu,
         "wall_seconds": wall,
-        "peak_rss_bytes": _peak_rss_bytes(),
+        "peak_rss_bytes": peak_rss_bytes(),
         "throughput_input_fps": engine.frames / max(wall, 1e-12),
     }
 
@@ -122,6 +116,9 @@ def benchmark(seconds: float = 24, repeats: int = 5) -> dict:
         order = ("fixed", "adaptive") if index % 2 == 0 else ("adaptive", "fixed")
         for mode in order:
             trials.append({"repetition": index + 1, **_isolated_trial(mode, seconds)})
+    reported_threads = {trial["opencv_threads_reported"] for trial in trials}
+    opencl_states = {trial["opencl"] for trial in trials}
+    threads = reported_threads.pop() if len(reported_threads) == 1 else None
     return {
         "schema_version": 1,
         "environment": {
@@ -131,8 +128,10 @@ def benchmark(seconds: float = 24, repeats: int = 5) -> dict:
             "opencv": cv2.__version__,
             "os": platform.system(),
             "architecture": platform.machine(),
-            "opencv_threads": 1,
-            "opencl": False,
+            "opencv_threads_requested": OPENCV_THREADS_REQUESTED,
+            "opencv_threads_reported": threads,
+            "opencv_threads": threads,
+            "opencl": opencl_states.pop() if len(opencl_states) == 1 else None,
         },
         "input": {"source": "synthetic_rectangle", "seconds": seconds, "fps": 25},
         "configurations": {name: asdict(cfg) for name, cfg in CONFIGURATIONS.items()},

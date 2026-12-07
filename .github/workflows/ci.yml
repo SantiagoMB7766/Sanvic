@@ -4,11 +4,15 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    name: ${{ matrix.check }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
       matrix:
-        python: ['3.11', '3.12']
+        include:
+          - {os: ubuntu-latest, python: '3.11', check: 'test (3.11)'}
+          - {os: ubuntu-latest, python: '3.12', check: 'test (3.12)'}
+          - {os: macos-15, python: '3.12', check: 'test (macOS, 3.12)'}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -19,9 +23,11 @@ jobs:
       - name: Create isolated environment
         run: |
           python -m venv .venv
-          .venv/bin/python -m pip install --upgrade pip
           echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
-      - run: python -m pip install -e '.[test,quality]'
+      - run: |
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+      - run: python -m pip install --no-build-isolation --no-deps -e '.[test,quality]'
+      - run: python -m pip check
       - run: python -m ruff check sanvic tests
       # Freeze all installed third-party distributions, including transitive
       # dependencies and tools. Only Sanvic's local source is excluded from PyPI.

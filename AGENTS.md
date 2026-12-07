@@ -1,5 +1,7 @@
 # Reglas para desarrolladores y agentes de IA
 
+**Continuidad del corpus:** la herramienta de auditoría propuesta en la regla 12 ya está implementada y probada con datos sintéticos. El siguiente paso es aplicarla a un corpus autorizado con referencias independientes y revisar el soporte y la cobertura antes de inferir. Ver `docs/CORPUS.md`.
+
 1. Leer README, roadmap y docs/COLABORACION.md. Consultar main, issues y PR abiertas; registrar intención, alcance de archivos y rama en la issue antes de editar. No duplicar trabajo activo.
 2. Trabajar en ramas feat/, fix/, perf/, docs/ o test/. Abrir PR; se permite fusionar cambios propios cuando CI y reglas de main lo permitan, sin aprobación humana obligatoria. No simular revisiones ni eludir checks. Revalidar base y conflictos antes de integrar; no usar force push, no escribir directamente en main. Si hay conflicto o incertidumbre, preservar ambos cambios y coordinar.
 3. Reutilizar funciones existentes, separar responsabilidades, evitar abstracciones prematuras y duplicaciones. Tipar interfaces públicas, documentar contratos y explicar el porqué de decisiones no evidentes.

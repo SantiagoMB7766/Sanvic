@@ -16,7 +16,7 @@ import time
 import cv2
 import numpy as np
 
-from .benchmark import _peak_rss_bytes
+from .resources import peak_rss_bytes
 from .cadence_experiment import _code_sha256
 from .compare_objects import compare_reports
 from .detection import DetectionSettings, YoloXDetector
@@ -120,7 +120,7 @@ def run_worker(model: str, weights: Path, directory: Path, budget: int = 200) ->
     fingerprint = _code_sha256()
     cv2.setNumThreads(1)
     cv2.ocl.setUseOpenCL(False)
-    rss_before = _peak_rss_bytes()
+    rss_before = peak_rss_bytes()
     cpu, wall = time.process_time(), time.perf_counter()
     detector = (YoloXDetector if model == "yolox-s" else NanoDetDetector)(
         weights, DetectionSettings()
@@ -231,7 +231,7 @@ def run_worker(model: str, weights: Path, directory: Path, budget: int = 200) ->
                 "forward_attempts_including_warmup": measured.attempts,
                 "dataset_forwards": counts["all"],
                 "process_peak_rss_bytes_before_load": rss_before,
-                "process_peak_rss_bytes": _peak_rss_bytes(),
+                "process_peak_rss_bytes": peak_rss_bytes(),
             },
         }
         metrics.write(json.dumps(result, indent=2, allow_nan=False) + "\n")

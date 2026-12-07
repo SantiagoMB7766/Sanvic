@@ -1,6 +1,7 @@
 from unittest.mock import Mock, patch
 import math
 
+import cv2
 import numpy as np
 import pytest
 
@@ -79,12 +80,18 @@ def test_file_capture_and_release(tmp_path):
     path.touch()
     cap = Mock()
     cap.isOpened.return_value = True
-    cap.get.return_value = 10
+    cap.getBackendName.return_value = "test"
+    cap.get.side_effect = lambda key: {
+        cv2.CAP_PROP_FPS: 10,
+        cv2.CAP_PROP_FRAME_COUNT: 1,
+        cv2.CAP_PROP_POS_MSEC: 0,
+    }[key]
     cap.read.side_effect = [(True, np.zeros((2, 2, 3), dtype=np.uint8)), (False, None)]
     with patch("sanvic.sources.cv2.VideoCapture", return_value=cap):
         with open_source(str(path), 1) as source:
             assert source.kind == "local_file"
             assert [t for t, _ in source.frames] == [0.0]
+            assert source.diagnostics.termination == "likely_eof"
     cap.release.assert_called_once()
 
 
@@ -103,6 +110,97 @@ def test_release_on_consumer_error():
     with patch("sanvic.sources.cv2.VideoCapture", return_value=cap):
         with pytest.raises(RuntimeError), open_source("webcam", 1):
             raise RuntimeError("simulated consumer error")
+    cap.release.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "positions,timestamps,estimated",
+    [
+        ([1000, 1040, 1120, 1140], [0, .04, .12, .14], 0),
+        ([0, 0, float("nan"), 140], [0, .04, .08, .14], 2),
+        ([0, 100, 50, 180], [0, .1, .14, .18], 1),
+    ],
+)
+def test_file_timestamps_use_vfr_positions_and_estimate_invalid_values(
+    tmp_path, positions, timestamps, estimated
+):
+    path = tmp_path / "test.mp4"
+    path.touch()
+    cap = Mock()
+    cap.getBackendName.return_value = "mock"
+    properties = {
+        cv2.CAP_PROP_FPS: iter([25]),
+        cv2.CAP_PROP_FRAME_COUNT: iter([10]),
+        cv2.CAP_PROP_POS_MSEC: iter(positions),
+    }
+    cap.get.side_effect = lambda key: next(properties[key])
+    frame = np.zeros((2, 2, 3), dtype=np.uint8)
+    cap.read.side_effect = [(True, frame)] * 4 + [(False, None)]
+    with patch("sanvic.sources.cv2.VideoCapture", return_value=cap):
+        with open_source(str(path), 1) as source:
+            assert [time for time, _ in source.frames] == pytest.approx(timestamps)
+            assert source.diagnostics.estimated_timestamp_frames == estimated
+            assert source.diagnostics.backend_timestamp_frames == 4 - estimated
+            assert source.diagnostics.termination == "possible_truncation"
+    cap.release.assert_called_once()
+
+
+@pytest.mark.parametrize("declared,status", [(0, "eof_or_decode_failure"), (4, "possible_truncation")])
+def test_file_read_failure_after_a_frame_is_not_claimed_as_eof(tmp_path, declared, status):
+    path = tmp_path / "partial.avi"
+    path.touch()
+    cap = Mock()
+    cap.get.side_effect = lambda key: declared if key == cv2.CAP_PROP_FRAME_COUNT else 0
+    cap.read.side_effect = [(True, np.zeros((1, 1, 3), dtype=np.uint8)), (False, None)]
+    with patch("sanvic.sources.cv2.VideoCapture", return_value=cap):
+        with open_source(str(path), 1) as source:
+            assert sum(1 for _ in source.frames) == 1
+            assert source.diagnostics.termination == status
+    cap.release.assert_called_once()
+
+
+@pytest.mark.parametrize("read_result", [(False, None), (True, None), cv2.error("native error")])
+def test_first_read_error_is_explicit_and_releases_capture(tmp_path, read_result):
+    path = tmp_path / "corrupt.avi"
+    path.touch()
+    cap = Mock()
+    cap.get.return_value = 0
+    cap.read.side_effect = [read_result]
+    with patch("sanvic.sources.cv2.VideoCapture", return_value=cap):
+        with pytest.raises(RuntimeError, match="read failed|invalid decoded|decoding"):
+            with open_source(str(path), 1) as source:
+                next(source.frames)
+    cap.release.assert_called_once()
+
+
+def test_webcam_read_failure_after_frames_releases_capture():
+    cap = Mock()
+    cap.read.side_effect = [(True, np.zeros((1, 1, 3), dtype=np.uint8)), (False, None)]
+    with patch("sanvic.sources.cv2.VideoCapture", return_value=cap):
+        with pytest.raises(RuntimeError, match="after 1 decoded"):
+            with open_source("webcam", 10) as source:
+                next(source.frames)
+                next(source.frames)
+    cap.release.assert_called_once()
+
+
+def test_slow_capture_is_pull_based_and_records_read_wall_time():
+    cap = Mock()
+    cap.read.return_value = (True, np.zeros((1, 1, 3), dtype=np.uint8))
+    with (
+        patch("sanvic.sources.cv2.VideoCapture", return_value=cap),
+        patch("sanvic.sources.time.monotonic", side_effect=[0, 0, 0.5, 0.9, 1.4]),
+        patch("sanvic.sources.time.perf_counter", side_effect=[0, 0.5, 0.9, 1.4]),
+    ):
+        with open_source("webcam", 1) as source:
+            cap.read.assert_not_called()
+            assert next(source.frames)[0] == 0.5
+            assert cap.read.call_count == 1
+            assert list(source.frames) == []
+            assert source.diagnostics.termination == "duration_limit"
+            assert source.diagnostics.read_calls == 2
+            assert source.diagnostics.read_wall_seconds == pytest.approx(1)
+            assert source.diagnostics.max_read_wall_seconds == pytest.approx(.5)
     cap.release.assert_called_once()
 
 

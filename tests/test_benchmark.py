@@ -23,6 +23,11 @@ def test_isolated_benchmark_smoke():
     assert len(result["trials"]) == 2
     assert result["schema_version"] == 1
     assert result["summary"]["fixed"]["sample_fraction"]["median"] == 1
+    assert result["environment"]["opencv_threads_requested"] == 1
+    assert all(
+        trial["opencv_threads_reported"] == result["environment"]["opencv_threads_reported"]
+        for trial in result["trials"]
+    )
 
 
 def test_balanced_order_and_missing_rss():
@@ -32,6 +37,8 @@ def test_balanced_order_and_missing_rss():
         calls.append(mode)
         return {
             "mode": mode,
+            "opencv_threads_reported": 8 if mode == "fixed" else 4,
+            "opencl": False,
             "cpu_seconds": 1,
             "wall_seconds": 2,
             "peak_rss_bytes": None,
@@ -43,8 +50,20 @@ def test_balanced_order_and_missing_rss():
     with patch("sanvic.benchmark._isolated_trial", side_effect=fake):
         result = benchmark(seconds=1, repeats=2)
     assert calls == ["fixed", "adaptive", "adaptive", "fixed"]
+    assert result["environment"]["opencv_threads_reported"] is None
+    assert result["environment"]["opencl"] is False
     assert result["summary"]["adaptive"]["peak_rss_bytes"] is None
     assert result["summary"]["fixed"]["cpu_seconds"]["n"] == 2
+
+
+def test_trial_reports_backend_value_after_applying_request():
+    with (
+        patch("sanvic.benchmark.cv2.setNumThreads") as configure,
+        patch("sanvic.benchmark.cv2.getNumThreads", return_value=8),
+    ):
+        result = run_trial("adaptive", 1)
+    configure.assert_called_once_with(1)
+    assert result["opencv_threads_reported"] == 8
 
 
 @pytest.mark.parametrize(
