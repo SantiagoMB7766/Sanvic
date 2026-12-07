@@ -1,6 +1,5 @@
 # Historial
 ## En desarrollo
-- Vista previa sin destellos entre inferencias: caché de metadatos con caducidad, vaciado/resolución/huecos, edad y etiquetas legibles; no aumenta inferencias ni reutiliza cajas en evaluación. Lanzador Windows aislado que usa la preparación anterior.
 - Fase 1.5: propuesta de reparto, arquitectura lógica y contratos versionados para trabajar en paralelo; guía de coordinación y backlog por fases. No modifica el comportamiento del motor.
 - Estabilización del núcleo: hilos de OpenCV solicitados y reportados por separado; timestamps de archivos compatibles con VFR cuando el backend los facilita, diagnóstico de fin incierto y métricas separadas de lectura, procesamiento y RSS.
 - Instalación de desarrollo con lock de versiones/hashes y comprobación de macOS 3.12 en CI sin alterar los nombres de los checks Linux obligatorios.
@@ -28,6 +27,7 @@
 - Evaluador incremental de objetos por clase: IoU espacial estable, emparejamiento uno a uno de cardinalidad máxima, precisión/recall/F1 micro y por clase; acumulación acotada sin imágenes ni historial de frames.
 - Detector ONNX local opcional de objetos con OpenCV CPU, verificación de tamaño/SHA-256, decodificación raw YOLOX-S, clipping y NMS por clase sin dependencias de ejecución nuevas.
 - Presupuesto neuronal independiente (1 inferencia/s por defecto), colas de metadatos acotadas, métricas y demo STOP dibujada; sin identificación ni clasificación de incidentes.
+- Vista previa sin destellos entre inferencias: caché de metadatos con caducidad, vaciado/resolución/huecos, edad y etiquetas legibles; no aumenta inferencias ni reutiliza cajas en evaluación. Lanzador Windows aislado que usa la preparación anterior.
 - README reorganizado como punto de continuidad con estado comprobado, comandos, límites, próximo entregable y autoinstrucciones; experimento de recursos y avisos de terceros documentados.
 - Pendientes de issues y actualizaciones mayores consolidados en docs/ROADMAP.md por limpieza administrativa; se distingue el trabajo completado del pendiente y se conservan los enlaces de seguimiento.
 - CI añade Ruff (E9/F) y auditoría estricta de dependencias con pip-audit dentro de los checks existentes; Actions fijadas por SHA y jobs limitados a 10 minutos.
