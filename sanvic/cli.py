@@ -15,6 +15,7 @@ from .engine import Engine, Settings
 from .sources import open_source, validate_source
 from .episodes import EpisodeSegmenter, EpisodeSettings
 from .detection import DetectionSession, DetectionSettings, YoloXDetector
+from .nanodet import NanoDetDetector
 from .object_dataset import PredictionWriter, new_output, validate_session
 from .object_evaluation import Box, ObjectBox, ObjectPrediction
 from .cadence import BurstCadence, BurstSettings
@@ -57,6 +58,8 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
         raise ValueError("--session-id requires --objects-jsonl")
     if args.detection_burst and args.model is None:
         raise ValueError("--detection-burst requires --model")
+    if args.detector != "yolox-s" and args.model is None:
+        raise ValueError("--detector requires an explicit --model file")
     engine = Engine(
         Settings(
             idle_fps=args.idle_fps,
@@ -74,7 +77,9 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
             BurstSettings(
                 baseline_fps=args.detection_fps,
                 motion_threshold=engine.cfg.motion_threshold,
-                max_gap_seconds=args.motion_max_gap if args.motion_max_gap is not None else 1,
+                max_gap_seconds=args.motion_max_gap
+                if args.motion_max_gap is not None
+                else 1,
             )
         )
         if args.detection_burst
@@ -93,13 +98,16 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
     # shared publication stack still keeps them provisional through serialization.
     output = (
         publication.enter_context(new_output(args.objects_jsonl))
-        if args.objects_jsonl is not None else None
+        if args.objects_jsonl is not None
+        else None
     )
     cv2.setNumThreads(args.opencv_threads)
     cv2.ocl.setUseOpenCL(False)
     objects = (
         DetectionSession(
-            YoloXDetector(args.model, detection_settings),
+            (YoloXDetector if args.detector == "yolox-s" else NanoDetDetector)(
+                args.model, detection_settings
+            ),
             args.max_object_frames,
             effective_fps,
         )
@@ -110,7 +118,9 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
         EpisodeSettings(
             motion_threshold=engine.cfg.motion_threshold,
             quiet_seconds=engine.cfg.hold_seconds,
-            max_gap_seconds=args.motion_max_gap if args.motion_max_gap is not None else 1,
+            max_gap_seconds=args.motion_max_gap
+            if args.motion_max_gap is not None
+            else 1,
         )
     )
     episodes = deque(maxlen=args.max_episodes)
@@ -282,10 +292,16 @@ def main():
     p.add_argument("--idle-fps", type=float, default=2)
     p.add_argument("--active-fps", type=float, default=10)
     p.add_argument("--buffer-mib", type=int, default=8)
-    p.add_argument("--compensate-lighting", action="store_true",
-                   help="Experimental sampled-median global brightness compensation")
-    p.add_argument("--motion-max-gap", type=float,
-                   help="Optional gap in seconds before resetting visual comparison (0,3600]")
+    p.add_argument(
+        "--compensate-lighting",
+        action="store_true",
+        help="Experimental sampled-median global brightness compensation",
+    )
+    p.add_argument(
+        "--motion-max-gap",
+        type=float,
+        help="Optional gap in seconds before resetting visual comparison (0,3600]",
+    )
     p.add_argument(
         "--max-episodes",
         type=int,
@@ -295,7 +311,13 @@ def main():
     p.add_argument(
         "--model",
         type=Path,
-        help="Optional local OpenCV Zoo YOLOX-S ONNX model, verified by SHA-256; no downloads",
+        help="Optional approved local ONNX model, verified by SHA-256; no downloads",
+    )
+    p.add_argument(
+        "--detector",
+        choices=("yolox-s", "nanodet"),
+        default="yolox-s",
+        help="Explicit local model contract; default yolox-s, never downloads",
     )
     p.add_argument(
         "--detection-threshold",

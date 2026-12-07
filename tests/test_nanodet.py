@@ -1,0 +1,179 @@
+import hashlib
+import os
+from unittest.mock import Mock, patch
+
+import numpy as np
+import pytest
+
+from sanvic.detection import DetectionSettings
+from sanvic.nanodet import (
+    INPUT_SIZE,
+    MEAN,
+    OUTPUT_NAMES,
+    STD,
+    NanoDetDetector,
+    decode_output,
+    prepare_input,
+)
+from sanvic.synthetic import stop_sign_frame
+
+
+def tensors():
+    out = []
+    for stride in (8, 16, 32):
+        n = (416 // stride) ** 2
+        out += [
+            np.zeros((1, n, 80), dtype=np.float32),
+            np.zeros((1, n, 32), dtype=np.float32),
+        ]
+    return out
+
+
+def decode(out, settings=None, size=(416, 416), geometry=(0, 0, 416, 416)):
+    return decode_output(out, size, geometry, settings or DetectionSettings())
+
+
+def test_rgb_normalization_matches_reference_without_mutating_original():
+    frame = np.full((208, 416, 3), (0, 20, 255), dtype=np.uint8)
+    original = frame.copy()
+    blob, transform = prepare_input(frame)
+    assert transform == (104, 0, 208, 416)
+    assert blob.shape == (1, 3, 416, 416) and blob.dtype == np.float32
+    assert blob[0, :, 104, 0] == pytest.approx((np.array([255, 20, 0]) - MEAN) / STD)
+    assert blob[0, :, 0, 0] == pytest.approx(-np.array(MEAN) / STD)
+    np.testing.assert_array_equal(frame, original)
+
+
+@pytest.mark.parametrize("shape", [(5000, 1, 3), (1, 5000, 3), (11, 9, 3), (9, 11, 3)])
+def test_canvas_geometry_is_bounded_even_for_thin_frames(shape):
+    blob, (top, left, h, w) = prepare_input(np.zeros(shape, dtype=np.uint8))
+    assert max(h, w) == INPUT_SIZE and min(h, w) >= 1
+    assert (top, left) == ((416 - h) // 2, (416 - w) // 2)
+    assert blob.shape == (1, 3, 416, 416)
+
+
+@pytest.mark.parametrize("level,stride", [(0, 8), (1, 16), (2, 32)])
+def test_distribution_geometry_and_uniform_logits_at_every_scale(level, stride):
+    out = tensors()
+    out[2 * level][0, 0, 11] = 0.9
+    before = [a.copy() for a in out]
+    result = decode(out)
+    assert len(result) == 1 and result[0].class_id == 11
+    center = (stride - 1) / 2
+    assert result[0].box_xyxy == pytest.approx(
+        (0, 0, center + 3.5 * stride, center + 3.5 * stride)
+    )
+    for a, b in zip(out, before):
+        np.testing.assert_array_equal(a, b)
+
+
+def test_stable_softmax_handles_large_logits_and_unletterboxes_exact_resize():
+    out = tensors()
+    index = 26 * 52 + 26
+    out[0][0, index, 11] = 0.8
+    values = np.full((4, 8), -1000, dtype=np.float32)
+    values[:, 3] = 1000
+    out[1][0, index] = values.ravel()
+    with np.errstate(over="raise", invalid="raise", divide="raise"):
+        result = decode(out, size=(320, 640), geometry=(104, 0, 208, 416))
+    center = 26 * 8 + 3.5
+    assert result[0].box_xyxy == pytest.approx(
+        (
+            (center - 24) / 0.65,
+            (center - 24 - 104) / 0.65,
+            (center + 24) / 0.65,
+            (center + 24 - 104) / 0.65,
+        )
+    )
+
+
+def test_class_aware_nms_threshold_top_k_and_stable_score_ties():
+    out = tensors()
+    for i, (cls, score) in enumerate([(11, 0.9), (11, 0.8), (2, 0.9)]):
+        out[0][0, 20 * 52 + 20 + i, cls] = score
+    result = decode(out)
+    assert [r.class_id for r in result] == [11, 2]
+    assert len(decode(out, DetectionSettings(max_detections=1))) == 1
+    assert len(decode(out, DetectionSettings(max_detections=1, pre_nms_top_k=1))) == 1
+    assert len(decode(out, DetectionSettings(score_threshold=0.9))) == 2
+
+
+def test_padding_candidates_are_removed_and_empty_is_a_valid_inference():
+    out = tensors()
+    assert decode(out) == ()
+    out[0][0, 0, 11] = 0.9
+    assert decode(out, size=(208, 416), geometry=(104, 0, 208, 416)) == ()
+
+
+@pytest.mark.parametrize(
+    "failure", ["missing", "wrong_shape", "int", "nan", "inf", "score", "logit"]
+)
+def test_invalid_export_tensors_fail_before_decoding(failure):
+    out = tensors()
+    out[0][0, 0, 11] = 0.9
+    if failure == "missing":
+        out.pop()
+    elif failure == "wrong_shape":
+        out[4] = np.zeros((1, 36, 80), dtype=np.float32)
+    elif failure == "int":
+        out[1] = out[1].astype(int)
+    elif failure == "nan":
+        out[3][0, 0, 0] = float("nan")
+    elif failure == "inf":
+        out[2][0, 0, 0] = float("inf")
+    elif failure == "score":
+        out[0][0, 0, 0] = 1.01
+    else:
+        out[1][0, 0, 0] = 1e5
+    with pytest.raises(ValueError):
+        decode(out)
+
+
+def test_model_integrity_and_exact_bytes_precede_native_parser(tmp_path, monkeypatch):
+    payload = b"test-nanodet-payload"
+    path = tmp_path / "model.onnx"
+    path.write_bytes(payload)
+    with patch("sanvic.nanodet.cv2.dnn.readNetFromONNX") as parser:
+        with pytest.raises(ValueError):
+            NanoDetDetector(path)
+    parser.assert_not_called()
+    monkeypatch.setattr("sanvic.nanodet.MODEL_SIZE_BYTES", len(payload))
+    monkeypatch.setattr(
+        "sanvic.nanodet.MODEL_SHA256", hashlib.sha256(payload).hexdigest()
+    )
+    net = Mock()
+    net.getUnconnectedOutLayersNames.return_value = OUTPUT_NAMES
+    net.forward.return_value = tensors()
+    with patch("sanvic.nanodet.cv2.dnn.readNetFromONNX", return_value=net) as parser:
+        detector = NanoDetDetector(path)
+        assert parser.call_args.args[0].tobytes() == payload
+    assert detector.detect(np.zeros((12, 8, 3), dtype=np.uint8)) == ()
+    net.forward.assert_called_once_with(OUTPUT_NAMES)
+    assert str(path) not in str(detector.metadata())
+    net.getUnconnectedOutLayersNames.return_value = ("wrong",)
+    with patch("sanvic.nanodet.cv2.dnn.readNetFromONNX", return_value=net):
+        with pytest.raises(ValueError):
+            NanoDetDetector(path)
+
+
+def test_unsupported_opencv_never_parses_a_model(tmp_path):
+    with (
+        patch("sanvic.nanodet.cv2.__version__", "4.9.0"),
+        patch("sanvic.nanodet.cv2.dnn.readNetFromONNX") as parser,
+    ):
+        with pytest.raises(RuntimeError):
+            NanoDetDetector(tmp_path / "missing.onnx")
+    parser.assert_not_called()
+
+
+def test_real_nanodet_opt_in_without_assuming_cartoon_accuracy():
+    path = os.environ.get("SANVIC_TEST_NANODET")
+    if not path:
+        pytest.skip(
+            "Set SANVIC_TEST_NANODET to the explicitly provisioned approved model"
+        )
+    detector = NanoDetDetector(path)
+    assert detector.detect(np.zeros((360, 640, 3), dtype=np.uint8)) == ()
+    result = detector.detect(stop_sign_frame())
+    assert isinstance(result, tuple)
+    assert all(0 <= d.class_id < 80 and 0.4 <= d.score <= 1 for d in result)

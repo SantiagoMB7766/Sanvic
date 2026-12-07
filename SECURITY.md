@@ -48,9 +48,11 @@ La revisión del 7 de diciembre añade el rechazo previo de destinos que son enl
 
 ## Modelos locales
 
-El detector opcional solo admite el export ONNX documentado de YOLOX-S: comprueba tamaño exacto y SHA-256, con lectura acotada, y entrega al parser los mismos bytes verificados. No descarga archivos, no utiliza pickle/Torch y se mantiene desactivado sin `--model`. La verificación de integridad no sustituye la confianza en el proveedor ni garantiza ausencia de vulnerabilidades de OpenCV. No modificar la lista de integridad para aceptar archivos desconocidos.
+El detector opcional admite los exports ONNX exactos documentados de YOLOX-S y NanoDet FP32, con selección explícita `--detector nanodet` para el segundo. Comprueba tamaño exacto y SHA-256, con lectura acotada, y entrega al parser los mismos bytes verificados. No descarga archivos, no utiliza pickle/Torch y se mantiene desactivado sin `--model`. NanoDet exige OpenCV >=4.10 y nombres/formas de sus seis salidas. La verificación de integridad no sustituye la confianza en el proveedor ni garantiza ausencia de vulnerabilidades de OpenCV. No modificar la lista de integridad para aceptar archivos desconocidos.
 
-Los resultados son clases/cajas/scores sin identidad ni puntuación de peligrosidad. Los metadatos tienen límites independientes de los JPEG. Los tests normales no descargan pesos; la prueba del modelo real requiere el archivo local explícito y se omite de forma declarada si falta. Ver [DETECTORES.md](docs/DETECTORES.md) y [avisos de terceros](THIRD_PARTY_NOTICES.md).
+Los resultados son clases/cajas/scores sin identidad ni puntuación de peligrosidad. Los metadatos tienen límites independientes de los JPEG. Los tests normales no descargan pesos; las pruebas de modelos reales requieren sus archivos locales explícitos y se omiten de forma declarada si faltan. Ver [DETECTORES.md](docs/DETECTORES.md), [NANODET.md](docs/NANODET.md) y [avisos de terceros](THIRD_PARTY_NOTICES.md).
+
+El comparador de modelos ejecuta procesos nuevos sin shell, con timeout300s y presupuesto explícito de forwards (incluye warmup). El directorio debe ser nuevo y solo anuncia comparación completa tras validar exports, referencias, admisiones y consistencia entre repeticiones. Un fallo puede dejar workers completos para diagnóstico, sin informe global de éxito. Estos límites no son un sandbox de código nativo ni un tope de RSS; los tiempos CPU y RSS no miden energía.
 
 ## Datasets de evaluación
 

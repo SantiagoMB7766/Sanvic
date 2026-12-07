@@ -11,34 +11,66 @@ from sanvic.sources import VideoSource
 from sanvic.detection import Detection
 
 
-def test_opt_in_motion_controls_are_reported_consistently(monkeypatch, capsys):
-    monkeypatch.setattr(sys, 'argv', ['sanvic', '--seconds', '.04', '--compensate-lighting', '--motion-max-gap', '.5'])
-    main()
-    result = json.loads(capsys.readouterr().out)
-    assert result['engine_settings']['compensate_illumination'] is True
-    assert result['engine_settings']['max_gap_seconds'] == .5
-    assert result['visual_activity']['settings']['max_gap_seconds'] == .5
+def test_nanodet_selection_is_explicit_and_never_uses_yolox(monkeypatch, capsys):
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["sanvic", "--detector", "nanodet", "--model", "test.onnx", "--seconds", ".04"],
+    )
+    with (
+        patch("sanvic.cli.NanoDetDetector", return_value=MockDetector()) as nano,
+        patch("sanvic.cli.YoloXDetector") as yolox,
+    ):
+        main()
+    nano.assert_called_once()
+    yolox.assert_not_called()
+    assert (
+        json.loads(capsys.readouterr().out)["object_detection"]["frames_inferred"] == 1
+    )
 
 
-@pytest.mark.parametrize('gap', ['0', 'nan', 'inf', '3601'])
-def test_invalid_motion_gap_rejected_before_model_and_capture(monkeypatch, capsys, gap):
-    monkeypatch.setattr(sys, 'argv', ['sanvic', '--model', 'test.onnx', '--motion-max-gap', gap])
-    with patch('sanvic.cli.YoloXDetector') as model, patch('sanvic.cli.open_source') as source:
+def test_alternative_detector_requires_model_before_capture(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["sanvic", "--detector", "nanodet"])
+    with (
+        patch("sanvic.cli.NanoDetDetector") as nano,
+        patch("sanvic.cli.open_source") as source,
+    ):
         with pytest.raises(SystemExit):
             main()
-    model.assert_not_called()
+    nano.assert_not_called()
     source.assert_not_called()
-    assert capsys.readouterr().out == ''
+    assert capsys.readouterr().out == ""
 
 
-@pytest.mark.parametrize("arguments", [
-    ["--seconds", "0"], ["--seconds", "nan"], ["--seconds", "inf"],
-    ["--seconds", "1e308"], ["--source", "missing-source.mp4"],
-    ["--source", "synthetic_object_brief", "--seconds", "121"],
-])
-def test_invalid_source_fails_before_model_loading(monkeypatch, capsys, arguments):
-    monkeypatch.setattr(sys, "argv", ["sanvic", "--model", "test.onnx", *arguments])
-    with patch("sanvic.cli.YoloXDetector") as model, patch("sanvic.cli.open_source") as source:
+def test_opt_in_motion_controls_are_reported_consistently(monkeypatch, capsys):
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "sanvic",
+            "--seconds",
+            ".04",
+            "--compensate-lighting",
+            "--motion-max-gap",
+            ".5",
+        ],
+    )
+    main()
+    result = json.loads(capsys.readouterr().out)
+    assert result["engine_settings"]["compensate_illumination"] is True
+    assert result["engine_settings"]["max_gap_seconds"] == 0.5
+    assert result["visual_activity"]["settings"]["max_gap_seconds"] == 0.5
+
+
+@pytest.mark.parametrize("gap", ["0", "nan", "inf", "3601"])
+def test_invalid_motion_gap_rejected_before_model_and_capture(monkeypatch, capsys, gap):
+    monkeypatch.setattr(
+        sys, "argv", ["sanvic", "--model", "test.onnx", "--motion-max-gap", gap]
+    )
+    with (
+        patch("sanvic.cli.YoloXDetector") as model,
+        patch("sanvic.cli.open_source") as source,
+    ):
         with pytest.raises(SystemExit):
             main()
     model.assert_not_called()
@@ -46,11 +78,51 @@ def test_invalid_source_fails_before_model_loading(monkeypatch, capsys, argument
     assert capsys.readouterr().out == ""
 
 
-def test_invalid_export_parent_fails_before_model_loading(monkeypatch, capsys, tmp_path):
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["--seconds", "0"],
+        ["--seconds", "nan"],
+        ["--seconds", "inf"],
+        ["--seconds", "1e308"],
+        ["--source", "missing-source.mp4"],
+        ["--source", "synthetic_object_brief", "--seconds", "121"],
+    ],
+)
+def test_invalid_source_fails_before_model_loading(monkeypatch, capsys, arguments):
+    monkeypatch.setattr(sys, "argv", ["sanvic", "--model", "test.onnx", *arguments])
+    with (
+        patch("sanvic.cli.YoloXDetector") as model,
+        patch("sanvic.cli.open_source") as source,
+    ):
+        with pytest.raises(SystemExit):
+            main()
+    model.assert_not_called()
+    source.assert_not_called()
+    assert capsys.readouterr().out == ""
+
+
+def test_invalid_export_parent_fails_before_model_loading(
+    monkeypatch, capsys, tmp_path
+):
     target = tmp_path / "missing" / "objects.jsonl"
-    monkeypatch.setattr(sys, "argv", ["sanvic", "--model", "test.onnx",
-        "--objects-jsonl", str(target), "--session-id", "s01"])
-    with patch("sanvic.cli.YoloXDetector") as model, patch("sanvic.cli.open_source") as source:
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "sanvic",
+            "--model",
+            "test.onnx",
+            "--objects-jsonl",
+            str(target),
+            "--session-id",
+            "s01",
+        ],
+    )
+    with (
+        patch("sanvic.cli.YoloXDetector") as model,
+        patch("sanvic.cli.open_source") as source,
+    ):
         with pytest.raises(SystemExit):
             main()
     model.assert_not_called()
@@ -73,7 +145,9 @@ def test_preview_cleanup_failure_always_cleans_owned_trace_and_preserves_primary
     @contextmanager
     def source(*args):
         try:
-            yield VideoSource("test", iter([(0, np.zeros((10, 10, 3), dtype=np.uint8))]))
+            yield VideoSource(
+                "test", iter([(0, np.zeros((10, 10, 3), dtype=np.uint8))])
+            )
         finally:
             released.append(True)
 
@@ -81,10 +155,20 @@ def test_preview_cleanup_failure_always_cleans_owned_trace_and_preserves_primary
     if caller_trace:
         tracemalloc.start()
     try:
-        with (patch("sanvic.cli.open_source", source),
-              patch("sanvic.cli.cv2.imshow", side_effect=RuntimeError("primary failure") if processing_failure else None),
-              patch("sanvic.cli.cv2.waitKey", return_value=ord("q")),
-              patch("sanvic.cli.cv2.destroyAllWindows", side_effect=cv2.error("cleanup failure"))):
+        with (
+            patch("sanvic.cli.open_source", source),
+            patch(
+                "sanvic.cli.cv2.imshow",
+                side_effect=RuntimeError("primary failure")
+                if processing_failure
+                else None,
+            ),
+            patch("sanvic.cli.cv2.waitKey", return_value=ord("q")),
+            patch(
+                "sanvic.cli.cv2.destroyAllWindows",
+                side_effect=cv2.error("cleanup failure"),
+            ),
+        ):
             with pytest.raises(SystemExit):
                 main()
         assert tracemalloc.is_tracing() is caller_trace
@@ -94,7 +178,9 @@ def test_preview_cleanup_failure_always_cleans_owned_trace_and_preserves_primary
         if caller_trace:
             tracemalloc.stop()
     captured = capsys.readouterr()
-    assert ("primary failure" if processing_failure else "cleanup failure") in captured.err
+    assert (
+        "primary failure" if processing_failure else "cleanup failure"
+    ) in captured.err
     assert captured.out == ""
     assert released == [True]
     assert not list(tmp_path.iterdir())
@@ -106,8 +192,13 @@ def test_dangling_report_symlink_rejected_before_work(monkeypatch, capsys, tmp_p
         target.symlink_to(tmp_path / "absent.json")
     except OSError:
         pytest.skip("Symlink creation unavailable on this platform")
-    monkeypatch.setattr(sys, "argv", ["sanvic", "--model", "test.onnx", "--report", str(target)])
-    with patch("sanvic.cli.YoloXDetector") as model, patch("sanvic.cli.open_source") as source:
+    monkeypatch.setattr(
+        sys, "argv", ["sanvic", "--model", "test.onnx", "--report", str(target)]
+    )
+    with (
+        patch("sanvic.cli.YoloXDetector") as model,
+        patch("sanvic.cli.open_source") as source,
+    ):
         with pytest.raises(SystemExit):
             main()
     model.assert_not_called()
@@ -117,13 +208,20 @@ def test_dangling_report_symlink_rejected_before_work(monkeypatch, capsys, tmp_p
     assert capsys.readouterr().out == ""
 
 
-def test_preview_cleanup_failure_is_reported_inside_callers_exception_handler(monkeypatch, capsys):
+def test_preview_cleanup_failure_is_reported_inside_callers_exception_handler(
+    monkeypatch, capsys
+):
     import cv2
     import tracemalloc
 
     monkeypatch.setattr(sys, "argv", ["sanvic", "--preview", "--seconds", "0.04"])
-    with (patch("sanvic.cli.cv2.imshow"), patch("sanvic.cli.cv2.waitKey", return_value=ord("q")),
-          patch("sanvic.cli.cv2.destroyAllWindows", side_effect=cv2.error("cleanup failure"))):
+    with (
+        patch("sanvic.cli.cv2.imshow"),
+        patch("sanvic.cli.cv2.waitKey", return_value=ord("q")),
+        patch(
+            "sanvic.cli.cv2.destroyAllWindows", side_effect=cv2.error("cleanup failure")
+        ),
+    ):
         try:
             raise LookupError("caller's earlier error")
         except LookupError:
@@ -135,8 +233,21 @@ def test_preview_cleanup_failure_is_reported_inside_callers_exception_handler(mo
 
 def test_model_loading_failure_removes_reserved_outputs(monkeypatch, capsys, tmp_path):
     report, export = tmp_path / "report.json", tmp_path / "objects.jsonl"
-    monkeypatch.setattr(sys, "argv", ["sanvic", "--model", "test.onnx",
-        "--objects-jsonl", str(export), "--session-id", "s01", "--report", str(report)])
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "sanvic",
+            "--model",
+            "test.onnx",
+            "--objects-jsonl",
+            str(export),
+            "--session-id",
+            "s01",
+            "--report",
+            str(report),
+        ],
+    )
     with patch("sanvic.cli.YoloXDetector", side_effect=RuntimeError("load failed")):
         with pytest.raises(SystemExit):
             main()

@@ -257,6 +257,18 @@ def decode_output(
     )
 
 
+def _verified_model_bytes(model_path: str | Path, size: int, sha256: str) -> bytes:
+    """Bound the read and pass exactly the verified bytes to the native parser."""
+    path = Path(model_path)
+    if not path.is_file():
+        raise ValueError("Expected an existing local ONNX model file")
+    with path.open("rb") as handle:
+        payload = handle.read(size + 1)
+    if len(payload) != size or hashlib.sha256(payload).hexdigest() != sha256:
+        raise ValueError("Model size/SHA-256 mismatch; use the documented export")
+    return payload
+
+
 class YoloXDetector:
     """Single-threaded local CPU adapter; construction never connects to a server."""
 
@@ -265,20 +277,7 @@ class YoloXDetector:
     ) -> None:
         self.settings = settings if settings is not None else DetectionSettings()
         start = time.perf_counter()
-        path = Path(model_path)
-        if not path.is_file():
-            raise ValueError("Expected an existing local ONNX model file")
-        with path.open("rb") as handle:
-            # A bounded, single read also avoids hashing a different file from the
-            # one parsed if the supplied path changes between those operations.
-            payload = handle.read(MODEL_SIZE_BYTES + 1)
-        if (
-            len(payload) != MODEL_SIZE_BYTES
-            or hashlib.sha256(payload).hexdigest() != MODEL_SHA256
-        ):
-            raise ValueError(
-                "Model size/SHA-256 mismatch; use the documented OpenCV Zoo export"
-            )
+        payload = _verified_model_bytes(model_path, MODEL_SIZE_BYTES, MODEL_SHA256)
         self._net = cv2.dnn.readNetFromONNX(np.frombuffer(payload, dtype=np.uint8))
         self._net.setPreferableBackend(cv2.dnn.DNN_BACKEND_OPENCV)
         self._net.setPreferableTarget(cv2.dnn.DNN_TARGET_CPU)
