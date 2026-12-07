@@ -1,0 +1,138 @@
+"""Private instance state and validated local settings."""
+
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import stat
+
+from sanvic.backend.config import Settings
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_STATE = ROOT / "data/local-ops"
+ROLES = {"ingest": "ingest", "reader": "reader", "reviewer": "reviewer", "audit": "admin"}
+
+
+class OperationError(Exception):
+    """A message safe to display without raw service output."""
+
+
+def private_directory(path: Path) -> Path:
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    info = path.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise OperationError("El directorio de instancia debe ser propio, privado (0700) y no un enlace.")
+    return path.resolve()
+
+
+def check_private_file(path: Path) -> None:
+    info = path.lstat()
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+            or info.st_mode & 0o077 or info.st_nlink != 1):
+        raise OperationError(f"Archivo de instancia inseguro: {path.name}.")
+
+
+def read_json(path: Path):
+    check_private_file(path)
+    with path.open("rb") as stream:
+        return json.loads(stream.read(65_537)) if path.stat().st_size <= 65_536 else None
+
+
+def write_json(path: Path, value) -> None:
+    temporary = path.with_name(f".{path.name}-{secrets.token_hex(8)}.tmp")
+    try:
+        with os.fdopen(os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as stream:
+            json.dump(value, stream, indent=2, allow_nan=False)
+            stream.write("\n")
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+@contextmanager
+def lock(path: Path):
+    import fcntl
+
+    # Locks are never unlinked: all processes must lock the same inode.
+    with os.fdopen(os.open(path, os.O_CREAT | os.O_NOFOLLOW | os.O_RDWR, 0o600), "r+") as stream:
+        info = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                or info.st_mode & 0o077 or info.st_nlink != 1):
+            raise OperationError("Archivo de bloqueo de instancia inseguro.")
+        try:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield None
+        else:
+            yield stream.fileno()
+
+
+@dataclass(frozen=True)
+class Config:
+    backend_port: int = 18000
+    frontend_port: int = 15174
+    database: str = "demo.sqlite3"
+    max_events: int = 10_000
+    max_db_mib: int = 32
+    retention_seconds: int = 604_800
+    sweep_seconds: int = 60
+    startup_seconds: int = 12
+    restart_attempts: int = 1
+    log_level: str = "info"
+    environment: str = "synthetic"
+
+    def __post_init__(self):
+        if (any(type(port) is not int or not 1024 <= port <= 65535
+                for port in (self.backend_port, self.frontend_port))
+                or self.backend_port == self.frontend_port):
+            raise OperationError("Usa dos puertos distintos entre 1024 y 65535.")
+        if not isinstance(self.database, str) or not re.fullmatch(r"[a-zA-Z0-9_-]+\.sqlite3", self.database):
+            raise OperationError("database debe ser un nombre local como demo.sqlite3 dentro de la instancia.")
+        if self.environment != "synthetic" or self.log_level not in ("info", "warning"):
+            raise OperationError("environment debe ser synthetic y log_level info o warning.")
+        if type(self.startup_seconds) is not int or not 2 <= self.startup_seconds <= 30:
+            raise OperationError("startup_seconds debe ser un entero entre 2 y 30.")
+        if type(self.restart_attempts) is not int or not 0 <= self.restart_attempts <= 3:
+            raise OperationError("restart_attempts debe ser un entero entre 0 y 3.")
+        try:
+            self.backend_settings(Path("."), Path("."))
+        except ValueError:
+            raise OperationError("Límites de eventos, DB o retención fuera de rango; consulta docs/LOCAL_OPS.md.") from None
+
+    def backend_settings(self, db: Path, credentials: Path) -> Settings:
+        return Settings(db, credentials, self.max_events, self.max_db_mib, self.retention_seconds, self.sweep_seconds)
+
+
+def load_config(state: Path, *, create=False) -> Config:
+    path = state / "config.json"
+    if create and not path.exists():
+        write_json(path, asdict(Config()))
+    try:
+        values = read_json(path)
+        if not isinstance(values, dict):
+            raise TypeError
+        return Config(**values)
+    except FileNotFoundError:
+        raise OperationError("Falta config.json. Ejecuta init o install primero.") from None
+    except (TypeError, ValueError):
+        raise OperationError("config.json inválido: comprueba los nombres, tipos y rangos.") from None
+
+
+def database_path(state: Path, config: Config) -> Path:
+    path = state / config.database
+    if path.exists() or path.is_symlink():
+        check_private_file(path)
+    return path
+
+
+def access_path(state: Path) -> Path:
+    try:
+        generation = read_json(state / "access.json")
+    except FileNotFoundError:
+        raise OperationError("Faltan credenciales: ejecuta install o renew con los servicios detenidos.") from None
+    if not isinstance(generation, str) or not re.fullmatch(r"access-[a-f0-9]{16}", generation):
+        raise OperationError("Referencia de credenciales inválida.")
+    return private_directory(state / generation)
