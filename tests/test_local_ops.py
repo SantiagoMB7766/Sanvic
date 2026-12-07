@@ -85,6 +85,7 @@ FRONTEND_FIXTURE = '''
 import http.client
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import os
+import socketserver
 import sys
 import traceback
 
@@ -96,9 +97,11 @@ def record(message):
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        record(f"request {self.path}")
         try:
             if self.path == "/":
                 status, body = 200, b'<title>Sanvic</title><div id="root"></div>'
+                record(f"root {status} {len(body)}")
             else:
                 port = int(os.environ["SANVIC_BACKEND_PORT"])
                 conn = http.client.HTTPConnection("127.0.0.1", port)
@@ -115,9 +118,20 @@ class Handler(BaseHTTPRequestHandler):
             record(traceback.format_exc())
             raise
 
-record(f"start pid={os.getpid()} port={sys.argv[sys.argv.index('--port') + 1]} backend={os.environ.get('SANVIC_BACKEND_PORT')}")
+class Server(HTTPServer):
+    def server_bind(self):
+        # HTTPServer resolves the hostname here; reverse DNS can stall on shared CI runners.
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name = host
+        self.server_port = port
+
+port = int(sys.argv[sys.argv.index("--port") + 1])
+record(f"start pid={os.getpid()} port={port} backend={os.environ.get('SANVIC_BACKEND_PORT')}")
 print("secret-fixture-not-a-log", file=sys.stderr, flush=True)
-HTTPServer(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1])), Handler).serve_forever()
+server = Server(("127.0.0.1", port), Handler)
+record("listening")
+server.serve_forever()
 '''
 
 
