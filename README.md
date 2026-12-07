@@ -16,6 +16,7 @@ Detectar un objeto no permite concluir que se ha producido un hurto, una agresi�
 | Objetos | Adaptadores CPU OpenCV DNN para exports concretos YOLOX-S y NanoDet FP32 opt-in; tamaño y SHA-256 verificados antes del parser. Cajas, clase y score, sin identidades. |
 | Inferencia selectiva | Por defecto sobre frames seleccionados, con máximo independiente de 1 inferencia/s. Ráfaga opcional con créditos compartidos, pico y enfriamiento; se solicita un hilo a OpenCV por defecto. |
 | Episodios | Quietud, corte por huecos de captura y cierre en el último fotograma observado. |
+| Alertas sintéticas | Cola Python acotada con deduplicación, confirmación o descarte manual y auditoría en memoria. [Ejemplo, límites y contrato](docs/decisions/0019-synthetic-alerts.md). |
 | Presencia anotada | Evaluador temporal incremental con cobertura, primera observación y censura; barrido de fase/duración/fondo y contraste neuronal acotado. |
 | Matemáticas | IoU temporal y espacial; emparejamiento de cardinalidad máxima; métricas por evento y evaluación incremental de objetos por clase y sesión (precisión, recall y F1 micro). |
 | Calidad | Benchmark aislado; instalación con versiones y hashes fijados; pytest, Ruff y pip-audit estricto. CI en Linux 3.11/3.12 y configuración de comprobación macOS 3.12. |
@@ -135,7 +136,7 @@ El segundo adaptador y la comparación aislada ya están implementados y medidos
 5. Ejecutar pytest, CLI, Ruff y auditoría según SECURITY.md. Activar pruebas con pesos locales explícitos; nunca descargarlos implícitamente desde los tests. Registrar resultados y limitaciones reales.
 6. Abrir PR, esperar CI en el SHA correcto, comprobar base/conflictos, integrar y verificar main. Cerrar el registro terminado, conservar pendientes en el roadmap y actualizar este README con estado comprobado y siguiente acción concreta. Mantener metodología e historiales extensos en docs.
 
-RTSP/ONVIF, Windows, supervisión humana, multicámara y comprensión temporal semántica siguen pendientes en el [roadmap](docs/ROADMAP.md). Sanvic OS permanece como investigación futura, después de validar motor y modelos en hardware real.
+La revisión de alertas funciona con eventos sintéticos y memoria local; API, persistencia e interfaz de revisión siguen pendientes en el [roadmap](docs/ROADMAP.md), al igual que RTSP/ONVIF, Windows, multicámara y comprensión temporal semántica. Sanvic OS permanece como investigación futura, después de validar motor y modelos en hardware real.
 
 ## Código y documentación
 
