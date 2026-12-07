@@ -75,14 +75,17 @@ test('carga, paginación real y refresco periódico solo en primera página', as
 test('carga anunciada y credencial invalidada durante la sesión', async ({ page, backend }) => {
   let release!: () => void
   const gate = new Promise<void>(resolve => { release = resolve })
-  await page.route(/\/api\/v1\/alerts\?.*limit=25/, async route => { await gate; await route.continue() }, { times: 1 })
+  const dashboardAlerts = /\/api\/v1\/alerts\?.*limit=25/
+  // StrictMode can cancel the first request and immediately start another.
+  await page.route(dashboardAlerts, async route => { await gate; await route.continue() })
   await page.goto('/')
-  await login(page, backend.token.reviewer)
   try {
+    await login(page, backend.token.reviewer)
     await expect(page.getByText('Cargando actividad…')).toBeVisible()
   } finally { release() }
   await expect(page.getByText('No hay alertas en esta página.')).toBeVisible()
-  await page.route(/\/api\/v1\/alerts\?.*limit=25/, route => route.fulfill({
+  await page.unroute(dashboardAlerts)
+  await page.route(dashboardAlerts, route => route.fulfill({
     status: 401, json: { schema_version: 1, kind: 'error', retryable: false, code: 'unauthenticated' },
   }))
   await page.getByRole('button', { name: 'Actualizar' }).click()
