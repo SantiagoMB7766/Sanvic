@@ -51,6 +51,7 @@ models/private/
 *.jpg
 *.jpeg
 *.png
+!docs/screenshots/sanvic-frontend/*.png
 *.webp
 *.wav
 *.mp3
