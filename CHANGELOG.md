@@ -37,6 +37,7 @@
 - Benchmark reproducible de recursos con ensayos aislados, orden alternado, métricas CPU/RSS/payload y resumen JSON; sin dependencias nuevas.
 - Evaluación temporal: emparejamiento bipartito de cardinalidad máxima mediante caminos aumentantes iterativos; sin dependencias nuevas.
 - Pruebas de eventos solapados, oráculo exhaustivo de grafos pequeños y caminos largos.
+- Captura supervisada opt-in para fuentes sintéticas y archivos locales (#49): plazos, cancelación, transporte acotado y recuperación en directo simulado. Se conservan el iterador, la CLI predeterminada y los formatos de evaluación.
 
 ## Alpha 0.1 — 2026-12-06
 - Captura local, muestreo adaptativo y búfer limitado.
