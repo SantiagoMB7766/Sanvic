@@ -32,3 +32,6 @@ Probado: logica de caducidad y vaciado, conteo de inferencias y exports,
 renderizado de imagenes sinteticas, limites de memoria y pruebas de
 modelos locales. La webcam fisica y este CMD no se pueden probar en
 Windows desde el entorno Linux de desarrollo; falta tu prueba real.
+
+Se incluyen avisos de terceros y sus licencias en THIRD_PARTY_NOTICES.md
+y docs/licenses. No se distribuyen los pesos ni el entorno Python.

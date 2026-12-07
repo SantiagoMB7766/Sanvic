@@ -22,6 +22,9 @@ def main() -> None:
         'LEEME.txt': (root / 'tools/webcam/LEEME.txt').read_bytes(),
         'runtime/launch_webcam.py': (root / 'tools/webcam/launch_webcam.py').read_bytes(),
     }
+    payload['THIRD_PARTY_NOTICES.md'] = (root / 'THIRD_PARTY_NOTICES.md').read_bytes()
+    for path in sorted((root / 'docs/licenses').glob('*.txt')):
+        payload[f'docs/licenses/{path.name}'] = path.read_bytes()
     for path in sorted((root / 'sanvic').glob('*.py')):
         payload[f'runtime/sanvic/{path.name}'] = path.read_bytes()
     manifest = {
