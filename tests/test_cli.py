@@ -857,3 +857,62 @@ def test_empty_inference_is_exported_instead_of_being_treated_as_skipped(
         rows = list(FrameReader(handle, "predictions"))
     assert len(rows) == result["object_detection"]["frames_inferred"] == 1
     assert rows[0].predicted == ()
+
+
+def test_preview_holding_does_not_change_forward_count_exports_or_object_metrics(
+    monkeypatch, tmp_path, capsys
+):
+    frame = np.zeros((360, 640, 3), dtype=np.uint8)
+    results, exports, displayed = {}, {}, {}
+
+    @contextmanager
+    def source(*args):
+        yield VideoSource('test', iter((i / 10, frame) for i in range(20)))
+
+    class Detector(MockDetector):
+        def detect(self, image):
+            self.calls += 1
+            return (Detection(0, 'person', .8, (10, 10, 20, 20)),) if self.calls == 1 else ()
+
+    for mode in ('headless', 'fresh_only', 'held'):
+        detector = Detector()
+        shown = []
+        path = tmp_path / f'{mode}.jsonl'
+        argv = ['sanvic', '--model', 'test.onnx', '--objects-jsonl', str(path),
+                '--session-id', 'scene']
+        if mode != 'headless':
+            argv += ['--preview', '--preview-hold-seconds', '0' if mode == 'fresh_only' else '1.5']
+        monkeypatch.setattr(sys, 'argv', argv)
+        with (
+            patch('sanvic.cli.open_source', source),
+            patch('sanvic.cli.YoloXDetector', return_value=detector),
+            patch('sanvic.cli.draw_overlay', side_effect=lambda image, state: shown.append(state)),
+            patch('sanvic.cli.cv2.imshow'),
+            patch('sanvic.cli.cv2.waitKey', return_value=-1),
+            patch('sanvic.cli.cv2.destroyAllWindows'),
+        ):
+            main()
+        result = json.loads(capsys.readouterr().out)
+        assert detector.calls == result['object_detection']['frames_inferred'] == 2
+        assert result['object_export']['records'] == 2
+        results[mode] = result['object_detection']
+        exports[mode] = path.read_bytes()
+        displayed[mode] = shown
+    assert exports['held'] == exports['fresh_only'] == exports['headless']
+    for key in ('frames_inferred', 'detections_counted_across_frames', 'observations',
+                'retained_frames', 'evicted_frames', 'rate_limited_selected_frames'):
+        assert results['held'][key] == results['fresh_only'][key] == results['headless'][key]
+    assert [len(s.detections) for s in displayed['held']] == [1] * 10 + [0] * 10
+    assert [len(s.detections) for s in displayed['fresh_only']] == [1] + [0] * 19
+    assert displayed['headless'] == []
+
+
+@pytest.mark.parametrize('hold', ['-1', 'nan', 'inf', '5.01'])
+def test_invalid_preview_hold_rejected_before_capture_or_model(monkeypatch, hold):
+    monkeypatch.setattr(sys, 'argv', ['sanvic', '--model', 'test.onnx', '--preview-hold-seconds', hold])
+    with patch('sanvic.cli.open_source') as source, patch('sanvic.cli.YoloXDetector') as model:
+        with pytest.raises(SystemExit) as failure:
+            main()
+    assert failure.value.code == 1
+    source.assert_not_called()
+    model.assert_not_called()

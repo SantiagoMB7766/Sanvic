@@ -1,0 +1,34 @@
+SANVIC - WEBCAM CON CAJAS ESTABLES
+
+1. Extrae TODO el ZIP en una carpeta de Windows.
+2. Haz doble clic en Probar-Sanvic.cmd.
+3. Pulsa Q sobre la ventana de imagen para cerrar. El limite es una hora.
+
+Usa el Python y el modelo local que ya preparo el lanzador anterior.
+No reinstala dependencias, no descarga modelos y no necesita Ubuntu
+abierto cuando esa preparacion de Windows ya existe. Si no encuentra
+la instalacion anterior, lo indica y conserva el error en la consola.
+
+Las cajas y sus scores se conservan entre analisis, hasta 1,5 segundos.
+Se actualizan con la siguiente inferencia y se borran inmediatamente
+si el nuevo analisis no devuelve objetos. La imagen indica la edad del
+ultimo analisis. Si un objeto se mueve, la caja permanece en la ultima
+posicion observada hasta que se actualice: no es seguimiento continuo.
+
+La IA sigue con un maximo de una inferencia por segundo y un hilo
+OpenCV solicitado. No se guardan ni graban imagenes. El score no es
+una probabilidad calibrada ni la precision real del sistema. Dibujar mas
+fotogramas tiene un coste grafico pequeno; no ejecuta mas IA.
+
+La carpeta runtime incluida contiene el codigo revisado de la demo.
+Se usa con el entorno ya instalado y sin modificar la copia anterior,
+su cache, su modelo ni el acceso directo anterior. Conserva todos los
+archivos extraidos juntos; no abras el CMD desde dentro del ZIP.
+
+Para un equipo sin la preparacion anterior, usar primero el lanzador
+original que preparaba Python, NumPy, OpenCV y el modelo ya existente.
+
+Probado: logica de caducidad y vaciado, conteo de inferencias y exports,
+renderizado de imagenes sinteticas, limites de memoria y pruebas de
+modelos locales. La webcam fisica y este CMD no se pueden probar en
+Windows desde el entorno Linux de desarrollo; falta tu prueba real.

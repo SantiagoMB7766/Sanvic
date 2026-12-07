@@ -60,6 +60,8 @@ Webcam, solo en un espacio autorizado:
 .\.venv\Scripts\python.exe -m sanvic.cli --source webcam --preview --seconds 60
 ```
 
+[Cajas de vista previa](docs/PREVIEW.md): se conserva la última inferencia hasta 1,5 s para poder leer sus etiquetas, con edad visible y borrado inmediato ante un resultado vacío. No aumenta las inferencias ni modifica los exports; `--preview-hold-seconds 0` desactiva la retención gráfica.
+
 Q cierra la vista previa. Las escenas sintéticas y los archivos se procesan offline; sus FPS de throughput no representan reproducción en tiempo real ni capacidad multicámara.
 
 La CLI informa de tiempo de lectura, procesamiento por frame, RSS de proceso donde está disponible y señales de posible truncamiento. Consultar [captura y recursos](docs/decisions/0014-core-stabilization.md) para interpretar `capture.termination`, timestamps estimados y métricas.
