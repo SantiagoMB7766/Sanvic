@@ -129,9 +129,10 @@ def audit_corpus(manifest: BinaryIO, annotations: BinaryIO) -> dict:
             annotated += 1
             frame_classes = set()
             for item in frame.reference:
-                support = per_class.setdefault(
-                    str(item.class_id), {"instances": 0, "frames": 0, "sessions": 0}
-                )
+                key = str(item.class_id)
+                support = per_class.get(key)
+                if support is None:
+                    support = per_class[key] = {"instances": 0, "frames": 0, "sessions": 0}
                 support["instances"] += 1
                 frame_classes.add(item.class_id)
             for class_id in frame_classes:
