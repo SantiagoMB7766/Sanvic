@@ -1,5 +1,7 @@
 # Historial
 ## En desarrollo
+- Evaluador incremental de presencia anotada: cobertura de tramos y frames, primera observación en tiempo de vídeo, censura y fusión ponderada sin historial. Admisión y detección emparejada se mantienen separadas de alertas e incidentes.
+- Barrido reproducible de fase/duración/fondo, 200 casos sin red y ocho casos neuronales predeclarados, con presupuesto de forwards y salidas completas. Una carga del modelo y reutilización del resultado por frame entre políticas; métricas verificadas desde JSONL. Resultados y límites en EXPERIMENTO_007.md; defaults conservados.
 - Segunda revisión transversal: validación de fuentes y reserva de outputs antes del modelo, rechazo de destinos que son enlaces simbólicos colgantes, limpieza de tracemalloc independiente del cierre de preview y conservación del error inicial. El exportador rechaza metadata no válida antes de escribir el manifest.
 - Límite racional exacto para los generadores sintéticos: evita perder un último frame válido por redondeo de duración × FPS y rechaza configuraciones no representables antes de dibujar.
 - Evaluación de objetos sin grafos cuando falta un lado del emparejamiento, con FN/FP completos. Medición pareada y límites en REVISION_002.md; precisión y cadencia sin cambios.
