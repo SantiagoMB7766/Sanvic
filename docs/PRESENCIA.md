@@ -4,6 +4,8 @@
 
 La API recibe `update(frame_index, timestamp, present, observed)` para cada frame anotado. Los índices empiezan en cero y son consecutivos; el tiempo de vídeo es finito, no negativo y estrictamente creciente. No se rellenan huecos o etiquetas desconocidas. Si falta un frame, preparar la alineación o separar la grabación antes de evaluar.
 
+Con índices registrados consecutivos y saltos de tiempo, `PresenceEvaluator(max_gap_seconds=1)` corta y censura la continuidad desconocida. El tramo anterior cierra con `end_reason=observation_gap`; uno positivo al reanudar queda censurado a la izquierda. Se registran `observation_gaps`, el umbral y la nueva base de límites; el merge exige el mismo umbral. No se crean etiquetas/FN de frames no observados ni se cuentan automáticamente dos eventos físicos. Con `None` se conserva el comportamiento anterior. Ver [ILUMINACION_VALIDACION.md](ILUMINACION_VALIDACION.md).
+
 `observed` tiene dos usos separados en el experimento:
 
 - **Admisión**: la política decidió procesar ese frame. Mide una oportunidad de observar, aunque todavía no se haya ejecutado una red o la red falle al detectar el objeto.
