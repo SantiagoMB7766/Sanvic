@@ -1,6 +1,8 @@
 # Historial
 ## En desarrollo
-- Registrado el reparto acordado entre Miguel y Santiago. Los contratos v1 siguen pendientes y la auditoría previa de captura de #49 documenta la referencia sin cambiar el motor.
+- Backend local opt-in (#54): API v1 FastAPI/OpenAPI, SQLite transaccional, credenciales técnicas por rol, revisión y auditoría persistentes, retención y borrado verificable de alertas sintéticas.
+- Alertas sintéticas v1 (#53): simulador reproducible, validación estricta, cola acotada con deduplicación y revisión manual concurrente con auditoría en memoria. Sin persistencia ni integración neuronal.
+- Registrado el reparto acordado entre Miguel y Santiago y la referencia histórica de captura previa a #49.
 - Fase 1.5: propuesta de reparto, arquitectura lógica y contratos versionados para trabajar en paralelo; guía de coordinación y backlog por fases. No modifica el comportamiento del motor.
 - Estabilización del núcleo: hilos de OpenCV solicitados y reportados por separado; timestamps de archivos compatibles con VFR cuando el backend los facilita, diagnóstico de fin incierto y métricas separadas de lectura, procesamiento y RSS.
 - Instalación de desarrollo con lock de versiones/hashes y comprobación de macOS 3.12 en CI sin alterar los nombres de los checks Linux obligatorios.
@@ -38,6 +40,7 @@
 - Benchmark reproducible de recursos con ensayos aislados, orden alternado, métricas CPU/RSS/payload y resumen JSON; sin dependencias nuevas.
 - Evaluación temporal: emparejamiento bipartito de cardinalidad máxima mediante caminos aumentantes iterativos; sin dependencias nuevas.
 - Pruebas de eventos solapados, oráculo exhaustivo de grafos pequeños y caminos largos.
+- Captura supervisada opt-in para fuentes sintéticas y archivos locales (#49): plazos, cancelación, transporte acotado y recuperación en directo simulado. Se conservan el iterador, la CLI predeterminada y los formatos de evaluación.
 
 ## Alpha 0.1 — 2026-12-06
 - Captura local, muestreo adaptativo y búfer limitado.

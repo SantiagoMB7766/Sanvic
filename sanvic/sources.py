@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 import math
 from pathlib import Path
+from threading import Event
 import time
 
 import cv2
@@ -21,6 +22,44 @@ from .synthetic import (
 
 
 FrameStream = Iterator[tuple[float, np.ndarray]]
+
+
+@dataclass(frozen=True, slots=True)
+class CaptureOptions:
+    """Opt-in deadlines and resource bounds for local capture supervision."""
+
+    open_timeout: float = 5.0
+    read_timeout: float = 2.0
+    close_timeout: float = 2.0
+    recovery_timeout: float = 10.0
+    max_retries: int = 2
+    backoff_initial: float = 0.1
+    backoff_max: float = 1.0
+    max_frame_bytes: int = 32 * 1024 * 1024
+    simulated_live: bool = False
+
+    def __post_init__(self) -> None:
+        timeouts = (self.open_timeout, self.read_timeout, self.close_timeout, self.recovery_timeout)
+        if not all(type(t) in (int, float) and 0 < t <= 60 for t in timeouts):
+            raise ValueError("Capture deadlines must be in (0, 60] seconds")
+        if (
+            type(self.max_retries) is not int
+            or not 0 <= self.max_retries <= 10
+            or type(self.backoff_initial) not in (int, float)
+            or type(self.backoff_max) not in (int, float)
+            or not 0 <= self.backoff_initial <= self.backoff_max <= 60
+        ):
+            raise ValueError("Invalid capture retries or backoff")
+        if (
+            type(self.max_frame_bytes) is not int
+            or not 3 <= self.max_frame_bytes <= 64 * 1024 * 1024
+            or type(self.simulated_live) is not bool
+        ):
+            raise ValueError("Invalid capture frame capacity or live mode")
+
+
+class _InvalidFrame(RuntimeError):
+    """A frame was received but did not satisfy the BGR contract."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,7 +132,7 @@ def _capture_frames(
             bgr_frame_size(frame)
         except ValueError:
             diagnostics.termination = "read_failed"
-            raise RuntimeError("Video backend returned an invalid decoded frame") from None
+            raise _InvalidFrame("Video backend returned an invalid decoded frame") from None
 
         index = diagnostics.decoded_frames
         diagnostics.decoded_frames += 1
@@ -147,9 +186,31 @@ def validate_source(source: str, seconds: float) -> None:
 
 
 @contextmanager
-def open_source(source: str, seconds: float) -> Iterator[VideoSource]:
-    """Open a bounded local source; release the capture even on failure."""
+def open_source(
+    source: str,
+    seconds: float,
+    *,
+    supervision: CaptureOptions | None = None,
+    cancel: Event | None = None,
+) -> Iterator[VideoSource]:
+    """Open a local source; optionally supervise a single decoder process."""
     validate_source(source, seconds)
+    if supervision is not None:
+        from ._capture_supervised import open_supervised
+
+        synthetic = source in ("synthetic", "synthetic_stop_sign") or (
+            source.startswith("synthetic_object_")
+            and source.removeprefix("synthetic_object_") in OBJECT_SCENES
+        )
+        if supervision.simulated_live and not synthetic:
+            raise ValueError("Simulated live capture requires a synthetic source")
+        if source == "webcam":
+            raise ValueError("Supervised capture currently supports only synthetic sources and local files")
+        with open_supervised(source, seconds, supervision, cancel) as stream:
+            yield stream
+        return
+    if cancel is not None:
+        raise ValueError("Capture cancellation requires supervision")
     if source in ("synthetic", "synthetic_stop_sign"):
         generate = frames if source == "synthetic" else stop_sign_frames
         yield VideoSource(source, generate(seconds))

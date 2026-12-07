@@ -1,6 +1,6 @@
 # Auditoría previa de resiliencia de captura — #49
 
-**Estado:** auditoría y pruebas locales contra `dfa1d2d` (PR #59 integrada). [#49](https://github.com/SantiagoMB7766/Sanvic/issues/49) depende de [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48), que sigue abierta. Esta auditoría no implementa plazos, reconexión, cancelación ni métricas nuevas.
+**Referencia histórica:** auditoría y pruebas locales contra `dfa1d2d` antes de implementar #49. La [captura supervisada](decisions/0017-supervised-capture.md) se integró después; este documento describe exclusivamente la línea base anterior.
 
 ## Comportamiento que hay que conservar
 
@@ -40,4 +40,4 @@ Una lectura de webcam **simulada** que tardó 75,2 ms excedió una duración sol
 
 Al truncar a la mitad el AVI sintético, la CLI publicó 150 de los 300 frames declarados con `possible_truncation`. Una copia de solo 48 bytes no pudo abrirse: salida 1, sin informe. Ambos resultados corresponden al comportamiento existente de esta versión del backend.
 
-No hay medición posterior ni recuperación implementada. Para reproducir la referencia sana, generar el mismo rectángulo de `sanvic.synthetic.frames(12)` como AVI/MJPEG de 25 FPS y ejecutar `python -m sanvic.cli --source <archivo-local> --seconds 12` tres veces en procesos nuevos. Comparar después con la misma entrada, entorno y política. Los FPS son offline, no capacidad en directo ni resultados de un piloto.
+Para reproducir la referencia sana en `dfa1d2d`, generar el mismo rectángulo de `sanvic.synthetic.frames(12)` como AVI/MJPEG de 25 FPS y ejecutar `python -m sanvic.cli --source <archivo-local> --seconds 12` tres veces en procesos nuevos. Para mediciones posteriores, consultar la [decisión 0017](decisions/0017-supervised-capture.md). Los FPS son offline, no capacidad en directo ni resultados de un piloto.

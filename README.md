@@ -16,6 +16,8 @@ Detectar un objeto no permite concluir que se ha producido un hurto, una agresi�
 | Objetos | Adaptadores CPU OpenCV DNN para exports concretos YOLOX-S y NanoDet FP32 opt-in; tamaño y SHA-256 verificados antes del parser. Cajas, clase y score, sin identidades. |
 | Inferencia selectiva | Por defecto sobre frames seleccionados, con máximo independiente de 1 inferencia/s. Ráfaga opcional con créditos compartidos, pico y enfriamiento; se solicita un hilo a OpenCV por defecto. |
 | Episodios | Quietud, corte por huecos de captura y cierre en el último fotograma observado. |
+| Alertas sintéticas | Cola Python acotada con deduplicación, confirmación o descarte manual y auditoría en memoria. [Ejemplo, límites y contrato](docs/decisions/0019-synthetic-alerts.md). |
+| Backend sintético | API local v1 con revisión autorizada, SQLite, auditoría persistente y retención verificable. [Arranque, OpenAPI y ejemplos](docs/BACKEND.md). |
 | Presencia anotada | Evaluador temporal incremental con cobertura, primera observación y censura; barrido de fase/duración/fondo y contraste neuronal acotado. |
 | Matemáticas | IoU temporal y espacial; emparejamiento de cardinalidad máxima; métricas por evento y evaluación incremental de objetos por clase y sesión (precisión, recall y F1 micro). |
 | Calidad | Benchmark aislado; instalación con versiones y hashes fijados; pytest, Ruff y pip-audit estricto. CI en Linux 3.11/3.12 y configuración de comprobación macOS 3.12. |
@@ -29,7 +31,7 @@ git clone https://github.com/SantiagoMB7766/Sanvic.git
 cd Sanvic
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
-.\.venv\Scripts\python.exe -m pip install --no-build-isolation --no-deps -e ".[test,quality]"
+.\.venv\Scripts\python.exe -m pip install --no-build-isolation --no-deps -e ".[test,quality,backend]"
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m sanvic.cli --seconds 12
 ```
@@ -39,16 +41,16 @@ Linux/macOS (Python 3.12):
 ```bash
 python3.12 -m venv .venv
 .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
-.venv/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality]'
+.venv/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
 .venv/bin/python -m pip check
 .venv/bin/python -m pytest -q
 .venv/bin/python -m sanvic.cli --seconds 12
 ```
 
-La instalación y la auditoría necesitan red; el procesamiento funciona localmente sin pesos para la prueba básica. El lock de desarrollo incluye NumPy, OpenCV, herramientas de pruebas/seguridad y transitivas. Para regenerarlo desde `pyproject.toml` con uv 0.13.13:
+La instalación y la auditoría necesitan red; el procesamiento funciona localmente sin pesos para la prueba básica. El lock de desarrollo incluye el motor, las herramientas de pruebas/seguridad y el extra `backend` para probar la API local. Para regenerarlo desde `pyproject.toml` con uv 0.13.13:
 
 ```bash
-uv pip compile pyproject.toml --python-version 3.10 --extra test --extra quality \
+uv pip compile pyproject.toml --python-version 3.10 --extra test --extra quality --extra backend \
   --universal --generate-hashes --no-emit-index-url -o requirements-dev.lock
 ```
 
@@ -63,6 +65,8 @@ Webcam, solo en un espacio autorizado:
 Q cierra la vista previa. Las escenas sintéticas y los archivos se procesan offline; sus FPS de throughput no representan reproducción en tiempo real ni capacidad multicámara.
 
 La CLI informa de tiempo de lectura, procesamiento por frame, RSS de proceso donde está disponible y señales de posible truncamiento. Consultar [captura y recursos](docs/decisions/0014-core-stabilization.md) para interpretar `capture.termination`, timestamps estimados y métricas.
+
+La [captura supervisada experimental](docs/decisions/0017-supervised-capture.md) se activa desde Python con `open_source(..., supervision=CaptureOptions())` para fuentes sintéticas y archivos locales. La CLI mantiene su comportamiento predeterminado.
 
 ## Activar objetos
 
@@ -133,11 +137,11 @@ El segundo adaptador y la comparación aislada ya están implementados y medidos
 5. Ejecutar pytest, CLI, Ruff y auditoría según SECURITY.md. Activar pruebas con pesos locales explícitos; nunca descargarlos implícitamente desde los tests. Registrar resultados y limitaciones reales.
 6. Abrir PR, esperar CI en el SHA correcto, comprobar base/conflictos, integrar y verificar main. Cerrar el registro terminado, conservar pendientes en el roadmap y actualizar este README con estado comprobado y siguiente acción concreta. Mantener metodología e historiales extensos en docs.
 
-RTSP/ONVIF, Windows, supervisión humana, multicámara y comprensión temporal semántica siguen pendientes en el [roadmap](docs/ROADMAP.md). Sanvic OS permanece como investigación futura, después de validar motor y modelos en hardware real.
+El [backend local](docs/BACKEND.md) expone revisión de alertas sintéticas con API y persistencia; la interfaz de revisión sigue pendiente en el [roadmap](docs/ROADMAP.md), al igual que RTSP/ONVIF, Windows, multicámara y comprensión temporal semántica. Sanvic OS permanece como investigación futura, después de validar motor y modelos en hardware real.
 
 ## Código y documentación
 
-Para organizar el desarrollo en paralelo: [equipo y responsabilidades aprobadas](docs/TEAM.md) · [arquitectura lógica](docs/ARCHITECTURE.md) · [contratos pendientes de aprobación](docs/INTERFACES.md) · [flujo de desarrollo](docs/DEVELOPMENT_WORKFLOW.md). La issue #48 mantiene la dependencia de la fase 2; la [auditoría inicial de captura](docs/CAPTURE_RESILIENCE_AUDIT.md) no modifica el motor.
+Para organizar el desarrollo en paralelo: [equipo y responsabilidades aprobadas](docs/TEAM.md) · [arquitectura lógica](docs/ARCHITECTURE.md) · [contratos y estado de aprobación](docs/INTERFACES.md) · [flujo de desarrollo](docs/DEVELOPMENT_WORKFLOW.md). La [auditoría inicial de captura](docs/CAPTURE_RESILIENCE_AUDIT.md) conserva la referencia histórica de #49.
 
 `sanvic/sources.py` gestiona las fuentes; `engine.py` y `buffer.py`, el motor ligero; `detection.py`, YOLOX y metadatos de objetos; `nanodet.py`, el segundo contrato de red; `model_comparison.py`, comparación aislada y verificación de exports; `cadence.py`, la ráfaga acotada; `episodes.py`, los episodios; `evaluation.py`, las métricas temporales; `presence.py`, presencia anotada; `scenarios.py` y `presence_experiment.py`, el barrido temporal; `validation_scenarios.py` y `validation_experiment.py`, grupos/controles/compensación; `object_evaluation.py`, las métricas de objetos; `object_dataset.py` y `evaluate_objects.py`, JSONL y alineación incremental; `session_reports.py` y `compare_objects.py`, validación y comparación de informes; `benchmark.py` y `cadence_experiment.py`, los ensayos. `tests/` contiene las regresiones.
 

@@ -18,7 +18,7 @@ Instalar las herramientas opcionales en un entorno virtual limpio:
 
 ```bash
 python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
-python -m pip install --no-build-isolation --no-deps -e '.[test,quality]'
+python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
 python -m pip check
 python -m ruff check sanvic tests
 mkdir -p reports
@@ -47,6 +47,10 @@ Pendientes: análisis estático de seguridad adicional, búsqueda de secretos (G
 La revisión transversal de código del 6 de diciembre de 2026 corrigió también la escritura de métricas de CLI/benchmark: se usa salida temporal exclusiva y se rechazan destinos existentes antes del trabajo de captura/benchmark. Métricas y exports de CLI se preparan antes de publicar y solo se anuncian tras construir y serializar un resultado completo. Los errores de procesamiento/serialización eliminan temporales sin publicar esos resultados. No hay transacción atómica entre varios destinos ante una carrera o fallo de E/S en la publicación, ni garantía de durabilidad eléctrica. Requiere enlaces duros en el sistema de archivos. Pruebas y alcance en [REVISION_001.md](docs/REVISION_001.md); esa revisión no sustituye los controles pendientes anteriores.
 
 La revisión del 7 de diciembre añade el rechazo previo de destinos que son enlaces simbólicos colgantes, valida fuente/duración y reserva el export antes del parser neuronal. Un fallo de cierre de preview ya no evita detener el perfil de memoria propio ni oculta un error de procesamiento anterior. `PredictionWriter` valida metadata antes de escribir un manifiesto que el lector estricto rechazaría. Alcance y límites en [REVISION_002.md](docs/REVISION_002.md); no cambia los controles administrativos pendientes.
+
+## Backend sintético local
+
+El [backend](docs/BACKEND.md) usa un proceso en loopback, tokens opacos con verificadores y permisos separados para ingesta, lectura, revisión, auditoría y borrado. Los cuerpos JSON y la paginación están acotados, y los parámetros de las operaciones SQLite se enlazan mediante el driver. Las pruebas ejercitan entradas malformadas, permisos, rollback, concurrencia, retención y fallos de almacenamiento sin divulgar el contenido original en los errores. El control de permisos depende del proceso y su configuración local; el borrado se verifica a nivel lógico y no afecta a copias externas.
 
 ## Modelos locales
 
