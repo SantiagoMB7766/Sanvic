@@ -177,20 +177,29 @@ def _nms(
     pending = np.arange(len(boxes))
     kept = []
     areas = (boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1])
+    single_class = not pending.size or bool(np.all(classes == classes[0]))
     while pending.size and len(kept) < limit:
         index = int(pending[0])
         kept.append(index)
         pending = pending[1:]
         if not pending.size:
             break
+        same_class = None if single_class else classes[pending] == classes[index]
+        competitors = pending if single_class else pending[same_class]
+        if not competitors.size:
+            continue
         overlap_size = np.maximum(
             0,
-            np.minimum(boxes[index, 2:], boxes[pending, 2:])
-            - np.maximum(boxes[index, :2], boxes[pending, :2]),
+            np.minimum(boxes[index, 2:], boxes[competitors, 2:])
+            - np.maximum(boxes[index, :2], boxes[competitors, :2]),
         )
         intersection = overlap_size[:, 0] * overlap_size[:, 1]
-        iou = intersection / (areas[index] + areas[pending] - intersection)
-        suppress = (classes[pending] == classes[index]) & (iou > threshold)
+        iou = intersection / (areas[index] + areas[competitors] - intersection)
+        if single_class:
+            suppress = iou > threshold
+        else:
+            suppress = np.zeros(pending.size, dtype=bool)
+            suppress[same_class] = iou > threshold
         pending = pending[~suppress]
     return kept
 

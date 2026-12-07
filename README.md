@@ -21,6 +21,8 @@ Detectar un objeto no permite concluir que se ha producido un hurto, una agresi�
 | Matemáticas | IoU temporal y espacial; emparejamiento de cardinalidad máxima; métricas por evento y evaluación incremental de objetos por clase y sesión (precisión, recall y F1 micro). |
 | Calidad | Benchmark aislado; instalación con versiones y hashes fijados; pytest, Ruff y pip-audit estricto. CI en Linux 3.11/3.12 y configuración de comprobación macOS 3.12. |
 
+La supresión de cajas compartida por los dos adaptadores evita calcular solapes entre clases diferentes; el [experimento 013](docs/EXPERIMENTO_013.md) compara coste e índices en datos geométricos sintéticos. El resultado no sustituye la evaluación con corpus autorizado.
+
 ## Instalación y prueba básica
 
 Windows PowerShell, Python 3.12:
