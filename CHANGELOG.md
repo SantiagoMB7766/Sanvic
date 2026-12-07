@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Consola local de alertas sintéticas (#55): consulta paginada, revisión humana con verificación de conflictos, auditoría por rol y pruebas de navegador contra el backend real.
 - Backend local opt-in (#54): API v1 FastAPI/OpenAPI, SQLite transaccional, credenciales técnicas por rol, revisión y auditoría persistentes, retención y borrado verificable de alertas sintéticas.
 - Alertas sintéticas v1 (#53): simulador reproducible, validación estricta, cola acotada con deduplicación y revisión manual concurrente con auditoría en memoria. Sin persistencia ni integración neuronal.
 - Registrado el reparto acordado entre Miguel y Santiago y la referencia histórica de captura previa a #49.

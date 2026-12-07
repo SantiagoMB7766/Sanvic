@@ -2,7 +2,7 @@
 
 **Actual:** prototipo Python local. La CLI itera sobre una fuente sintética, archivo o webcam; el motor acota el preprocesado, mide cambio visual y selecciona fotogramas para un búfer JPEG. La rama opcional de inferencia aplica cadencia y obtiene cajas con ONNX/OpenCV DNN. El segmentador produce episodios de cambio visual. Evaluaciones y experimentos trabajan sobre entradas locales, datos sintéticos o anotaciones JSONL. La vista previa OpenCV no es una interfaz de revisión.
 
-**Propuesta para revisión:** `fuente → frame y metadatos → preprocesado/inferencia → observaciones temporales → evento observable → alerta pendiente → revisión humana`. La rama de evaluación lee referencias y resultados sin depender del backend. El [backend local](BACKEND.md) prueba la infraestructura con un productor sintético y SQLite. La integración con eventos reales, el frontend de producto, las cámaras IP y el despliegue operativo quedan pendientes.
+**Propuesta para revisión:** `fuente → frame y metadatos → preprocesado/inferencia → observaciones temporales → evento observable → alerta pendiente → revisión humana`. La rama de evaluación lee referencias y resultados sin depender del backend. El [backend local](BACKEND.md) y la [consola](FRONTEND.md) prueban la infraestructura con un productor sintético y SQLite. La integración con eventos reales, las cámaras IP y el despliegue operativo quedan pendientes.
 
 ## Matriz de responsabilidad
 
@@ -19,7 +19,7 @@
 | Alertas | M / S | `sanvic/alerts.py`, `sanvic/synthetic_alerts.py` | Perfil v1 sintético y cola en memoria | `ReviewQueue`: admisión idempotente y revisión manual local | Deduplicación y auditoría se pierden al reiniciar; integración real pendiente. |
 | Backend/API | M / S | `sanvic/backend/api.py`, `schemas.py`, `auth.py` | Perfil sintético, credenciales locales y repositorio | HTTP `/api/v1` y OpenAPI | La API no carga inferencia. |
 | Persistencia | M / S | `sanvic/backend/storage.py` | SQLite, migraciones y política local | Repositorio transaccional de alertas y decisiones de auditoría | Retención y borrado lógico; los JSONL experimentales quedan fuera del almacén. |
-| Frontend | M / S | Vista previa en `sanvic/cli.py`; sin frontend de producto | API, estados de revisión | Propuesto: cola y decisiones humanas | Presentación de incertidumbre y controles de acceso a evidencias. |
+| Frontend | M / S | Consola sintética en `frontend/`; vista previa independiente en `sanvic/cli.py` | API v1 y estados de revisión | Cola, detalle, revisión y auditoría local por rol | Incertidumbre visible; integración con evidencias reales pendiente. |
 | Configuración | M / S | `sanvic/cli.py`, dataclasses de motor/detector, `pyproject.toml`, `requirements-dev.lock` | Opciones, defaults y versiones | CLI y configuración documentada | Cambios en defaults alteran reproducibilidad; cambios compartidos requieren coordinación. |
 | Seguridad y privacidad | M / S | `SECURITY.md`, `.gitignore`, `.github/workflows/ci.yml`, verificación de pesos en `detection.py` | Permisos, validación, procedencia de datos | Políticas y controles; propuesta: autorización, auditoría y borrado | Sin secretos ni grabaciones en Git; decisiones de propósito, retención y licencias son conjuntas. |
 | Monitorización | M / S | `sanvic/cli.py`, `resources.py`, `benchmark.py`, `model_comparison.py` | Reloj, RSS, tasas y límites | Informe JSON; propuesta: `Metrics` y estado de cámara | Evitar comparar payload con RSS, throughput con latencia o CPU con energía. |

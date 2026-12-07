@@ -1,0 +1,65 @@
+import { ArrowRight, KeyRound, ScanLine } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { errorMessage } from '../api/client'
+import type { Scope } from '../api/client'
+import { DemoBadge, Notice } from '../ui/components'
+import { validateSession } from './session'
+
+export function Login({ onLogin, message }: { onLogin: (token: string, scope: Scope) => void; message: string }) {
+  const [scope, setScope] = useState<Scope>('reviewer')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const field = useRef<HTMLInputElement>(null)
+  const attempt = useRef<AbortController | null>(null)
+  useEffect(() => () => attempt.current?.abort(), [])
+
+  async function submit() {
+    if (attempt.current || !field.current) return
+    const token = field.current.value.trim()
+    field.current.value = ''
+    if (!/^[a-f0-9]{64}$/.test(token)) {
+      setError('Introduce el token de desarrollo emitido por el backend.')
+      field.current.focus()
+      return
+    }
+    const controller = new AbortController()
+    attempt.current = controller
+    setBusy(true)
+    setError('')
+    try {
+      await validateSession(token, scope, controller.signal)
+      if (!controller.signal.aborted) onLogin(token, scope)
+    } catch (failure) {
+      if (!controller.signal.aborted) setError(errorMessage(failure))
+    } finally {
+      if (!controller.signal.aborted) {
+        setBusy(false)
+        attempt.current = null
+      }
+    }
+  }
+
+  return <main className="login-layout">
+    <div className="login-brand">
+      <header className="brand"><span className="logo"><ScanLine size={23} aria-hidden="true" /></span><div>Sanvic<small>Consola local</small></div></header>
+      <div><DemoBadge /><h1>Observa, revisa<br />y verifica.</h1>
+        <p>Un espacio local para probar la revisión de alertas con datos sintéticos y trazabilidad.</p>
+      </div>
+      <p className="login-footer">Sanvic · Revisión humana · Entorno de desarrollo</p>
+    </div>
+    <section className="login-form panel" aria-labelledby="access-title">
+      <span className="metric-icon"><KeyRound size={20} aria-hidden="true" /></span>
+      <h2 id="access-title">Acceso local</h2>
+      <p className="muted">Usa la credencial emitida por tu backend.</p>
+      {(error || message) && <Notice error>{error || message}</Notice>}
+      <form className="form-fields" onSubmit={event => { event.preventDefault(); void submit() }}>
+        <label>Área de trabajo<select value={scope} onChange={event => setScope(event.target.value as Scope)} disabled={busy}>
+          <option value="reviewer">Revisión</option><option value="reader">Solo consulta</option><option value="audit">Auditoría</option>
+        </select></label>
+        <label>Token de desarrollo<input required ref={field} type="password" autoComplete="off" spellCheck={false} disabled={busy} /></label>
+        <button type="submit" className="button primary" disabled={busy}>{busy ? 'Validando…' : 'Acceder'} <ArrowRight size={17} aria-hidden="true" /></button>
+      </form>
+      <p className="muted footnote">La sesión vive solo en esta pestaña. El backend comprueba los permisos de cada operación.</p>
+    </section>
+  </main>
+}
