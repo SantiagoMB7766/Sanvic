@@ -1,0 +1,53 @@
+# Protocolo de preparación del primer corpus
+
+Responsable: Santiago. Entregable parcial de #50, preparado el 7 de diciembre de 2026. La herramienta existente no demuestra que un corpus sea representativo. Este procedimiento no cambia los contratos de Miguel ni autoriza un piloto.
+
+## Alcance y decisiones pendientes
+
+Primero evaluar detección de objetos; la taxonomía de un evento físico y sus objetivos operativos se acuerdan en #48 antes de #52. Elegir clases y condiciones antes de ejecutar modelos. No convertir una caja `person` en una etiqueta de incidente. No descargar automáticamente imágenes, vídeos o pesos. No usar grabaciones de comercios sin una autorización concreta y trazable.
+
+Distinguir tres conjuntos: fixtures sintéticos para regresión; corpus exploratorio autorizado para diseño/ajuste; test reservado para evaluación final. Mantener variantes, recortes y regrabaciones del mismo origen en el mismo grupo. Cambiarles el nombre o el hash no crea independencia. Si ya se han consultado predicciones del test para ajustar decisiones, reclasificarlo y preparar otro test.
+
+## Expediente privado por fuente y sesión
+
+Conservar fuera de Git la procedencia, versión, condiciones de licencia/uso aplicables, permiso y finalidad, acceso permitido, responsable, plazo de conservación y borrado. Registrar si se permite evaluación, entrenamiento, publicación y uso comercial por separado; una descarga pública no resuelve esas preguntas. Si un permiso es desconocido, la fuente no se incorpora todavía.
+
+El inventario técnico v1 conserva exclusivamente los campos de [CORPUS.md](CORPUS.md). Mantener en un expediente privado separado resolución/FPS reales, duración decodificada, condiciones (luz, distancia, perspectiva, oclusión, compresión, desenfoque), relación entre sesiones, taxonomía y versión de anotación. No añadir campos al JSONL v1 sin acordar su evolución. Los hashes, rutas y grabaciones del corpus real tampoco se publican en issues.
+
+## Preparación y anotación
+
+1. Revisar los bytes locales autorizados y su SHA-256; registrar el orden real de decodificación utilizado al anotar. No fiarse únicamente de CAP_PROP_FRAME_COUNT. Los hashes del auditor son declarados y no verifican el medio.
+2. Definir los grupos por origen/contexto, con revisión humana. Separar train cuando haya entrenamiento, validation para ajuste y test reservado. Registrar quién puede consultar test y cuándo se abre.
+3. Anotar todos los fotogramas del ámbito que se evaluará, con el vocabulario COCO actual o una conversión revisada. Las cajas normalizadas deben corresponder al frame original decodificado. No usar las predicciones del modelo evaluado como verdad de referencia sin revisión independiente.
+4. Fijar reglas para truncamiento, oclusión, objetos pequeños, casos ambiguos y objetos fuera de vocabulario. El formato v1 no tiene un campo ignore: si el ámbito no puede anotarse de forma válida, resolverlo antes del ensayo o definir otro protocolo. No usar `[]` para «no se sabe».
+5. Revisar una muestra predeclarada por otra persona, registrar desacuerdos y corregir antes de congelar referencias. El tamaño de esa muestra y los criterios se fijan en el expediente del estudio.
+6. Incluir sesiones completamente negativas respecto a las clases objetivo, distractores y condiciones difíciles. El auditor llama negativa solo a una sesión completamente anotada sin ninguna caja de ninguna clase; los negativos específicos de clase se revisan aparte.
+7. Congelar manifiesto, referencias, grupos, protocolo y parámetros; registrar sus versiones y hashes localmente. Conservar todas las omisiones del muestreo durante la evaluación.
+
+## Auditoría y comprobación estructural
+
+El comando de auditoría admite corpus parciales para prepararlos; exit 0 significa formato válido. El nuevo comando separado `sanvic.corpus_preflight` comprueba mínimos explícitos, sin cambiar esa API ni cargar vídeo/modelos:
+
+```bash
+python -m sanvic.corpus_preflight \
+  --manifest /ruta/local/manifest.jsonl \
+  --annotations /ruta/local/reference.jsonl \
+  --class-id 0 \
+  --partition validation --partition test \
+  --min-groups 2 --min-positive-sessions 2 --min-negative-sessions 1 \
+  --report reports/preflight-01.json
+```
+
+Crear antes `reports/` y elegir una salida nueva. En Windows, usar el Python del entorno y escribir el comando en una sola línea o con la continuación de PowerShell. `--class-id 0` ilustra la clase persona del vocabulario actual, sin asignar un caso de uso ni clasificar acciones. Repetir `--class-id` para cada clase objetivo y predeclararlas en el estudio.
+
+Los valores por defecto son mínimos de integridad exploratoria: al menos dos grupos totales, dos sesiones con cada clase objetivo y una sesión totalmente negativa en cada partición requerida, con todas sus referencias presentes. No son un cálculo de tamaño muestral ni un criterio de lanzamiento; no prueban soporte independiente por clase. El plan de muestra definitivo depende del evento, su frecuencia y los objetivos acordados. El preflight conserva el informe completo del auditor y enumera comprobaciones manuales pendientes, incluso si pasa.
+
+Códigos de salida: **0**, mínimos estructurales satisfechos; **1**, entrada inválida o fallo de E/S, sin evaluación publicada; **2**, corpus válido que incumple mínimos, con diagnóstico completo publicado. Nunca interpretar 0 como permiso de inferencia ni 2 como un archivo corrupto. Las salidas son exclusivas y se publican solo tras leer ambos cierres; se mantienen los límites de enlaces duros del escritor existente.
+
+La auditoría retiene una referencia a la vez y hasta 10.000 grupos/huellas de sesiones, además de contadores por clase; el control nuevo solo añade una lista acotada de fallos por partición/clase. No se retienen imágenes. Esto no es un límite del RSS total del proceso.
+
+## Cierre de #50 y dependencia de #51
+
+Para cerrar #50 se necesitan el corpus real autorizado, revisión de procedencia/grupos y anotaciones, auditoría aplicada y expediente de soporte/condiciones. Un protocolo o un preflight que pasa con fixtures no completa la issue. Sin esos datos pueden desarrollarse pruebas y controles independientes, pero no publicarse métricas representativas ni decidir el modelo final.
+
+Después, #51 compara ambos modelos con los mismos frames y admisiones, pesos/configuración identificados, repeticiones aisladas, omisiones incluidas y test sin ajuste. El experimento actual `model_comparison.py` está fijado a escenas sintéticas: no acepta arbitrariamente un corpus externo; habrá que preparar el adaptador del estudio tras cerrar el protocolo y reutilizar las herramientas de evaluación existentes.

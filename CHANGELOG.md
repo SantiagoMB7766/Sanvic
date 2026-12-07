@@ -1,4 +1,10 @@
 # Historial
+
+## En preparación - línea Santiago, corpus (#50)
+
+- Comprobación offline separada de mínimos estructurales por clase/partición, con cobertura completa y diagnóstico de bloqueos; conserva el auditor y los JSONL vigentes.
+- Protocolo de preparación y revisión manual del corpus, contexto de responsabilidades y registro versionado de progreso. No completa #50 ni valida modelos sobre datos representativos.
+- Pruebas de requisitos, datos parciales/ausentes, soporte incorrecto, cierres inválidos y publicación exclusiva; sin nuevas dependencias, cambios de defaults ni módulos de Miguel.
 ## En desarrollo
 - Fase 1.5: propuesta de reparto, arquitectura lógica y contratos versionados para trabajar en paralelo; guía de coordinación y backlog por fases. No modifica el comportamiento del motor.
 - Estabilización del núcleo: hilos de OpenCV solicitados y reportados por separado; timestamps de archivos compatibles con VFR cuando el backend los facilita, diagnóstico de fin incierto y métricas separadas de lectura, procesamiento y RSS.

@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "plan_version": "santiago-mvp-v1",
+  "updated_date": "2026-12-07",
+  "owner": "SantiagoMB7766",
+  "scope": "Contribución de IA/visión al primer MVP: un contexto, un evento observable, una cámara, revisión humana; excluye infraestructura de Miguel e investigación futura abierta. El evento/contexto y objetivos siguen pendientes de acuerdo.",
+  "baseline_commit": "dfa1d2d",
+  "measurement": "25 criterios binarios de 4 puntos. Porcentaje de planificación, no esfuerzo, plazo, precisión ni preparación comercial. Solo integrated suma al principal; prepared se informa aparte. Reabrir criterios ante regresiones y versionar el denominador si cambia el alcance.",
+  "items": [
+    {
+      "id": "F01",
+      "criterion": "Adaptadores de los dos exports verificados",
+      "weight": 4,
+      "status": "integrated",
+      "evidence": "sanvic/detection.py; sanvic/nanodet.py; docs/DETECTORES.md; docs/NANODET.md"
+    },
+    {
+      "id": "F02",
+      "criterion": "Lectores, exportación y evaluación matemática de cajas",
+      "weight": 4,
+      "status": "integrated",
+      "evidence": "sanvic/object_dataset.py; sanvic/object_evaluation.py; tests/test_object_dataset.py"
+    },
+    {
+      "id": "F03",
+      "criterion": "Evaluación y comparación incremental por sesión",
+      "weight": 4,
+      "status": "integrated",
+      "evidence": "sanvic/evaluate_objects.py; sanvic/session_reports.py; sanvic/compare_objects.py"
+    },
+    {
+      "id": "F04",
+      "criterion": "Cadencia acotada y base matemática temporal",
+      "weight": 4,
+      "status": "integrated",
+      "evidence": "sanvic/cadence.py; sanvic/presence.py; sanvic/evaluation.py"
+    },
+    {
+      "id": "F05",
+      "criterion": "Experimentos sintéticos reproducibles con costes y límites",
+      "weight": 4,
+      "status": "integrated",
+      "evidence": "docs/EXPERIMENTO_003.md; docs/EXPERIMENTO_007.md; docs/EXPERIMENTO_008.md; docs/EXPERIMENTO_009.md"
+    },
+    {
+      "id": "C01",
+      "criterion": "Protocolo del corpus y controles estructurales probados",
+      "weight": 4,
+      "status": "prepared",
+      "evidence": "docs/CORPUS_PROTOCOL.md; sanvic/corpus_preflight.py; tests/test_corpus_preflight.py"
+    },
+    {
+      "id": "C02",
+      "criterion": "Medios autorizados y expediente de procedencia comprobado",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "No hay corpus externo autorizado disponible en esta sesión"
+    },
+    {
+      "id": "C03",
+      "criterion": "Grupos, particiones reservadas y alineación con medios revisados",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Requiere medios y revisión independiente"
+    },
+    {
+      "id": "C04",
+      "criterion": "Anotaciones representativas y control de calidad completados",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Requiere referencias independientes y condiciones documentadas"
+    },
+    {
+      "id": "C05",
+      "criterion": "Auditoría final aplicada al corpus y cierre de #50",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "La herramienta existente no completa el corpus"
+    },
+    {
+      "id": "M01",
+      "criterion": "Comparación de objetos sobre corpus real, mismos frames/admisiones",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Issue #51; depende de C05"
+    },
+    {
+      "id": "M02",
+      "criterion": "Negativos y condiciones difíciles con incertidumbre agrupada",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Issue #51; definir tamaño muestral según el caso"
+    },
+    {
+      "id": "M03",
+      "criterion": "Modelo y punto operativo justificados en test reservado",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Issue #51; no ajustar umbrales con test"
+    },
+    {
+      "id": "T01",
+      "criterion": "Evento, taxonomía y criterios medibles acordados",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Issues #48 y #52; decisión conjunta"
+    },
+    {
+      "id": "T02",
+      "criterion": "Componente temporal del evento con errores e incertidumbre",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Issue #52; no confundir episodios de cambio con acciones"
+    },
+    {
+      "id": "T03",
+      "criterion": "Validación temporal independiente con omisiones y falsos avisos",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Issue #52; referencias anotadas"
+    },
+    {
+      "id": "T04",
+      "criterion": "Abstención o calibración evaluadas con criterios predeclarados",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Issue #52; score no equivale a probabilidad"
+    },
+    {
+      "id": "O01",
+      "criterion": "Referencia de coste sobre datos/hardware representativos",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Contribución IA a #57; los dibujos son solo base experimental"
+    },
+    {
+      "id": "O02",
+      "criterion": "Optimización neuronal comparada sin pérdida inaceptable de calidad",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Contribución IA a #57; medir misma entrada/hardware"
+    },
+    {
+      "id": "O03",
+      "criterion": "Estabilidad prolongada y portabilidad del motor IA validadas",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Windows/equipo de Santiago y plataformas objetivo acordadas"
+    },
+    {
+      "id": "I01",
+      "criterion": "Salidas IA y ejemplos conformes al contrato compartido aprobado",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "No aprobar unilateralmente el contrato propuesto en #48"
+    },
+    {
+      "id": "I02",
+      "criterion": "Contribución IA a integración extremo a extremo comprobada",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Colaboración con Miguel en #53-#56"
+    },
+    {
+      "id": "I03",
+      "criterion": "Aceptación de IA en piloto autorizado y límites documentados",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Contribución a #56; no equivale a cerrar infraestructura"
+    },
+    {
+      "id": "R01",
+      "criterion": "Model cards y trazabilidad de modelos/datos/evaluaciones finales",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Contribución IA a #58; las fichas actuales son parciales"
+    },
+    {
+      "id": "R02",
+      "criterion": "Regresiones, actualización, retirada y degradación verificadas",
+      "weight": 4,
+      "status": "pending",
+      "evidence": "Contribución IA a #58"
+    }
+  ]
+}

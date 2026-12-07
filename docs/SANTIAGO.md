@@ -1,0 +1,58 @@
+# Contexto de continuidad de Santiago
+
+Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
+
+## Objetivo del proyecto
+
+Sanvic busca un motor local y modular de análisis de vídeo: detectar objetos, interpretar secuencias de acciones físicas observables y proporcionar eventos con evidencia e incertidumbre a un sistema de revisión humana. Tiene una finalidad empresarial y puede sustentar el TFG de Matemáticas e Ingeniería de Software de Santiago. Su evolución general puede cubrir comercio, instalaciones, industria u otros contextos, siempre con validación específica. No es únicamente un detector de personas ni una demo de webcam.
+
+La primera entrega comercial debe acotar contexto, evento, hardware y criterios medibles. Una observación no prueba intención ni culpabilidad. El motor debe poder abstenerse y comunicar fallos y datos insuficientes. Sin identificación biométrica, perfiles personales, seguimiento generalizado entre cámaras ni sanciones automáticas. Los datos se procesan localmente por defecto, con recursos acotados, sin descargas implícitas ni publicación de grabaciones.
+
+## Responsabilidades
+
+| Santiago y su asistente de programación | Miguel |
+| --- | --- |
+| Procedencia y preparación de corpus; anotación y separación de datos. | Captura, recuperación, cámaras e infraestructura. |
+| Adaptadores neuronales, evaluación, entrenamiento cuando esté justificado. | Arquitectura operativa, backend/API y persistencia. |
+| Reconocimiento temporal de eventos observables, incertidumbre y abstención. | Alertas revisables, frontend y permisos. |
+| Precisión/recall, falsos avisos, optimización de inferencia y memoria del motor IA. | Seguridad operativa, despliegue, monitorización y escalabilidad del sistema. |
+| Model cards, licencias y evidencia de IA; pruebas de integración de sus salidas. | Instalación y operación del producto. |
+
+Ambos acuerdan contratos, caso de uso, objetivos, privacidad, derechos, presupuestos y criterios de piloto/lanzamiento. Santiago no crea un backend, frontend, captura o sistema de alertas paralelo. Las contribuciones de IA a #57 y #58 no cambian la responsabilidad principal de infraestructura de Miguel.
+
+## Estado comprobado y límites
+
+- Las PR #47 y #59 están integradas en main. No había PR abiertas al comienzo de esta revisión; durante ella Miguel publicó la PR #60, documental, que se revisó para evitar solapamientos. #48 sigue abierta; #50, #51 y #52 también. Los cierres administrativos históricos no cuentan como funcionalidades terminadas.
+- Hay procesamiento sintético/webcam/archivo, JPEG y colas de metadatos acotados, admisión neuronal, episodios de cambio visual y evaluadores matemáticos temporales/espaciales. La captura y sus límites corresponden a Miguel.
+- Hay adaptadores CPU de dos exports exactos de OpenCV Zoo: YOLOX-S (35.858.002 bytes, entrada 640) y NanoDet FP32 (3.800.954 bytes, entrada 416), verificados por tamaño/hash. Referencias y atribuciones: DETECTORES.md, NANODET.md y THIRD_PARTY_NOTICES.md. No se descargan ni se cambian automáticamente.
+- El experimento 009 compara dibujos correlacionados: NanoDet costó menos y perdió detecciones al punto operativo fijado. Eso no decide el modelo final ni mide precisión en comercios. Se conserva YOLOX-S por defecto.
+- Los evaluadores producen precisión/recall/F1 con matching de cardinalidad máxima; no implementan COCO AP/mAP. Los scores no están calibrados como probabilidades de eventos.
+- No hay corpus externo representativo, modelo de acciones validado, entrenamiento propio demostrado, API, interfaz de revisión o producto comercial operativo. La caja amarilla de una persona en webcam solo demuestra detección de objetos en ese fotograma.
+- El Project figura configurado según el comentario de Miguel en #48. Su estado privado no se verificó directamente con la integración disponible; no se confunde ese comentario con una lectura del tablero.
+
+Revisión: inventario completo de los 111 archivos versionados de la base (48 Python), parseo AST de los Python, lectura del núcleo y de documentación de arquitectura/IA/evaluación, comprobación de issues/PR y suite completa. Esto es una revisión técnica y de regresiones, no una prueba formal de ausencia de errores en todos los algoritmos.
+
+## Entregable de esta sesión
+
+Se detectó que un audit_corpus válido puede describir datos incompletos o particiones vacías, comportamiento correcto durante preparación. Se añade corpus_preflight sin modificar esa función, sus resultados ni los esquemas JSONL. Expone mínimos por clase/partición, cobertura completa y fallos estructurales. Reutiliza lectores y publicación exclusiva, no conserva vídeo ni añade dependencias. El protocolo detallado está en [CORPUS_PROTOCOL.md](CORPUS_PROTOCOL.md) y la decisión 0015.
+
+Validación local, Linux x86_64/Python 3.12.16 con lock: **765 passed, 2 skipped**. Las omitidas requieren los dos ONNX que no están provisionados en este entorno. Ruff, pip check, CLI sintética de 12 segundos y pip-audit estricto aprobaron. No se ejecutó una evaluación neuronal nueva ni se midió una mejora de precisión, CPU/RSS o energía. Los resultados neuronales previos son históricos, documentados por sus autores, no reproducidos en esta pasada.
+
+#50 sigue abierta: el protocolo y los controles no sustituyen medios autorizados y anotaciones independientes. No se comienza a afirmar calidad representativa en #51 ni semántica en #52. Los contratos v1 siguen siendo propuestas; no se modifican por esta entrega. Rama y PR contienen trabajo revisable, sin merge de main en esta sesión.
+
+## Seguimiento de nuestra parte
+
+La versión `santiago-mvp-v1` fija **25 criterios de 4 puntos** para nuestra contribución al primer MVP acotado: un contexto, un evento observable, una cámara y revisión humana. Los criterios y evidencias están en [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json).
+
+**20/100 puntos integrados; 4/100 adicionales preparados y probados en la rama; 76/100 pendientes.** La suma de integrados y preparados es 24/100, pero el porcentaje principal sigue siendo 20 % mientras no se integre el entregable. Es una estimación de planificación por criterios, no de esfuerzo, horas restantes, precisión ni probabilidad de éxito. No es un porcentaje de todo Sanvic ni de toda su investigación futura. Cinco fundamentos ya integrados aportan los 20 puntos; la unidad C01 aporta los cuatro preparados.
+
+Cada ejecución recalcula desde evidencia vigente. Un criterio solo pasa a integrated si tiene evidencia y cambios integrados. El trabajo parcial no aumenta el porcentaje principal; una regresión puede hacerlo bajar. Si cambia el alcance, versionar el plan y mostrar el cambio de denominador. No asignar más peso a una tarea por haber generado más líneas ni por repetir pruebas.
+
+## Próxima ejecución
+
+1. Actualizar main/PR/issues, comprobar si Miguel ha abierto trabajo concurrente y verificar el estado del entregable de #50.
+2. Revisar la propuesta de contrato/caso/criterios todavía abierta en #48 sin volver a pedir aprobación del reparto ya confirmado por Santiago.
+3. Resolver la procedencia de un corpus autorizado: reutilizar solo medios disponibles con derechos comprobados. Si faltan, documentar exactamente el acceso o los datos necesarios y continuar con tareas independientes; no inventar un corpus ni afirmar que los dibujos validan el producto.
+4. Aplicar auditoría, preflight y revisión manual; preparar expediente de anotaciones/grupos antes de #51. Con corpus válido, adaptar la comparación fija al corpus autorizado manteniendo lectores/evaluadores y omisiones existentes.
+
+El PDF de contexto es una referencia para las fuentes del proyecto; GitHub y este registro vivo prevalecen para el estado actual. No se presupone memoria perfecta entre conversaciones ni se prometen avances fuera de una sesión iniciada por Santiago.
