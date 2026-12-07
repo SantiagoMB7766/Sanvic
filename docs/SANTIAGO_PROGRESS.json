@@ -47,7 +47,7 @@
       "criterion": "Protocolo del corpus y controles estructurales probados",
       "weight": 4,
       "status": "integrated",
-      "evidence": "Integración #76 (candidato: solo válido en main tras CI y merge); docs/CORPUS_PROTOCOL.md; sanvic/corpus_preflight.py; tests/test_corpus_preflight.py; sanvic/corpus_media.py; tests/test_corpus_media.py"
+      "evidence": "PR #77 (issue #76; solo válido en main tras CI y merge); docs/CORPUS_PROTOCOL.md; sanvic/corpus_preflight.py; tests/test_corpus_preflight.py; sanvic/corpus_media.py; tests/test_corpus_media.py"
     },
     {
       "id": "C02",
@@ -224,7 +224,8 @@
       "C03": [
         "Verificación acotada de bytes; falta corpus real, alineación e independencia"
       ]
-    }
+    },
+    "pull_request": 77
   },
   "history": [
     {
