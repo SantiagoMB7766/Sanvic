@@ -17,6 +17,7 @@ Detectar un objeto no permite concluir que se ha producido un hurto, una agresi�
 | Inferencia selectiva | Por defecto sobre frames seleccionados, con máximo independiente de 1 inferencia/s. Ráfaga opcional con créditos compartidos, pico y enfriamiento; se solicita un hilo a OpenCV por defecto. |
 | Episodios | Quietud, corte por huecos de captura y cierre en el último fotograma observado. |
 | Alertas sintéticas | Cola Python acotada con deduplicación, confirmación o descarte manual y auditoría en memoria. [Ejemplo, límites y contrato](docs/decisions/0019-synthetic-alerts.md). |
+| Backend sintético | API local v1 con revisión autorizada, SQLite, auditoría persistente y retención verificable. [Arranque, OpenAPI y ejemplos](docs/BACKEND.md). |
 | Presencia anotada | Evaluador temporal incremental con cobertura, primera observación y censura; barrido de fase/duración/fondo y contraste neuronal acotado. |
 | Matemáticas | IoU temporal y espacial; emparejamiento de cardinalidad máxima; métricas por evento y evaluación incremental de objetos por clase y sesión (precisión, recall y F1 micro). |
 | Calidad | Benchmark aislado; instalación con versiones y hashes fijados; pytest, Ruff y pip-audit estricto. CI en Linux 3.11/3.12 y configuración de comprobación macOS 3.12. |
@@ -30,7 +31,7 @@ git clone https://github.com/SantiagoMB7766/Sanvic.git
 cd Sanvic
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
-.\.venv\Scripts\python.exe -m pip install --no-build-isolation --no-deps -e ".[test,quality]"
+.\.venv\Scripts\python.exe -m pip install --no-build-isolation --no-deps -e ".[test,quality,backend]"
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m sanvic.cli --seconds 12
 ```
@@ -40,16 +41,16 @@ Linux/macOS (Python 3.12):
 ```bash
 python3.12 -m venv .venv
 .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
-.venv/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality]'
+.venv/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
 .venv/bin/python -m pip check
 .venv/bin/python -m pytest -q
 .venv/bin/python -m sanvic.cli --seconds 12
 ```
 
-La instalación y la auditoría necesitan red; el procesamiento funciona localmente sin pesos para la prueba básica. El lock de desarrollo incluye NumPy, OpenCV, herramientas de pruebas/seguridad y transitivas. Para regenerarlo desde `pyproject.toml` con uv 0.13.13:
+La instalación y la auditoría necesitan red; el procesamiento funciona localmente sin pesos para la prueba básica. El lock de desarrollo incluye el motor, las herramientas de pruebas/seguridad y el extra `backend` para probar la API local. Para regenerarlo desde `pyproject.toml` con uv 0.13.13:
 
 ```bash
-uv pip compile pyproject.toml --python-version 3.10 --extra test --extra quality \
+uv pip compile pyproject.toml --python-version 3.10 --extra test --extra quality --extra backend \
   --universal --generate-hashes --no-emit-index-url -o requirements-dev.lock
 ```
 
@@ -136,7 +137,7 @@ El segundo adaptador y la comparación aislada ya están implementados y medidos
 5. Ejecutar pytest, CLI, Ruff y auditoría según SECURITY.md. Activar pruebas con pesos locales explícitos; nunca descargarlos implícitamente desde los tests. Registrar resultados y limitaciones reales.
 6. Abrir PR, esperar CI en el SHA correcto, comprobar base/conflictos, integrar y verificar main. Cerrar el registro terminado, conservar pendientes en el roadmap y actualizar este README con estado comprobado y siguiente acción concreta. Mantener metodología e historiales extensos en docs.
 
-La revisión de alertas funciona con eventos sintéticos y memoria local; API, persistencia e interfaz de revisión siguen pendientes en el [roadmap](docs/ROADMAP.md), al igual que RTSP/ONVIF, Windows, multicámara y comprensión temporal semántica. Sanvic OS permanece como investigación futura, después de validar motor y modelos en hardware real.
+El [backend local](docs/BACKEND.md) expone revisión de alertas sintéticas con API y persistencia; la interfaz de revisión sigue pendiente en el [roadmap](docs/ROADMAP.md), al igual que RTSP/ONVIF, Windows, multicámara y comprensión temporal semántica. Sanvic OS permanece como investigación futura, después de validar motor y modelos en hardware real.
 
 ## Código y documentación
 

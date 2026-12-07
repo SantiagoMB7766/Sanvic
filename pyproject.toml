@@ -8,8 +8,13 @@ description = "Experimental local video processing engine"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.26,<3", "opencv-python>=4.8,<5"]
 [project.optional-dependencies]
-test = ["pytest>=8,<10"]
+test = [
+    "pytest>=8,<10",
+    "httpx>=0.28,<0.29; python_version < '3.11'",
+    "httpx2>=2,<3; python_version >= '3.11'",
+]
 quality = ["ruff==0.17.6", "pip-audit==2.10.1", "setuptools>=84.1.0", "pip>=26.2"]
+backend = ["fastapi>=0.160,<1", "pydantic>=2.12,<3", "uvicorn>=0.52.4,<1"]
 [project.scripts]
 sanvic = "sanvic.cli:main"
 [tool.setuptools.packages.find]

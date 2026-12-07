@@ -113,12 +113,12 @@ def _decode_metadata(extensions: object) -> SyntheticMetadata:
     return SyntheticMetadata(scenario, sequence)
 
 
-def decode_event(payload: bytes) -> SyntheticEvent:
-    """Decode one UTF-8 message (up to 64 KiB), rejecting anything outside v1."""
+def decode_message(payload: bytes) -> object:
+    """Decode bounded profile JSON with unique keys and integer-only numbers."""
     if type(payload) is not bytes or len(payload) > MAX_EVENT_BYTES:
         raise AlertError("invalid_message")
     try:
-        data = json.loads(
+        return json.loads(
             payload.decode("utf-8"),
             object_pairs_hook=_unique_object,
             parse_constant=_reject_noninteger,
@@ -129,6 +129,11 @@ def decode_event(payload: bytes) -> SyntheticEvent:
         raise
     except (ValueError, RecursionError):
         raise AlertError("invalid_message") from None
+
+
+def decode_event(payload: bytes) -> SyntheticEvent:
+    """Decode one UTF-8 message (up to 64 KiB), rejecting anything outside v1."""
+    data = decode_message(payload)
 
     if not isinstance(data, dict) or data.keys() - {"extensions"} != _EVENT_FIELDS:
         raise AlertError("invalid_message")
@@ -190,6 +195,54 @@ class Alert:
         return self.event_id
 
 
+@dataclass(frozen=True, slots=True)
+class ReviewRequest:
+    alert_id: str
+    expected_revision: int
+    decision: Decision
+    audit_ref: str
+    reason_code: str
+
+    def __post_init__(self) -> None:
+        if (
+            not _is_id(self.alert_id)
+            or not _is_uint63(self.expected_revision)
+            or type(self.decision) is not str
+            or self.decision not in _REVIEW_REASONS
+            or not _is_id(self.audit_ref)
+            or type(self.reason_code) is not str
+            or self.reason_code not in _REVIEW_REASONS[self.decision]
+        ):
+            raise AlertError("invalid_review")
+
+    def needs_transition(self, alert: Alert | None) -> bool:
+        """Check the stored alert; False means exact replay of a committed decision."""
+        if alert is None:
+            raise AlertError("alert_not_found")
+        previous = alert.review
+        if previous is not None:
+            if (
+                self.expected_revision == previous.revision - 1
+                and (self.decision, self.audit_ref, self.reason_code)
+                == (previous.state, previous.audit_ref, previous.reason_code)
+            ):
+                return False
+            raise AlertError("revision_conflict")
+        if self.expected_revision != alert.revision:
+            raise AlertError("revision_conflict")
+        return True
+
+
+def read_clock_ns(clock_ns: Callable[[], int]) -> int:
+    try:
+        now = clock_ns()
+    except Exception:
+        raise AlertError("processing_error", retryable=True) from None
+    if not _is_uint63(now):
+        raise AlertError("processing_error", retryable=True)
+    return now
+
+
 class ReviewQueue:
     """Thread-safe FIFO admission with immutable snapshots and one review per alert.
 
@@ -241,43 +294,17 @@ class ReviewQueue:
         reason_code: str,
     ) -> Alert:
         """Apply one manual decision or replay the exact previously accepted command."""
-        if (
-            not _is_id(alert_id)
-            or not _is_uint63(expected_revision)
-            or type(decision) is not str
-            or decision not in _REVIEW_REASONS
-            or not _is_id(audit_ref)
-            or type(reason_code) is not str
-            or reason_code not in _REVIEW_REASONS[decision]
-        ):
-            raise AlertError("invalid_review")
-
+        request = ReviewRequest(alert_id, expected_revision, decision, audit_ref, reason_code)
         with self._lock:
             alert = self._alerts.get(alert_id)
-            if alert is None:
-                raise AlertError("alert_not_found")
-            previous = alert.review
-            if previous is not None:
-                if (
-                    expected_revision == previous.revision - 1
-                    and (decision, audit_ref, reason_code)
-                    == (previous.state, previous.audit_ref, previous.reason_code)
-                ):
-                    return alert
-                raise AlertError("revision_conflict")
-            if expected_revision != alert.revision:
-                raise AlertError("revision_conflict")
-
-            try:
-                reviewed_at_ns = self._clock_ns()
-            except Exception:
-                raise AlertError("processing_error", retryable=True) from None
-            if not _is_uint63(reviewed_at_ns):
-                raise AlertError("processing_error", retryable=True)
+            needs_transition = request.needs_transition(alert)
+            assert alert is not None
+            if not needs_transition:
+                return alert
 
             record = Review(
                 alert_id, "pending_review", decision, alert.revision + 1,
-                audit_ref, reason_code, reviewed_at_ns, self._review_count + 1,
+                audit_ref, reason_code, read_clock_ns(self._clock_ns), self._review_count + 1,
             )
             updated = replace(alert, state=decision, revision=record.revision, review=record)
             self._alerts[alert_id] = updated
