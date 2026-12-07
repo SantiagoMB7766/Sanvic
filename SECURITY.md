@@ -17,7 +17,9 @@ El workflow crea un entorno virtual aislado y ejecuta pruebas, CLI sintética, R
 Instalar las herramientas opcionales en un entorno virtual limpio:
 
 ```bash
-python -m pip install -e '.[test,quality]'
+python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+python -m pip install --no-build-isolation --no-deps -e '.[test,quality]'
+python -m pip check
 python -m ruff check sanvic tests
 mkdir -p reports
 python -m pip freeze --all --exclude sanvic-edge > reports/audit-requirements.txt
@@ -26,9 +28,9 @@ python -m pytest -q
 python -m sanvic.cli --seconds 12
 ```
 
-Ruff 0.17.6 (MIT) y pip-audit 2.10.1 (Apache-2.0) solo se instalan con el extra `quality`; no forman parte del motor instalado normalmente. Sus versiones directas están fijadas para mantener estable el control; sus dependencias transitivas y las del motor todavía no tienen un lockfile.
+Ruff 0.17.6 (MIT) y pip-audit 2.10.1 (Apache-2.0) no forman parte del motor instalado normalmente. `requirements-dev.lock` fija versiones y hashes, incluidas las transitivas y las herramientas de construcción. No se resuelven dependencias nuevas al instalar el código local en modo editable. CI conserva los checks Linux 3.11/3.12 y añade una única configuración macOS 3.12 sin cámara ni descarga de pesos.
 
-El backend de construcción y el extra `quality` exigen `setuptools>=84.1.0`; el extra también exige `pip>=26.2`. Los ensayos de CI detectaron vulnerabilidades conocidas en setuptools 79.0.1 del runner Python 3.11 y en pip 25.0.1 sembrado por el entorno virtual Python 3.12. CI actualiza pip al crear el entorno, y el extra mantiene los mínimos corregidos también en desarrollo, sin excluir estas herramientas de la auditoría.
+El backend de construcción y el extra `quality` exigen `setuptools>=84.1.0`; el extra también exige `pip>=26.2`. Los ensayos de CI detectaron vulnerabilidades conocidas en setuptools 79.0.1 del runner Python 3.11 y en pip 25.0.1 sembrado por el entorno virtual Python 3.12. El lock instala las versiones fijadas antes de construir el paquete local, sin excluir estas herramientas de la auditoría.
 
 En PowerShell, crear `reports` con `New-Item -ItemType Directory -Force reports`; ejecutar los comandos con el Python del entorno virtual.
 
@@ -40,7 +42,7 @@ Mantener los SHA verificados al revisar Dependabot. Los saltos mayores de Action
 
 La migración explícita de Actions se completó el 6 de diciembre de 2026: checkout 7.0.1 (`3d3c42e5aac5ba805825da76410c181273ba90b1`, PR #28) y setup-python 7.1.0 (`6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`, PR #29) declaran Node 24. Se revisaron sus action.yml/README en esos SHA: `persist-credentials:false` y `python-version` siguen admitidos; no se usa el input retirado `pip-install`, mirrors ni los eventos privilegiados afectados por el nuevo bloqueo de fork checkout. No se habilita `allow-unsafe-pr-checkout`. El CI conjunto 47699608308 y el CI posterior de main 47699817622 aprobaron los checks Python 3.11/3.12 en el runner hospedado. No se ha comprobado compatibilidad con runners autogestionados antiguos.
 
-Pendientes: análisis estático de seguridad adicional (Bandit/CodeQL), búsqueda de secretos (Gitleaks y configuración de GitHub), comprobación de tipos con mypy, lockfiles y matriz de compatibilidad Windows/modelos. No se presentan como controles activos.
+Pendientes: análisis estático de seguridad adicional, búsqueda de secretos (Gitleaks y configuración de GitHub), comprobación de tipos con mypy y matriz de compatibilidad Windows/modelos. No se presentan como controles activos.
 
 La revisión transversal de código del 6 de diciembre de 2026 corrigió también la escritura de métricas de CLI/benchmark: se usa salida temporal exclusiva y se rechazan destinos existentes antes del trabajo de captura/benchmark. Métricas y exports de CLI se preparan antes de publicar y solo se anuncian tras construir y serializar un resultado completo. Los errores de procesamiento/serialización eliminan temporales sin publicar esos resultados. No hay transacción atómica entre varios destinos ante una carrera o fallo de E/S en la publicación, ni garantía de durabilidad eléctrica. Requiere enlaces duros en el sistema de archivos. Pruebas y alcance en [REVISION_001.md](docs/REVISION_001.md); esa revisión no sustituye los controles pendientes anteriores.
 

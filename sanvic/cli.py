@@ -19,6 +19,7 @@ from .nanodet import NanoDetDetector
 from .object_dataset import PredictionWriter, new_output, validate_session
 from .object_evaluation import Box, ObjectBox, ObjectPrediction
 from .cadence import BurstCadence, BurstSettings
+from .resources import peak_rss_bytes
 
 
 def run(args: argparse.Namespace) -> None:
@@ -38,6 +39,7 @@ def run(args: argparse.Namespace) -> None:
 
 def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
     validate_source(args.source, args.seconds)
+    rss_before_run = peak_rss_bytes()
     if type(args.max_episodes) is not int or not 1 <= args.max_episodes <= 4096:
         raise ValueError("--max-episodes must be an integer between 1 and 4096")
     if not 1 <= args.max_object_frames <= 4096:
@@ -132,6 +134,8 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
     start = time.perf_counter()
     cpu = time.process_time()
     processing_succeeded = False
+    peak_input_frame_bytes = 0
+    processing_total = processing_max = 0.0
     try:
         with ExitStack() as stack:
             if args.objects_jsonl is not None:
@@ -150,7 +154,9 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
             source = stack.enter_context(open_source(args.source, args.seconds))
             source_kind = source.kind
             for t, frame in source.frames:
+                frame_start = time.perf_counter()
                 status = engine.process(frame, t)
+                peak_input_frame_bytes = max(peak_input_frame_bytes, frame.nbytes)
                 admit = (
                     burst.allow(t, status["motion"], status["sampled"])
                     if burst is not None
@@ -182,6 +188,7 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
                 if episode is not None:
                     episodes.append(episode)
                     completed_episodes += 1
+                stop_preview = False
                 if args.preview:
                     view = frame.copy()
                     for detection in detections:
@@ -206,8 +213,14 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
                         2,
                     )
                     cv2.imshow("Sanvic local experiment", view)
-                    if cv2.waitKey(1) & 255 == ord("q"):
-                        break
+                    stop_preview = cv2.waitKey(1) & 255 == ord("q")
+                    del view
+                frame_elapsed = time.perf_counter() - frame_start
+                processing_total += frame_elapsed
+                processing_max = max(processing_max, frame_elapsed)
+                del frame
+                if stop_preview:
+                    break
             if engine.frames == 0:
                 raise RuntimeError("No frames received")
             if exporter is not None:
@@ -236,12 +249,14 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
     elapsed = time.perf_counter() - start
     if burst is not None and burst.admissions != objects.frames_inferred:
         raise RuntimeError("Cadence admission and inference counters disagree")
+    threads_reported = cv2.getNumThreads()
     result = engine.stats() | {
         "object_export": {
             "enabled": exporter is not None,
             "records": exporter.records if exporter is not None else 0,
         },
         "source_kind": source_kind,
+        "capture": asdict(source.diagnostics) if source.diagnostics is not None else None,
         "environment": {
             "sanvic": __version__,
             "python": platform.python_version(),
@@ -249,7 +264,9 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
             "opencv": cv2.__version__,
             "os": platform.system(),
             "architecture": platform.machine(),
-            "opencv_threads": cv2.getNumThreads(),
+            "opencv_threads_requested": args.opencv_threads,
+            "opencv_threads_reported": threads_reported,
+            "opencv_threads": threads_reported,
             "opencl": cv2.ocl.useOpenCL(),
         },
         "engine_settings": asdict(engine.cfg),
@@ -260,6 +277,13 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
         "cpu_seconds": round(time.process_time() - cpu, 4),
         "python_peak_traced_bytes": peak,
         "python_trace_scope": "run" if owns_trace else "caller_trace",
+        "resources": {
+            "process_peak_rss_bytes_before_run": rss_before_run,
+            "process_peak_rss_bytes": peak_rss_bytes(),
+            "peak_input_frame_bytes": peak_input_frame_bytes,
+            "frame_processing_mean_wall_seconds": processing_total / engine.frames,
+            "frame_processing_max_wall_seconds": processing_max,
+        },
         "throughput_input_fps": round(engine.frames / max(elapsed, 1e-9), 2),
         "visual_activity": {
             "schema_version": 1,

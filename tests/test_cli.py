@@ -3,6 +3,7 @@ import sys
 from contextlib import contextmanager
 from unittest.mock import patch
 
+import cv2
 import numpy as np
 import pytest
 
@@ -537,8 +538,35 @@ def test_default_run_never_loads_a_neural_model(monkeypatch, capsys):
     detector.assert_not_called()
     result = json.loads(capsys.readouterr().out)
     assert result["object_detection"] == {"enabled": False}
-    assert result["environment"]["opencv_threads"] == 1
+    environment = result["environment"]
+    assert environment["opencv_threads_requested"] == 1
+    assert environment["opencv_threads_reported"] == cv2.getNumThreads()
+    assert environment["opencv_threads"] == environment["opencv_threads_reported"]
     assert result["engine_settings"]["width"] == 320
+    resources = result["resources"]
+    assert resources["peak_input_frame_bytes"] > 0
+    assert 0 < resources["frame_processing_mean_wall_seconds"] <= resources["frame_processing_max_wall_seconds"]
+    before = resources["process_peak_rss_bytes_before_run"]
+    after = resources["process_peak_rss_bytes"]
+    assert (before is None and after is None) or 0 < before <= after
+
+
+@pytest.mark.parametrize("requested,reported", [(1, 8), (3, 3)])
+def test_opencv_thread_request_and_report_are_independent(
+    monkeypatch, capsys, requested, reported
+):
+    monkeypatch.setattr(
+        sys, "argv", ["sanvic", "--seconds", "0.1", "--opencv-threads", str(requested)]
+    )
+    with (
+        patch("sanvic.cli.cv2.setNumThreads") as configure,
+        patch("sanvic.cli.cv2.getNumThreads", return_value=reported),
+    ):
+        main()
+    configure.assert_called_once_with(requested)
+    environment = json.loads(capsys.readouterr().out)["environment"]
+    assert environment["opencv_threads_requested"] == requested
+    assert environment["opencv_threads_reported"] == reported
 
 
 def test_detector_only_receives_selected_original_frames(monkeypatch, capsys):

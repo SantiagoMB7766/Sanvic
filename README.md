@@ -10,15 +10,15 @@ Detectar un objeto no permite concluir que se ha producido un hurto, una agresi�
 
 | Área | Implementado |
 | --- | --- |
-| Vídeo | Rectángulo y señal STOP sintéticos; corpus anotado de fondo, señal breve, desplazada y estática; webcam y archivos locales con liberación de captura. |
+| Vídeo | Escenas sintéticas, webcam y archivos locales con liberación de captura, timestamps del backend cuando son utilizables y diagnóstico de fin de lectura. |
 | Motor ligero | Cambios entre fotogramas, muestreo adaptativo y preprocesado dentro de 320 × 320 por defecto. Compensación global de luz y reset por hueco opcionales. |
 | Datos retenidos | Búfer JPEG con límites de edad, bytes e ítems; colas acotadas de metadatos de episodios y objetos. |
 | Objetos | Adaptadores CPU OpenCV DNN para exports concretos YOLOX-S y NanoDet FP32 opt-in; tamaño y SHA-256 verificados antes del parser. Cajas, clase y score, sin identidades. |
-| Inferencia selectiva | Por defecto sobre frames seleccionados, con máximo independiente de 1 inferencia/s. Ráfaga opcional con créditos compartidos, pico y enfriamiento; un hilo OpenCV por defecto. |
+| Inferencia selectiva | Por defecto sobre frames seleccionados, con máximo independiente de 1 inferencia/s. Ráfaga opcional con créditos compartidos, pico y enfriamiento; se solicita un hilo a OpenCV por defecto. |
 | Episodios | Quietud, corte por huecos de captura y cierre en el último fotograma observado. |
 | Presencia anotada | Evaluador temporal incremental con cobertura, primera observación y censura; barrido de fase/duración/fondo y contraste neuronal acotado. |
 | Matemáticas | IoU temporal y espacial; emparejamiento de cardinalidad máxima; métricas por evento y evaluación incremental de objetos por clase y sesión (precisión, recall y F1 micro). |
-| Calidad | Benchmark aislado, configuración/versiones en JSON, pytest, Ruff, pip-audit estricto, Actions fijadas por SHA y main protegida. |
+| Calidad | Benchmark aislado; instalación con versiones y hashes fijados; pytest, Ruff y pip-audit estricto. CI en Linux 3.11/3.12 y configuración de comprobación macOS 3.12. |
 
 ## Instalación y prueba básica
 
@@ -28,12 +28,31 @@ Windows PowerShell, Python 3.12:
 git clone https://github.com/SantiagoMB7766/Sanvic.git
 cd Sanvic
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[test,quality]"
+.\.venv\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+.\.venv\Scripts\python.exe -m pip install --no-build-isolation --no-deps -e ".[test,quality]"
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m sanvic.cli --seconds 12
 ```
 
-En Linux/macOS, crear el entorno con `python3 -m venv .venv` y usar `.venv/bin/python`. La instalación y la auditoría necesitan red; el procesamiento de vídeo funciona localmente. La prueba básica no necesita pesos neuronales.
+Linux/macOS (Python 3.12):
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+.venv/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality]'
+.venv/bin/python -m pip check
+.venv/bin/python -m pytest -q
+.venv/bin/python -m sanvic.cli --seconds 12
+```
+
+La instalación y la auditoría necesitan red; el procesamiento funciona localmente sin pesos para la prueba básica. El lock de desarrollo incluye NumPy, OpenCV, herramientas de pruebas/seguridad y transitivas. Para regenerarlo desde `pyproject.toml` con uv 0.13.13:
+
+```bash
+uv pip compile pyproject.toml --python-version 3.10 --extra test --extra quality \
+  --universal --generate-hashes --no-emit-index-url -o requirements-dev.lock
+```
+
+Actualizar versiones de forma deliberada, revisar cambios de marcadores y repetir instalación/auditoría en la matriz. uv solo se necesita para regenerar el lock. La instalación requiere wheels compatibles con la plataforma.
 
 Webcam, solo en un espacio autorizado:
 
@@ -42,6 +61,8 @@ Webcam, solo en un espacio autorizado:
 ```
 
 Q cierra la vista previa. Las escenas sintéticas y los archivos se procesan offline; sus FPS de throughput no representan reproducción en tiempo real ni capacidad multicámara.
+
+La CLI informa de tiempo de lectura, procesamiento por frame, RSS de proceso donde está disponible y señales de posible truncamiento. Consultar [captura y recursos](docs/decisions/0014-core-stabilization.md) para interpretar `capture.termination`, timestamps estimados y métricas.
 
 ## Activar objetos
 
@@ -67,6 +88,8 @@ El JSON conserva las métricas del motor y añade `object_detection`, configurac
 
 ## Evaluación con anotaciones
 
+Antes de inferir sobre un corpus externo local, usar `python -m sanvic.corpus_audit` para validar manifiesto, grupos, huellas declaradas y cobertura por clase/partición. El [formato y procedimiento](docs/CORPUS.md) indican cómo reproducir un ejemplo solo con datos sintéticos.
+
 El [formato JSONL](docs/ANOTACIONES.md) alinea sesión/fotograma, valida archivos completos y cuenta anotaciones sin inferencia como omisiones. Ejemplo sin pesos:
 
 ```powershell
@@ -83,8 +106,9 @@ El barrido se ejecuta con `python -m sanvic.presence_experiment --output-dir rep
 
 ## Qué se ha comprobado y qué falta
 
-- Evaluador por clase, alineación JSONL, exportación, informes por sesión y comparador verificados con datos matemáticos, archivos corruptos/incompletos y errores de cobertura. Probados 10.000 frames, 10.000 sesiones y dos informes de 10.000 sesiones sin historial retenido; el límite de `tracemalloc` comprueba asignaciones Python, no RSS. La integración con modelos reales conserva las omisiones por muestreo. Última batería local: 712 pruebas aprobadas con ambos pesos explícitos; las dos pruebas neuronales opt-in se omiten si no se proporcionan los archivos.
+- Evaluador por clase, alineación JSONL, exportación, informes por sesión y comparador verificados con datos matemáticos, archivos corruptos/incompletos y errores de cobertura. Probados 10.000 frames, 10.000 sesiones y dos informes de 10.000 sesiones sin historial retenido; el límite de `tracemalloc` comprueba asignaciones Python, no RSS. La integración con modelos reales conserva las omisiones por muestreo; sus dos pruebas opt-in se omiten si no se proporcionan los archivos.
 - Carga e inferencia real CPU de ambos modelos; YOLOX-S con demo STOP positiva y rectángulo sin detecciones al umbral utilizado. CI omite expresamente las dos pruebas neuronales cuando no se han proporcionado sus archivos.
+- [Estabilización del núcleo](docs/decisions/0014-core-stabilization.md): 745 pruebas locales con ambos ONNX, repetidas en Python 3.11 y 3.12 en Apple Silicon. Se comprobaron un MKV VFR sintético, un MP4 completo y variantes truncadas.
 - Comparación del presupuesto neuronal sobre la misma escena sintética; condiciones, resultados y límites en [Experimento 002](docs/EXPERIMENTO_002.md).
 - Ensayo de 1 frente a 5 FPS máximos sobre cuatro variantes de un dibujo anotadas por geometría, tres repeticiones: 4 frente a 14 TP por frame; CPU mediana 3.9562 frente a 10.7760 s para los mismos 200 frames. La aparición de 0.2 s se omitió a 1 FPS y se detectó en un frame a 5 FPS. Son resultados de esas escenas correlacionadas, sin estimar precisión real ni energía; [Experimento 003](docs/EXPERIMENTO_003.md) conserva método y datos.
 - Checks obligatorios de Python 3.11 y 3.12 con pytest, CLI, Ruff y auditoría. [SECURITY.md](SECURITY.md) distingue controles verificados y pendientes.
@@ -100,11 +124,11 @@ Falta medir precisión/recall de objetos sobre un conjunto representativo anotad
 
 ## Siguiente paso y autoinstrucciones de continuidad
 
-El segundo adaptador y la comparación aislada ya están implementados y medidos en [EXPERIMENTO_009.md](docs/EXPERIMENTO_009.md). NanoDet consume menos CPU/RSS en ese ensayo, pero pierde detecciones al punto operativo fijado; se conserva YOLOX-S. Siguiente entregable: auditoría local de un corpus externo anotado, con manifiesto de grupos/particiones, cobertura, soporte por clase y referencias independientes antes de ejecutar modelos. Preparar después recreaciones consentidas y contextos diversos. Mantener separación entre admisión, detección, recall por frame y entrega de alertas. Los umbrales y la cadencia por defecto siguen iguales.
+El segundo adaptador y la comparación aislada ya están implementados y medidos en [EXPERIMENTO_009.md](docs/EXPERIMENTO_009.md). NanoDet consume menos CPU/RSS en ese ensayo, pero pierde detecciones al punto operativo fijado; se conserva YOLOX-S. La herramienta de [auditoría de corpus](docs/CORPUS.md) ya está implementada y probada con datos sintéticos. El siguiente entregable es aplicarla a un corpus externo autorizado con anotaciones independientes, recreaciones consentidas y contextos diversos antes de inferir. Mantener separación entre admisión, detección, recall por frame y entrega de alertas. Los umbrales y la cadencia por defecto siguen iguales.
 
 1. Consultar main, PR, ramas e issues actuales; leer este README, [AGENTS.md](AGENTS.md) y el [protocolo de colaboración](docs/COLABORACION.md). El repositorio es la fuente de verdad.
 2. Registrar un entregable concreto y sus archivos antes de editar. Trabajar en una rama independiente sin solapar cambios ajenos.
-3. Implementar la auditoría de corpus local externo: validar un manifiesto de grupos/particiones y su correspondencia con anotaciones JSONL completas; resumir soporte por clase, sesiones negativas y cobertura sin cargar vídeo. Reutilizar lectores/validadores, rechazar mezcla de grupos entre particiones y no presentar hashes como prueba de independencia o consentimiento. No inventar datos reales ni ejecutar redes hasta fijar protocolo y fuentes autorizadas.
+3. Fijar protocolo y fuentes autorizadas; preparar un manifiesto local y ejecutar la auditoría de grupos, duplicados declarados y cobertura antes de inferir. Revisar la procedencia y la separación de grupos fuera de la herramienta.
 4. Ampliar el corpus con recreaciones consentidas y contextos distintos del dibujo. Conservar grupos/sesiones y referencias independientes; comprobar incertidumbre agrupada con muestras adecuadas antes de validar semántica. Los hashes y grupos disjuntos no prueban independencia real. No cambiar defaults por estos dibujos.
 5. Ejecutar pytest, CLI, Ruff y auditoría según SECURITY.md. Activar pruebas con pesos locales explícitos; nunca descargarlos implícitamente desde los tests. Registrar resultados y limitaciones reales.
 6. Abrir PR, esperar CI en el SHA correcto, comprobar base/conflictos, integrar y verificar main. Cerrar el registro terminado, conservar pendientes en el roadmap y actualizar este README con estado comprobado y siguiente acción concreta. Mantener metodología e historiales extensos en docs.
