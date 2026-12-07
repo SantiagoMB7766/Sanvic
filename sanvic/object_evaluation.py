@@ -29,10 +29,18 @@ class Box:
 
 def box_iou(a: Box, b: Box) -> float:
     """Rescale each axis before area products, preserving IoU for tiny boxes."""
+    iw = min(a.x2, b.x2) - max(a.x1, b.x1)
+    if iw <= 0:
+        return 0.0
+    ih = min(a.y2, b.y2) - max(a.y1, b.y1)
+    if ih <= 0:
+        return 0.0
+    # Disjoint/tangent boxes need no normalization or area arithmetic. Keep
+    # the original scaled operations for positive overlap, including tiny boxes.
     sx = max(a.x2, b.x2) - min(a.x1, b.x1)
     sy = max(a.y2, b.y2) - min(a.y1, b.y1)
-    iw = max(0.0, min(a.x2, b.x2) - max(a.x1, b.x1)) / sx
-    ih = max(0.0, min(a.y2, b.y2) - max(a.y1, b.y1)) / sy
+    iw /= sx
+    ih /= sy
     intersection = iw * ih
     if intersection == 0:
         return 0.0

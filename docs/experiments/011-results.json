@@ -1,0 +1,232 @@
+{
+  "study": "drawn_preview_hold_v1",
+  "completed": true,
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "runs": [
+    {
+      "mode": "original",
+      "cpu_seconds": 2.0209,
+      "wall_seconds": 2.0429,
+      "rss_bytes": 337883136,
+      "python_peak_bytes": 13342072,
+      "frames": 100,
+      "frames_with_boxes": 4,
+      "forwards": 4,
+      "prediction_content_sha256": "0414f8856aa1dc2a4797a567b6e39af604a531a2949fcf2bec91a0ec63505487",
+      "model_sha256": "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
+      "environment": {
+        "sanvic": "0.1.0a1",
+        "python": "3.12.16",
+        "numpy": "2.5.5",
+        "opencv": "4.14.0",
+        "os": "Linux",
+        "architecture": "x86_64",
+        "opencv_threads_requested": 1,
+        "opencv_threads_reported": 1,
+        "opencv_threads": 1,
+        "opencl": false
+      },
+      "repetition": 1,
+      "order": [
+        "original",
+        "held"
+      ]
+    },
+    {
+      "mode": "held",
+      "cpu_seconds": 1.8969,
+      "wall_seconds": 1.9007,
+      "rss_bytes": 337928192,
+      "python_peak_bytes": 13342199,
+      "frames": 100,
+      "frames_with_boxes": 100,
+      "forwards": 4,
+      "prediction_content_sha256": "0414f8856aa1dc2a4797a567b6e39af604a531a2949fcf2bec91a0ec63505487",
+      "model_sha256": "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
+      "environment": {
+        "sanvic": "0.1.0a1",
+        "python": "3.12.16",
+        "numpy": "2.5.5",
+        "opencv": "4.14.0",
+        "os": "Linux",
+        "architecture": "x86_64",
+        "opencv_threads_requested": 1,
+        "opencv_threads_reported": 1,
+        "opencv_threads": 1,
+        "opencl": false
+      },
+      "repetition": 1,
+      "order": [
+        "original",
+        "held"
+      ]
+    },
+    {
+      "mode": "held",
+      "cpu_seconds": 1.8559,
+      "wall_seconds": 1.8567,
+      "rss_bytes": 337870848,
+      "python_peak_bytes": 13342200,
+      "frames": 100,
+      "frames_with_boxes": 100,
+      "forwards": 4,
+      "prediction_content_sha256": "0414f8856aa1dc2a4797a567b6e39af604a531a2949fcf2bec91a0ec63505487",
+      "model_sha256": "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
+      "environment": {
+        "sanvic": "0.1.0a1",
+        "python": "3.12.16",
+        "numpy": "2.5.5",
+        "opencv": "4.14.0",
+        "os": "Linux",
+        "architecture": "x86_64",
+        "opencv_threads_requested": 1,
+        "opencv_threads_reported": 1,
+        "opencv_threads": 1,
+        "opencl": false
+      },
+      "repetition": 2,
+      "order": [
+        "held",
+        "original"
+      ]
+    },
+    {
+      "mode": "original",
+      "cpu_seconds": 1.9228,
+      "wall_seconds": 1.9245,
+      "rss_bytes": 337797120,
+      "python_peak_bytes": 13342072,
+      "frames": 100,
+      "frames_with_boxes": 4,
+      "forwards": 4,
+      "prediction_content_sha256": "0414f8856aa1dc2a4797a567b6e39af604a531a2949fcf2bec91a0ec63505487",
+      "model_sha256": "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
+      "environment": {
+        "sanvic": "0.1.0a1",
+        "python": "3.12.16",
+        "numpy": "2.5.5",
+        "opencv": "4.14.0",
+        "os": "Linux",
+        "architecture": "x86_64",
+        "opencv_threads_requested": 1,
+        "opencv_threads_reported": 1,
+        "opencv_threads": 1,
+        "opencl": false
+      },
+      "repetition": 2,
+      "order": [
+        "held",
+        "original"
+      ]
+    },
+    {
+      "mode": "original",
+      "cpu_seconds": 1.7249,
+      "wall_seconds": 1.7303,
+      "rss_bytes": 337813504,
+      "python_peak_bytes": 13342071,
+      "frames": 100,
+      "frames_with_boxes": 4,
+      "forwards": 4,
+      "prediction_content_sha256": "0414f8856aa1dc2a4797a567b6e39af604a531a2949fcf2bec91a0ec63505487",
+      "model_sha256": "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
+      "environment": {
+        "sanvic": "0.1.0a1",
+        "python": "3.12.16",
+        "numpy": "2.5.5",
+        "opencv": "4.14.0",
+        "os": "Linux",
+        "architecture": "x86_64",
+        "opencv_threads_requested": 1,
+        "opencv_threads_reported": 1,
+        "opencv_threads": 1,
+        "opencl": false
+      },
+      "repetition": 3,
+      "order": [
+        "original",
+        "held"
+      ]
+    },
+    {
+      "mode": "held",
+      "cpu_seconds": 1.8758,
+      "wall_seconds": 1.8768,
+      "rss_bytes": 337915904,
+      "python_peak_bytes": 13342154,
+      "frames": 100,
+      "frames_with_boxes": 100,
+      "forwards": 4,
+      "prediction_content_sha256": "0414f8856aa1dc2a4797a567b6e39af604a531a2949fcf2bec91a0ec63505487",
+      "model_sha256": "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
+      "environment": {
+        "sanvic": "0.1.0a1",
+        "python": "3.12.16",
+        "numpy": "2.5.5",
+        "opencv": "4.14.0",
+        "os": "Linux",
+        "architecture": "x86_64",
+        "opencv_threads_requested": 1,
+        "opencv_threads_reported": 1,
+        "opencv_threads": 1,
+        "opencl": false
+      },
+      "repetition": 3,
+      "order": [
+        "original",
+        "held"
+      ]
+    }
+  ],
+  "summary": {
+    "original": {
+      "cpu_seconds": {
+        "median": 1.9228,
+        "min": 1.7249,
+        "max": 2.0209
+      },
+      "wall_seconds": {
+        "median": 1.9245,
+        "min": 1.7303,
+        "max": 2.0429
+      },
+      "rss_bytes": {
+        "median": 337813504,
+        "min": 337797120,
+        "max": 337883136
+      },
+      "python_peak_bytes": {
+        "median": 13342072,
+        "min": 13342071,
+        "max": 13342072
+      }
+    },
+    "held": {
+      "cpu_seconds": {
+        "median": 1.8758,
+        "min": 1.8559,
+        "max": 1.8969
+      },
+      "wall_seconds": {
+        "median": 1.8768,
+        "min": 1.8567,
+        "max": 1.9007
+      },
+      "rss_bytes": {
+        "median": 337915904,
+        "min": 337870848,
+        "max": 337928192
+      },
+      "python_peak_bytes": {
+        "median": 13342199,
+        "min": 13342154,
+        "max": 13342200
+      }
+    }
+  },
+  "scope": "4 s drawn input; real CPU inference/rasterization; window calls stubbed; not physical webcam/display latency or quality",
+  "source_sha256": {
+    "sanvic/cli.py": "887872424aea90722b20d4697b281d27f385779d6dd15f9b0490c2d2a74782ec",
+    "sanvic/preview.py": "79504466bb1bd472fd0cabbf6d73e5e5065a687edf8c8eefd61c42476668433b"
+  }
+}

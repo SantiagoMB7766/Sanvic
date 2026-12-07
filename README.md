@@ -62,6 +62,8 @@ Webcam, solo en un espacio autorizado:
 .\.venv\Scripts\python.exe -m sanvic.cli --source webcam --preview --seconds 60
 ```
 
+[Cajas de vista previa](docs/PREVIEW.md): última inferencia visible hasta 1,5 s con edad y borrado ante resultado vacío; no aumenta inferencias ni modifica exports. `--preview-hold-seconds 0` desactiva la retención gráfica.
+
 Q cierra la vista previa. Las escenas sintéticas y los archivos se procesan offline; sus FPS de throughput no representan reproducción en tiempo real ni capacidad multicámara.
 
 La CLI informa de tiempo de lectura, procesamiento por frame, RSS de proceso donde está disponible y señales de posible truncamiento. Consultar [captura y recursos](docs/decisions/0014-core-stabilization.md) para interpretar `capture.termination`, timestamps estimados y métricas.
@@ -80,7 +82,7 @@ Una vez proporcionado el archivo:
 
 La demo dibuja una señal STOP sin fotografías de personas. El modelo real ha reconocido esa señal en la comprobación local. Esto verifica la integración, no la precisión en un comercio.
 
-`--detection-fps` regula la frecuencia neuronal independientemente de los FPS del búfer. `--max-detections` limita los objetos por fotograma y `--max-object-frames` los fotogramas inferidos retenidos en el informe. Los scores no están calibrados como probabilidades de incidentes. La vista previa muestra cajas solo en el fotograma inferido.
+`--detection-fps` regula la frecuencia neuronal independientemente de los FPS del búfer. `--max-detections` limita los objetos por fotograma y `--max-object-frames` los fotogramas inferidos retenidos en el informe. Los scores no están calibrados como probabilidades de incidentes. La vista previa puede conservar temporalmente las últimas cajas, con su edad visible; los informes y exports siguen recogiendo solo inferencias efectivas.
 
 `--detection-burst` habilita experimentalmente una ventana de 0.4 s al inicio de cambio visual: base 1 FPS, pico 5 FPS, dos créditos compartidos repuestos a la frecuencia base y enfriamiento de 2 s. Requiere modelo y base <=5 FPS. Puede inferir en un frame no elegido para JPEG; no garantiza imagen almacenada de cada detección extra. `inference_policy` registra parámetros/contadores. Se mantiene desactivada por defecto; detalles en [DETECTORES.md](docs/DETECTORES.md).
 
@@ -125,6 +127,12 @@ El barrido se ejecuta con `python -m sanvic.presence_experiment --output-dir rep
 - [Experimento 009](docs/EXPERIMENTO_009.md): NanoDet local verificado y comparación de modelos en seis procesos aislados, tres repeticiones por red, 900 frames anotados por proceso, entradas/admisiones idénticas y exports reevaluados. CPU mediana de inferencia 60.180→10.152 s; RSS pico 325.15→94.91 MiB. A score0.4, YOLOX obtiene11 TP/55 FN y observa9/9 presencias; NanoDet0 TP/66 FN y0/9, sin cajas emitidas. El menor coste no justifica sustituir el modelo por defecto. Son resultados descriptivos de dibujos relacionados, sin precisión real ni medida de energía.
 
 Falta medir precisión/recall de objetos sobre un conjunto representativo anotado, más allá de dibujos sintéticos, calidad semántica de incidentes, energía y rendimiento en el ordenador del usuario. La memoria nativa de la red y del decodificador no está limitada por el búfer JPEG ni medida por `tracemalloc`; el ensayo009 sí registra RSS de procesos completos aislados. Reducir la frecuencia neuronal puede omitir eventos rápidos; ese compromiso todavía debe evaluarse en escenas representativas.
+
+## Continuidad de la línea de Santiago
+
+[Alcance y estado de IA](docs/SANTIAGO.md) · [25 criterios](docs/SANTIAGO_PROGRESS.json) · [protocolo del corpus](docs/CORPUS_PROTOCOL.md). El [verificador explícito de bytes](docs/CORPUS_MEDIA.md) contrasta archivos locales con el manifiesto con presupuestos y búfer de 1 MiB; `python -m sanvic.corpus_preflight` comprueba mínimos estructurales. El [importador CVAT](docs/CVAT_IMPORT.md) conserva huecos y exige mapeo de clases y confirmación de revisión. No certifican derechos, alineación ni representatividad.
+
+Optimización matemática: [IoU espacial](docs/EXPERIMENTO_012.md), [NMS por clase](docs/EXPERIMENTO_013.md) y [matching determinista](docs/EXPERIMENTO_014.md). Las comparaciones conservan resultados en sus controles sintéticos; no acreditan precisión ni ahorro energético real. Los modelos y umbrales permanecen iguales.
 
 ## Siguiente paso y autoinstrucciones de continuidad
 
