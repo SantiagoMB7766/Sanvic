@@ -11,21 +11,24 @@ from sanvic.alerts import ReviewRequest, decode_event
 from sanvic.backend.config import Settings
 from sanvic.backend.storage import Repository
 from sanvic.local_ops import backup
-from sanvic.local_ops.config import Config, lock, private_directory, write_json
+from sanvic.local_ops.config import Config, access_path, lock, private_directory, write_json
 from sanvic.synthetic_alerts import synthetic_events
 
 
 def _instance(tmp_path):
     state = private_directory(tmp_path / "instance")
+    access = state / "access-0123456789abcdef"
+    access.mkdir(mode=0o700)
+    write_json(access / "credentials.json", [])
+    write_json(state / "access.json", access.name)
     config = Config(max_events=100, backup_keep=3, backup_max_mib=8, backup_max_age_days=30)
     write_json(state / "config.json", asdict(config))
-    write_json(state / "credentials.json", [])
     return state, config
 
 
 def _settings(state, config, db=None, retention_seconds=None):
     return Settings(
-        db or state / config.database, state / "credentials.json", config.max_events,
+        db or state / config.database, access_path(state) / "credentials.json", config.max_events,
         config.max_db_mib, retention_seconds or config.retention_seconds, config.sweep_seconds,
     )
 
@@ -202,6 +205,17 @@ def test_restore_rejects_symlink_target(tmp_path):
         backup.restore(state, config, created["name"], target=link, replace=True)
     assert error.value.code == "restore_target_symlink"
     assert target.read_bytes() == b"data"
+
+
+def test_restore_rejects_targets_inside_backup_store(tmp_path):
+    state, config = _instance(tmp_path)
+    _seed(state, config)
+    created = backup.create(state, config)
+    with pytest.raises(backup.BackupError) as error:
+        backup.restore(state, config, created["name"],
+                       target=state / "backups" / "another.sqlite3")
+    assert error.value.code == "restore_target_is_backup"
+    assert not (state / "backups" / "another.sqlite3").exists()
 
 
 def test_cli_exposes_backup_list_verify_and_restore(tmp_path, capsys):

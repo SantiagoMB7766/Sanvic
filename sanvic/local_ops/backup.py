@@ -19,7 +19,7 @@ from sanvic.backend.config import Settings
 from sanvic.backend.storage import Repository, StorageError
 
 from .config import (
-    Config, OperationError, check_private_file, database_path, private_directory, read_json, write_json,
+    Config, OperationError, access_path, check_private_file, database_path, private_directory, read_json, write_json,
 )
 
 BACKUP_SUFFIX = ".sqlite3"
@@ -270,6 +270,9 @@ def create(state: Path, config: Config, *, label: str | None = None, clock=None)
                     source.backup(destination)
                     destination.execute("PRAGMA wal_checkpoint(TRUNCATE)")
             os.chmod(temporary_database, 0o600)
+            observed = temporary_database.stat().st_size
+            if observed > limit:
+                raise BackupError("backup_quota_exceeded")
             inspected = _inspect(temporary_database)
             metadata = {
                 "format": _FORMAT,
@@ -278,7 +281,7 @@ def create(state: Path, config: Config, *, label: str | None = None, clock=None)
                 "created_at_utc": datetime.fromtimestamp(now, timezone.utc).isoformat(),
                 "source_database": config.database,
                 "label": label,
-                "size_bytes": temporary_database.stat().st_size,
+                "size_bytes": observed,
                 "sha256": _digest(temporary_database),
                 **inspected,
                 "retention_seconds": config.retention_seconds,
@@ -361,6 +364,8 @@ def restore(state: Path, config: Config, name: str, *, target: Path | None = Non
     destination = _restore_target(state, config, target)
     if destination == source or destination == source.with_name(_metadata_name(source.name)):
         raise BackupError("restore_target_is_backup")
+    if destination.parent == directory:
+        raise BackupError("restore_target_is_backup")
     if destination.exists() and not replace:
         raise BackupError("restore_target_exists")
     if metadata["events"] > config.max_events:
@@ -379,7 +384,7 @@ def restore(state: Path, config: Config, name: str, *, target: Path | None = Non
         if _digest(temporary) != metadata["sha256"]:
             raise BackupError("restore_copy_hash_mismatch")
         _inspect(temporary)
-        credentials = state / "credentials.json"
+        credentials = access_path(state) / "credentials.json"
         repository = Repository(Settings(
             temporary, credentials, config.max_events, config.max_db_mib,
             config.retention_seconds, config.sweep_seconds,
