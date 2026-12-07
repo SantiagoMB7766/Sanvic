@@ -1,5 +1,7 @@
 # Detección local de objetos
 
+YOLOX-S sigue siendo el contrato por defecto al proporcionar un modelo. Hay un segundo adaptador opt-in, `--detector nanodet`, con otro archivo verificado, normalización y seis tensores DFL; su procedencia y uso están en [NANODET.md](NANODET.md). Ambos reutilizan los presupuestos, metadatos y exports descritos aquí. El [Experimento 009](EXPERIMENTO_009.md) compara coste/recall a configuración fija; no selecciona el modelo por defecto a partir de dibujos.
+
 ## Modelo admitido y procedencia
 
 El primer adaptador admite exclusivamente el export raw de YOLOX-S publicado en OpenCV Zoo. No admite otros modelos con nombres parecidos, exports con NMS embebido o pesos privados. No se distribuye el archivo ONNX ni se descarga durante la ejecución o los tests normales.
@@ -85,4 +87,4 @@ SANVIC_TEST_MODEL=models/public/yolox_s.onnx .venv/bin/python -m pytest -q
 
 En PowerShell, establecer `$env:SANVIC_TEST_MODEL = 'models/public/yolox_s.onnx'` y usar el Python del entorno. Sin esa variable, la prueba del modelo real se omite de forma explícita; CI no descarga pesos. Las otras pruebas usan salidas raw matemáticas y dobles de prueba, sin atribuirles validación neuronal.
 
-La demo STOP solo comprueba una detección positiva reproducible sobre un dibujo. El evaluador por clase, los informes/comparador y los experimentos anotados de cadencia ya están implementados. Ver [Experimento 002](EXPERIMENTO_002.md), [003](EXPERIMENTO_003.md) y [005](EXPERIMENTO_005.md). El siguiente paso es ampliar escenarios/fases y medir presencia/latencia bien definidas, además de cobertura y recursos, antes de variar valores por defecto o modelo.
+La demo STOP positiva corresponde a YOLOX-S. El evaluador por clase, informes/comparador, barrido de presencia, corpus agrupado y comparación aislada de modelos ya están implementados. Ver [Experimento 002](EXPERIMENTO_002.md), [003](EXPERIMENTO_003.md), [005](EXPERIMENTO_005.md), [007](EXPERIMENTO_007.md), [008](EXPERIMENTO_008.md) y [009](EXPERIMENTO_009.md). Falta ampliar a anotaciones independientes sobre escenas representativas antes de variar valores por defecto o validar incidentes.

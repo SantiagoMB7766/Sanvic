@@ -1,5 +1,7 @@
 # Historial
 ## En desarrollo
+- NanoDet FP32 local opt-in con contrato/licencia/tamaño/hash verificados antes de aprovisionar; decodificación DFL estable, validación de seis tensores, canvas acotado y NMS por clase. Selector explícito de CLI y comprobación de bytes compartida; YOLOX-S sigue por defecto, sin descargas o dependencias nuevas.
+- Comparación de modelos en procesos nuevos con presupuesto/timeout, tres repeticiones alternadas, CPU/pared/RSS y calidad completa por frame/presencia. Exports reevaluados por partición, entradas/admisiones y predicciones estables; errores no anuncian comparación completa. EXPERIMENTO_009.md registra menor coste de NanoDet junto a pérdida de detecciones en el dibujo al umbral fijado, sin adoptar otro default.
 - Compensación de iluminación global opt-in mediante mediana en rejilla acotada; reset de comparación temporal configurable y compartido en CLI con episodios/ráfaga. Defaults conservados; menos actividad/JPEG a cambio de más CPU ligera en el ensayo, con límites explícitos.
 - Presencia con censura por huecos y merge compatible; corpus con validation/test por grupos, negativos, distractores, apariciones repetidas y huecos. Hashes rechazan streams idénticos renombrados. Tres repeticiones y contraste neuronal acotado registrados en EXPERIMENTO_008.md.
 - Corregida la mutabilidad pública del manifest de SessionReportReader: copia de consulta y parámetros privados para impedir cambios accidentales del contrato durante validación.

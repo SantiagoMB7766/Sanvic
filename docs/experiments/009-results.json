@@ -1,0 +1,5073 @@
+{
+  "schema_version": 1,
+  "study": "fixed_model_comparison_v1",
+  "completed": true,
+  "code_sha256": "8cdfe76aba14e4f374233b198b11ca71ee62a29d756d8f27464bb915cb59d03d",
+  "repetitions": 3,
+  "independent_quality_samples": false,
+  "parameters_selected_on_test": false,
+  "timing_scope": "inference includes preprocessing/forward/postprocessing; totals include corpus/render/hash/evaluation; load and warmup separate; process wall includes startup",
+  "rss_scope": "isolated process lifetime native peak; includes interpreter, model bytes, DNN, corpus, buffers; not a model-only allocation or hard limit",
+  "energy_measured": false,
+  "original_report_sha256": "16ef9edd87557e596e9d2a98adc8e53ea36cc8600a0ca3588f7bed5be03471bc",
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "opencv": "4.14.0",
+    "os": "Linux",
+    "architecture": "x86_64",
+    "opencv_threads": 1,
+    "opencl": false
+  },
+  "engine": {
+    "idle_fps": 2,
+    "active_fps": 10,
+    "motion_threshold": 0.004,
+    "hold_seconds": 1.5,
+    "width": 320,
+    "buffer_seconds": 10,
+    "buffer_bytes": 8388608,
+    "jpeg_quality": 70,
+    "height": 320,
+    "compensate_illumination": false,
+    "max_gap_seconds": 1.0
+  },
+  "policy": {
+    "max_fps": 5,
+    "warmup_forwards": 1,
+    "forward_budget": 200
+  },
+  "models": {
+    "yolox-s": {
+      "model_metadata": {
+        "model_id": "opencv-zoo-yolox-s-2022nov",
+        "model_sha256": "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
+        "model_size_bytes": 35858002,
+        "input_size": [
+          640,
+          640
+        ],
+        "backend": "opencv_cpu",
+        "settings": {
+          "score_threshold": 0.4,
+          "nms_iou": 0.5,
+          "max_detections": 50,
+          "pre_nms_top_k": 300
+        },
+        "load_wall_seconds": 0.34381963800024096,
+        "score_calibrated": false
+      },
+      "partition_checks": {
+        "cases": {
+          "validation": 3,
+          "test": 6
+        },
+        "groups": {
+          "drawn-scene-00": "validation",
+          "drawn-scene-03": "test",
+          "drawn-scene-05": "test"
+        },
+        "byte_identical_streams": false
+      },
+      "cases": [
+        {
+          "session_id": "v00-negative",
+          "group_id": "drawn-scene-00",
+          "partition": "validation",
+          "stream_sha256": "3ea2899e3662fd6bbf0aa0ec7abc4e6de669197c6c5e95392b9e70df2cdafbf4",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 0,
+            "observed_frames": 17,
+            "observed_positive_frames": 0,
+            "presence_runs": 0,
+            "observed_presence_runs": 0,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": null,
+            "positive_frame_observation_fraction": null,
+            "mean_first_observation_delay_seconds": null,
+            "max_first_observation_delay_seconds": null
+          },
+          "runs": [],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 0,
+              "observed_frames": 0,
+              "observed_positive_frames": 0,
+              "presence_runs": 0,
+              "observed_presence_runs": 0,
+              "missed_presence_runs": 0,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": null,
+              "positive_frame_observation_fraction": null,
+              "mean_first_observation_delay_seconds": null,
+              "max_first_observation_delay_seconds": null
+            },
+            "runs": [],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 0,
+                "false_positives": 0,
+                "false_negatives": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "per_class": {}
+            }
+          }
+        },
+        {
+          "session_id": "v00-repeat",
+          "group_id": "drawn-scene-00",
+          "partition": "validation",
+          "stream_sha256": "d77295fd625446c3609af22a55e7f6186db3c507d6c0b66c2e6a3487f0e67b7c",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 12,
+            "observed_frames": 17,
+            "observed_positive_frames": 2,
+            "presence_runs": 2,
+            "observed_presence_runs": 2,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": 1.0,
+            "positive_frame_observation_fraction": 0.16666666666666666,
+            "mean_first_observation_delay_seconds": 0.06000000000000005,
+            "max_first_observation_delay_seconds": 0.1200000000000001
+          },
+          "runs": [
+            {
+              "start_frame": 14,
+              "end_frame_exclusive": 20,
+              "positive_frames": 6,
+              "observed_positive_frames": 1,
+              "start_seconds": 0.56,
+              "first_observation_frame": 14,
+              "first_observation_seconds": 0.56,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            },
+            {
+              "start_frame": 47,
+              "end_frame_exclusive": 53,
+              "positive_frames": 6,
+              "observed_positive_frames": 1,
+              "start_seconds": 1.88,
+              "first_observation_frame": 50,
+              "first_observation_seconds": 2.0,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            }
+          ],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [
+              14,
+              50
+            ],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 12,
+              "observed_frames": 2,
+              "observed_positive_frames": 2,
+              "presence_runs": 2,
+              "observed_presence_runs": 2,
+              "missed_presence_runs": 0,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": 1.0,
+              "positive_frame_observation_fraction": 0.16666666666666666,
+              "mean_first_observation_delay_seconds": 0.06000000000000005,
+              "max_first_observation_delay_seconds": 0.1200000000000001
+            },
+            "runs": [
+              {
+                "start_frame": 14,
+                "end_frame_exclusive": 20,
+                "positive_frames": 6,
+                "observed_positive_frames": 1,
+                "start_seconds": 0.56,
+                "first_observation_frame": 14,
+                "first_observation_seconds": 0.56,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              },
+              {
+                "start_frame": 47,
+                "end_frame_exclusive": 53,
+                "positive_frames": 6,
+                "observed_positive_frames": 1,
+                "start_seconds": 1.88,
+                "first_observation_frame": 50,
+                "first_observation_seconds": 2.0,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              }
+            ],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 2,
+                "false_positives": 0,
+                "false_negatives": 10,
+                "precision": 1.0,
+                "recall": 0.16666666666666666,
+                "f1": 0.2857142857142857
+              },
+              "per_class": {
+                "11": {
+                  "true_positives": 2,
+                  "false_positives": 0,
+                  "false_negatives": 10,
+                  "precision": 1.0,
+                  "recall": 0.16666666666666666,
+                  "f1": 0.2857142857142857
+                }
+              }
+            }
+          }
+        },
+        {
+          "session_id": "v00-single",
+          "group_id": "drawn-scene-00",
+          "partition": "validation",
+          "stream_sha256": "ec3c6e242fb395a4f2581589c43302425346c8598fcf68322af7e24c1e2f93e8",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 6,
+            "observed_frames": 17,
+            "observed_positive_frames": 1,
+            "presence_runs": 1,
+            "observed_presence_runs": 1,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": 1.0,
+            "positive_frame_observation_fraction": 0.16666666666666666,
+            "mean_first_observation_delay_seconds": 0.08000000000000007,
+            "max_first_observation_delay_seconds": 0.08000000000000007
+          },
+          "runs": [
+            {
+              "start_frame": 18,
+              "end_frame_exclusive": 24,
+              "positive_frames": 6,
+              "observed_positive_frames": 1,
+              "start_seconds": 0.72,
+              "first_observation_frame": 20,
+              "first_observation_seconds": 0.8,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            }
+          ],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [
+              20
+            ],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 6,
+              "observed_frames": 1,
+              "observed_positive_frames": 1,
+              "presence_runs": 1,
+              "observed_presence_runs": 1,
+              "missed_presence_runs": 0,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": 1.0,
+              "positive_frame_observation_fraction": 0.16666666666666666,
+              "mean_first_observation_delay_seconds": 0.08000000000000007,
+              "max_first_observation_delay_seconds": 0.08000000000000007
+            },
+            "runs": [
+              {
+                "start_frame": 18,
+                "end_frame_exclusive": 24,
+                "positive_frames": 6,
+                "observed_positive_frames": 1,
+                "start_seconds": 0.72,
+                "first_observation_frame": 20,
+                "first_observation_seconds": 0.8,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              }
+            ],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 1,
+                "false_positives": 0,
+                "false_negatives": 5,
+                "precision": 1.0,
+                "recall": 0.16666666666666666,
+                "f1": 0.2857142857142857
+              },
+              "per_class": {
+                "11": {
+                  "true_positives": 1,
+                  "false_positives": 0,
+                  "false_negatives": 5,
+                  "precision": 1.0,
+                  "recall": 0.16666666666666666,
+                  "f1": 0.2857142857142857
+                }
+              }
+            }
+          }
+        },
+        {
+          "session_id": "v03-negative",
+          "group_id": "drawn-scene-03",
+          "partition": "test",
+          "stream_sha256": "0f3c37445919d1d61c6d9bb66fc591521b574425337a192cee6ef7c8bb79748c",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 0,
+            "observed_frames": 17,
+            "observed_positive_frames": 0,
+            "presence_runs": 0,
+            "observed_presence_runs": 0,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": null,
+            "positive_frame_observation_fraction": null,
+            "mean_first_observation_delay_seconds": null,
+            "max_first_observation_delay_seconds": null
+          },
+          "runs": [],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 0,
+              "observed_frames": 0,
+              "observed_positive_frames": 0,
+              "presence_runs": 0,
+              "observed_presence_runs": 0,
+              "missed_presence_runs": 0,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": null,
+              "positive_frame_observation_fraction": null,
+              "mean_first_observation_delay_seconds": null,
+              "max_first_observation_delay_seconds": null
+            },
+            "runs": [],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 0,
+                "false_positives": 0,
+                "false_negatives": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "per_class": {}
+            }
+          }
+        },
+        {
+          "session_id": "v03-repeat",
+          "group_id": "drawn-scene-03",
+          "partition": "test",
+          "stream_sha256": "e84085a74e682b097e08f711eb1ff77357520b8b6de16c3cfa88444dd27405d3",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 12,
+            "observed_frames": 17,
+            "observed_positive_frames": 2,
+            "presence_runs": 2,
+            "observed_presence_runs": 2,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": 1.0,
+            "positive_frame_observation_fraction": 0.16666666666666666,
+            "mean_first_observation_delay_seconds": 0.06,
+            "max_first_observation_delay_seconds": 0.12
+          },
+          "runs": [
+            {
+              "start_frame": 17,
+              "end_frame_exclusive": 23,
+              "positive_frames": 6,
+              "observed_positive_frames": 1,
+              "start_seconds": 0.68,
+              "first_observation_frame": 20,
+              "first_observation_seconds": 0.8,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            },
+            {
+              "start_frame": 50,
+              "end_frame_exclusive": 56,
+              "positive_frames": 6,
+              "observed_positive_frames": 1,
+              "start_seconds": 2.0,
+              "first_observation_frame": 50,
+              "first_observation_seconds": 2.0,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            }
+          ],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [
+              20,
+              50
+            ],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 12,
+              "observed_frames": 2,
+              "observed_positive_frames": 2,
+              "presence_runs": 2,
+              "observed_presence_runs": 2,
+              "missed_presence_runs": 0,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": 1.0,
+              "positive_frame_observation_fraction": 0.16666666666666666,
+              "mean_first_observation_delay_seconds": 0.06,
+              "max_first_observation_delay_seconds": 0.12
+            },
+            "runs": [
+              {
+                "start_frame": 17,
+                "end_frame_exclusive": 23,
+                "positive_frames": 6,
+                "observed_positive_frames": 1,
+                "start_seconds": 0.68,
+                "first_observation_frame": 20,
+                "first_observation_seconds": 0.8,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              },
+              {
+                "start_frame": 50,
+                "end_frame_exclusive": 56,
+                "positive_frames": 6,
+                "observed_positive_frames": 1,
+                "start_seconds": 2.0,
+                "first_observation_frame": 50,
+                "first_observation_seconds": 2.0,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              }
+            ],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 2,
+                "false_positives": 0,
+                "false_negatives": 10,
+                "precision": 1.0,
+                "recall": 0.16666666666666666,
+                "f1": 0.2857142857142857
+              },
+              "per_class": {
+                "11": {
+                  "true_positives": 2,
+                  "false_positives": 0,
+                  "false_negatives": 10,
+                  "precision": 1.0,
+                  "recall": 0.16666666666666666,
+                  "f1": 0.2857142857142857
+                }
+              }
+            }
+          }
+        },
+        {
+          "session_id": "v03-single",
+          "group_id": "drawn-scene-03",
+          "partition": "test",
+          "stream_sha256": "a7f1770029903835a501c1c2f97ac7a03e91825f94efce03a257eed5e36c2d45",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 12,
+            "observed_frames": 17,
+            "observed_positive_frames": 2,
+            "presence_runs": 1,
+            "observed_presence_runs": 1,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": 1.0,
+            "positive_frame_observation_fraction": 0.16666666666666666,
+            "mean_first_observation_delay_seconds": 0.20000000000000007,
+            "max_first_observation_delay_seconds": 0.20000000000000007
+          },
+          "runs": [
+            {
+              "start_frame": 21,
+              "end_frame_exclusive": 33,
+              "positive_frames": 12,
+              "observed_positive_frames": 2,
+              "start_seconds": 0.84,
+              "first_observation_frame": 26,
+              "first_observation_seconds": 1.04,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            }
+          ],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [
+              26,
+              32
+            ],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 12,
+              "observed_frames": 2,
+              "observed_positive_frames": 2,
+              "presence_runs": 1,
+              "observed_presence_runs": 1,
+              "missed_presence_runs": 0,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": 1.0,
+              "positive_frame_observation_fraction": 0.16666666666666666,
+              "mean_first_observation_delay_seconds": 0.20000000000000007,
+              "max_first_observation_delay_seconds": 0.20000000000000007
+            },
+            "runs": [
+              {
+                "start_frame": 21,
+                "end_frame_exclusive": 33,
+                "positive_frames": 12,
+                "observed_positive_frames": 2,
+                "start_seconds": 0.84,
+                "first_observation_frame": 26,
+                "first_observation_seconds": 1.04,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              }
+            ],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 2,
+                "false_positives": 0,
+                "false_negatives": 10,
+                "precision": 1.0,
+                "recall": 0.16666666666666666,
+                "f1": 0.2857142857142857
+              },
+              "per_class": {
+                "11": {
+                  "true_positives": 2,
+                  "false_positives": 0,
+                  "false_negatives": 10,
+                  "precision": 1.0,
+                  "recall": 0.16666666666666666,
+                  "f1": 0.2857142857142857
+                }
+              }
+            }
+          }
+        },
+        {
+          "session_id": "v05-negative",
+          "group_id": "drawn-scene-05",
+          "partition": "test",
+          "stream_sha256": "ddc7b3377402664709f54d9a4ed9a623c4c4597ab0851d409f79996bfdd6e02d",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 0,
+            "observed_frames": 17,
+            "observed_positive_frames": 0,
+            "presence_runs": 0,
+            "observed_presence_runs": 0,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": null,
+            "positive_frame_observation_fraction": null,
+            "mean_first_observation_delay_seconds": null,
+            "max_first_observation_delay_seconds": null
+          },
+          "runs": [],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 0,
+              "observed_frames": 0,
+              "observed_positive_frames": 0,
+              "presence_runs": 0,
+              "observed_presence_runs": 0,
+              "missed_presence_runs": 0,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": null,
+              "positive_frame_observation_fraction": null,
+              "mean_first_observation_delay_seconds": null,
+              "max_first_observation_delay_seconds": null
+            },
+            "runs": [],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 0,
+                "false_positives": 0,
+                "false_negatives": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "per_class": {}
+            }
+          }
+        },
+        {
+          "session_id": "v05-repeat",
+          "group_id": "drawn-scene-05",
+          "partition": "test",
+          "stream_sha256": "b3a14e118b2189fe6dd47e8401eb52acf540d1f77c5b9aae8bba3e89380d7d98",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 16,
+            "observed_frames": 17,
+            "observed_positive_frames": 3,
+            "presence_runs": 2,
+            "observed_presence_runs": 2,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": 1.0,
+            "positive_frame_observation_fraction": 0.1875,
+            "mean_first_observation_delay_seconds": 0.10000000000000009,
+            "max_first_observation_delay_seconds": 0.16000000000000014
+          },
+          "runs": [
+            {
+              "start_frame": 19,
+              "end_frame_exclusive": 27,
+              "positive_frames": 8,
+              "observed_positive_frames": 2,
+              "start_seconds": 0.76,
+              "first_observation_frame": 20,
+              "first_observation_seconds": 0.8,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            },
+            {
+              "start_frame": 52,
+              "end_frame_exclusive": 60,
+              "positive_frames": 8,
+              "observed_positive_frames": 1,
+              "start_seconds": 2.08,
+              "first_observation_frame": 56,
+              "first_observation_seconds": 2.24,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            }
+          ],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [
+              20,
+              26,
+              56
+            ],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 16,
+              "observed_frames": 3,
+              "observed_positive_frames": 3,
+              "presence_runs": 2,
+              "observed_presence_runs": 2,
+              "missed_presence_runs": 0,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": 1.0,
+              "positive_frame_observation_fraction": 0.1875,
+              "mean_first_observation_delay_seconds": 0.10000000000000009,
+              "max_first_observation_delay_seconds": 0.16000000000000014
+            },
+            "runs": [
+              {
+                "start_frame": 19,
+                "end_frame_exclusive": 27,
+                "positive_frames": 8,
+                "observed_positive_frames": 2,
+                "start_seconds": 0.76,
+                "first_observation_frame": 20,
+                "first_observation_seconds": 0.8,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              },
+              {
+                "start_frame": 52,
+                "end_frame_exclusive": 60,
+                "positive_frames": 8,
+                "observed_positive_frames": 1,
+                "start_seconds": 2.08,
+                "first_observation_frame": 56,
+                "first_observation_seconds": 2.24,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              }
+            ],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 3,
+                "false_positives": 0,
+                "false_negatives": 13,
+                "precision": 1.0,
+                "recall": 0.1875,
+                "f1": 0.3157894736842105
+              },
+              "per_class": {
+                "11": {
+                  "true_positives": 3,
+                  "false_positives": 0,
+                  "false_negatives": 13,
+                  "precision": 1.0,
+                  "recall": 0.1875,
+                  "f1": 0.3157894736842105
+                }
+              }
+            }
+          }
+        },
+        {
+          "session_id": "v05-single",
+          "group_id": "drawn-scene-05",
+          "partition": "test",
+          "stream_sha256": "712341d488a8c6b59f63da7772dd247f35d82dcd627f1d76d39d1c6e600eadb9",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 8,
+            "observed_frames": 17,
+            "observed_positive_frames": 1,
+            "presence_runs": 1,
+            "observed_presence_runs": 1,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": 1.0,
+            "positive_frame_observation_fraction": 0.125,
+            "mean_first_observation_delay_seconds": 0.12,
+            "max_first_observation_delay_seconds": 0.12
+          },
+          "runs": [
+            {
+              "start_frame": 23,
+              "end_frame_exclusive": 31,
+              "positive_frames": 8,
+              "observed_positive_frames": 1,
+              "start_seconds": 0.92,
+              "first_observation_frame": 26,
+              "first_observation_seconds": 1.04,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            }
+          ],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [
+              26
+            ],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 8,
+              "observed_frames": 1,
+              "observed_positive_frames": 1,
+              "presence_runs": 1,
+              "observed_presence_runs": 1,
+              "missed_presence_runs": 0,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": 1.0,
+              "positive_frame_observation_fraction": 0.125,
+              "mean_first_observation_delay_seconds": 0.12,
+              "max_first_observation_delay_seconds": 0.12
+            },
+            "runs": [
+              {
+                "start_frame": 23,
+                "end_frame_exclusive": 31,
+                "positive_frames": 8,
+                "observed_positive_frames": 1,
+                "start_seconds": 0.92,
+                "first_observation_frame": 26,
+                "first_observation_seconds": 1.04,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              }
+            ],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 1,
+                "false_positives": 0,
+                "false_negatives": 7,
+                "precision": 1.0,
+                "recall": 0.125,
+                "f1": 0.2222222222222222
+              },
+              "per_class": {
+                "11": {
+                  "true_positives": 1,
+                  "false_positives": 0,
+                  "false_negatives": 7,
+                  "precision": 1.0,
+                  "recall": 0.125,
+                  "f1": 0.2222222222222222
+                }
+              }
+            }
+          }
+        }
+      ],
+      "quality": {
+        "all": {
+          "schema_version": 1,
+          "frames_evaluated": 900,
+          "matching": "maximum_cardinality_per_frame_and_class",
+          "min_iou": 0.5,
+          "score_threshold": 0.4,
+          "micro": {
+            "true_positives": 11,
+            "false_positives": 0,
+            "false_negatives": 55,
+            "precision": 1.0,
+            "recall": 0.16666666666666666,
+            "f1": 0.2857142857142857
+          },
+          "per_class": {
+            "11": {
+              "true_positives": 11,
+              "false_positives": 0,
+              "false_negatives": 55,
+              "precision": 1.0,
+              "recall": 0.16666666666666666,
+              "f1": 0.2857142857142857
+            }
+          }
+        },
+        "validation": {
+          "schema_version": 1,
+          "frames_evaluated": 300,
+          "matching": "maximum_cardinality_per_frame_and_class",
+          "min_iou": 0.5,
+          "score_threshold": 0.4,
+          "micro": {
+            "true_positives": 3,
+            "false_positives": 0,
+            "false_negatives": 15,
+            "precision": 1.0,
+            "recall": 0.16666666666666666,
+            "f1": 0.2857142857142857
+          },
+          "per_class": {
+            "11": {
+              "true_positives": 3,
+              "false_positives": 0,
+              "false_negatives": 15,
+              "precision": 1.0,
+              "recall": 0.16666666666666666,
+              "f1": 0.2857142857142857
+            }
+          }
+        },
+        "test": {
+          "schema_version": 1,
+          "frames_evaluated": 600,
+          "matching": "maximum_cardinality_per_frame_and_class",
+          "min_iou": 0.5,
+          "score_threshold": 0.4,
+          "micro": {
+            "true_positives": 8,
+            "false_positives": 0,
+            "false_negatives": 40,
+            "precision": 1.0,
+            "recall": 0.16666666666666666,
+            "f1": 0.2857142857142857
+          },
+          "per_class": {
+            "11": {
+              "true_positives": 8,
+              "false_positives": 0,
+              "false_negatives": 40,
+              "precision": 1.0,
+              "recall": 0.16666666666666666,
+              "f1": 0.2857142857142857
+            }
+          }
+        }
+      },
+      "matched_presence": {
+        "all": {
+          "schema_version": 1,
+          "max_gap_seconds": 1.0,
+          "observation_gaps": 0,
+          "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+          "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+          "frames_evaluated": 900,
+          "positive_frames": 66,
+          "observed_frames": 11,
+          "observed_positive_frames": 11,
+          "presence_runs": 9,
+          "observed_presence_runs": 9,
+          "missed_presence_runs": 0,
+          "left_censored_runs": 0,
+          "right_censored_runs": 0,
+          "presence_observation_fraction": 1.0,
+          "positive_frame_observation_fraction": 0.16666666666666666,
+          "mean_first_observation_delay_seconds": 0.09333333333333338,
+          "max_first_observation_delay_seconds": 0.20000000000000007
+        },
+        "validation": {
+          "schema_version": 1,
+          "max_gap_seconds": 1.0,
+          "observation_gaps": 0,
+          "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+          "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+          "frames_evaluated": 300,
+          "positive_frames": 18,
+          "observed_frames": 3,
+          "observed_positive_frames": 3,
+          "presence_runs": 3,
+          "observed_presence_runs": 3,
+          "missed_presence_runs": 0,
+          "left_censored_runs": 0,
+          "right_censored_runs": 0,
+          "presence_observation_fraction": 1.0,
+          "positive_frame_observation_fraction": 0.16666666666666666,
+          "mean_first_observation_delay_seconds": 0.06666666666666672,
+          "max_first_observation_delay_seconds": 0.1200000000000001
+        },
+        "test": {
+          "schema_version": 1,
+          "max_gap_seconds": 1.0,
+          "observation_gaps": 0,
+          "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+          "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+          "frames_evaluated": 600,
+          "positive_frames": 48,
+          "observed_frames": 8,
+          "observed_positive_frames": 8,
+          "presence_runs": 6,
+          "observed_presence_runs": 6,
+          "missed_presence_runs": 0,
+          "left_censored_runs": 0,
+          "right_censored_runs": 0,
+          "presence_observation_fraction": 1.0,
+          "positive_frame_observation_fraction": 0.16666666666666666,
+          "mean_first_observation_delay_seconds": 0.10666666666666672,
+          "max_first_observation_delay_seconds": 0.20000000000000007
+        }
+      },
+      "prediction_content_sha256": "019abc56c8ba6971d39dc502fb4d7ee260fdeba437ba6091eca43f817af687fd",
+      "independent_evaluation": {
+        "all": {
+          "schema_version": 1,
+          "frames_evaluated": 900,
+          "matching": "maximum_cardinality_per_frame_and_class",
+          "min_iou": 0.5,
+          "score_threshold": 0.4,
+          "micro": {
+            "true_positives": 11,
+            "false_positives": 0,
+            "false_negatives": 55,
+            "precision": 1.0,
+            "recall": 0.16666666666666666,
+            "f1": 0.2857142857142857
+          },
+          "per_class": {
+            "11": {
+              "true_positives": 11,
+              "false_positives": 0,
+              "false_negatives": 55,
+              "precision": 1.0,
+              "recall": 0.16666666666666666,
+              "f1": 0.2857142857142857
+            }
+          },
+          "evaluation_scope": "all_annotated_frames",
+          "sessions_evaluated": 9,
+          "aligned_prediction_frames": 153,
+          "missing_prediction_frames": 747,
+          "reference_sha256": "c23c23a2acc98ba53f99368e09bea2091a42c42e3b725cf4257d662c15eb27fe",
+          "prediction_sha256": "d25632cd44a151c1bd1f061a1de8f14e5508550b7b74796a099f150dbad223df",
+          "prediction_score_floor": 0.4
+        },
+        "validation": {
+          "schema_version": 1,
+          "frames_evaluated": 300,
+          "matching": "maximum_cardinality_per_frame_and_class",
+          "min_iou": 0.5,
+          "score_threshold": 0.4,
+          "micro": {
+            "true_positives": 3,
+            "false_positives": 0,
+            "false_negatives": 15,
+            "precision": 1.0,
+            "recall": 0.16666666666666666,
+            "f1": 0.2857142857142857
+          },
+          "per_class": {
+            "11": {
+              "true_positives": 3,
+              "false_positives": 0,
+              "false_negatives": 15,
+              "precision": 1.0,
+              "recall": 0.16666666666666666,
+              "f1": 0.2857142857142857
+            }
+          },
+          "evaluation_scope": "all_annotated_frames",
+          "sessions_evaluated": 3,
+          "aligned_prediction_frames": 51,
+          "missing_prediction_frames": 249,
+          "reference_sha256": "a0aed56b8b32cc10e039115639d281c1a4e02007da6bce729ad37a53fc542e3d",
+          "prediction_sha256": "3f83e1f78410b67c106a99febbae693c46e275d1f79d72eb2b659a131f5c7f8e",
+          "prediction_score_floor": 0.4
+        },
+        "test": {
+          "schema_version": 1,
+          "frames_evaluated": 600,
+          "matching": "maximum_cardinality_per_frame_and_class",
+          "min_iou": 0.5,
+          "score_threshold": 0.4,
+          "micro": {
+            "true_positives": 8,
+            "false_positives": 0,
+            "false_negatives": 40,
+            "precision": 1.0,
+            "recall": 0.16666666666666666,
+            "f1": 0.2857142857142857
+          },
+          "per_class": {
+            "11": {
+              "true_positives": 8,
+              "false_positives": 0,
+              "false_negatives": 40,
+              "precision": 1.0,
+              "recall": 0.16666666666666666,
+              "f1": 0.2857142857142857
+            }
+          },
+          "evaluation_scope": "all_annotated_frames",
+          "sessions_evaluated": 6,
+          "aligned_prediction_frames": 102,
+          "missing_prediction_frames": 498,
+          "reference_sha256": "3a91026b0623cc1d31df6807971dd5a901c825d475cb17607e21281bddd8345d",
+          "prediction_sha256": "79d6ecc4cd43582adab7e55c7b36440c8c5e5bfdd702874d57718c4d98d6b019",
+          "prediction_score_floor": 0.4
+        }
+      },
+      "measurements": [
+        {
+          "repetition": 1,
+          "order": [
+            "yolox-s",
+            "nanodet"
+          ],
+          "process_wall_seconds_including_startup": 62.15258748699944,
+          "resources": {
+            "load": {
+              "cpu_seconds": 0.34313118000000004,
+              "wall_seconds": 0.34439589900011924
+            },
+            "warmup": {
+              "cpu_seconds": 0.64408642,
+              "wall_seconds": 0.6454618020006819
+            },
+            "dataset_inference_cpu_seconds": 59.777589351999964,
+            "dataset_inference_wall_seconds": 59.809011137004745,
+            "dataset_total_cpu_seconds": 60.943836898,
+            "dataset_total_wall_seconds": 60.97534289399937,
+            "forward_attempts_including_warmup": 154,
+            "dataset_forwards": 153,
+            "process_peak_rss_bytes_before_load": 54181888,
+            "process_peak_rss_bytes": 341045248
+          }
+        },
+        {
+          "repetition": 2,
+          "order": [
+            "nanodet",
+            "yolox-s"
+          ],
+          "process_wall_seconds_including_startup": 62.482833874999415,
+          "resources": {
+            "load": {
+              "cpu_seconds": 0.29376028899999995,
+              "wall_seconds": 0.2938379979996171
+            },
+            "warmup": {
+              "cpu_seconds": 0.675510109,
+              "wall_seconds": 0.6757350799998676
+            },
+            "dataset_inference_cpu_seconds": 60.17956568,
+            "dataset_inference_wall_seconds": 60.201656652001475,
+            "dataset_total_cpu_seconds": 61.340179437,
+            "dataset_total_wall_seconds": 61.36218993800048,
+            "forward_attempts_including_warmup": 154,
+            "dataset_forwards": 153,
+            "process_peak_rss_bytes_before_load": 54390784,
+            "process_peak_rss_bytes": 340930560
+          }
+        },
+        {
+          "repetition": 3,
+          "order": [
+            "yolox-s",
+            "nanodet"
+          ],
+          "process_wall_seconds_including_startup": 62.187823286999446,
+          "resources": {
+            "load": {
+              "cpu_seconds": 0.092642696,
+              "wall_seconds": 0.09264175900079863
+            },
+            "warmup": {
+              "cpu_seconds": 0.500967603,
+              "wall_seconds": 0.5010159060002479
+            },
+            "dataset_inference_cpu_seconds": 60.23466921500003,
+            "dataset_inference_wall_seconds": 60.26496377499916,
+            "dataset_total_cpu_seconds": 61.417780793,
+            "dataset_total_wall_seconds": 61.44796189600038,
+            "forward_attempts_including_warmup": 154,
+            "dataset_forwards": 153,
+            "process_peak_rss_bytes_before_load": 54390784,
+            "process_peak_rss_bytes": 340946944
+          }
+        }
+      ],
+      "predictions": [
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 20,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 26,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 14,
+          "objects": [
+            {
+              "class_id": 11,
+              "box": [
+                0.1425676026387297,
+                0.12151688294726859,
+                0.6742320737795747,
+                0.6551291380612229
+              ],
+              "score": 0.9839518070220947
+            }
+          ]
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 20,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 26,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 50,
+          "objects": [
+            {
+              "class_id": 11,
+              "box": [
+                0.14465411867632794,
+                0.1211584544633189,
+                0.6729882124470241,
+                0.6564832025315008
+              ],
+              "score": 0.9826101660728455
+            }
+          ]
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 20,
+          "objects": [
+            {
+              "class_id": 11,
+              "box": [
+                0.14461377070238912,
+                0.12116357638497872,
+                0.6729265768737522,
+                0.6568353389296957
+              ],
+              "score": 0.982721209526062
+            }
+          ]
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 26,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 20,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 26,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 20,
+          "objects": [
+            {
+              "class_id": 11,
+              "box": [
+                0.27930316952155504,
+                0.18057979786819484,
+                0.8107083556325587,
+                0.7137243316131208
+              ],
+              "score": 0.98574298620224
+            }
+          ]
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 26,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 50,
+          "objects": [
+            {
+              "class_id": 11,
+              "box": [
+                0.27928516140178394,
+                0.18056076236109053,
+                0.8106628550033216,
+                0.713880103155572
+              ],
+              "score": 0.9856575131416321
+            }
+          ]
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 20,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 26,
+          "objects": [
+            {
+              "class_id": 11,
+              "box": [
+                0.2788873649737348,
+                0.18048112390511006,
+                0.8108922921517383,
+                0.7140366405440095
+              ],
+              "score": 0.9870054125785828
+            }
+          ]
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 32,
+          "objects": [
+            {
+              "class_id": 11,
+              "box": [
+                0.27928261923227504,
+                0.18064153814306705,
+                0.8106404228266697,
+                0.7139414248467401
+              ],
+              "score": 0.9855638742446899
+            }
+          ]
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 20,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 26,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 20,
+          "objects": [
+            {
+              "class_id": 11,
+              "box": [
+                0.3769161192772701,
+                0.21821260528411143,
+                0.9071112098099873,
+                0.7489207826391292
+              ],
+              "score": 0.9881477355957031
+            }
+          ]
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 26,
+          "objects": [
+            {
+              "class_id": 11,
+              "box": [
+                0.37714782582757905,
+                0.21780898646861982,
+                0.9073521442508893,
+                0.7480117879673772
+              ],
+              "score": 0.9886336326599121
+            }
+          ]
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 56,
+          "objects": [
+            {
+              "class_id": 11,
+              "box": [
+                0.3771998091430378,
+                0.2177424223327967,
+                0.9074448333292293,
+                0.7489449321126608
+              ],
+              "score": 0.9887767434120178
+            }
+          ]
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 20,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 26,
+          "objects": [
+            {
+              "class_id": 11,
+              "box": [
+                0.3770711539229063,
+                0.21766984146033014,
+                0.9074179561892839,
+                0.7502381088217668
+              ],
+              "score": 0.9887217879295349
+            }
+          ]
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 98,
+          "objects": []
+        }
+      ],
+      "resource_summary": {
+        "dataset_inference_cpu_seconds": {
+          "median": 60.17956568,
+          "min": 59.777589351999964,
+          "max": 60.23466921500003
+        },
+        "dataset_inference_wall_seconds": {
+          "median": 60.201656652001475,
+          "min": 59.809011137004745,
+          "max": 60.26496377499916
+        },
+        "dataset_total_cpu_seconds": {
+          "median": 61.340179437,
+          "min": 60.943836898,
+          "max": 61.417780793
+        },
+        "dataset_total_wall_seconds": {
+          "median": 61.36218993800048,
+          "min": 60.97534289399937,
+          "max": 61.44796189600038
+        },
+        "process_peak_rss_bytes": {
+          "median": 340946944,
+          "min": 340930560,
+          "max": 341045248
+        }
+      }
+    },
+    "nanodet": {
+      "model_metadata": {
+        "model_id": "opencv-zoo-nanodet-2022nov-fp32",
+        "model_sha256": "4b82da9944b88577175ee23a459dce2e26e6e4be573def65b1055dc2d9720186",
+        "model_size_bytes": 3800954,
+        "input_size": [
+          416,
+          416
+        ],
+        "backend": "opencv_cpu",
+        "settings": {
+          "score_threshold": 0.4,
+          "nms_iou": 0.5,
+          "max_detections": 50,
+          "pre_nms_top_k": 300
+        },
+        "output_names": [
+          "792",
+          "795",
+          "814",
+          "817",
+          "836",
+          "839"
+        ],
+        "preprocessing": {
+          "color": "RGB",
+          "mean": [
+            103.53,
+            116.28,
+            123.675
+          ],
+          "std": [
+            57.375,
+            57.12,
+            58.395
+          ],
+          "letterbox": "center_black_inter_area"
+        },
+        "postprocessing": "global_top_k_class_aware_nms",
+        "load_wall_seconds": 0.012093540999558172,
+        "score_calibrated": false
+      },
+      "partition_checks": {
+        "cases": {
+          "validation": 3,
+          "test": 6
+        },
+        "groups": {
+          "drawn-scene-00": "validation",
+          "drawn-scene-03": "test",
+          "drawn-scene-05": "test"
+        },
+        "byte_identical_streams": false
+      },
+      "cases": [
+        {
+          "session_id": "v00-negative",
+          "group_id": "drawn-scene-00",
+          "partition": "validation",
+          "stream_sha256": "3ea2899e3662fd6bbf0aa0ec7abc4e6de669197c6c5e95392b9e70df2cdafbf4",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 0,
+            "observed_frames": 17,
+            "observed_positive_frames": 0,
+            "presence_runs": 0,
+            "observed_presence_runs": 0,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": null,
+            "positive_frame_observation_fraction": null,
+            "mean_first_observation_delay_seconds": null,
+            "max_first_observation_delay_seconds": null
+          },
+          "runs": [],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 0,
+              "observed_frames": 0,
+              "observed_positive_frames": 0,
+              "presence_runs": 0,
+              "observed_presence_runs": 0,
+              "missed_presence_runs": 0,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": null,
+              "positive_frame_observation_fraction": null,
+              "mean_first_observation_delay_seconds": null,
+              "max_first_observation_delay_seconds": null
+            },
+            "runs": [],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 0,
+                "false_positives": 0,
+                "false_negatives": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "per_class": {}
+            }
+          }
+        },
+        {
+          "session_id": "v00-repeat",
+          "group_id": "drawn-scene-00",
+          "partition": "validation",
+          "stream_sha256": "d77295fd625446c3609af22a55e7f6186db3c507d6c0b66c2e6a3487f0e67b7c",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 12,
+            "observed_frames": 17,
+            "observed_positive_frames": 2,
+            "presence_runs": 2,
+            "observed_presence_runs": 2,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": 1.0,
+            "positive_frame_observation_fraction": 0.16666666666666666,
+            "mean_first_observation_delay_seconds": 0.06000000000000005,
+            "max_first_observation_delay_seconds": 0.1200000000000001
+          },
+          "runs": [
+            {
+              "start_frame": 14,
+              "end_frame_exclusive": 20,
+              "positive_frames": 6,
+              "observed_positive_frames": 1,
+              "start_seconds": 0.56,
+              "first_observation_frame": 14,
+              "first_observation_seconds": 0.56,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            },
+            {
+              "start_frame": 47,
+              "end_frame_exclusive": 53,
+              "positive_frames": 6,
+              "observed_positive_frames": 1,
+              "start_seconds": 1.88,
+              "first_observation_frame": 50,
+              "first_observation_seconds": 2.0,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            }
+          ],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 12,
+              "observed_frames": 0,
+              "observed_positive_frames": 0,
+              "presence_runs": 2,
+              "observed_presence_runs": 0,
+              "missed_presence_runs": 2,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": 0.0,
+              "positive_frame_observation_fraction": 0.0,
+              "mean_first_observation_delay_seconds": null,
+              "max_first_observation_delay_seconds": null
+            },
+            "runs": [
+              {
+                "start_frame": 14,
+                "end_frame_exclusive": 20,
+                "positive_frames": 6,
+                "observed_positive_frames": 0,
+                "start_seconds": 0.56,
+                "first_observation_frame": null,
+                "first_observation_seconds": null,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              },
+              {
+                "start_frame": 47,
+                "end_frame_exclusive": 53,
+                "positive_frames": 6,
+                "observed_positive_frames": 0,
+                "start_seconds": 1.88,
+                "first_observation_frame": null,
+                "first_observation_seconds": null,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              }
+            ],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 0,
+                "false_positives": 0,
+                "false_negatives": 12,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "per_class": {
+                "11": {
+                  "true_positives": 0,
+                  "false_positives": 0,
+                  "false_negatives": 12,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                }
+              }
+            }
+          }
+        },
+        {
+          "session_id": "v00-single",
+          "group_id": "drawn-scene-00",
+          "partition": "validation",
+          "stream_sha256": "ec3c6e242fb395a4f2581589c43302425346c8598fcf68322af7e24c1e2f93e8",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 6,
+            "observed_frames": 17,
+            "observed_positive_frames": 1,
+            "presence_runs": 1,
+            "observed_presence_runs": 1,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": 1.0,
+            "positive_frame_observation_fraction": 0.16666666666666666,
+            "mean_first_observation_delay_seconds": 0.08000000000000007,
+            "max_first_observation_delay_seconds": 0.08000000000000007
+          },
+          "runs": [
+            {
+              "start_frame": 18,
+              "end_frame_exclusive": 24,
+              "positive_frames": 6,
+              "observed_positive_frames": 1,
+              "start_seconds": 0.72,
+              "first_observation_frame": 20,
+              "first_observation_seconds": 0.8,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            }
+          ],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 6,
+              "observed_frames": 0,
+              "observed_positive_frames": 0,
+              "presence_runs": 1,
+              "observed_presence_runs": 0,
+              "missed_presence_runs": 1,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": 0.0,
+              "positive_frame_observation_fraction": 0.0,
+              "mean_first_observation_delay_seconds": null,
+              "max_first_observation_delay_seconds": null
+            },
+            "runs": [
+              {
+                "start_frame": 18,
+                "end_frame_exclusive": 24,
+                "positive_frames": 6,
+                "observed_positive_frames": 0,
+                "start_seconds": 0.72,
+                "first_observation_frame": null,
+                "first_observation_seconds": null,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              }
+            ],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 0,
+                "false_positives": 0,
+                "false_negatives": 6,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "per_class": {
+                "11": {
+                  "true_positives": 0,
+                  "false_positives": 0,
+                  "false_negatives": 6,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                }
+              }
+            }
+          }
+        },
+        {
+          "session_id": "v03-negative",
+          "group_id": "drawn-scene-03",
+          "partition": "test",
+          "stream_sha256": "0f3c37445919d1d61c6d9bb66fc591521b574425337a192cee6ef7c8bb79748c",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 0,
+            "observed_frames": 17,
+            "observed_positive_frames": 0,
+            "presence_runs": 0,
+            "observed_presence_runs": 0,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": null,
+            "positive_frame_observation_fraction": null,
+            "mean_first_observation_delay_seconds": null,
+            "max_first_observation_delay_seconds": null
+          },
+          "runs": [],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 0,
+              "observed_frames": 0,
+              "observed_positive_frames": 0,
+              "presence_runs": 0,
+              "observed_presence_runs": 0,
+              "missed_presence_runs": 0,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": null,
+              "positive_frame_observation_fraction": null,
+              "mean_first_observation_delay_seconds": null,
+              "max_first_observation_delay_seconds": null
+            },
+            "runs": [],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 0,
+                "false_positives": 0,
+                "false_negatives": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "per_class": {}
+            }
+          }
+        },
+        {
+          "session_id": "v03-repeat",
+          "group_id": "drawn-scene-03",
+          "partition": "test",
+          "stream_sha256": "e84085a74e682b097e08f711eb1ff77357520b8b6de16c3cfa88444dd27405d3",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 12,
+            "observed_frames": 17,
+            "observed_positive_frames": 2,
+            "presence_runs": 2,
+            "observed_presence_runs": 2,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": 1.0,
+            "positive_frame_observation_fraction": 0.16666666666666666,
+            "mean_first_observation_delay_seconds": 0.06,
+            "max_first_observation_delay_seconds": 0.12
+          },
+          "runs": [
+            {
+              "start_frame": 17,
+              "end_frame_exclusive": 23,
+              "positive_frames": 6,
+              "observed_positive_frames": 1,
+              "start_seconds": 0.68,
+              "first_observation_frame": 20,
+              "first_observation_seconds": 0.8,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            },
+            {
+              "start_frame": 50,
+              "end_frame_exclusive": 56,
+              "positive_frames": 6,
+              "observed_positive_frames": 1,
+              "start_seconds": 2.0,
+              "first_observation_frame": 50,
+              "first_observation_seconds": 2.0,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            }
+          ],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 12,
+              "observed_frames": 0,
+              "observed_positive_frames": 0,
+              "presence_runs": 2,
+              "observed_presence_runs": 0,
+              "missed_presence_runs": 2,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": 0.0,
+              "positive_frame_observation_fraction": 0.0,
+              "mean_first_observation_delay_seconds": null,
+              "max_first_observation_delay_seconds": null
+            },
+            "runs": [
+              {
+                "start_frame": 17,
+                "end_frame_exclusive": 23,
+                "positive_frames": 6,
+                "observed_positive_frames": 0,
+                "start_seconds": 0.68,
+                "first_observation_frame": null,
+                "first_observation_seconds": null,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              },
+              {
+                "start_frame": 50,
+                "end_frame_exclusive": 56,
+                "positive_frames": 6,
+                "observed_positive_frames": 0,
+                "start_seconds": 2.0,
+                "first_observation_frame": null,
+                "first_observation_seconds": null,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              }
+            ],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 0,
+                "false_positives": 0,
+                "false_negatives": 12,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "per_class": {
+                "11": {
+                  "true_positives": 0,
+                  "false_positives": 0,
+                  "false_negatives": 12,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                }
+              }
+            }
+          }
+        },
+        {
+          "session_id": "v03-single",
+          "group_id": "drawn-scene-03",
+          "partition": "test",
+          "stream_sha256": "a7f1770029903835a501c1c2f97ac7a03e91825f94efce03a257eed5e36c2d45",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 12,
+            "observed_frames": 17,
+            "observed_positive_frames": 2,
+            "presence_runs": 1,
+            "observed_presence_runs": 1,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": 1.0,
+            "positive_frame_observation_fraction": 0.16666666666666666,
+            "mean_first_observation_delay_seconds": 0.20000000000000007,
+            "max_first_observation_delay_seconds": 0.20000000000000007
+          },
+          "runs": [
+            {
+              "start_frame": 21,
+              "end_frame_exclusive": 33,
+              "positive_frames": 12,
+              "observed_positive_frames": 2,
+              "start_seconds": 0.84,
+              "first_observation_frame": 26,
+              "first_observation_seconds": 1.04,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            }
+          ],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 12,
+              "observed_frames": 0,
+              "observed_positive_frames": 0,
+              "presence_runs": 1,
+              "observed_presence_runs": 0,
+              "missed_presence_runs": 1,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": 0.0,
+              "positive_frame_observation_fraction": 0.0,
+              "mean_first_observation_delay_seconds": null,
+              "max_first_observation_delay_seconds": null
+            },
+            "runs": [
+              {
+                "start_frame": 21,
+                "end_frame_exclusive": 33,
+                "positive_frames": 12,
+                "observed_positive_frames": 0,
+                "start_seconds": 0.84,
+                "first_observation_frame": null,
+                "first_observation_seconds": null,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              }
+            ],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 0,
+                "false_positives": 0,
+                "false_negatives": 12,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "per_class": {
+                "11": {
+                  "true_positives": 0,
+                  "false_positives": 0,
+                  "false_negatives": 12,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                }
+              }
+            }
+          }
+        },
+        {
+          "session_id": "v05-negative",
+          "group_id": "drawn-scene-05",
+          "partition": "test",
+          "stream_sha256": "ddc7b3377402664709f54d9a4ed9a623c4c4597ab0851d409f79996bfdd6e02d",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 0,
+            "observed_frames": 17,
+            "observed_positive_frames": 0,
+            "presence_runs": 0,
+            "observed_presence_runs": 0,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": null,
+            "positive_frame_observation_fraction": null,
+            "mean_first_observation_delay_seconds": null,
+            "max_first_observation_delay_seconds": null
+          },
+          "runs": [],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 0,
+              "observed_frames": 0,
+              "observed_positive_frames": 0,
+              "presence_runs": 0,
+              "observed_presence_runs": 0,
+              "missed_presence_runs": 0,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": null,
+              "positive_frame_observation_fraction": null,
+              "mean_first_observation_delay_seconds": null,
+              "max_first_observation_delay_seconds": null
+            },
+            "runs": [],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 0,
+                "false_positives": 0,
+                "false_negatives": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "per_class": {}
+            }
+          }
+        },
+        {
+          "session_id": "v05-repeat",
+          "group_id": "drawn-scene-05",
+          "partition": "test",
+          "stream_sha256": "b3a14e118b2189fe6dd47e8401eb52acf540d1f77c5b9aae8bba3e89380d7d98",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 16,
+            "observed_frames": 17,
+            "observed_positive_frames": 3,
+            "presence_runs": 2,
+            "observed_presence_runs": 2,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": 1.0,
+            "positive_frame_observation_fraction": 0.1875,
+            "mean_first_observation_delay_seconds": 0.10000000000000009,
+            "max_first_observation_delay_seconds": 0.16000000000000014
+          },
+          "runs": [
+            {
+              "start_frame": 19,
+              "end_frame_exclusive": 27,
+              "positive_frames": 8,
+              "observed_positive_frames": 2,
+              "start_seconds": 0.76,
+              "first_observation_frame": 20,
+              "first_observation_seconds": 0.8,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            },
+            {
+              "start_frame": 52,
+              "end_frame_exclusive": 60,
+              "positive_frames": 8,
+              "observed_positive_frames": 1,
+              "start_seconds": 2.08,
+              "first_observation_frame": 56,
+              "first_observation_seconds": 2.24,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            }
+          ],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 16,
+              "observed_frames": 0,
+              "observed_positive_frames": 0,
+              "presence_runs": 2,
+              "observed_presence_runs": 0,
+              "missed_presence_runs": 2,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": 0.0,
+              "positive_frame_observation_fraction": 0.0,
+              "mean_first_observation_delay_seconds": null,
+              "max_first_observation_delay_seconds": null
+            },
+            "runs": [
+              {
+                "start_frame": 19,
+                "end_frame_exclusive": 27,
+                "positive_frames": 8,
+                "observed_positive_frames": 0,
+                "start_seconds": 0.76,
+                "first_observation_frame": null,
+                "first_observation_seconds": null,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              },
+              {
+                "start_frame": 52,
+                "end_frame_exclusive": 60,
+                "positive_frames": 8,
+                "observed_positive_frames": 0,
+                "start_seconds": 2.08,
+                "first_observation_frame": null,
+                "first_observation_seconds": null,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              }
+            ],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 0,
+                "false_positives": 0,
+                "false_negatives": 16,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "per_class": {
+                "11": {
+                  "true_positives": 0,
+                  "false_positives": 0,
+                  "false_negatives": 16,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                }
+              }
+            }
+          }
+        },
+        {
+          "session_id": "v05-single",
+          "group_id": "drawn-scene-05",
+          "partition": "test",
+          "stream_sha256": "712341d488a8c6b59f63da7772dd247f35d82dcd627f1d76d39d1c6e600eadb9",
+          "admitted_indices": [
+            0,
+            8,
+            14,
+            20,
+            26,
+            32,
+            38,
+            44,
+            50,
+            56,
+            62,
+            68,
+            74,
+            80,
+            86,
+            92,
+            98
+          ],
+          "presence": {
+            "schema_version": 1,
+            "max_gap_seconds": 1.0,
+            "observation_gaps": 0,
+            "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+            "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+            "frames_evaluated": 100,
+            "positive_frames": 8,
+            "observed_frames": 17,
+            "observed_positive_frames": 1,
+            "presence_runs": 1,
+            "observed_presence_runs": 1,
+            "missed_presence_runs": 0,
+            "left_censored_runs": 0,
+            "right_censored_runs": 0,
+            "presence_observation_fraction": 1.0,
+            "positive_frame_observation_fraction": 0.125,
+            "mean_first_observation_delay_seconds": 0.12,
+            "max_first_observation_delay_seconds": 0.12
+          },
+          "runs": [
+            {
+              "start_frame": 23,
+              "end_frame_exclusive": 31,
+              "positive_frames": 8,
+              "observed_positive_frames": 1,
+              "start_seconds": 0.92,
+              "first_observation_frame": 26,
+              "first_observation_seconds": 1.04,
+              "left_censored": false,
+              "right_censored": false,
+              "end_reason": "negative_label"
+            }
+          ],
+          "burst_counters": null,
+          "neural": {
+            "matched_indices": [],
+            "presence": {
+              "schema_version": 1,
+              "max_gap_seconds": 1.0,
+              "observation_gaps": 0,
+              "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+              "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+              "frames_evaluated": 100,
+              "positive_frames": 8,
+              "observed_frames": 0,
+              "observed_positive_frames": 0,
+              "presence_runs": 1,
+              "observed_presence_runs": 0,
+              "missed_presence_runs": 1,
+              "left_censored_runs": 0,
+              "right_censored_runs": 0,
+              "presence_observation_fraction": 0.0,
+              "positive_frame_observation_fraction": 0.0,
+              "mean_first_observation_delay_seconds": null,
+              "max_first_observation_delay_seconds": null
+            },
+            "runs": [
+              {
+                "start_frame": 23,
+                "end_frame_exclusive": 31,
+                "positive_frames": 8,
+                "observed_positive_frames": 0,
+                "start_seconds": 0.92,
+                "first_observation_frame": null,
+                "first_observation_seconds": null,
+                "left_censored": false,
+                "right_censored": false,
+                "end_reason": "negative_label"
+              }
+            ],
+            "objects": {
+              "schema_version": 1,
+              "frames_evaluated": 100,
+              "matching": "maximum_cardinality_per_frame_and_class",
+              "min_iou": 0.5,
+              "score_threshold": 0.4,
+              "micro": {
+                "true_positives": 0,
+                "false_positives": 0,
+                "false_negatives": 8,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "per_class": {
+                "11": {
+                  "true_positives": 0,
+                  "false_positives": 0,
+                  "false_negatives": 8,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                }
+              }
+            }
+          }
+        }
+      ],
+      "quality": {
+        "all": {
+          "schema_version": 1,
+          "frames_evaluated": 900,
+          "matching": "maximum_cardinality_per_frame_and_class",
+          "min_iou": 0.5,
+          "score_threshold": 0.4,
+          "micro": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 66,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "per_class": {
+            "11": {
+              "true_positives": 0,
+              "false_positives": 0,
+              "false_negatives": 66,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "validation": {
+          "schema_version": 1,
+          "frames_evaluated": 300,
+          "matching": "maximum_cardinality_per_frame_and_class",
+          "min_iou": 0.5,
+          "score_threshold": 0.4,
+          "micro": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 18,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "per_class": {
+            "11": {
+              "true_positives": 0,
+              "false_positives": 0,
+              "false_negatives": 18,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "test": {
+          "schema_version": 1,
+          "frames_evaluated": 600,
+          "matching": "maximum_cardinality_per_frame_and_class",
+          "min_iou": 0.5,
+          "score_threshold": 0.4,
+          "micro": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 48,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "per_class": {
+            "11": {
+              "true_positives": 0,
+              "false_positives": 0,
+              "false_negatives": 48,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        }
+      },
+      "matched_presence": {
+        "all": {
+          "schema_version": 1,
+          "max_gap_seconds": 1.0,
+          "observation_gaps": 0,
+          "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+          "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+          "frames_evaluated": 900,
+          "positive_frames": 66,
+          "observed_frames": 0,
+          "observed_positive_frames": 0,
+          "presence_runs": 9,
+          "observed_presence_runs": 0,
+          "missed_presence_runs": 9,
+          "left_censored_runs": 0,
+          "right_censored_runs": 0,
+          "presence_observation_fraction": 0.0,
+          "positive_frame_observation_fraction": 0.0,
+          "mean_first_observation_delay_seconds": null,
+          "max_first_observation_delay_seconds": null
+        },
+        "validation": {
+          "schema_version": 1,
+          "max_gap_seconds": 1.0,
+          "observation_gaps": 0,
+          "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+          "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+          "frames_evaluated": 300,
+          "positive_frames": 18,
+          "observed_frames": 0,
+          "observed_positive_frames": 0,
+          "presence_runs": 3,
+          "observed_presence_runs": 0,
+          "missed_presence_runs": 3,
+          "left_censored_runs": 0,
+          "right_censored_runs": 0,
+          "presence_observation_fraction": 0.0,
+          "positive_frame_observation_fraction": 0.0,
+          "mean_first_observation_delay_seconds": null,
+          "max_first_observation_delay_seconds": null
+        },
+        "test": {
+          "schema_version": 1,
+          "max_gap_seconds": 1.0,
+          "observation_gaps": 0,
+          "boundary_basis": "positive_annotation_frames_split_at_observation_gaps",
+          "delay_basis": "first_observed_video_timestamp_minus_first_positive_label",
+          "frames_evaluated": 600,
+          "positive_frames": 48,
+          "observed_frames": 0,
+          "observed_positive_frames": 0,
+          "presence_runs": 6,
+          "observed_presence_runs": 0,
+          "missed_presence_runs": 6,
+          "left_censored_runs": 0,
+          "right_censored_runs": 0,
+          "presence_observation_fraction": 0.0,
+          "positive_frame_observation_fraction": 0.0,
+          "mean_first_observation_delay_seconds": null,
+          "max_first_observation_delay_seconds": null
+        }
+      },
+      "prediction_content_sha256": "18c7e2425c3fffa11d167dad9965759366901b5435972ede97b905c92b054758",
+      "independent_evaluation": {
+        "all": {
+          "schema_version": 1,
+          "frames_evaluated": 900,
+          "matching": "maximum_cardinality_per_frame_and_class",
+          "min_iou": 0.5,
+          "score_threshold": 0.4,
+          "micro": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 66,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "per_class": {
+            "11": {
+              "true_positives": 0,
+              "false_positives": 0,
+              "false_negatives": 66,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          },
+          "evaluation_scope": "all_annotated_frames",
+          "sessions_evaluated": 9,
+          "aligned_prediction_frames": 153,
+          "missing_prediction_frames": 747,
+          "reference_sha256": "c23c23a2acc98ba53f99368e09bea2091a42c42e3b725cf4257d662c15eb27fe",
+          "prediction_sha256": "dc4ad638a5dd930cb42e0cb898ae9ebfbc34621db68c04f72ebe87db2fd95a19",
+          "prediction_score_floor": 0.4
+        },
+        "validation": {
+          "schema_version": 1,
+          "frames_evaluated": 300,
+          "matching": "maximum_cardinality_per_frame_and_class",
+          "min_iou": 0.5,
+          "score_threshold": 0.4,
+          "micro": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 18,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "per_class": {
+            "11": {
+              "true_positives": 0,
+              "false_positives": 0,
+              "false_negatives": 18,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          },
+          "evaluation_scope": "all_annotated_frames",
+          "sessions_evaluated": 3,
+          "aligned_prediction_frames": 51,
+          "missing_prediction_frames": 249,
+          "reference_sha256": "a0aed56b8b32cc10e039115639d281c1a4e02007da6bce729ad37a53fc542e3d",
+          "prediction_sha256": "618a222807447fb3d21269addf271b8677df222b9aed1fa93eb471eb6daf7a0f",
+          "prediction_score_floor": 0.4
+        },
+        "test": {
+          "schema_version": 1,
+          "frames_evaluated": 600,
+          "matching": "maximum_cardinality_per_frame_and_class",
+          "min_iou": 0.5,
+          "score_threshold": 0.4,
+          "micro": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 48,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "per_class": {
+            "11": {
+              "true_positives": 0,
+              "false_positives": 0,
+              "false_negatives": 48,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          },
+          "evaluation_scope": "all_annotated_frames",
+          "sessions_evaluated": 6,
+          "aligned_prediction_frames": 102,
+          "missing_prediction_frames": 498,
+          "reference_sha256": "3a91026b0623cc1d31df6807971dd5a901c825d475cb17607e21281bddd8345d",
+          "prediction_sha256": "6a70aca9cc6dc48a3a690232e7f9e40a5051679f2e706b4eadcd07b77c5db825",
+          "prediction_score_floor": 0.4
+        }
+      },
+      "measurements": [
+        {
+          "repetition": 1,
+          "order": [
+            "yolox-s",
+            "nanodet"
+          ],
+          "process_wall_seconds_including_startup": 11.597463402999892,
+          "resources": {
+            "load": {
+              "cpu_seconds": 0.012184540999999993,
+              "wall_seconds": 0.012184084000182338
+            },
+            "warmup": {
+              "cpu_seconds": 0.07056298100000001,
+              "wall_seconds": 0.07064719600020908
+            },
+            "dataset_inference_cpu_seconds": 10.207858388999995,
+            "dataset_inference_wall_seconds": 10.215779961996304,
+            "dataset_total_cpu_seconds": 11.368808131000002,
+            "dataset_total_wall_seconds": 11.376574826000251,
+            "forward_attempts_including_warmup": 154,
+            "dataset_forwards": 153,
+            "process_peak_rss_bytes_before_load": 54140928,
+            "process_peak_rss_bytes": 99516416
+          }
+        },
+        {
+          "repetition": 2,
+          "order": [
+            "nanodet",
+            "yolox-s"
+          ],
+          "process_wall_seconds_including_startup": 11.448461969999698,
+          "resources": {
+            "load": {
+              "cpu_seconds": 0.016585498000000004,
+              "wall_seconds": 0.016585264000241295
+            },
+            "warmup": {
+              "cpu_seconds": 0.08141747800000002,
+              "wall_seconds": 0.08141977399918687
+            },
+            "dataset_inference_cpu_seconds": 10.021604062999995,
+            "dataset_inference_wall_seconds": 10.023753720995046,
+            "dataset_total_cpu_seconds": 11.184564359,
+            "dataset_total_wall_seconds": 11.18678533899947,
+            "forward_attempts_including_warmup": 154,
+            "dataset_forwards": 153,
+            "process_peak_rss_bytes_before_load": 54259712,
+            "process_peak_rss_bytes": 99557376
+          }
+        },
+        {
+          "repetition": 3,
+          "order": [
+            "yolox-s",
+            "nanodet"
+          ],
+          "process_wall_seconds_including_startup": 11.55158777699944,
+          "resources": {
+            "load": {
+              "cpu_seconds": 0.012812601999999992,
+              "wall_seconds": 0.012813029000426468
+            },
+            "warmup": {
+              "cpu_seconds": 0.07755045299999999,
+              "wall_seconds": 0.07755311999972037
+            },
+            "dataset_inference_cpu_seconds": 10.152016642000012,
+            "dataset_inference_wall_seconds": 10.16243659799693,
+            "dataset_total_cpu_seconds": 11.316107028,
+            "dataset_total_wall_seconds": 11.326525936000507,
+            "forward_attempts_including_warmup": 154,
+            "dataset_forwards": 153,
+            "process_peak_rss_bytes_before_load": 54521856,
+            "process_peak_rss_bytes": 99467264
+          }
+        }
+      ],
+      "predictions": [
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 20,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 26,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-negative",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 20,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 26,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-repeat",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 20,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 26,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v00-single",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 20,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 26,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-negative",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 20,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 26,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-repeat",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 20,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 26,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v03-single",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 20,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 26,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-negative",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 20,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 26,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-repeat",
+          "frame_index": 98,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 0,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 8,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 14,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 20,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 26,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 32,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 38,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 44,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 50,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 56,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 62,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 68,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 74,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 80,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 86,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 92,
+          "objects": []
+        },
+        {
+          "kind": "frame",
+          "session_id": "v05-single",
+          "frame_index": 98,
+          "objects": []
+        }
+      ],
+      "resource_summary": {
+        "dataset_inference_cpu_seconds": {
+          "median": 10.152016642000012,
+          "min": 10.021604062999995,
+          "max": 10.207858388999995
+        },
+        "dataset_inference_wall_seconds": {
+          "median": 10.16243659799693,
+          "min": 10.023753720995046,
+          "max": 10.215779961996304
+        },
+        "dataset_total_cpu_seconds": {
+          "median": 11.316107028,
+          "min": 11.184564359,
+          "max": 11.368808131000002
+        },
+        "dataset_total_wall_seconds": {
+          "median": 11.326525936000507,
+          "min": 11.18678533899947,
+          "max": 11.376574826000251
+        },
+        "process_peak_rss_bytes": {
+          "median": 99516416,
+          "min": 99467264,
+          "max": 99557376
+        }
+      }
+    }
+  },
+  "paired_comparison": {
+    "validation": {
+      "schema_version": 1,
+      "direction": "candidate_minus_baseline",
+      "partition": "validation",
+      "evaluation_scope": "all_annotated_frames",
+      "matching": "maximum_cardinality_per_frame_and_class",
+      "evaluation_parameters": {
+        "min_iou": 0.5,
+        "score_threshold": 0.4,
+        "num_classes": 80,
+        "max_boxes_per_frame": 500
+      },
+      "sessions_compared": 3,
+      "reference_sha256": "a0aed56b8b32cc10e039115639d281c1a4e02007da6bce729ad37a53fc542e3d",
+      "baseline_report_sha256": "95dd1b446f6499943b46dc53013cbb57b9aec35495b6844091ec20471e0ddfea",
+      "candidate_report_sha256": "8f168019f008d36dd88d860f5942d2dcb464063125af98c79d75b78e733b49ae",
+      "baseline_prediction_sha256": "3f83e1f78410b67c106a99febbae693c46e275d1f79d72eb2b659a131f5c7f8e",
+      "candidate_prediction_sha256": "618a222807447fb3d21269addf271b8677df222b9aed1fa93eb471eb6daf7a0f",
+      "baseline_score_floor": 0.4,
+      "candidate_score_floor": 0.4,
+      "baseline": {
+        "micro": {
+          "true_positives": 3,
+          "false_positives": 0,
+          "false_negatives": 15,
+          "precision": 1.0,
+          "recall": 0.16666666666666666,
+          "f1": 0.2857142857142857
+        },
+        "frames_evaluated": 300,
+        "aligned_prediction_frames": 51,
+        "missing_prediction_frames": 249
+      },
+      "candidate": {
+        "micro": {
+          "true_positives": 0,
+          "false_positives": 0,
+          "false_negatives": 18,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "frames_evaluated": 300,
+        "aligned_prediction_frames": 51,
+        "missing_prediction_frames": 249
+      },
+      "delta": {
+        "micro": {
+          "true_positives": -3,
+          "false_positives": 0,
+          "false_negatives": 3,
+          "precision": null,
+          "recall": -0.16666666666666666,
+          "f1": -0.2857142857142857
+        },
+        "frames_evaluated": 0,
+        "aligned_prediction_frames": 0,
+        "missing_prediction_frames": 0
+      },
+      "per_class_delta": {
+        "11": {
+          "true_positives": -3,
+          "false_positives": 0,
+          "false_negatives": 3,
+          "precision": null,
+          "recall": -0.16666666666666666,
+          "f1": -0.2857142857142857
+        }
+      }
+    },
+    "test": {
+      "schema_version": 1,
+      "direction": "candidate_minus_baseline",
+      "partition": "test",
+      "evaluation_scope": "all_annotated_frames",
+      "matching": "maximum_cardinality_per_frame_and_class",
+      "evaluation_parameters": {
+        "min_iou": 0.5,
+        "score_threshold": 0.4,
+        "num_classes": 80,
+        "max_boxes_per_frame": 500
+      },
+      "sessions_compared": 6,
+      "reference_sha256": "3a91026b0623cc1d31df6807971dd5a901c825d475cb17607e21281bddd8345d",
+      "baseline_report_sha256": "4c4b2c16a2445bdc3b35684dfe58c7444045aeb6d282f55facd48ecf48b6d0c9",
+      "candidate_report_sha256": "c261a34d16f7edb61c03d89b241f21a373d19eb37fee414419c09c5e4248f021",
+      "baseline_prediction_sha256": "79d6ecc4cd43582adab7e55c7b36440c8c5e5bfdd702874d57718c4d98d6b019",
+      "candidate_prediction_sha256": "6a70aca9cc6dc48a3a690232e7f9e40a5051679f2e706b4eadcd07b77c5db825",
+      "baseline_score_floor": 0.4,
+      "candidate_score_floor": 0.4,
+      "baseline": {
+        "micro": {
+          "true_positives": 8,
+          "false_positives": 0,
+          "false_negatives": 40,
+          "precision": 1.0,
+          "recall": 0.16666666666666666,
+          "f1": 0.2857142857142857
+        },
+        "frames_evaluated": 600,
+        "aligned_prediction_frames": 102,
+        "missing_prediction_frames": 498
+      },
+      "candidate": {
+        "micro": {
+          "true_positives": 0,
+          "false_positives": 0,
+          "false_negatives": 48,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "frames_evaluated": 600,
+        "aligned_prediction_frames": 102,
+        "missing_prediction_frames": 498
+      },
+      "delta": {
+        "micro": {
+          "true_positives": -8,
+          "false_positives": 0,
+          "false_negatives": 8,
+          "precision": null,
+          "recall": -0.16666666666666666,
+          "f1": -0.2857142857142857
+        },
+        "frames_evaluated": 0,
+        "aligned_prediction_frames": 0,
+        "missing_prediction_frames": 0
+      },
+      "per_class_delta": {
+        "11": {
+          "true_positives": -8,
+          "false_positives": 0,
+          "false_negatives": 8,
+          "precision": null,
+          "recall": -0.16666666666666666,
+          "f1": -0.2857142857142857
+        }
+      }
+    }
+  }
+}
