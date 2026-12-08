@@ -168,16 +168,42 @@ Se conservan las garantías D3/D6 del adaptador y del backend:
 
 ## Vectores y pruebas locales
 
-`tests/test_temporal.py` cubre 52 casos: los seis vectores de conversión,
+`tests/test_temporal.py` cubre 60 casos: los seis vectores de conversión,
 cero, límites `2**53`/`2**63-1`, overflow, negativos, `NaN`/infinito,
 representaciones no canónicas, calidad/origen, reloj de pared, empates,
 retrocesos, reset, cancelación, huecos abiertos y cerrados, umbral exacto,
-intervalos colapsados, separación de sesiones y rechazo de solapes.
+intervalos colapsados, separación de sesiones y rechazo de solapes. Además
+comprueba que intervalos y huecos cerrados particionan la cobertura sin
+intersecciones ni omisiones silenciosas, que solo hay una cola censurada
+coherente con `last_ns` y el motivo de cierre, que un informe vacío no puede
+tener cobertura y que la cobertura de inferencia se declara aparte y debe
+caer dentro de la captura.
 
 La batería de aceptación A/B y el recorrido HTTP/SQLite/consola se mantienen
 en el [ADR 0033](0033-synthetic-adapter-contract-proposal.md). La ejecución
 independiente de Santiago sigue pendiente; las pruebas de Miguel no la
 sustituyen.
+
+### Revisión cruzada incorporada (2026-12-08)
+
+Santiago revisó `b721f69` y dejó tres contraejemplos de `CoverageReport` en
+[#141](https://github.com/SantiagoMB7766/Sanvic/pull/141#issuecomment-7525306583).
+Se corrigieron y se añadieron pruebas de regresión:
+
+- Intersección entre intervalo y hueco: ahora intervalos y huecos cerrados
+  deben particionar `[first_ns, last_ns]` sin solapes ni omisiones silenciosas.
+- Varias colas censuradas: se exige una sola, al final, con
+  `start_ns == last_ns` y el mismo motivo que el cierre.
+- Informe con `observations == 0` pero cobertura: se rechaza; un informe vacío
+  no declara intervalos, huecos ni cobertura de inferencia.
+
+También se separó la cobertura de captura de la de inferencia.
+`SessionTimeline.observe` acepta `status` como metadato y solo registra
+cobertura de captura. La cobertura de inferencia se declara explícitamente con
+`SessionTimeline.observe_inference(start_ns, end_ns)` y debe caer dentro de la
+captura conocida. Así, usar `observe` para `skipped`, `error` o `abstain` no
+implica que se haya inferido nada. El presupuesto/streaming de listas en
+sesiones largas sigue siendo un límite declarado, no resuelto por este ADR.
 
 ### Resultados locales verificables
 

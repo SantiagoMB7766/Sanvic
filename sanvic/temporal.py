@@ -317,7 +317,12 @@ class Gap:
 
 @dataclass(frozen=True, slots=True)
 class CoverageReport:
-    """Closed-session coverage with explicit gaps and censored tail."""
+    """Closed-session capture coverage with explicit gaps and censored tail.
+
+    ``intervals`` and ``gaps`` describe capture coverage only. Inference
+    coverage is never derived from capture timestamps: a consumer that actually
+    processed frames declares it with ``SessionTimeline.observe_inference``.
+    """
 
     session_id: str
     intervals: tuple[Interval, ...]
@@ -327,6 +332,8 @@ class CoverageReport:
     first_ns: int | None
     last_ns: int | None
     close_reason: str
+    inference_intervals: tuple[Interval, ...] = ()
+    status_counts: tuple[tuple[str, int], ...] = ()
 
     def __post_init__(self) -> None:
         _technical_id(self.session_id)
@@ -339,30 +346,105 @@ class CoverageReport:
             or not 0 <= self.ties <= max(self.observations - 1, 0)
         ):
             raise TemporalError("invalid_coverage")
+
         previous_end = 0
         for interval in self.intervals:
             if type(interval) is not Interval or interval.start_ns < previous_end:
                 raise TemporalError("invalid_coverage")
             previous_end = interval.end_ns
+
         previous_gap_end = 0
-        for gap in self.gaps:
+        censored = 0
+        for index, gap in enumerate(self.gaps):
             if type(gap) is not Gap or gap.start_ns < previous_gap_end:
                 raise TemporalError("invalid_coverage")
-            if gap.end_ns is not None:
+            if gap.end_ns is None:
+                censored += 1
+                if index != len(self.gaps) - 1:
+                    raise TemporalError("invalid_coverage")
+            else:
                 previous_gap_end = gap.end_ns
-        if self.observations == 0:
-            if self.first_ns is not None or self.last_ns is not None:
+        if censored > 1:
+            raise TemporalError("invalid_coverage")
+
+        seen: set[str] = set()
+        total = 0
+        for entry in self.status_counts:
+            if (
+                type(entry) is not tuple
+                or len(entry) != 2
+                or type(entry[0]) is not str
+                or entry[0] not in OBSERVATION_STATUSES
+                or entry[0] in seen
+                or type(entry[1]) is not int
+                or entry[1] < 0
+            ):
                 raise TemporalError("invalid_coverage")
-        else:
-            first = _uint63(self.first_ns, code="invalid_coverage")
-            last = _uint63(self.last_ns, code="invalid_coverage")
-            if first > last:
+            seen.add(entry[0])
+            total += entry[1]
+        if self.status_counts and total != self.observations:
+            raise TemporalError("invalid_coverage")
+
+        previous_inference_end = 0
+        for interval in self.inference_intervals:
+            if type(interval) is not Interval or interval.start_ns < previous_inference_end:
+                raise TemporalError("invalid_coverage")
+            previous_inference_end = interval.end_ns
+
+        if self.observations == 0:
+            if (
+                self.first_ns is not None
+                or self.last_ns is not None
+                or self.intervals
+                or self.gaps
+                or self.inference_intervals
+            ):
+                raise TemporalError("invalid_coverage")
+            return
+
+        first = _uint63(self.first_ns, code="invalid_coverage")
+        last = _uint63(self.last_ns, code="invalid_coverage")
+        if first > last:
+            raise TemporalError("invalid_coverage")
+
+        # Intervals plus closed gaps must partition ``[first, last]`` without
+        # overlaps or silent holes. A censored gap may only extend the tail.
+        spans = [(interval.start_ns, interval.end_ns) for interval in self.intervals]
+        spans += [
+            (gap.start_ns, gap.end_ns)
+            for gap in self.gaps
+            if gap.end_ns is not None
+        ]
+        spans.sort()
+        cursor = first
+        for start, end in spans:
+            if start != cursor or end > last:
+                raise TemporalError("invalid_coverage")
+            cursor = end
+        if first < last and (not spans or cursor != last):
+            raise TemporalError("invalid_coverage")
+        if self.gaps and self.gaps[-1].end_ns is None:
+            if self.gaps[-1].start_ns != last or self.gaps[-1].reason != self.close_reason:
+                raise TemporalError("invalid_coverage")
+
+        # Inference coverage must be declared inside known capture coverage.
+        for interval in self.inference_intervals:
+            if not any(
+                covered.start_ns <= interval.start_ns
+                and interval.end_ns <= covered.end_ns
+                for covered in self.intervals
+            ):
                 raise TemporalError("invalid_coverage")
 
     @property
     def covered_ns(self) -> int:
-        """Known coverage duration; ties never add fictitious time."""
+        """Known capture duration; ties never add fictitious time."""
         return sum(interval.duration_ns for interval in self.intervals)
+
+    @property
+    def inference_covered_ns(self) -> int:
+        """Explicitly declared inference duration, never inferred from capture."""
+        return sum(interval.duration_ns for interval in self.inference_intervals)
 
     @property
     def censored_tail(self) -> Gap | None:
@@ -388,6 +470,8 @@ class SessionTimeline:
     _start_ns: int | None = None
     _intervals: list[Interval] = field(default_factory=list)
     _gaps: list[Gap] = field(default_factory=list)
+    _inference_intervals: list[Interval] = field(default_factory=list)
+    _status_counts: dict[str, int] = field(default_factory=dict)
     _close_reason: str | None = None
 
     def __post_init__(self) -> None:
@@ -399,10 +483,19 @@ class SessionTimeline:
     def closed(self) -> bool:
         return self._close_reason is not None
 
-    def observe(self, timestamp_ns: int, frame_index: int) -> None:
-        """Append one observation without altering its timestamp."""
+    def observe(
+        self, timestamp_ns: int, frame_index: int, status: str = "observation"
+    ) -> None:
+        """Append one capture observation without altering its timestamp.
+
+        ``status`` is descriptive only. Capture coverage is recorded for every
+        accepted observation; inference coverage is never derived from it.
+        Call :meth:`observe_inference` when frames were actually processed.
+        """
         if self.closed:
             raise TemporalError("stale_session")
+        if type(status) is not str or status not in OBSERVATION_STATUSES:
+            raise TemporalError("invalid_status")
         timestamp = _uint63(timestamp_ns)
         index = _uint63(frame_index, code="invalid_frame_index")
         if self._last_index is not None:
@@ -417,6 +510,7 @@ class SessionTimeline:
             self._last_index = index
             self._start_ns = timestamp
             self._observations = 1
+            self._status_counts[status] = self._status_counts.get(status, 0) + 1
             return
 
         delta = timestamp - self._last_ns
@@ -432,6 +526,18 @@ class SessionTimeline:
         self._last_ns = timestamp
         self._last_index = index
         self._observations += 1
+        self._status_counts[status] = self._status_counts.get(status, 0) + 1
+
+    def observe_inference(self, start_ns: int, end_ns: int) -> None:
+        """Declare one interval where an inference actually ran.
+
+        The interval is validated against capture coverage when the report is
+        produced. This keeps capture and inference coverage separate instead of
+        assuming that every captured frame was processed.
+        """
+        if self.closed:
+            raise TemporalError("stale_session")
+        self._inference_intervals.append(Interval(start_ns, end_ns))
 
     def _close_interval(self, end_ns: int) -> None:
         if self._start_ns is not None and end_ns > self._start_ns:
@@ -468,6 +574,13 @@ class SessionTimeline:
             self._first_ns,
             self._last_ns,
             self._close_reason,
+            tuple(
+                sorted(
+                    self._inference_intervals,
+                    key=lambda interval: (interval.start_ns, interval.end_ns),
+                )
+            ),
+            tuple(sorted(self._status_counts.items())),
         )
 
     def reset(self, new_clock: SessionClock) -> "SessionTimeline":

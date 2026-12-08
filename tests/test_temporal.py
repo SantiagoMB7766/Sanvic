@@ -344,3 +344,124 @@ def test_report_rejects_overlapping_or_inconsistent_coverage():
         )
     with pytest.raises(TemporalError, match="^invalid_coverage$"):
         CoverageReport("session-01", (), (), 2, 2, 0, 1, "source_closed")
+
+
+def test_coverage_rejects_interval_overlapping_a_closed_gap():
+    with pytest.raises(TemporalError, match="^invalid_coverage$"):
+        CoverageReport(
+            "session-01",
+            (Interval(0, 10),),
+            (Gap(5, 8, "capture_gap", False),),
+            2,
+            0,
+            0,
+            10,
+            "source_closed",
+        )
+
+
+def test_coverage_rejects_more_than_one_censored_tail():
+    with pytest.raises(TemporalError, match="^invalid_coverage$"):
+        CoverageReport(
+            "session-01",
+            (),
+            (
+                Gap(1, None, "source_closed", True),
+                Gap(2, None, "source_closed", True),
+            ),
+            2,
+            0,
+            1,
+            2,
+            "source_closed",
+        )
+
+
+def test_empty_report_rejects_intervals_or_gaps():
+    for intervals, gaps in [((Interval(0, 10),), ()), ((), (Gap(0, 10, "capture_gap", False),))]:
+        with pytest.raises(TemporalError, match="^invalid_coverage$"):
+            CoverageReport("session-01", intervals, gaps, 0, 0, None, None, "source_closed")
+
+
+def test_coverage_rejects_silent_holes_and_out_of_bounds_tails():
+    # first=0, last=20 but only [10,20) is explained: [0,10) is silently missing.
+    with pytest.raises(TemporalError, match="^invalid_coverage$"):
+        CoverageReport(
+            "session-01", (Interval(10, 20),), (), 2, 0, 0, 20, "source_closed"
+        )
+    # A censored tail must start at the last known instant and use the close reason.
+    with pytest.raises(TemporalError, match="^invalid_coverage$"):
+        CoverageReport(
+            "session-01",
+            (Interval(0, 10),),
+            (Gap(5, None, "source_closed", True),),
+            2,
+            0,
+            0,
+            10,
+            "source_closed",
+        )
+    with pytest.raises(TemporalError, match="^invalid_coverage$"):
+        CoverageReport(
+            "session-01",
+            (Interval(0, 10),),
+            (Gap(10, None, "cancelled", True),),
+            2,
+            0,
+            0,
+            10,
+            "source_closed",
+        )
+
+
+def test_capture_coverage_never_implies_inference_coverage():
+    timeline = SessionTimeline(_clock(), max_gap_ns=1_000_000_000)
+    timeline.observe(0, 0, "observation")
+    timeline.observe(40_000_000, 1, "skipped")
+    timeline.observe(80_000_000, 2, "observation")
+    report = timeline.close("source_closed")
+    assert report.covered_ns == 80_000_000
+    assert report.inference_intervals == ()
+    assert report.inference_covered_ns == 0
+    assert report.status_counts == (
+        ("observation", 2),
+        ("skipped", 1),
+    )
+
+    # Only an explicit declaration adds inference coverage.
+    timeline = SessionTimeline(_clock(), max_gap_ns=1_000_000_000)
+    timeline.observe(0, 0)
+    timeline.observe(40_000_000, 1)
+    timeline.observe_inference(0, 40_000_000)
+    report = timeline.close("source_closed")
+    assert report.inference_intervals == (Interval(0, 40_000_000),)
+    assert report.inference_covered_ns == 40_000_000
+    assert report.covered_ns == 40_000_000
+
+
+def test_inference_coverage_must_be_inside_capture_coverage():
+    timeline = SessionTimeline(_clock(), max_gap_ns=1_000_000_000)
+    timeline.observe(0, 0)
+    timeline.observe(40_000_000, 1)
+    timeline.observe(2_000_000_000, 2)
+    timeline.observe_inference(80_000_000, 120_000_000)  # inside the capture gap
+    with pytest.raises(TemporalError, match="^invalid_coverage$"):
+        timeline.close("source_closed")
+
+
+def test_observe_rejects_unknown_status_and_tracks_declared_statuses():
+    timeline = SessionTimeline(_clock(), max_gap_ns=1_000_000_000)
+    with pytest.raises(TemporalError, match="^invalid_status$"):
+        timeline.observe(0, 0, "alert")
+    timeline.observe(0, 0, "event")
+    timeline.observe(1, 1, "abstain")
+    report = timeline.close("source_closed")
+    assert report.status_counts == (("abstain", 1), ("event", 1))
+
+
+def test_observe_inference_is_rejected_after_close():
+    timeline = SessionTimeline(_clock(), max_gap_ns=1_000_000_000)
+    timeline.observe(0, 0)
+    timeline.close("source_closed")
+    with pytest.raises(TemporalError, match="^stale_session$"):
+        timeline.observe_inference(0, 1)
