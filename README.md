@@ -2,7 +2,7 @@
 
 Prototipo de visión artificial local para investigar acontecimientos observables en vídeo. Proyecto empresarial y base de investigación del TFG de Matemáticas e Ingeniería de Software.
 
-## Estado actual — 7 de diciembre de 2026
+## Estado actual — 8 de diciembre de 2026
 
 Sanvic procesa vídeo local, identifica cambios visuales, los agrupa en episodios temporales y puede ejecutar un detector neuronal de objetos. La red es opcional: requiere un modelo local aprobado y no se descarga nada durante la ejecución.
 
@@ -23,6 +23,10 @@ Detectar un objeto no permite concluir que se ha producido un hurto, una agresi�
 | Presencia anotada | Evaluador temporal incremental con cobertura, primera observación y censura; barrido de fase/duración/fondo y contraste neuronal acotado. |
 | Matemáticas | IoU temporal y espacial; emparejamiento de cardinalidad máxima; métricas por evento y evaluación incremental de objetos por clase y sesión (precisión, recall y F1 micro). |
 | Calidad | Benchmark aislado y medición de carga concurrente sobre bases desechables; instalación con versiones y hashes fijados; pytest, Ruff y pip-audit estricto. CI en Linux 3.11/3.12 y configuración de comprobación macOS 3.12. |
+
+**Avance de Santiago: 24 % (6/25 criterios), 0 puntos preparados completos y 76 pendientes.** Este indicador mide entregables de IA del MVP acotado, no precisión ni avance global. El corpus autorizado y el caso de uso acordado siguen siendo los bloqueos principales (#48, #50–#52).
+
+El backend y la consola operan con eventos sintéticos. La línea de infraestructura incluye [artefactos locales](docs/LOCAL_ARTIFACT.md), [inventario de distribución](docs/DISTRIBUTION_INVENTORY.md), [estabilidad prolongada](docs/LOCAL_STABILITY_3600.md) y el [perfil de contrato congelable](docs/MVP_CONTRACT_FREEZE.md); no equivalen a un piloto real ni a aprobación de todos los contratos. El [laboratorio de copias cifradas](docs/AGE_BACKUP_LAB.md) es opt-in y no cifra la base activa.
 
 ## Instalación y prueba básica
 
@@ -133,6 +137,8 @@ El barrido se ejecuta con `python -m sanvic.presence_experiment --output-dir rep
 Falta medir precisión/recall de objetos sobre un conjunto representativo anotado, más allá de dibujos sintéticos, calidad semántica de incidentes, energía y rendimiento en el ordenador del usuario. La memoria nativa de la red y del decodificador no está limitada por el búfer JPEG ni medida por `tracemalloc`; el ensayo009 sí registra RSS de procesos completos aislados. Reducir la frecuencia neuronal puede omitir eventos rápidos; ese compromiso todavía debe evaluarse en escenas representativas.
 
 ## Continuidad de la línea de Santiago
+
+Preparación offline: [extracción y catálogo](docs/FRAME_EXTRACTION.md), [selección de candidatos de Open Images](docs/LEARNING_DATA.md), [prototipos de objetos](docs/OBJECT_PROTOTYPES.md) y [optimización de ranking YOLOX](docs/EXPERIMENTO_016.md). También se incluye [regresión temporal escalar incremental](docs/EXPERIMENTO_017.md), con estado constante, horizonte acotado y abstención por residuos; los cambios de dirección no observados pueden empeorar la predicción. Herramientas offline experimentales, sin corpus real ni nuevos pesos. No cambian los defaults ni validan incidentes. No hay reconocimiento de vocabulario abierto conectado al motor.
 
 [Alcance y estado de IA](docs/SANTIAGO.md) · [25 criterios](docs/SANTIAGO_PROGRESS.json) · [protocolo del corpus](docs/CORPUS_PROTOCOL.md). El [verificador explícito de bytes](docs/CORPUS_MEDIA.md) contrasta archivos locales con el manifiesto con presupuestos y búfer de 1 MiB; `python -m sanvic.corpus_preflight` comprueba mínimos estructurales. El [importador CVAT](docs/CVAT_IMPORT.md) conserva huecos y exige mapeo de clases y confirmación de revisión. El importador rechaza metadatos críticos ambiguos y contenido fuera de su perfil. No certifican derechos, alineación ni representatividad.
 
