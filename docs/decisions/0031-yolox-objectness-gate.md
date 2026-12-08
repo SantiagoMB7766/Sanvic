@@ -1,0 +1,3 @@
+# ADR 0031 — Filtro exacto de objectness antes del ranking YOLOX
+
+Aplicar la cota score = objectness × max(clase) ≤ objectness únicamente tras verificar todos los scores en [0,1] y finitud del tensor. Usar la comparación inclusiva del mismo dtype para conservar redondeo, índices originales y desempate estable. En densidad de elegibles ≥ 1/2 evitar copiar el tensor y mantener ranking completo. No se cambia el punto operativo ni se evita la validación de filas descartadas. Mantener el candidato sujeto a CI y pruebas de modelo explícitas; [experimento 016](../EXPERIMENTO_016.md) mide solo el ranking y declara el coste denso y límites. No inferir calidad real, memoria ni ahorro de energía a partir de este ensayo. #50 permanece abierta.
