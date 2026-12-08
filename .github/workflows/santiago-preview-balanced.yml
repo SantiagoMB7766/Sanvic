@@ -38,3 +38,43 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Benchmark failed' }
           python tools/webcam/run_demo.py --help
           if ($LASTEXITCODE -ne 0) { throw 'Launcher failed' }
+      - name: Real ONNX with synthetic video and simulated display
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force models/public | Out-Null
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox/object_detection_yolox_2022nov.onnx' -OutFile 'models/public/yolox_s.onnx'
+          if ((Get-FileHash 'models/public/yolox_s.onnx' -Algorithm SHA256).Hash -ne 'c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063') { throw 'Model hash mismatch' }
+          @'
+          import contextlib, io, json, sys
+          import cv2
+          from sanvic import cli
+          results = {}
+          for profile in ("standard", "fast", "balanced"):
+              rendered = [0]
+              def show(_name, image):
+                  assert image.ndim == 3 and image.shape[2] == 3
+                  rendered[0] += 1
+              cv2.imshow = show
+              cv2.waitKey = lambda _delay: -1
+              cv2.destroyAllWindows = lambda: None
+              sys.argv = ["sanvic", "--source", "synthetic_stop_sign", "--model",
+                          "models/public/yolox_s.onnx", "--seconds", "4", "--preview",
+                          "--preview-contours", "--preview-contour-profile", profile,
+                          "--opencv-threads", "1", "--detection-fps", "1"]
+              output = io.StringIO()
+              with contextlib.redirect_stdout(output):
+                  cli.main()
+              data = json.loads(output.getvalue())
+              d = data["object_detection"]
+              assert rendered[0] == data["input_frames"]
+              assert d["detections_counted_across_frames"] > 0
+              results[profile] = {
+                  "rendered": rendered[0], "inferred": d["frames_inferred"],
+                  "detections": d["detections_counted_across_frames"],
+                  "wall_s": data["wall_seconds"], "cpu_s": data["cpu_seconds"],
+                  "max_frame_s": data["resources"]["frame_processing_max_wall_seconds"]
+              }
+          assert len({(v["rendered"], v["inferred"], v["detections"]) for v in results.values()}) == 1
+          print("REAL_ONNX_SYNTHETIC_DISPLAY", json.dumps(results))
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Real ONNX smoke failed' }
