@@ -17,5 +17,20 @@ Mismas escenas de una y cuatro elipses, siete repeticiones de 30
 observaciones frescas, un hilo, orden alterno y calentamiento. CPU del
 proceso, no captura, inferencia ni render. La IoU entre polígonos es
 concordancia entre perfiles, no precisión frente a máscaras reales.
-Las mediciones se publican en la PR; no atribuir mejora de webcam
-física hasta que Santiago repita la prueba. No cerrar O03.
+## Resultados de Windows
+
+[Run 48166461929](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48166461929),
+job 147832561002, candidato `d94d730`. Windows Server 2025,
+Python 3.12.10, OpenCV 4.14.0, NumPy 2.5.5, un hilo, OpenCL desactivado.
+148 pruebas focales y Ruff aprobados.
+
+| Figuras | CPU estándar mediana (ms) | CPU rápida mediana (ms) | Reducción | Contornos estándar/rápido |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 3,646 | 1,563 | 57,1% | 1/1 |
+| 4 | 13,542 | 2,604 | 80,8% | 4/2 |
+
+IoU de los polígonos emparejados 0,961598. La segunda fila reduce también
+el número de contornos; los restantes objetos conservan cajas. No mide
+inferencia, FPS físicos, RSS ni energía. Las siete repeticiones se
+conservan en el log. La PR #150 está integrada; #149 se cerró
+administrativamente durante la pausa. Retest físico pendiente; no cerrar O03.

@@ -2,7 +2,46 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Revisión actual — 8 de diciembre de 2026, #149/#151
+## Estado vigente — pausa de estabilización, 8 de diciembre de 2026
+
+Santiago solicita detener funcionalidades nuevas y priorizar integración,
+cierre de tareas y mantenimiento. Miguel acepta la pausa, pero no el archivo
+de sus issues con criterios pendientes. Consultar la
+[rama de coordinación](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai)
+antes de cada petición y no duplicar su trabajo. El estado de GitHub prevalece.
+
+Auditoría del árbol `ca4a0334b08a174fcee81543903e2cf450f74db6`:
+[run 48169394274, job de auditoría](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48169394274/job/147842947262).
+353 archivos (351 texto, dos capturas), 284 enlaces Markdown relativos con
+destino existente, sin duplicados exactos ni artefactos generados
+versionados. Sintaxis Python, JSON, JSONL y TOML correctas, 1496 pytest
+aprobadas y 4 omitidas, Ruff sobre sanvic/tests/tools, pip check y CLI
+sintética de 300 frames correctos. No equivale a revisión semántica línea
+por línea, verificación de anclas/URLs externas o prueba de hardware.
+
+La revisión detectó cuatro documentos sin referencia nominal desde otros
+archivos. No prueba desuso: conservar [relevo histórico #138/#140](SANTIAGO_CONTINUITY_138.md)
+y remitir los tres de infraestructura a Miguel
+([referencias](EXTERNAL_REFERENCES_MIGUEL.md), [actualización local](LOCAL_UPDATE.md),
+[tipado](PYTHON_TYPING.md)). Dos ADR tienen el número 0031 pero contenido
+distinto: [cifrado](decisions/0031-authenticated-backup-encryption-proposal.md)
+y [YOLOX](decisions/0031-yolox-objectness-gate.md). Identificarlos por
+título/ruta, conservar enlaces históricos y reservar números futuros
+sin colisión; no borrarlos.
+
+#150 y #153 integradas, #151 cerrada como herramienta; #158 integrada
+con cotejo de ambas líneas. #149 cerrada administrativamente por solicitud
+de Santiago, retest de fluidez y WSL pendientes. [Exp. 033](EXPERIMENTO_033.md)
+recoge la medición Windows. #156 reproducida independientemente:
+[run 48169640812](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48169640812),
+VFR exacto, fallback 7 ms, 1008 equivalencias; no se modifica el runtime.
+
+**7/25 criterios integrados (28%), 0 preparados, 72 pendientes.**
+No iniciar nuevos entregables hasta reanudar desarrollo. C03/C04/O03
+y criterios de #48/#50–#52 siguen pendientes. No confundir cierre de
+GitHub con aceptación técnica.
+
+## Revisión histórica — 8 de diciembre de 2026, #149/#151
 
 Main comprobado `71a7790bdd4a138d99cadcb18006ed0bcb3653ef`. #150 integrada
 con autorización de Santiago, CI 12/12 verde. El fundador confirmó webcam

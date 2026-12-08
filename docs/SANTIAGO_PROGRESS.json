@@ -145,7 +145,7 @@
       "criterion": "Estabilidad prolongada y portabilidad del motor IA validadas",
       "weight": 4,
       "status": "pending",
-      "evidence": "Demo Windows y prueba física inicial #149/#150; perfil rápido medido en sintético, retest de fluidez, estabilidad prolongada y plataformas objetivo pendientes."
+      "evidence": "Demo Windows y prueba física inicial #149/#150; perfil rápido medido en sintético. #149 cerrada administrativamente, retest de fluidez, estabilidad prolongada y plataformas objetivo pendientes."
     },
     {
       "id": "I01",
@@ -185,7 +185,9 @@
   ],
   "last_review": {
     "date": "2026-12-08",
-    "main_checked": "71a7790bdd4a138d99cadcb18006ed0bcb3653ef",
+    "main_checked": "ca4a0334b08a174fcee81543903e2cf450f74db6",
+    "branch": "docs/santi-baseline-cleanup",
+    "issue": 149,
     "integrated_before": 28,
     "integrated_after": 28,
     "prepared_points": 0,
@@ -200,17 +202,15 @@
       "C01",
       "C02"
     ],
-    "branch": "feat/santi-corpus-group-support",
-    "issue": 151,
-    "reason": "Auditoría offline por grupo y clase sin confundir omisiones con negativos. Sin completar C03/C04; candidato sincronizado con main.",
-    "checks": "8 focales aisladas y 250 corpus sintéticos cotejados con oráculo en la revisión original; CI original verde. Nueva CI exacta del candidato requerida.",
+    "reason": "Pausa de desarrollo: auditoría de base, mantenimiento documental y cierre administrativo #149; ninguna funcionalidad ni criterio adicional.",
+    "checks": "Auditoría ca4a0334, run 48169394274 job 147842947262: 353 archivos, 284 enlaces relativos, 1496 pytest y 4 omitidas, Ruff, pip check, CLI sintética. #156 reproducción 48169640812 aprobada (1008 equivalencias y VFR/fallback).",
     "coordination": {
-      "notes": "Secuencia #150→#153 acordada con Miguel; #150 integrada; revalidar #153 y no tocar ramas ajenas."
+      "notes": "#158 integrada con cotejo de Miguel; pausa acordada, desacuerdo sobre archivo de issues de Miguel. No modificar contratos ni ramas de Miguel."
     },
     "remaining_blockers": [
-      "Corpus externo y referencias independientes no disponibles en esta sesión; C03/C04 pendientes",
-      "#48: parámetros y evento/acuerdo operativo",
-      "#149: nueva prueba de fluidez y WSL"
+      "#149 cerrada administrativamente: retest físico y WSL/O03 pendientes",
+      "#48: contrato técnico y parámetros sin completar",
+      "#50–#52: corpus/referencias/particiones y evaluación; pausa de nuevas funcionalidades"
     ]
   },
   "history": [
@@ -891,6 +891,36 @@
         "Corpus externo y referencias independientes no disponibles en esta sesión; C03/C04 pendientes",
         "#48: parámetros y evento/acuerdo operativo",
         "#149: nueva prueba de fluidez y WSL"
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "main_checked": "ca4a0334b08a174fcee81543903e2cf450f74db6",
+      "branch": "docs/santi-baseline-cleanup",
+      "issue": 149,
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "reason": "Pausa de desarrollo: auditoría de base, mantenimiento documental y cierre administrativo #149; ninguna funcionalidad ni criterio adicional.",
+      "checks": "Auditoría ca4a0334, run 48169394274 job 147842947262: 353 archivos, 284 enlaces relativos, 1496 pytest y 4 omitidas, Ruff, pip check, CLI sintética. #156 reproducción 48169640812 aprobada (1008 equivalencias y VFR/fallback).",
+      "coordination": {
+        "notes": "#158 integrada con cotejo de Miguel; pausa acordada, desacuerdo sobre archivo de issues de Miguel. No modificar contratos ni ramas de Miguel."
+      },
+      "remaining_blockers": [
+        "#149 cerrada administrativamente: retest físico y WSL/O03 pendientes",
+        "#48: contrato técnico y parámetros sin completar",
+        "#50–#52: corpus/referencias/particiones y evaluación; pausa de nuevas funcionalidades"
       ]
     }
   ]

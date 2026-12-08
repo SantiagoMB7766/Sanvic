@@ -1,5 +1,10 @@
 # Continuidad Santiago — 8 de diciembre, #138
 
+**Archivo histórico.** Conserva los relevos originales de #138/#140 y sus
+pruebas. No usar como instrucciones vigentes: consultar [SANTIAGO.md](SANTIAGO.md)
+y las memorias vivas de coordinación. Los estados de PR de abajo corresponden
+al corte indicado, no al remoto actual.
+
 Base comprobada 6692bfd6bceabbc6dd00f851fdfc615afab438d2; #134 y #136 integradas. PR #137
 (6f111e1b8eee22501ee76cf3d041f820490e7cad) verde en CI 48097499368 y
 48097499454, sin merge. Reserva el cambio de SANTIAGO.md y el registro
