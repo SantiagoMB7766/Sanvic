@@ -37,6 +37,7 @@ Por defecto, todo se guarda en `data/local-ops/`, ignorado por Git. Para una ubi
 | `max_events`, `max_db_mib` | 10.000 eventos (1–100.000) y 32 MiB (1–1.024) de archivo SQLite principal. El límite no incluye journal, copias, RAM o tamaño de la instalación. |
 | `retention_seconds`, `sweep_seconds` | 604.800 y 60 s; retención entre 1 s y 365 días, barrido entre 1 y 3.600 s. Política existente del backend. |
 | `startup_seconds`, `restart_attempts` | 12 s (2–30) y un reintento (0–3) por arranque del supervisor. |
+| `watchdog`, `health_interval_seconds`, `health_failures`, `health_grace_seconds` | Activado, 15 s (1–300), 3 fallos consecutivos (1–10) y 30 s de gracia tras estar listo (0–300). `watchdog: false` lo desactiva. |
 | `backup_keep`, `backup_max_mib`, `backup_max_age_days` | 10 copias (1–100), 64 MiB (1–1.024) y 30 días (1–3.650). La cuota cubre archivos de copia; los metadatos son pequeños. |
 | `log_level`, `environment` | `info` o `warning` para los eventos de ciclo de vida; `environment` solo admite `synthetic`. |
 
@@ -50,9 +51,30 @@ python3.12 -m sanvic.local_ops restart
 python3.12 -m sanvic.local_ops stop
 ```
 
-El gestor rechaza puertos ocupados y arranques concurrentes. La parada se comunica al supervisor mediante el directorio privado: **nunca se envían señales a PID leídos de disco**. Cada guardián solo termina su propio proceso hijo, incluso si se cierra la conexión con el supervisor. Si un servicio termina después de estar listo, el supervisor cierra el otro y reintenta el par según el presupuesto configurado. Un fallo de arranque, una configuración inválida o un puerto ocupado requieren intervención; si un proceso sigue vivo pero no responde, `diagnose` lo muestra y se puede solicitar un `restart`. El gestor no se registra para arrancar al reiniciar el equipo.
+El gestor rechaza puertos ocupados y arranques concurrentes. La parada se comunica al supervisor mediante el directorio privado: **nunca se envían señales a PID leídos de disco**. Cada guardián solo termina su propio proceso hijo, incluso si se cierra la conexión con el supervisor. Si un servicio termina después de estar listo, el supervisor cierra el otro y reintenta el par según el presupuesto configurado. Un fallo de arranque, una configuración inválida o un puerto ocupado requieren intervención. El gestor no se registra para arrancar al reiniciar el equipo.
 
 `diagnose` comprueba HTTP directo y a través del proxy del frontend, SQLite en modo lectura (`quick_check`), disco libre, tiempo desde el arranque del par, versiones instaladas y los últimos 20 eventos del supervisor. RSS, porcentaje de CPU y tiempo acumulado vienen de `ps`; `null` significa que la cifra no está disponible. Las estadísticas de servicios y guardianes se presentan por separado. Los mensajes de ciclo de vida son códigos acotados, sin cuerpos de peticiones, credenciales ni salida cruda de los procesos. No se envían métricas fuera del equipo.
+
+### Vigilancia y recuperación
+
+Tras alcanzar el estado listo, el supervisor comprueba cada `health_interval_seconds` la salud directa del backend y la del frontend a través de su proxy. No declara sano un servicio solo porque su PID exista: exige una respuesta HTTP válida. Las comprobaciones empiezan después de `health_grace_seconds` y cualquier respuesta correcta reinicia el contador de fallos.
+
+Tras `health_failures` comprobaciones consecutivas fallidas, el supervisor registra un código acotado (`unresponsive_backend`, `unresponsive_frontend` o `unresponsive_pair`), cierra el par mediante sus propios guardianes y reintenta el arranque con espera exponencial (0,5 s, 1 s, 2 s con el presupuesto actual). Si el backend falla, se comprueba la página del frontend sin su proxy para atribuir el fallo. El presupuesto `restart_attempts` limita los reintentos: al agotarse queda en `failed`. La base SQLite se conserva; el backend vuelve a hacer su inicialización normal, sin reaplicar migraciones ya instaladas.
+
+La vigilancia está activada por defecto. Con los servicios detenidos, `watchdog: false` en `config.json` la desactiva para depurar. `diagnose` muestra `enabled`, `interval_seconds` y el número de `consecutive_failures` en la última comprobación. Las pruebas suspenden (`SIGSTOP`) el backend y el frontend por separado. La muerte del supervisor cierra las tuberías y los guardianes recogen sus hijos. Si se mata al propio guardián de forma no recuperable, su hijo puede sobrevivir; el gestor rechaza puertos ocupados en vez de señalizar PIDs sin identidad verificada.
+
+## Retención, desinstalación y datos
+
+El backend elimina eventos y revisiones fuera de `retention_seconds` según `sweep_seconds`; el límite `max_events` rechaza altas adicionales con `HTTP 507` hasta que el barrido libere espacio. Los archivos de copia, si se usan, siguen su propia retención por número, antigüedad y cuota. La eliminación lógica y el borrado de archivos locales no garantizan un borrado físico irreversible: el sistema de archivos, el SSD, los journals y las copias externas pueden conservar bytes. No se afirma lo contrario.
+
+El gestor no instala servicios del sistema, tareas de arranque ni `sudo`. Para desinstalar la instancia sintética, detén los servicios y elimina su directorio privado:
+
+```bash
+python3.12 -m sanvic.local_ops stop
+rm -rf data/local-ops          # o la ruta indicada con --state-dir
+```
+
+Eliminar el directorio borra configuración, credenciales, SQLite, frontend instalado y entorno de la instancia. No borra el checkout, el entorno de desarrollo del repositorio ni bases de demostración creadas fuera de esa ruta. Antes de borrar, comprueba la ruta y conserva una copia si la necesitas; la operación no se puede deshacer desde el gestor.
 
 ## Copias de seguridad y restauración
 
