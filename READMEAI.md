@@ -436,7 +436,8 @@ exacta): `0.0 → 0`, `5e-10 → 1`, `1.5e-9 → 1`, `1/1024 → 976562`,
 - **Optimización de Santiago integrada vía [#148](https://github.com/SantiagoMB7766/Sanvic/pull/148)**
   en `c7e8037`: inclusión de cobertura de inferencia en O(n+m) con índice
   monotónico, 13 regresiones adicionales y evidencia
-  [EXPERIMENTO_031](docs/EXPERIMENTO_031.md). En 100 spans, CPU mediana
+  [EXPERIMENTO_031](https://github.com/SantiagoMB7766/Sanvic/blob/c7e8037/docs/EXPERIMENTO_031.md).
+  En 100 spans, CPU mediana
   214,140→15,326 µs (−92,84%); en 1000, 20,319→0,165 ms (−99,19%); pico
   trazado 504→112 B. No es ahorro general del sistema ni cambia el
   almacenamiento O(n+m). La suite completa y el dirigido (78) pasan.
@@ -489,6 +490,43 @@ cobertura por empates; tratar huecos abiertos como censura; y devolver
 SHA/plataforma/resultados de A/B o el impedimento concreto. El ADR 0034
 enumera los parámetros aún no decididos y evita depender de conversaciones
 privadas.
+
+### 2026-12-08 · Miguel · Consolidación y puerta B pendiente
+
+- Base remota `37878aa`. La cola mantiene #139 → #142 `d0910e8` →
+  #143 `adcfd1a` → [#152 `9b70f1c`](https://github.com/SantiagoMB7766/Sanvic/pull/152)
+  → #141 `c7e8037`; revalidar la base estricta y los checks tras cada merge
+  autorizado. #141 sigue pendiente de puerta B independiente.
+- #152 corrige una carrera en la **prueba** de admisión después del watchdog:
+  fase, contador y PID de reemplazo deben venir de una única instantánea.
+  10/10 repeticiones en macOS ARM64; se mantiene HTTP `503` y el mismo
+  plazo. #142 conserva las respuestas parciales y el diagnóstico de carga;
+  el `503` inducido bajo bloqueo no atribuye los fallos históricos.
+- Combinación local `de4a255` (código #141/#142/#143/#152): **1.605 Pytest
+  aprobadas y 4 omitidas**, 240 dirigidas, 13 Vitest y 9 Playwright.
+  Localizados Node 26.14.0 y Chromium; OpenAPI, TypeScript, ESLint, build,
+  Ruff, CLI 12 s, `pip check` y auditorías Python/npm correctos. Mypy
+  2.4.1: **96 → 96**, mismos diagnósticos; no cambia ninguna dependencia,
+  esquema, unidad, ID, permiso, política SQLite ni parámetro temporal.
+- Miguel verificó el tarball oficial exacto de #141, su árbol y ambos locks:
+  232 Pytest focales, OpenAPI y el caso de puerta B en Playwright aprobados.
+  Santiago conserva 216/216 focales independientes; aún debe reproducir
+  backend, lock, OpenAPI y SQLite/navegador. Usar la
+  [receta con SHA/huellas](docs/INFRASTRUCTURE_READINESS.md#puerta-b-independiente-fuente-y-entorno-verificables)
+  en un entorno bajo su control. Si sigue el DNS, transferir la fuente
+  verificada o ejecutar en un runner independiente con acceso a los registros.
+- La [matriz operativa](docs/MVP_CONTRACT_FREEZE.md#matriz-de-decisiones-operativas-de-48)
+  reúne `max_gap_ns`, `resolution_ns`, TTL, evento, diagnóstico web,
+  memoria y compatibilidad. Miguel aporta medidas/compatibilidad API y
+  Santiago cobertura, vectores y criterios del evento. La
+  [referencia de memoria](docs/INFRASTRUCTURE_READINESS.md#memoria-temporal-referencia-sin-cambio-de-contrato)
+  mide hasta 100.000 intervalos por cobertura; un límite real de RAM con
+  historial completo exige acordar persistencia y un informe incremental.
+- Santiago publicó [#150 `6c08411`](https://github.com/SantiagoMB7766/Sanvic/pull/150)
+  tras #149: CI verde en el SHA consultado, sin verificación física Windows/WSL.
+  [#151](https://github.com/SantiagoMB7766/Sanvic/issues/151) reserva una
+  auditoría de corpus offline por grupo/clase; no cambia la cola ni el
+  progreso 28 % documentado. #48 sigue abierta; #135 es el canal permanente.
 
 ## Prompt común para ambos agentes
 

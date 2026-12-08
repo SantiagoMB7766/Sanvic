@@ -4,8 +4,8 @@
 
 El [reparto aprobado](TEAM.md) no altera el estado de los contratos pendientes.
 El [ADR 0033](decisions/0033-synthetic-adapter-contract-proposal.md) aprueba
-D1–D6 exclusivamente para el adaptador de fixtures sintéticos. Esta
-propuesta general y el contrato del productor real siguen pendientes.
+D1–D6 exclusivamente para el adaptador de fixtures sintéticos. La activación
+del productor real y sus parámetros operativos se deciden por separado.
 
 El [perfil congelable del MVP sintético](MVP_CONTRACT_FREEZE.md) registra las referencias ya verificables y los permisos propuestos para diagnóstico web.
 
