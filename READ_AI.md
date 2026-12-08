@@ -120,6 +120,9 @@ La migración conserva los acuerdos y evidencias de la [memoria anterior en main
 
 ### Reanudación de Miguel
 
+- REQ-M-094-STOP cerrada con [evidencias macOS y Linux](https://github.com/SantiagoMB7766/Sanvic/pull/157#issuecomment-7532881629). #157 integrada en `08fdd7b`, árbol idéntico a `70cbc15` (12/12 checks); 1.644 Pytest/4 omitidas sobre el árbol candidato y cuatro focales tras merge en macOS, Mypy 98→98 respecto a la base, Ruff/CLI/pip check/auditoría Python correctos. Smoke anterior recuperado de árbol idéntico: 12,06 s, 46 lecturas/2 escrituras, cero reinicios/ticks omitidos, 32 KiB SQLite, integridad/FK correctas, ambos puertos libres, cero remanentes observados. No campaña de 8 h.
+- DEC-S-COORD-DOCS revisión 1 completada por ambas líneas: #158 integrada `ca4a0334`; [cotejo independiente de Miguel](https://github.com/SantiagoMB7766/Sanvic/pull/158#issuecomment-7532237914) y preservación de protecciones, acuerdos y tablero.
+
 - #141 integrada en `0a736de` con árbol idéntico a `c811e3c` (12/12 checks); 233 Pytest focales y CLI postmerge aprobadas. La puerta B independiente sigue aplicando, sin cambios de blobs acreditados, y los ADR 0033–0034 están en main. No implica productor real ni cierre técnico de #48.
 - #156 `d88d60b` reproducida por Santiago en [48169640812](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48169640812) y [cotejada por Miguel](https://github.com/SantiagoMB7766/Sanvic/pull/156#issuecomment-7532741460). Se recuperaron los JSON originales en macOS, sin repetir mediciones. Coinciden los bytes Python; el high-water RSS Linux fue 91.316.224 B en ambas variantes y ya se había alcanzado antes del cierre. Abstenerse de atribuir un ahorro portable de RSS.
 
