@@ -24,7 +24,11 @@ El modelo, hilo OpenCV solicitado, selección/cadencia, exports JSONL y métrica
 
 La PR #62 de Miguel conserva `cli.py`; se revisó el alcance y se comprobó la combinación del arreglo con su captura supervisada en un checkout temporal separado. No se modifican sus módulos o su rama.
 
-## Lanzador Windows
+## Lanzadores del checkout actual
+
+Ver [WEBCAM_DEMO.md](WEBCAM_DEMO.md) para PowerShell, CMD, Ubuntu y WSL. Los lanzadores nuevos llaman a la CLI existente con perfil rápido de contornos (64 px y dos objetos); `--detail` conserva el estándar (96 px/cuatro) y `--boxes` solo cajas. La CLI mantiene el perfil estándar por defecto. `Prepare-Webcam.cmd` prepara Windows explícitamente; la ejecución no instala ni descarga. No modifican el empaquetador histórico.
+
+## Lanzador Windows histórico
 
 `tools/build_webcam_bundle.py --output /ruta/nueva/Sanvic-Webcam-Estable.zip` crea el ZIP con CMD, instrucciones y código de la demo. Se puede fijar el commit con `--revision`. No incluye modelos, entornos, datos, credenciales o grabaciones. El manifiesto de contenido incluye hashes de los archivos.
 
