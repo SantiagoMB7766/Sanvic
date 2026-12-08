@@ -105,6 +105,8 @@ La publicación sin `--replace` rechaza incluso un destino creado durante la res
 
 El gestor se probó con el frontend real en macOS Apple Silicon. La instalación completa, arranque, ingesta, diagnóstico y parada también se verificaron en Linux el 7 de diciembre de 2026 (contenedor `python:3.12-bookworm`, ARM64, Node.js 26.14.0, npm 11.21.3, Python 3.12.16, SQLite 3.40.1; sin `sudo` en el host). Linux es un objetivo del gestor POSIX; los tests del supervisor usan el backend real y un sustituto mínimo del frontend. La instalación y el ciclo de vida en Windows requieren una validación y un gestor compatibles con esa plataforma; los comandos de operación de esta página no se aplican allí.
 
+Para compartir un resumen técnico local con campos acotados, consulta [Diagnóstico exportable](DIAGNOSTIC_EXPORT.md).
+
 ## Medición reproducible
 
 Para registrar la evolución de salud, CPU/RSS y SQLite bajo carga sintética prolongada, consulta el [ensayo local de estabilidad](LOCAL_SOAK.md).

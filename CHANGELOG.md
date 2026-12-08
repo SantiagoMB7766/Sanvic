@@ -1,6 +1,8 @@
 # Historial
 ## En desarrollo
 - Contención tras muerte del guardián (#101): Linux termina el hijo directo mediante señal del kernel; macOS detecta la ocupación tras perder el guardián sin señalizar PIDs observados.
+- Diagnóstico exportable (#92): informe JSON local con campos técnicos permitidos, publicación exclusiva y exclusión de secretos, identificadores y datos de eventos.
+- Actualización sintética (#96): preparación local de builds estáticos, comprobaciones de compatibilidad, copia previa y rollback de selección sin revertir SQLite.
 - Ensayo de estabilidad local (#94): carga constante o variable sobre una instancia nueva, histograma de latencia acotado, serie de recursos y verificación de SQLite y apagado.
 - Medición de carga local (#57): `loadtest` sobre instancias sintéticas desechables con concurrencia progresiva, escrituras simultáneas, duplicados/conflictos, saturación y recuperación; p50/p95/p99, CPU/RSS, tamaño e integridad de SQLite y errores de transporte. No sustituye los criterios de capacidad de #57 ni la evaluación del despliegue de #56.
 - Recuperación de servicios no responsivos (#86): vigilancia periódica con gracia, fallos consecutivos, reinicio acotado con espera exponencial, código del lado no sano, comprobación HTTP (no solo PID) y desactivación opcional. La base SQLite se conserva y nunca se envían señales a PID leídos de disco.
