@@ -15,6 +15,8 @@ import sys
 import time
 from uuid import uuid4
 
+from .frontend_release import active_dist
+
 from .config import (
     ROOT, Config, OperationError, access_path, check_private_file, database_path,
     load_config, lock, read_json, write_json,
@@ -141,6 +143,8 @@ def commands(state: Path, config: Config) -> dict[str, list[str]]:
     db = database_path(state, config)
     credentials = access_path(state) / "credentials.json"
     check_private_file(credentials)
+    dist = active_dist(state)
+    preview_args = ["--outDir", str(dist)] if dist is not None else []
     return {
         "backend": [
             str(state / "venv/bin/python"), "-m", "sanvic.backend", "serve",
@@ -150,7 +154,7 @@ def commands(state: Path, config: Config) -> dict[str, list[str]]:
         ],
         "frontend": [
             runtime["node_path"], str(state / "frontend/node_modules/vite/bin/vite.js"), "preview",
-            "--host", LOOPBACK, "--port", str(config.frontend_port), "--strictPort",
+            "--host", LOOPBACK, "--port", str(config.frontend_port), "--strictPort", *preview_args,
         ],
     }
 
