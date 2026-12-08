@@ -39,10 +39,17 @@ Solo se aplica a las primeras cuatro cajas de una inferencia nueva, antes
 de dibujar otras anotaciones. Una iteración GrabCut en región acotada a
 96 píxeles por lado estima primer plano por color y fondo circundante.
 Se etiqueta «contorno aprox.»; si el recorte, soporte, geometría o
-OpenCV no permiten un polígono admisible, se conserva la caja. Las demás
-detecciones y las retenidas siguen mostrando cajas y edad. No se guarda
-ni propaga ninguna máscara a otros fotogramas. No es segmentación neuronal,
-no mide calidad real ni modifica scores, cadencia, exports o eventos.
+OpenCV no permiten un polígono admisible, se conserva la caja.
+La revisión de #140 retiene únicamente los polígonos de la última inferencia
+en gris con etiqueta «contorno previo» y edad del análisis. No son la
+silueta actual; pueden quedar desplazados si el objeto se mueve. Comparten
+la caducidad de PreviewCache y se borran ante inferencia vacía, hueco,
+cambio de resolución o nueva inferencia. No se recalculan sobre frames
+omitidos; el máximo es cuatro polígonos de 256 vértices int32 (8192 bytes
+de coordenadas, más objetos Python/NumPy). No se conservan frames, máscaras
+ni historial. No es segmentación neuronal, no mide calidad real ni modifica
+scores, cadencia configurada, exports o eventos. El coste gráfico adicional
+puede afectar la cadencia efectiva de una fuente en vivo.
 
 ```bash
 python -m sanvic.cli --source webcam --model models/public/yolox_s.onnx --seconds 60 --preview --preview-contours

@@ -907,7 +907,9 @@ def test_preview_holding_does_not_change_forward_count_exports_or_object_metrics
     assert [len(s.detections) for s, _ in displayed['held']] == [1] * 10 + [0] * 10
     assert [len(s.detections) for s, _ in displayed['fresh_only']] == [1] + [0] * 19
     assert [len(s.detections) for s, _ in displayed['contours']] == [1] * 10 + [0] * 10
-    assert all(kw == {"contours": True} for _, kw in displayed['contours'])
+    assert all(kw["contours"] is True for _, kw in displayed['contours'])
+    assert all(kw["contour_cache"] is not None for _, kw in displayed['contours'])
+    assert len({id(kw["contour_cache"]) for _, kw in displayed['contours']}) == 1
     assert all(not kw for _, kw in displayed['held'] + displayed['fresh_only'])
     assert displayed['headless'] == []
 

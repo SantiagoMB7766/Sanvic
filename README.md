@@ -70,7 +70,7 @@ Webcam, solo en un espacio autorizado:
 .\.venv\Scripts\python.exe -m sanvic.cli --source webcam --preview --seconds 60
 ```
 
-[Cajas de vista previa](docs/PREVIEW.md): última inferencia visible hasta 1,5 s con edad y borrado ante resultado vacío; no aumenta inferencias ni modifica exports. `--preview-hold-seconds 0` desactiva la retención gráfica. Modo visual experimental opt-in `--preview-contours` (aproximación de primer plano, no máscara neuronal), con límites y fallback a cajas.
+[Cajas de vista previa](docs/PREVIEW.md): última inferencia visible hasta 1,5 s con edad y borrado ante resultado vacío; no aumenta inferencias ni modifica exports. `--preview-hold-seconds 0` desactiva la retención gráfica. Modo visual experimental opt-in `--preview-contours` (aproximación de primer plano, no máscara neuronal), con límites y fallback a cajas. Los contornos retenidos se identifican como previos, en gris, sin nueva segmentación.
 
 Q cierra la vista previa. Las escenas sintéticas y los archivos se procesan offline; sus FPS de throughput no representan reproducción en tiempo real ni capacidad multicámara.
 
@@ -156,6 +156,8 @@ El segundo adaptador y la comparación aislada ya están implementados y medidos
 6. Abrir PR, esperar CI en el SHA correcto, comprobar base/conflictos, integrar y verificar main. Cerrar el registro terminado, conservar pendientes en el roadmap y actualizar este README con estado comprobado y siguiente acción concreta. Mantener metodología e historiales extensos en docs.
 
 El [backend local](docs/BACKEND.md) y la [consola de revisión](docs/FRONTEND.md) permiten probar alertas sintéticas con persistencia. RTSP/ONVIF, Windows, multicámara e integración de eventos reales siguen en el [roadmap](docs/ROADMAP.md). Sanvic OS permanece como investigación futura, después de validar motor y modelos en hardware real.
+
+El [contrato aprobado del adaptador sintético](docs/decisions/0033-synthetic-adapter-contract-proposal.md) reúne el fixture, los casos de aceptación y el acuerdo D1–D6 de [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48). La implementación y las pruebas con el adaptador quedan como siguiente entregable.
 
 ## Código y documentación
 

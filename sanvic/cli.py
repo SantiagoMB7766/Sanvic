@@ -20,7 +20,7 @@ from .object_dataset import PredictionWriter, new_output, validate_session
 from .object_evaluation import Box, ObjectBox, ObjectPrediction
 from .cadence import BurstCadence, BurstSettings
 from .resources import peak_rss_bytes
-from .preview import PreviewCache, draw_overlay
+from .preview import ContourCache, PreviewCache, draw_overlay
 
 
 def run(args: argparse.Namespace) -> None:
@@ -67,6 +67,7 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
     if preview_contours and (not args.preview or args.model is None):
         raise ValueError("--preview-contours requires --preview and an explicit --model")
     preview = PreviewCache(args.preview_hold_seconds, args.max_detections)
+    contour_cache = ContourCache() if preview_contours else None
     engine = Engine(
         Settings(
             idle_fps=args.idle_fps,
@@ -200,7 +201,7 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
                         reset=status["observation_gap"],
                     )
                     if preview_contours:
-                        draw_overlay(view, overlay, contours=True)
+                        draw_overlay(view, overlay, contours=True, contour_cache=contour_cache)
                     else:
                         draw_overlay(view, overlay)
                     cv2.putText(

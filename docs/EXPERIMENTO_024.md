@@ -48,3 +48,9 @@ Reproducir desde raíz con
 El script fue ejecutado localmente con el módulo idéntico importado desde
 su carpeta de prueba; se adaptó solo la ruta de importación al versionarlo.
 Datos crudos: [024-preview-contours-results.json](experiments/024-preview-contours-results.json).
+
+La descripción anterior de no retener polígonos corresponde al primer
+commit de #140. La revisión posterior permite conservar exclusivamente
+geometría histórica (gris, etiqueta y edad) durante la caducidad de
+PreviewCache. Véase [Experimento 025](EXPERIMENTO_025.md); no se conserva
+la máscara ni se vuelve a segmentar un frame omitido.

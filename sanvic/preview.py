@@ -85,24 +85,67 @@ class PreviewCache:
         return PreviewState(self._detections, age, not fresh)
 
 
-def draw_overlay(view: np.ndarray, state: PreviewState, *, contours: bool = False) -> None:
-    """Draw on the preview copy; optional approximate contours only on fresh frames."""
+class ContourCache:
+    """Retain only polygons for the current PreviewCache observation, never pixels.
+
+    PreviewCache owns the hold deadline and resets. An empty state, changed
+    geometry or unrelated held observation clears this presentation cache.
+    A fresh observation always recomputes, even if a detector reuses its tuple.
+    """
+
+    def __init__(self) -> None:
+        self._source: tuple[Detection, ...] = ()
+        self._shape: tuple[int, int] | None = None
+        self._polygons: tuple[np.ndarray | None, ...] = ()
+
+    def clear(self) -> None:
+        self._source, self._shape, self._polygons = (), None, ()
+
+    def resolve(self, view: np.ndarray, state: PreviewState) -> tuple[np.ndarray | None, ...]:
+        if not state.detections or state.age_seconds is None:
+            self.clear()
+            return ()
+        shape = view.shape[:2]
+        if state.held:
+            if self._source is not state.detections or self._shape != shape:
+                self.clear()
+            return self._polygons
+        self.clear()
+        self._polygons = tuple(
+            approximate_contour(view, d.box_xyxy) for d in state.detections[:MAX_CONTOURS]
+        )
+        self._source, self._shape = state.detections, shape
+        return self._polygons
+
+
+def draw_overlay(
+    view: np.ndarray, state: PreviewState, *, contours: bool = False,
+    contour_cache: ContourCache | None = None,
+) -> None:
+    """Draw on the preview copy; held geometry is explicitly historical."""
     h, w = view.shape[:2]
     # Compute before drawing any labels or boxes, so graphics cannot seed a mask.
-    polygons = (
-        [approximate_contour(view, d.box_xyxy) for d in state.detections[:MAX_CONTOURS]]
-        if contours and not state.held else []
-    )
+    if not contours:
+        if contour_cache is not None:
+            contour_cache.clear()
+        polygons = ()
+    elif contour_cache is not None:
+        polygons = contour_cache.resolve(view, state)
+    else:
+        polygons = tuple(
+            approximate_contour(view, d.box_xyxy) for d in state.detections[:MAX_CONTOURS]
+        ) if not state.held else ()
     for i, d in enumerate(state.detections):
         x1, y1, x2, y2 = (round(v) for v in d.box_xyxy)
         polygon = polygons[i] if i < len(polygons) else None
         if polygon is None:
             cv2.rectangle(view, (x1, y1), (x2, y2), (0, 200, 255), 2)
         else:
-            cv2.polylines(view, [polygon], True, (0, 200, 255), 2)
+            color = (160, 160, 160) if state.held else (0, 200, 255)
+            cv2.polylines(view, [polygon], True, color, 2)
         text = f"{d.label} score={d.score:.2f}"
         if polygon is not None:
-            text += " contorno aprox."
+            text += " contorno previo" if state.held else " contorno aprox."
         (tw, th), baseline = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, .55, 1)
         left = min(max(0, x1), max(0, w - tw - 8))
         bottom = min(h - 1, max(th + 6, y1 - 5))

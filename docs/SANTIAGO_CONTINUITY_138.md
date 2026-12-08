@@ -23,3 +23,21 @@ hardware representativo. El corpus permanece bloqueado por el TAR
 externo, referencias independientes y particiones reservadas (#50).
 Próximos pasos: acuerdo D2 en #48, validación de #137 y #138, recuperar
 expediente real, anotar y ampliar grupos; no iniciar #51/#52 prematuramente.
+
+## Nueva revisión de #140
+
+Main comprobado `6c73ff9266a7c64eb8e83bae67b9db7abc638bc9`: #133 integrada con acuerdo limitado
+al fixture sintético; #141 de Miguel implementa el adaptador y #139 propone
+renombre del protocolo. No se altera su trabajo. El reloj real sigue
+pendiente de acuerdo en #48, no hay autorización para cambiarlo.
+
+CI anterior de #140 (1229fc1) aprobada: 48099996508/48099996589.
+Se corrige alternancia caja/contorno entre inferencias: caché de geometría
+de hasta cuatro polígonos, nunca pixels, invalidación de PreviewCache y
+distinción explícita de contorno histórico. 9 pruebas locales sobre el
+módulo preview transcrito y cotejado por blob, dependencias Detection y
+_finite_number aisladas; no checkout, lock ni webcam Windows. Ensayo de
+dibujo retenido 025, CPU mediana 130,975→150,670 µs; +15,0% con rangos
+solapados. No ahorro frente a cajas ni medición de memoria nativa.
+#137 permanece verde y reserva el JSON; continuidad aquí sin nuevos puntos:
+28%→28%, 7/25, 0 preparados, 72 pendientes. Nueva CI exacta requerida.
