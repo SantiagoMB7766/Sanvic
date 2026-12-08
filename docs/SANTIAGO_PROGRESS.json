@@ -61,14 +61,14 @@
       "criterion": "Grupos, particiones reservadas y alineación con medios revisados",
       "weight": 4,
       "status": "pending",
-      "evidence": "Requiere medios y revisión independiente"
+      "evidence": "Auditoría de soporte por grupo/clase #151; requiere medios alineados, grupos independientes y particiones reservadas revisadas."
     },
     {
       "id": "C04",
       "criterion": "Anotaciones representativas y control de calidad completados",
       "weight": 4,
       "status": "pending",
-      "evidence": "Requiere referencias independientes y condiciones documentadas"
+      "evidence": "Herramientas de cotejo y soporte #151; requiere referencias humanas independientes, representativas y condiciones documentadas."
     },
     {
       "id": "C05",
@@ -145,7 +145,7 @@
       "criterion": "Estabilidad prolongada y portabilidad del motor IA validadas",
       "weight": 4,
       "status": "pending",
-      "evidence": "Windows/equipo de Santiago y plataformas objetivo acordadas"
+      "evidence": "Demo Windows y prueba física inicial #149/#150; perfil rápido medido en sintético, retest de fluidez, estabilidad prolongada y plataformas objetivo pendientes."
     },
     {
       "id": "I01",
@@ -185,9 +185,7 @@
   ],
   "last_review": {
     "date": "2026-12-08",
-    "main_checked": "37878aaf6795269f8d46c5d08aeef79d36886b7e",
-    "branch": "feat/santi-webcam-launchers",
-    "issue": 149,
+    "main_checked": "71a7790bdd4a138d99cadcb18006ed0bcb3653ef",
     "integrated_before": 28,
     "integrated_after": 28,
     "prepared_points": 0,
@@ -202,16 +200,17 @@
       "C01",
       "C02"
     ],
-    "reason": "Lanzadores de webcam independientes con contornos aproximados y ruta WSL a Python Windows. No completa O03.",
-    "checks": "13 pytest aisladas aprobadas (0,06 s, Linux CPython 3.13.5); Bash -n, ayuda, falta de cámara y simulación de forwarding WSL con espacios y código 7; hashes cotejados. Checkout/lock DNS bloqueado; sin CLI completa, Ruff/auditoría locales, Windows/WSL físicos o nueva inferencia.",
+    "branch": "feat/santi-corpus-group-support",
+    "issue": 151,
+    "reason": "Auditoría offline por grupo y clase sin confundir omisiones con negativos. Sin completar C03/C04; candidato sincronizado con main.",
+    "checks": "8 focales aisladas y 250 corpus sintéticos cotejados con oráculo en la revisión original; CI original verde. Nueva CI exacta del candidato requerida.",
     "coordination": {
-      "mail_response": 7527209776,
-      "notes": "Main #147 integrado; #148 integrada en #141 de Miguel, no main. Mantener cola #139/#142/#143/#141 y no fusionar ramas de Miguel sin su autorización; nueva PR después de cola."
+      "notes": "Secuencia #150→#153 acordada con Miguel; #150 integrada; revalidar #153 y no tocar ramas ajenas."
     },
     "remaining_blockers": [
-      "#50/#51/#52 cerradas administrativamente; recuperar corpus y anotaciones, particiones, evaluación y evento",
-      "#48: parámetros operativos y criterios de aceptación; puerta B independiente",
-      "#149: CI exacta y validación física de Windows y WSL pendientes"
+      "Corpus externo y referencias independientes no disponibles en esta sesión; C03/C04 pendientes",
+      "#48: parámetros y evento/acuerdo operativo",
+      "#149: nueva prueba de fluidez y WSL"
     ]
   },
   "history": [
@@ -823,6 +822,75 @@
         "#50/#51/#52 cerradas administrativamente; recuperar corpus y anotaciones, particiones, evaluación y evento",
         "#48: parámetros operativos y criterios de aceptación; puerta B independiente",
         "#149: CI exacta y validación física de Windows y WSL pendientes"
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "main_checked": "71a7790bdd4a138d99cadcb18006ed0bcb3653ef",
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "branch": "feat/santi-webcam-launchers",
+      "issue": 149,
+      "reason": "PR #150 integrada en main; prueba física inicial confirma cámara y silueta, con lag. Perfil rápido visual 64 px/dos contornos; sin criterio O03.",
+      "checks": "Windows 48163683915: preparación lock/hash, 13 focales y smoke neuronal. Windows 48166461929: 148 focales, pip check, Ruff, benchmark; CI 12/12 verde. Pendientes retest físico y WSL.",
+      "performance_evidence": {
+        "report": "docs/EXPERIMENTO_033.md",
+        "scope": "CPU de cálculo de contornos, escenas sintéticas; no inferencia, FPS físicos ni energía",
+        "one_object_ms_before": 3.6458333333333335,
+        "one_object_ms_after": 1.5625,
+        "four_objects_ms_before": 13.541666666666666,
+        "four_objects_ms_after": 2.6041666666666665,
+        "paired_visual_iou": 0.9615982050396963
+      },
+      "coordination": {
+        "notes": "#141 B independiente verificada por ambas líneas; #157 SIGINT independiente Linux aprobado; main 71a7790."
+      },
+      "remaining_blockers": [
+        "#149: retest físico fluidez, WSL y estabilidad prolongada",
+        "#48: parámetros operativos y criterios pendientes",
+        "#50–#52: corpus/referencias/particiones y evaluación"
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "main_checked": "71a7790bdd4a138d99cadcb18006ed0bcb3653ef",
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "branch": "feat/santi-corpus-group-support",
+      "issue": 151,
+      "reason": "Auditoría offline por grupo y clase sin confundir omisiones con negativos. Sin completar C03/C04; candidato sincronizado con main.",
+      "checks": "8 focales aisladas y 250 corpus sintéticos cotejados con oráculo en la revisión original; CI original verde. Nueva CI exacta del candidato requerida.",
+      "coordination": {
+        "notes": "Secuencia #150→#153 acordada con Miguel; #150 integrada; revalidar #153 y no tocar ramas ajenas."
+      },
+      "remaining_blockers": [
+        "Corpus externo y referencias independientes no disponibles en esta sesión; C03/C04 pendientes",
+        "#48: parámetros y evento/acuerdo operativo",
+        "#149: nueva prueba de fluidez y WSL"
       ]
     }
   ]
