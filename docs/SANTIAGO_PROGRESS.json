@@ -185,7 +185,7 @@
   ],
   "last_review": {
     "date": "2026-12-08",
-    "main_checked": "e71dc03",
+    "main_checked": "d55af9b98aad7052b009d4dc4db88fbb9594229e",
     "branch": "fix/santi-temporal-residual-stability",
     "issue": 123,
     "integrated_before": 24,
@@ -193,7 +193,7 @@
     "prepared_points": 0,
     "pending_points": 76,
     "reason": "Corrección numérica de incertidumbre temporal e integración de herramientas de corpus existentes. Sin criterios nuevos, corpus real ni cambios de interfaces de Miguel.",
-    "checks": "1280 passed, 2 skipped en Linux/Python 3.12.16 con lock, ambos ONNX locales explícitos, sobre d4fd5de más esta entrega. Ruff, pip check, CLI 12 s y pip-audit estricto aprobados. Omisiones: age v1.4.0 no provisionado y prueba macOS. Actualización de base y CI del SHA publicado: ver issue #123.",
+    "checks": "1284 passed, 2 skipped en Linux/Python 3.12.16 con lock, ambos ONNX locales explícitos, sobre d55af9b más esta entrega. Ruff, pip check, CLI 12 s y pip-audit estricto aprobados. Omisiones: age v1.4.0 no provisionado y prueba macOS. CI anterior completa de 0e3a2cd aprobada (48060680959, 48060681206); nueva base exige nueva CI, registrada en PR #125 e issue #123.",
     "completed_criteria": [
       "F01",
       "F02",
@@ -224,6 +224,14 @@
       "#50: medios autorizados y anotaciones independientes",
       "#48/#52: caso, evento y aceptación acordados",
       "#79: coordinación y validación visual pendientes"
+    ],
+    "pull_request": 125,
+    "local_suite_tree": "8c6f9981999da9fa8d87b019a12c5e099f445b34",
+    "preserved_integrations": [
+      122,
+      121,
+      120,
+      119
     ]
   },
   "history": [
@@ -427,7 +435,7 @@
     },
     {
       "date": "2026-12-08",
-      "main_checked": "e71dc03",
+      "main_checked": "d55af9b98aad7052b009d4dc4db88fbb9594229e",
       "branch": "fix/santi-temporal-residual-stability",
       "issue": 123,
       "integrated_before": 24,
@@ -435,7 +443,7 @@
       "prepared_points": 0,
       "pending_points": 76,
       "reason": "Corrección numérica de incertidumbre temporal e integración de herramientas de corpus existentes. Sin criterios nuevos, corpus real ni cambios de interfaces de Miguel.",
-      "checks": "1280 passed, 2 skipped en Linux/Python 3.12.16 con lock, ambos ONNX locales explícitos, sobre d4fd5de más esta entrega. Ruff, pip check, CLI 12 s y pip-audit estricto aprobados. Omisiones: age v1.4.0 no provisionado y prueba macOS. Actualización de base y CI del SHA publicado: ver issue #123.",
+      "checks": "1284 passed, 2 skipped en Linux/Python 3.12.16 con lock, ambos ONNX locales explícitos, sobre d55af9b más esta entrega. Ruff, pip check, CLI 12 s y pip-audit estricto aprobados. Omisiones: age v1.4.0 no provisionado y prueba macOS. CI anterior completa de 0e3a2cd aprobada (48060680959, 48060681206); nueva base exige nueva CI, registrada en PR #125 e issue #123.",
       "completed_criteria": [
         "F01",
         "F02",
@@ -466,6 +474,14 @@
         "#50: medios autorizados y anotaciones independientes",
         "#48/#52: caso, evento y aceptación acordados",
         "#79: coordinación y validación visual pendientes"
+      ],
+      "pull_request": 125,
+      "local_suite_tree": "8c6f9981999da9fa8d87b019a12c5e099f445b34",
+      "preserved_integrations": [
+        122,
+        121,
+        120,
+        119
       ]
     }
   ]

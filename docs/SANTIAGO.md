@@ -5,10 +5,11 @@ Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar c
 ## Revisión actual — 8 de diciembre de 2026, #123
 
 Base inicial `d4fd5de`; #113 y #115 ya integradas y #91/#108/#109/#112
-sustituidas sin perder sus módulos. Durante la sesión main avanzó a
-`e71dc03` al integrar Miguel #122; se preserva ese trabajo. #79 sigue en
-borrador: la revisión de Miguel no aprobó su integración. #119–#121 son
-trabajo activo de infraestructura y no se modifica desde esta línea.
+sustituidas sin perder sus módulos. Último main revisado: `d55af9b`, con
+#122/#121/#120/#119 integradas por Miguel. Se conservan sus cambios de
+contrato sintético, licencias, copias y admisión durable. #79 sigue en
+borrador: la revisión de Miguel no aprobó su integración. Nuestra entrega
+se concentra en [PR #125](https://github.com/SantiagoMB7766/Sanvic/pull/125).
 
 Se corrige un fallo comprobado de `ScalarForecast`: cancelación y underflow
 podían convertir residuos no nulos en incertidumbre cero. Un factor de raíz
@@ -20,13 +21,15 @@ solapados), sin declarar aceleración ni ahorro de energía. Se añaden pruebas
 de integración extracción/CVAT/verificación de bytes/preflight que mantienen
 los huecos de anotación como tales. No se crean módulos paralelos de producto.
 
-Entorno limpio del lock, Linux/Python 3.12.16: **1280 pruebas aprobadas y
-2 omitidas** sobre la base inicial más esta entrega, con ambos ONNX locales
+Entorno limpio del lock, Linux/Python 3.12.16: **1284 pruebas aprobadas y
+2 omitidas** sobre main `d55af9b` más esta entrega, con ambos ONNX locales
 explícitos. Se omiten el binario age v1.4.0 no provisionado y una prueba
 exclusiva de macOS. Ruff, pip check, auditoría estricta y CLI sintética de
-12 s aprobados. La actualización de base y CI del SHA publicado se registran
-en [#123](https://github.com/SantiagoMB7766/Sanvic/issues/123); no se extrapola
-este pase local a commits posteriores. No se ha probado Windows físico.
+12 s aprobados. CI anterior completa de `0e3a2cd` en verde (48060680959 y
+48060681206); la actualización posterior incorpora #119 sin reescribir
+historial. Su CI exacta y el cierre se registran en #125 y
+[#123](https://github.com/SantiagoMB7766/Sanvic/issues/123); no se extrapola
+un pase a commits posteriores. No se ha probado Windows físico.
 
 **24 % → 24 %**, F01–F05 y C01 integrados, 0 puntos preparados y 76
 pendientes. La mejora matemática y las pruebas de herramientas no completan

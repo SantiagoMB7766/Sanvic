@@ -4,10 +4,12 @@ import argparse
 import json
 import os
 from pathlib import Path
+import sqlite3
 import sys
 
+from sanvic.backend.maintenance import Admission, MaintenanceError
 from . import backup, install, services
-from .config import DEFAULT_STATE, ROLES, OperationError, load_config, lock, private_directory
+from .config import DEFAULT_STATE, ROLES, OperationError, database_path, load_config, lock, private_directory
 from .frontend_release import selection
 
 
@@ -38,6 +40,8 @@ def main(argv: list[str] | None = None) -> int:
     backup_command = actions.add_parser("backup", help="Crear una copia consistente de SQLite")
     backup_command.add_argument("--label", help="Etiqueta local opcional (máximo 64 caracteres)")
     actions.add_parser("backups", help="Listar copias y su estado básico")
+    maintenance = actions.add_parser("maintenance", help="Barrera de escrituras del perfil sintético desechable")
+    maintenance.add_argument("phase", choices=("init", "status", "pause", "drain", "verify", "resume"))
     verify_command = actions.add_parser("backup-verify", help="Verificar SHA-256, esquema e integridad")
     verify_command.add_argument("name")
     restore_command = actions.add_parser("restore", help="Validar y restaurar una copia")
@@ -70,6 +74,10 @@ def main(argv: list[str] | None = None) -> int:
                 print("Servicios detenidos; se conserva SQLite.")
                 return 0
             config = load_config(state, create=action in ("init", "install"))
+            marker = state / "maintenance"
+            managed = config.synthetic_maintenance or marker.exists() or marker.is_symlink()
+            if managed and (action == "install" or action == "restore" and (args.replace or args.to is None)):
+                raise OperationError("El perfil de mantenimiento impide reinstalar o sustituir SQLite.")
             if action in ("install", "start", "restart"):
                 selected = selection(state)
                 if selected["pending"] is not None:
@@ -78,6 +86,18 @@ def main(argv: list[str] | None = None) -> int:
                     raise OperationError("Vuelve a la versión instalada antes de reinstalar el runtime.")
             if action == "init":
                 print(f"Configuración: {state / 'config.json'}")
+            elif action == "maintenance":
+                if not managed:
+                    raise OperationError("Habilita synthetic_maintenance solo en la instancia desechable.")
+                gate = Admission(database_path(state, config))
+                if args.phase == "init":
+                    services.stopped(state)
+                    result = gate.initialize()
+                elif args.phase == "status":
+                    result = gate.read()
+                else:
+                    result = gate.advance(args.phase)
+                print(json.dumps(result, sort_keys=True))
             elif action == "install":
                 services.stopped(state)
                 print(json.dumps(install.install(state, config)))
@@ -128,7 +148,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except OperationError as error:
         print(error, file=sys.stderr)
-    except (OSError, ValueError):
+    except MaintenanceError as error:
+        print(f"Mantenimiento: {error}", file=sys.stderr)
+    except (OSError, ValueError, sqlite3.Error):
         print("No se pudo completar la operación. Revisa permisos, configuración y espacio.", file=sys.stderr)
     except KeyboardInterrupt:
         print("Operación interrumpida.", file=sys.stderr)
