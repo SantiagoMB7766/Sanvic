@@ -218,6 +218,130 @@ def test_start_stop_restart_and_persistent_limits(instance):
     assert digest not in published and "secret-fixture-not-a-log" not in published
 
 
+def test_durable_admission_after_controller_exit_and_watchdog(instance):
+    from concurrent.futures import ThreadPoolExecutor
+    from dataclasses import replace
+    from threading import Event
+
+    from sanvic.alerts import decode_event
+    from sanvic.backend.maintenance import Admission
+    from sanvic.backend.storage import Repository
+    from sanvic.synthetic_alerts import synthetic_events
+
+    state, config, _ = instance
+    config = replace(config, synthetic_maintenance=True, health_interval_seconds=1,
+                     health_grace_seconds=0, health_failures=1, max_events=3)
+    write_json(state / "config.json", asdict(config))
+    gate = Admission(state / config.database)
+    gate.initialize()
+
+    def controller(action, *, expected=86):
+        result = subprocess.run(
+            [sys.executable, "-c",
+             "import os,sys; from pathlib import Path; from sanvic.local_ops.__main__ import main; "
+             "code=main(['--state-dir', sys.argv[1], 'maintenance', sys.argv[2]]); os._exit(code or 86)",
+             str(state), action], capture_output=True, timeout=10,
+        )
+        assert result.returncode == expected, result.stderr
+
+    for action in ("drain", "verify", "resume"):
+        controller(action)
+    initial = start_or_report(state)
+    assert services.seed(state, config.backend_port, 1) == 1
+    writing, release = Event(), Event()
+
+    def clock():
+        writing.set()
+        assert release.wait(10)
+        return time.time_ns()
+
+    settings = replace(config.backend_settings(state / config.database, state / "unused"),
+                       synthetic_maintenance=True)
+    repository = Repository(settings, clock_ns=clock)
+    payload = next(synthetic_events(1, session_id="synthetic-drain"))
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(repository.submit, decode_event(payload))
+        try:
+            assert writing.wait(5)
+            controller("pause")
+            controller("drain", expected=1)
+        finally:
+            release.set()
+        accepted, created = pending.result(timeout=5)
+        assert created
+    for phase in ("paused", "drained", "verified"):
+        assert Admission(state / config.database).read()["phase"] == phase
+        with pytest.raises(OperationError, match="HTTP 503"):
+            services.seed(state, config.backend_port, 1)
+        if phase == "paused":
+            # Kill only the fixture backend whose launch was just verified.
+            os.kill(initial["services"]["backend"], signal.SIGSTOP)
+            wait_for(lambda: (services.status(state)["phase"] == "running"
+                              and services.status(state)["restart_count"] == 1), state)
+            with pytest.raises(OperationError, match="HTTP 503"):
+                services.seed(state, config.backend_port, 1)
+            code, _ = services.request(config.backend_port, f"/api/v1/alerts/{accepted.alert_id}",
+                                       token=services.token(state, "reader"))
+            assert code == 200
+            controller("drain")
+        elif phase == "drained":
+            controller("verify")
+    controller("resume")
+    assert services.seed(state, config.backend_port, 1) == 1
+    with pytest.raises(OperationError, match="HTTP 507"):
+        services.seed(state, config.backend_port, 1)
+    controller("pause")
+    marker = gate.directory / "state.json"
+    write_json(marker, {"phase": "open"})
+    controller("resume", expected=1)
+    with pytest.raises(OperationError, match="HTTP 503"):
+        services.seed(state, config.backend_port, 1)
+
+
+def test_durable_admission_failed_publication_and_schema_change(instance):
+    from sanvic.backend.maintenance import Admission, MaintenanceError
+
+    state, config, _ = instance
+    db = state / config.database
+    gate = Admission(db)
+    gate.initialize()
+    gate.advance("drain")
+    gate.advance("verify")
+    interrupted = subprocess.run(
+        [sys.executable, "-c",
+         "import os,signal,sys; from pathlib import Path; from sanvic.backend.maintenance import Admission; "
+         "Path.replace=lambda *_: os.kill(os.getpid(),signal.SIGKILL); "
+         "Admission(Path(sys.argv[1])).advance('resume')",
+         str(db)], timeout=10,
+    )
+    assert interrupted.returncode == -signal.SIGKILL
+    assert gate.read()["phase"] == "verified"
+    with pytest.raises(MaintenanceError, match="writes_paused"), gate.write():
+        pytest.fail("accepted after interrupted publication")
+    write_json(gate.directory / "state.json", {**gate.read(), "ddl_sha256": "0" * 64})
+    with pytest.raises(MaintenanceError, match="schema_changed"):
+        gate.advance("resume")
+    assert gate.read()["phase"] == "verified"
+
+
+def test_durable_admission_reserves_missing_database_for_recovery(instance):
+    from sanvic.backend.maintenance import Admission
+    from sanvic.local_ops import backup
+
+    state, config, _ = instance
+    db = state / config.database
+    copy = backup.create(state, config)
+    Admission(db).initialize()
+    db.rename(state / "preserved.sqlite3")
+
+    with pytest.raises(backup.BackupError) as error:
+        backup.restore(state, config, copy["name"], target=db)
+    assert error.value.code == "restore_target_in_maintenance"
+    assert not db.exists()
+    assert (state / "preserved.sqlite3").is_file()
+    assert backup.restore(state, config, copy["name"], target=state.parent / "isolated.sqlite3")["valid"]
+
+
 def test_occupied_port_and_stale_pid_never_signal_unmanaged_process(instance):
     state, config, _ = instance
     with subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)"]) as unrelated:

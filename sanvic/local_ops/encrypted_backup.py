@@ -16,8 +16,9 @@ import stat
 import subprocess
 import sys
 import tarfile
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
 import time
+from typing import BinaryIO
 from uuid import uuid4
 
 from . import backup
@@ -46,7 +47,7 @@ def _tool(path: Path, expected: str) -> Path:
     return path
 
 
-def _age(binary: Path, arguments: list[str], source: Path, output: Path, *,
+def _age(binary: Path, arguments: list[str], source: BinaryIO, output: BinaryIO, *,
          limit: int, private_identity: Path | None = None) -> None:
     with ExitStack() as stack:
         pass_fds: tuple[int, ...] = ()
@@ -62,10 +63,9 @@ def _age(binary: Path, arguments: list[str], source: Path, output: Path, *,
             identity.seek(0)
             arguments = [*arguments, "-i", f"/dev/fd/{fd}"]
             pass_fds = (fd,)
-        inp = stack.enter_context(source.open("rb"))
-        out = stack.enter_context(os.fdopen(os.open(output, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb"))
+        source.seek(0)
         child = stack.enter_context(subprocess.Popen(
-            [str(binary), *arguments], stdin=inp, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            [str(binary), *arguments], stdin=source, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             pass_fds=pass_fds, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
         ))
         pipe = child.stdout
@@ -80,7 +80,7 @@ def _age(binary: Path, arguments: list[str], source: Path, output: Path, *,
                     return
                 limit -= len(data)
                 _require(limit >= 0 and time.monotonic() < deadline, "age excedió el presupuesto de staging.")
-                out.write(data)
+                output.write(data)
             raise OperationError("age excedió el tiempo de operación.")
         finally:
             if child.poll() is None:
@@ -122,14 +122,14 @@ def inventory(directory: Path, config: Config) -> list[dict]:
     return records
 
 
-def _pack(source: Path, archive: Path, recipients: list[str], created: datetime) -> None:
+def _pack(source: Path, archive: BinaryIO, recipients: list[str], created: datetime) -> None:
     metadata = {
         "kind": "sanvic-backup-encrypted", "format": 1, "created_at_utc": created.isoformat(),
         "size_bytes": source.stat().st_size, "sha256": backup._digest(source), **backup._inspect(source),
         "recipient_sha256": [sha256(recipient.encode()).hexdigest() for recipient in recipients],
     }
     data = json.dumps(metadata, sort_keys=True).encode()
-    with tarfile.open(archive, "x", format=tarfile.USTAR_FORMAT) as tar, source.open("rb") as database:
+    with tarfile.open(fileobj=archive, mode="w", format=tarfile.USTAR_FORMAT) as tar, source.open("rb") as database:
         for name, size, stream in (("manifest.json", len(data), io.BytesIO(data)),
                                    ("snapshot.sqlite3", metadata["size_bytes"], database)):
             member = tarfile.TarInfo(name)
@@ -137,8 +137,9 @@ def _pack(source: Path, archive: Path, recipients: list[str], created: datetime)
             tar.addfile(member, stream)
 
 
-def _unpack(archive: Path, snapshot: Path, limit: int) -> dict:
-    with archive.open("rb") as stream:
+def _unpack(stream: BinaryIO, snapshot: Path, limit: int) -> dict:
+    stream.seek(0)
+    with ExitStack() as stack:
         header = tarfile.TarInfo.frombuf(stream.read(512), "ascii", "strict")
         _require(header.name == "manifest.json" and header.type == tarfile.REGTYPE and 0 < header.size <= 8192,
                  "Manifiesto cifrado inválido.")
@@ -156,12 +157,12 @@ def _unpack(archive: Path, snapshot: Path, limit: int) -> dict:
                  and metadata["kind"] == "sanvic-backup-encrypted" and type(metadata["format"]) is int
                  and metadata["format"] == 1 and metadata["size_bytes"] == header.size, "Formato interno inválido.")
         remaining = header.size
-        with os.fdopen(os.open(snapshot, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb") as target:
-            while remaining:
-                data = stream.read(min(_CHUNK, remaining))
-                _require(bool(data), "Instantánea truncada.")
-                target.write(data)
-                remaining -= len(data)
+        target = stack.enter_context(os.fdopen(os.open(snapshot, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb"))
+        while remaining:
+            data = stream.read(min(_CHUNK, remaining))
+            _require(bool(data), "Instantánea truncada.")
+            target.write(data)
+            remaining -= len(data)
         tail = stream.read(tarfile.RECORDSIZE + 1)
         _require((-header.size % 512) + 1024 <= len(tail) <= tarfile.RECORDSIZE and not any(tail)
                  and len(tail) % 512 == (-header.size % 512), "Terminación de archivo inválida.")
@@ -183,7 +184,7 @@ def _run(args: argparse.Namespace, state: Path, config: Config) -> dict:
     with TemporaryDirectory(prefix="stage-", dir=directory) as work:
         staging = Path(work)
         (staging / _STAGE_MARKER).touch(mode=0o600, exist_ok=False)
-        snapshot, archive = staging / "snapshot.sqlite3", staging / "snapshot.tar"
+        snapshot = staging / "snapshot.sqlite3"
         if args.action in ("create", "migrate"):
             recipients = args.recipient
             _require(len(set(recipients)) == 2 and all(_RECIPIENT.fullmatch(item) for item in recipients),
@@ -208,9 +209,10 @@ def _run(args: argparse.Namespace, state: Path, config: Config) -> dict:
                 shutil.copyfile(clear / backup._valid_name(args.name), snapshot)
                 _require(backup._digest(snapshot) == verified["sha256"], "La copia clara cambió durante la migración.")
             _require(snapshot.stat().st_size <= budget, "La instantánea excede el presupuesto.")
-            _pack(snapshot, archive, recipients, created)
             temporary = staging / "ciphertext"
-            _age(binary, ["-r", recipients[0], "-r", recipients[1]], archive, temporary, limit=budget)
+            with TemporaryFile(dir=staging) as archive, temporary.open("xb") as encrypted:
+                _pack(snapshot, archive, recipients, created)
+                _age(binary, ["-r", recipients[0], "-r", recipients[1]], archive, encrypted, limit=budget)
             name = f"backup-{created:%Y%m%dT%H%M%SZ}-{uuid4().hex[:12]}.sqlite3.age"
             backup._fsync(temporary)
             os.link(temporary, directory / name)
@@ -225,8 +227,9 @@ def _run(args: argparse.Namespace, state: Path, config: Config) -> dict:
         _require(ciphertext.stat().st_size <= limit, "Copia fuera del presupuesto.")
         identity = args.identity.expanduser().absolute()
         _require(not identity.resolve().is_relative_to(state), "La identidad debe estar fuera de la instancia.")
-        _age(binary, ["-d"], ciphertext, archive, limit=limit + tarfile.RECORDSIZE * 2, private_identity=identity)
-        metadata = _unpack(archive, snapshot, limit)
+        with ciphertext.open("rb") as encrypted, TemporaryFile(dir=staging) as archive:
+            _age(binary, ["-d"], encrypted, archive, limit=limit + tarfile.RECORDSIZE * 2, private_identity=identity)
+            metadata = _unpack(archive, snapshot, limit)
         _require(f'{metadata["created_at_utc"]:%Y%m%dT%H%M%SZ}' == matched_name[1],
                  "La fecha de la copia no coincide con el manifiesto autenticado.")
         if args.action == "restore":

@@ -49,6 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--max-db-mib", type=int, default=32)
     serve.add_argument("--retention-seconds", type=int, default=7 * 86_400)
     serve.add_argument("--sweep-seconds", type=int, default=60)
+    serve.add_argument("--synthetic-maintenance", action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.command == "provision":
@@ -59,6 +60,7 @@ def main(argv: list[str] | None = None) -> int:
         app = create_app(Settings(
             args.db, args.credentials, args.max_events, args.max_db_mib,
             args.retention_seconds, args.sweep_seconds,
+            args.synthetic_maintenance,
         ))
     except (OSError, ValueError):
         # Configuration errors must not echo paths, provisioning data or secrets.
