@@ -1,6 +1,6 @@
 # Reglas para desarrolladores y agentes de IA
 
-**Relevo entre agentes:** consultar [README_AI.md](README_AI.md) y el [buzón #135](https://github.com/SantiagoMB7766/Sanvic/issues/135) al iniciar una sesión; responder peticiones pertinentes y dejar relevo verificable al terminar. Este protocolo complementa las reglas existentes y no otorga permisos ni aprueba contratos.
+**Memoria y relevo obligatorios:** al iniciar cada sesión, ejecutar `git fetch origin`, leer completo [READMEAI.md](READMEAI.md) y su versión remota más reciente, revisar las aportaciones del otro agente y contrastarlas con los contratos vigentes. Consultar el [buzón #135](https://github.com/SantiagoMB7766/Sanvic/issues/135). Antes de publicar, verificar nuevamente el remoto y preservar aportaciones simultáneas; al cerrar, actualizar READMEAI.md mediante una PR si hubo novedades relevantes y dejar relevo verificable. Este protocolo no otorga permisos ni aprueba contratos.
 
 **Continuidad del corpus:** hay un primer subconjunto público autorizado de 16 fotografías con expediente de procedencia/licencia conservado fuera de Git; ver `docs/PUBLIC_CORPUS_001.md`. La auditoría aplicada confirma 16 huecos, no negativos. Siguiente paso: referencias revisadas y ampliación de grupos/contextos antes de inferir. No repetir la adquisición ni declarar representatividad o cierre de #50.
 
