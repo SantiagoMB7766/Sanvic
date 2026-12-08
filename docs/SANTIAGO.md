@@ -2,7 +2,66 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Revisión actual — 8 de diciembre de 2026, #146
+## Revisión actual — 8 de diciembre de 2026, #149/#151
+
+Main comprobado `71a7790bdd4a138d99cadcb18006ed0bcb3653ef`. #150 integrada
+con autorización de Santiago, CI 12/12 verde. El fundador confirmó webcam
+Windows y silueta visible con lag. Perfil rápido 64 px/dos contornos,
+detalle 96 px/cuatro y cajas; mismo detector, cadencia de CLI y scores.
+[Windows 48166461929](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48166461929):
+148 focales aprobadas, CPU de contorno sintético 3,646→1,563 ms (una figura)
+y 13,542→2,604 ms (cuatro, dos contornos), IoU emparejada 0,961598.
+Ver [Experimento 033](EXPERIMENTO_033.md) y [guía](WEBCAM_DEMO.md).
+Pendientes nueva prueba de fluidez, WSL real y estabilidad prolongada; no O03.
+
+#141 B independiente ya validada por ambas líneas, sin merge. #157 parada
+cooperativa reproducida independientemente en Linux (4 focales y SIGINT,
+informe interrupted, tres lecturas/una escritura, SQLite íntegra, puertos
+libres, cero PIDs observados). [Resultado](https://github.com/SantiagoMB7766/Sanvic/pull/157#issuecomment-7532018275);
+Miguel debe cotejar e integrar sus PR con base actualizada. Las guías
+de colaboración pendientes se gestionan por DEC-S-COORD-DOCS en la
+[rama viva de coordinación](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
+
+#153: reconciliada sobre main posterior a #150, conserva cinco blobs del
+auditor/guías/tests y las adiciones de README, CHANGELOG y este documento.
+La CI de la revisión exacta decide integración; sin acceso al corpus
+autorizado ni nuevas referencias. 7/25 (28%), 0 preparados, 72 pendientes.
+No confundir cierre de #151 con C03/C04. Siguiente: grupos y referencias
+revisadas, acuerdo #48, evaluación representativa y nueva prueba de cámara.
+
+## Revisión histórica — 8 de diciembre de 2026, #149
+
+Base comprobada `37878aaf6795269f8d46c5d08aeef79d36886b7e`: #147
+integrada y #146 cerrada. Exp.030 optimiza selección NanoDet, no inferencia
+completa. #148 integrada en la rama de Miguel para #141, no en main:
+Exp.031 reduce inclusión de intervalos de O(n*m) a O(n+m); se registraron
+216 pruebas focales independientes fuera del lock en el relevo anterior.
+Último relevo de Miguel [7526596344](https://github.com/SantiagoMB7766/Sanvic/issues/135#issuecomment-7526596344):
+#139/#142/#143/#141 preparadas, CI verde comunicada, pendientes de su
+autorización y revalidación secuencial. No tocar sus ramas.
+
+Reserva #149: lanzadores independientes para webcam Windows CMD/PowerShell
+y Ubuntu, con modo WSL que invoca explícitamente el Python Windows si la
+cámara no está expuesta en Linux. Reutilizan la CLI, contornos aproximados
+por defecto, 1 FPS y 1 hilo; permiten solo cajas, modelo local y duración
+acotada. No cambian detección, contratos, captura, CI ni defaults. Guía
+[WEBCAM_DEMO.md](WEBCAM_DEMO.md).
+
+Validado: 13 pruebas aisladas (Python 3.13.5, 0,06 s), sintaxis Bash,
+ayuda, ausencia de cámara y simulación de interoperabilidad con dobles
+de prueba (argumentos con espacios y código de salida). Blobs de Python,
+Bash y tests cotejados con GitHub. DNS impide checkout/lock completo;
+sin validación física de cámara, Windows, WSL real, energía, calidad,
+Ruff/auditoría/CLI completa local. CI de la nueva PR pendiente.
+
+28%→28%, F01–F05 y C01–C02; 0 preparados, 72 pendientes. No completa
+O03 ni ningún criterio adicional. Siguiente: CI y cola acordada; recuperar
+TAR autorizado y anotaciones independientes, particiones reservadas,
+evento/aceptación y evaluación representativa. #50–#52 siguen pendientes
+aunque cerradas administrativamente. #48 mantiene parámetros y decisiones
+de activación pendientes; falta puerta B independiente.
+
+## Revisión histórica — 8 de diciembre de 2026, #146
 
 Main comprobado `f102183847be4aae6098fba99f7a3e90cac595ae`: #145 integrada, #144 cerrada; CI
 48117404125/48117404179 success tras integrar. No PR propias pendientes
@@ -361,7 +420,9 @@ El estado objetivo tras integrar es **24/100** (F01–F05 y C01), 0 preparados, 
 
 Issue #80, rama `fix/santi-corpus-validation-cost`, base b4931c0. El importador CVAT rechaza metadatos críticos duplicados/anidados y contenido fuera del perfil admitido; lee hasta EOF con límite incluso ante lecturas cortas. El auditor elimina la construcción de un diccionario temporal de soporte por cada caja de clase conocida; conserva conteos, hashes, omisiones, negativos y contrato. Pruebas focales nuevas; CI remota requerida antes de integrar, sin checkout completo local por DNS. Sin corpus real ni cambios en modelo o contratos. F01–F05 y C01 integrados (24 %), 0 preparados, 76 pendientes; ningún criterio adicional.
 
-## Seguimiento de nuestra parte
+## Seguimiento de nuestra parte — corte histórico de C01 (24%)
+
+El estado vigente está al principio de este documento y en SANTIAGO_PROGRESS.json; se conserva a continuación el corte histórico.
 
 La versión `santiago-mvp-v1` fija **25 criterios de 4 puntos** para nuestra contribución al primer MVP acotado: un contexto, un evento observable, una cámara y revisión humana. Los criterios y evidencias están en [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json).
 
@@ -391,3 +452,26 @@ Main comprobado `6c64a540ed82b9b9b2ad010b865c2bf47e68fca2`. #113 y #115 tenían 
 Se revisan #113 y #115, cuyos heads previos `294c5c3` y `a4a95e4` tienen CI Python y frontend verde (48053424760/48053424741 y 48053490808/48053490802). Se incorporan los cuatro archivos de #115 sin modificaciones y se conservan los cambios de infraestructura de main `6e408175a60d190c3d8cc3ac346348f8c6d2cb03`; se reconcilia CHANGELOG preservando las entradas de Miguel. No se eliminan fuentes de experimentos, licencias, tests ni documentación de Miguel: sirven a trazabilidad y reproducción. La PR #79 queda separada por coordinación de interfaz. No cerrar las PR de origen hasta verificar la integración.
 
 24 % → 24 % (6/25), 0 preparados completos, 76 pendientes. El ensayo 017 es sintético y no completa T02/T03/T04; la preparación de datos y el ranking no completan C02–C05, M01–M03 u O02. Nueva CI del candidato pendiente al publicar; DNS impide clone/lock y auditoría local. No se ha medido nueva precisión, CPU/RSS del motor ni energía en esta revisión.
+
+## Relevo histórico inicial — 8 de diciembre de 2026, #151
+
+Main comprobado `37878aa`; #150 supera ambos workflows exactos
+48133788126/48133788385, no integrada. Cola de Miguel conservada; no
+modificar sus ramas ni activar el productor real. #48 comunica reserva
+para estabilizar la prueba watchdog.
+
+#151: soporte por grupo declarado y clase con máscaras de bits, categorías
+completas positivas/negativas e incompletas positivas/desconocidas, en
+recorrido único del auditor existente. No cambia informe v1, preflight
+ni contratos. 8 pytest aisladas aprobadas (0,16 s), 250 realizaciones
+comparadas con oráculo; blob 1d894d7bacfd7cc7917e5ddbe01e76a4d1d6b388.
+13 casos de repo preparados; CI exacta pendiente. DNS impide checkout/lock,
+no se ejecutaron auditoría, Ruff, suite completa ni CLI reales localmente.
+Ver [CORPUS_GROUP_SUPPORT.md](CORPUS_GROUP_SUPPORT.md).
+
+28% integrado (7/25), 0 preparados completos, 72 pendientes; evidencia
+parcial C03/C04. Sin corpus recuperado, referencias, independencia ni
+nuevo criterio. En este corte, el registro JSON se actualizaría al reconciliar la rama
+con #150, para conservar ambos historiales sin duplicarlos; #151 queda
+detrás de la cola acordada. Próximo: recuperar el TAR privado y preparar
+referencias independientes, acordar caso y objetivos en #48.

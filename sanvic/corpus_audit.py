@@ -1,7 +1,7 @@
 """Audit local corpus metadata and object annotations without decoding video."""
 
 import argparse
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import ExitStack
 from dataclasses import dataclass
 import json
@@ -87,6 +87,14 @@ class CorpusManifest(_JSONLReader):
 
 def audit_corpus(manifest: BinaryIO, annotations: BinaryIO) -> dict:
     """Validate both complete streams, retaining only fingerprints and counters."""
+    return _audit_corpus(manifest, annotations)
+
+
+def _audit_corpus(
+    manifest: BinaryIO, annotations: BinaryIO, *,
+    on_session: Callable[[CorpusSession, bool, set[int]], None] | None = None,
+) -> dict:
+    """Optional private callback after each session; publish only after both footers."""
     inventory = CorpusManifest(manifest)
     labels = FrameReader(annotations, "reference")
     frame = next(labels, None)
@@ -151,6 +159,8 @@ def audit_corpus(manifest: BinaryIO, annotations: BinaryIO) -> dict:
         totals["partially_annotated_sessions"] += int(0 < annotated < session.frame_count)
         totals["negative_sessions"] += int(complete and not observed_classes)
         totals["sessions_without_annotations"] += int(annotated == 0)
+        if on_session is not None:
+            on_session(session, complete, observed_classes)
     if frame is not None:
         raise ValueError("Annotation session is absent from corpus manifest")
     return {
