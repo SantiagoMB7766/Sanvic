@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Evaluación temporal offline: barrido de extremos para conjuntos dispersos, sin calcular IoU de intervalos disjuntos; conserva orden, cardinalidad y retardos. Camino original en entradas pequeñas/densas. Experimento 037.
 - Evaluación matemática: las permutaciones de multiconjuntos de cajas exactamente iguales evitan construir el grafo sin cambiar TP/FP/FN; la predicción escalar combina los factores de incertidumbre antes de multiplicar el residuo para evitar redondeo prematuro a cero. Experimento 036.
 - Mantenimiento del motor: validación numérica coherente con la cadencia y eliminación del resize de identidad cuando el frame ya cabe en el presupuesto espacial. Sin cambios en JPEG, estadísticas, cadencia, formatos ni dependencias para entradas válidas; ver experimento 035.
 - Webcam (#160): perfil equilibrado por defecto, prioriza personas a 96 px, otros objetos a 64 px y hasta dos intentos; `--fast`, `--detail` y `--boxes` disponibles. Experimento 034: CPU mediana de contornos 11,458→6,250 ms frente al estándar en la escena sintética; mismas detecciones en smoke YOLOX real. Retest físico pendiente; inferencia síncrona.
