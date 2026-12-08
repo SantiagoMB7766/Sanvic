@@ -4,6 +4,7 @@ from dataclasses import replace
 from hashlib import sha256
 import json
 import os
+from pathlib import Path
 import sqlite3
 from threading import Barrier
 import time
@@ -13,6 +14,7 @@ import pytest
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 
+from sanvic import synthetic_adapter
 from sanvic.alerts import AlertError, MAX_EVENT_BYTES, ReviewRequest, decode_event
 from sanvic.backend.__main__ import main
 from sanvic.backend.api import create_app
@@ -62,6 +64,83 @@ def _error(response, status, code):
     }
 
 
+@pytest.fixture
+def shared_fixture():
+    vector = Path(__file__).resolve().parents[1] / "docs/decisions/examples/synthetic-adapter-v1.json"
+    return json.loads(vector.read_bytes())["fixture"]
+
+
+def _adapter_payload(fixture):
+    return json.dumps(fixture).encode()
+
+
+@pytest.mark.parametrize("confirm_retry", [True, False])
+def test_adapter_recovers_or_preserves_a_lost_commit(local, shared_fixture, monkeypatch, confirm_retry):
+    settings, headers = local
+    expected_event = synthetic_adapter.prepare_fixture(_adapter_payload(shared_fixture))[0]
+    with _client(settings) as client:
+        replies = []
+
+        def post(port, token, body, timeout):
+            assert body == expected_event.body
+            authorization = headers["ingest"] if not replies or confirm_retry else {}
+            reply = client.post(f"{_API}/events", content=body, headers=authorization)
+            replies.append(reply)
+            if len(replies) == 1:
+                # The actual repository transaction finished before the client lost the response.
+                assert reply.status_code == 201
+                raise synthetic_adapter._TransportError(True)
+            return reply.status_code, reply.content
+
+        monkeypatch.setattr(synthetic_adapter, "_post", post)
+        result = synthetic_adapter.deliver_fixture(
+            _adapter_payload(shared_fixture), port=12345,
+            ingest_token=headers["ingest"]["Authorization"].split()[1],
+        )[0]
+        alert = replies[0].json()
+        if confirm_retry:
+            assert result == {"sequence": 0, "result": "sent", "http_status": 200, "alert_id": alert["alert_id"]}
+            assert replies[1].json() == alert
+        else:
+            assert replies[1].status_code == 401
+            assert result == {"sequence": 0, "result": "delivery_failed", "code": "outcome_unknown"}
+        assert client.get(f"{_API}/alerts", headers=headers["reader"]).json()["items"] == [alert]
+
+
+def test_adapter_generated_http_concurrent_conflicts_and_capacity(local, shared_fixture):
+    settings, headers = local
+    first = synthetic_adapter.prepare_fixture(_adapter_payload(shared_fixture))[0]
+    shared_fixture["records"][0]["uncertainty"] = "synthetic_uncertainty"
+    conflict = synthetic_adapter.prepare_fixture(_adapter_payload(shared_fixture))[0]
+    shared_fixture["session_id"] = "synthetic-another-session"
+    overflow = synthetic_adapter.prepare_fixture(_adapter_payload(shared_fixture))[0]
+    assert first.event.event_id == conflict.event.event_id
+    gate = Barrier(2, timeout=5)
+
+    with _client(replace(settings, max_events=1)) as client, ThreadPoolExecutor(max_workers=2) as workers:
+        def submit(entry):
+            gate.wait()
+            return _send(client, headers, entry.body)
+
+        replies = list(workers.map(submit, (first, conflict)))
+        assert sorted(reply.status_code for reply in replies) == [201, 409]
+        _error(_send(client, headers, overflow.body), 507, "queue_full")
+        winner = next(reply.json() for reply in replies if reply.status_code == 201)
+        review_url = f"{_API}/alerts/{winner['alert_id']}/review"
+
+        def review(role):
+            gate.wait()
+            return client.post(review_url, json=_REVIEW, headers=headers[role])
+
+        decisions = list(workers.map(review, ("reviewer", "other")))
+        assert sorted(decision.status_code for decision in decisions) == [200, 409]
+        actor = "test-reviewer" if decisions[0].status_code == 200 else "test-other"
+        audit = client.get(f"{_API}/audit", headers=headers["admin"]).json()["items"]
+        assert [(row["alert_id"], row["actor"], row["revision"]) for row in audit] == [
+            (winner["alert_id"], actor, 1),
+        ]
+
+
 def test_synthetic_mvp_v1_openapi_and_write_roles(local):
     settings, headers = local
     with _client(settings) as client:
@@ -77,9 +156,14 @@ def test_synthetic_mvp_v1_openapi_and_write_roles(local):
         assert replay.status_code == 200 and replay.json() == created.json()
 
 
-def test_full_flow_restart_and_permission_boundaries(local):
+def test_full_flow_restart_and_permission_boundaries(local, shared_fixture):
     settings, headers = local
-    payload = next(synthetic_events(1, uncertain_every=1, step_ns=9_007_199_254_740_993))
+    end_ns = 2**53 + 1
+    shared_fixture["end_ns"] = end_ns
+    shared_fixture["records"] = [shared_fixture["records"][0] | {
+        "end_ns": end_ns, "uncertainty": "synthetic_uncertainty",
+    }]
+    payload = synthetic_adapter.prepare_fixture(_adapter_payload(shared_fixture))[0].body
     with _client(settings) as client:
         assert client.get(f"{_API}/health").json()["status"] == "ok"
         response = _send(client, headers, payload)
@@ -135,10 +219,13 @@ def test_admission_order_pagination_capacity_and_conflict(local):
         _error(_send(client, headers, json.dumps(conflicting).encode()), 409, "id_conflict")
 
 
-def test_retention_and_manual_delete_verify_related_rows_and_do_not_reuse_alert_id(local):
+def test_retention_and_manual_delete_verify_related_rows_and_do_not_reuse_alert_id(local, shared_fixture):
     settings, headers = local
     now = [50_000_000_000]
-    expired, survivor = synthetic_events(2)
+    expired = synthetic_adapter.prepare_fixture(_adapter_payload(shared_fixture))[0].body
+    survivor = synthetic_adapter.prepare_fixture(_adapter_payload(
+        shared_fixture | {"session_id": "synthetic-retention-survivor"},
+    ))[0].body
     with _client(settings, lambda: now[0]) as client:
         old = _send(client, headers, expired).json()["alert_id"]
         old_url = f"{_API}/alerts/{old}"
