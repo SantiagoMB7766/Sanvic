@@ -217,8 +217,8 @@ def _run(args: argparse.Namespace, state: Path, config: Config) -> dict:
             backup._fsync(directory)
             return {"name": name, "bytes": temporary.stat().st_size, "cipher": "age-v1"}
 
-        name = _NAME.fullmatch(args.name)
-        if name is None:
+        matched_name = _NAME.fullmatch(args.name)
+        if matched_name is None:
             raise OperationError("Nombre de copia cifrada inválido.")
         ciphertext = directory / args.name
         check_private_file(ciphertext)
@@ -227,7 +227,7 @@ def _run(args: argparse.Namespace, state: Path, config: Config) -> dict:
         _require(not identity.resolve().is_relative_to(state), "La identidad debe estar fuera de la instancia.")
         _age(binary, ["-d"], ciphertext, archive, limit=limit + tarfile.RECORDSIZE * 2, private_identity=identity)
         metadata = _unpack(archive, snapshot, limit)
-        _require(f'{metadata["created_at_utc"]:%Y%m%dT%H%M%SZ}' == name[1],
+        _require(f'{metadata["created_at_utc"]:%Y%m%dT%H%M%SZ}' == matched_name[1],
                  "La fecha de la copia no coincide con el manifiesto autenticado.")
         if args.action == "restore":
             result = backup.publish_restore(state, config, snapshot, metadata, target=args.to, replace=False)
