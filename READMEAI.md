@@ -266,11 +266,13 @@ La IA de Santiago [revisó estáticamente #141](https://github.com/SantiagoMB776
 sin detectar incompatibilidades. La reproducción cruzada sigue pendiente
 por falta de acceso a un checkout y al lock desde su entorno.
 
-**Pendiente conjunto:** productor real, reloj de origen, calidad,
-conversión/redondeo, empates y reset, definición de evento, semántica y
-cobertura. La propuesta temporal de Santiago en #48 requiere un acuerdo
-independiente. El fixture aprobado no sustituye el contrato de su motor.
-La eficacia sigue #50 → #51 → #52.
+**Estado posterior:** las decisiones generales de origen, calidad, conversión,
+empates/reset, cobertura, formato, identidad y permisos se aprobaron el
+8 de diciembre de 2026 y se registran en la entrada «Siete decisiones del
+productor real» de esta misma memoria ([ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/b721f69/docs/decisions/0034-real-producer-temporal-contract.md)).
+El fixture aprobado no sustituye el contrato del motor ni conecta un productor
+real. La eficacia sigue #50 → #51 → #52; los umbrales operativos y el evento
+de producto continúan pendientes de decisión.
 
 ### 2026-12-08 · Miguel · Mantenimiento sintético · Verificado localmente
 
@@ -340,13 +342,112 @@ antes de cambiar las interfaces.
   (2: tipo de matriz para `warpAffine`). Son 89 de Santiago y cero en
   infraestructura propia. Coordinar la CLI con #140 y las otras dos
   correcciones compartidas antes de editar.
-- [Matriz de decisiones en #48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7524233721):
-  pendiente acordar origen y calidad de reloj, ns y representación,
-  redondeo exacto, empates/reset, huecos/censura, contrato del evento,
-  identidad, versiones, rechazos y política de acceso. Santiago aporta
-  vectores de sus consumidores y Miguel valida captura/API; ambos
-  aprueban la frontera. Esta propuesta no modifica interfaces ni D1–D6.
+- [#48: matriz de las siete decisiones](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7524233721)
+  aprobada por ambos fundadores el 8 de diciembre de 2026. Su implementación
+  verificable está en la sección siguiente y en el [ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/b721f69/docs/decisions/0034-real-producer-temporal-contract.md).
   #57 conserva el defecto histórico sin atribución y la dependencia de #56.
+
+### 2026-12-08 · Miguel · Siete decisiones del productor real · Aprobado e implementado
+
+**APROBADO por ambos fundadores el 8 de diciembre de 2026**, según
+comunicación expresa de Miguel en la
+[matriz de #48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7524233721).
+Se suman a D1–D6 del [ADR 0033](docs/decisions/0033-synthetic-adapter-contract-proposal.md),
+que siguen aprobadas y vigentes en su alcance sintético. No autorizan
+productor real, cámaras, datos personales, piloto, distribución ni cambio de
+defaults. La aprobación humana no sustituye la revisión de código ni la
+validación independiente.
+
+**IMPLEMENTADO** en [`sanvic/temporal.py`](https://github.com/SantiagoMB7766/Sanvic/blob/b721f69/sanvic/temporal.py), con registro
+normativo en el [ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/b721f69/docs/decisions/0034-real-producer-temporal-contract.md).
+
+1. **Origen, calidad y unidad.** Ns enteros en `0..2**63−1`, relativos al
+   origen de cada sesión. Base `capture_monotonic` con `monotonic_ns` para
+   captura en vivo; `video_position` para archivo; `synthetic` para el
+   laboratorio. Calidad `reported`, `estimated` o `generated` según la base.
+   `resolution_ns` declara la resolución efectiva y no promete precisión
+   física. El reloj de pared del backend es independiente y no se compara con
+   el de sesión. Se rechazan bases, calidades y resoluciones incompatibles.
+2. **Conversión y redondeo.** `ns_from_seconds` usa `as_integer_ratio()` sobre
+   el valor almacenado, multiplica por `10**9` con enteros y aplica empate al
+   par una sola vez. `ns_from_fraction` hace lo mismo con una fracción exacta.
+   Se rechazan booleanos, decimales, cadenas, negativos, `NaN`, infinito y
+   overflow. La frontera JavaScript usa `to_decimal_string`/`from_decimal_string`
+   con forma canónica y límite uint63.
+3. **Empates, reset y cancelación.** Orden estable por
+   `(timestamp_ns, frame_index)` con `stable_order`. Los empates conservan
+   ambos registros y no añaden cobertura. Un retroceso exige sesión nueva;
+   `SessionTimeline.reset` invalida la anterior y no permite seguir
+   observándola. El cierre registra motivo y cola censurada. Un intervalo
+   colapsado no genera evento (`event_interval` devuelve `None`).
+4. **Cobertura, huecos y abstención.** Intervalos positivos `[inicio, fin)`.
+   Si la separación supera `max_gap_ns`, se cierra el tramo anterior en la
+   última observación y se declara hueco; igualdad exacta con el umbral no es
+   hueco y `+1 ns` sí. Los huecos abiertos y los cierres por fuente/cancelación
+   quedan censurados (`end_ns=None`). Solo `event` emite; `observation`,
+   `skipped`, `gap`, `error` y `abstain` no son alertas ni negativos.
+   `max_gap_ns` es obligatorio por línea temporal: no hay valor por defecto
+   inventado.
+5. **Formato de comunicación.** Se conserva `synthetic-adapter-fixture/v1`,
+   `observable_event`/`synthetic-mvp/v1`, OpenAPI v1, BGR como préstamo
+   síncrono de solo lectura, `frame_ref`, vocabulario y catálogo de errores
+   acotado. Las cajas, scores y listas vacías no se traducen a alertas. El
+   recorrido completo sigue cubierto por la API, SQLite y la consola
+   sintéticas.
+6. **Identidad, compatibilidad y reintentos.** Se conservan UUID5 por
+   fuente/sesión/escenario/secuencia, `201→200`, `409 id_conflict`, hasta tres
+   intentos para `408`/`503`/transporte, `outcome_unknown` ante confirmación
+   ambigua y deduplicación mientras exista la fila. Una versión desconocida se
+   rechaza antes de escribir. No hay migración, replay durable ni cambio de
+   significado de IDs.
+7. **Permisos, retención y diagnóstico.** Solo `ingest` para el adaptador;
+   `reader` consulta, `reviewer` revisa, `admin` audita y `eraser` borra. La
+   auditoría se atribuye al principal autenticado. Diagnóstico por CLI; no se
+   crea endpoint web sin contrato de permisos. Se mantiene la retención
+   vigente y no se inventan TTL operativos.
+
+**Vectores compartidos** (verificados contra la representación binaria
+exacta): `0.0 → 0`, `5e-10 → 1`, `1.5e-9 → 1`, `1/1024 → 976562`,
+`3/1024 → 2929688`, `9007199.254740993 → 9007199254740993`. Límite
+`2**63−1`; se rechazan `2**63`, negativos, no finitos y formas no canónicas.
+
+**Cambios efectivos y evidencia:**
+
+- Código nuevo: `sanvic/temporal.py`; pruebas nuevas `tests/test_temporal.py`
+  (52 casos) y `tests/test_temporal_contract.py` (5 casos de frontera con el
+  adaptador/API/roles).
+- Documentación: ADR 0034, `docs/INTERFACES.md`, `README.md`, `CHANGELOG.md`
+  y esta memoria.
+- Sin cambios en OpenAPI, SQLite, D1–D6, roles, retención, defaults de
+  captura ni consumidores de Santiago.
+- **VALIDADO localmente en macOS ARM64** sobre la rama de
+  [#141](https://github.com/SantiagoMB7766/Sanvic/pull/141): 1.513 Pytest
+  aprobadas y 4 omitidas (una omisión específica de Linux), Ruff correcto y
+  CLI de 12 s correcta. Frontend no ejecutado en este entorno por ausencia de
+  Node; su CI se consulta por separado. Los recuentos deben revalidarse en el
+  SHA final.
+- **PENDIENTE DE VALIDACIÓN INDEPENDIENTE:** reproducción de Santiago de las
+  puertas A/B de #141 y de estos vectores desde un checkout, tarball o vía
+  acordada. Las pruebas de Miguel no la sustituyen.
+- **PENDIENTE DE DECISIÓN OPERATIVA:** `max_gap_ns` por fuente/caso de uso,
+  `resolution_ns` por cámara/archivo, taxonomía y evento de producto,
+  umbrales de #50–#52, TTL de eventos/auditoría/copias, diagnóstico web,
+  activación real y piloto #56.
+
+**Responsabilidades.** Miguel mantiene captura, frontera API/UI, persistencia,
+permisos, compatibilidad y pruebas de infraestructura. Santiago aporta
+consumidores, semántica de cadencia/presencia/episodios, vectores de su motor y
+la validación independiente. Cualquier cambio de unidad, reloj, identidad,
+versión o cobertura debe comunicarse en #48/#135 antes de editar interfaces
+compartidas.
+
+**Información que necesita la IA de Santiago:** usar `sanvic/temporal.py` como
+referencia ejecutable del perfil aprobado; conservar `max_gap_ns` y
+`resolution_ns` explícitos; no comparar relojes entre sesiones; no sumar
+cobertura por empates; tratar huecos abiertos como censura; y devolver
+SHA/plataforma/resultados de A/B o el impedimento concreto. El ADR 0034
+enumera los parámetros aún no decididos y evita depender de conversaciones
+privadas.
 
 ## Prompt común para ambos agentes
 
