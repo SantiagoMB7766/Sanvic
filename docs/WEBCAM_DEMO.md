@@ -103,6 +103,7 @@ relativo al checkout Windows o una ruta Windows, no una ruta absoluta Linux.
 | `--seconds 60` | Límite de tiempo, entre 1 y 3600 segundos. |
 | `--fps 3` | Máximo de inferencias neuronales por segundo, entre 0,1 y 5. No garantiza ese ritmo. |
 | `--boxes` | Solo cajas; evita GrabCut y permite comparar coste gráfico. |
+| `--fast` | Perfil rápido de 64 px y dos contornos. |
 | `--detail` | Contornos estándar a 96 px y hasta cuatro objetos (más coste). |
 | `--threads 2` | Alternativa de dos hilos OpenCV (opciones 1, 2, 4); medir en tu equipo. |
 | `--detector nanodet` | Modelo ligero opt-in, requiere nanodet_m.onnx local. |
@@ -122,8 +123,9 @@ bash tools/webcam/run-webcam.sh --windows-repo "/mnt/c/Users/TU_USUARIO/Sanvic" 
 ```
 
 La demo solicita un hilo OpenCV y usa 1 FPS neuronal máximo por defecto;
-no cambia los defaults de la CLI. El perfil rápido limita GrabCut a 64 px por
-lado y dos objetos por inferencia; el resto conserva cajas. `--detail` usa
+no cambia los defaults de la CLI. El perfil equilibrado prioriza personas
+(96 px) y otros objetos (64 px), con hasta dos intentos por inferencia;
+el resto conserva cajas. `--fast` usa 64 px y dos objetos; `--detail` usa
 96 px y cuatro objetos. Los perfiles no alteran detecciones, scores ni la
 cadencia; pueden variar la calidad visual de los polígonos. El detector
 conserva el último resultado visual 1,5 s y lo marca con edad. El contorno es
@@ -151,8 +153,8 @@ Run-Webcam.cmd.
 
 Prueba física inicial (Santiago, Windows): imagen y silueta visibles, lag
 percibido; sin medición controlada. Para comparar, ejecutar tres veces la
-misma duración y escena con `--fps 1`, luego `--fps 1 --detail` y
-`--fps 1 --boxes`; conservar FPS de entrada y tiempo máximo por frame del
+misma duración y escena con `--fps 1`, `--fps 1 --fast`,
+`--fps 1 --detail` y `--fps 1 --boxes`; conservar FPS de entrada y tiempo máximo por frame del
 JSON, sin publicar imágenes. El detector y la presentación siguen siendo
 síncronos; reducir el coste del contorno no garantiza eliminar los tirones.
 
@@ -160,5 +162,16 @@ Validación inicial: 13 pruebas unitarias aisladas del wrapper (Linux
 CPython 3.13.5, sin lock); sintaxis Bash comprobada. Esa evidencia histórica no incluía
 cámara física ni instalación completa. La instalación Windows se verificó
 posteriormente en el run 48163683915 (13 pruebas y smoke neuronal sintético).
-Faltan una nueva prueba física de fluidez y WSL real. No cerrar O03 ni usar
-estas pruebas como evaluación representativa.
+El perfil rápido posterior pasó 148 pruebas focales en Windows y se midió
+su coste visual en [EXPERIMENTO_033.md](EXPERIMENTO_033.md).
+[#149](https://github.com/SantiagoMB7766/Sanvic/issues/149) se cerró
+administrativamente durante la pausa solicitada por Santiago; nueva prueba
+física de fluidez y WSL real pendientes. Reabrir al retomar validación o
+si persisten tirones. No cerrar O03 ni usar estas pruebas como evaluación
+representativa.
+
+La segunda prueba física del perfil rápido mostró menos lag y pérdida de
+siluetas. El perfil equilibrado posterior pasó 154 pruebas focales Windows
+y dos ensayos sintéticos ([EXPERIMENTO_034.md](EXPERIMENTO_034.md)).
+Falta repetir la prueba física con el perfil equilibrado. No se acredita
+fluidez real ni se completa O03.
