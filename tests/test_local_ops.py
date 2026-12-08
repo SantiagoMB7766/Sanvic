@@ -299,9 +299,6 @@ def test_durable_admission_after_controller_exit_and_watchdog(instance):
 
 
 def test_durable_admission_failed_publication_and_schema_change(instance):
-    import sqlite3
-    from contextlib import closing
-
     from sanvic.backend.maintenance import Admission, MaintenanceError
 
     state, config, _ = instance
@@ -312,19 +309,37 @@ def test_durable_admission_failed_publication_and_schema_change(instance):
     gate.advance("verify")
     interrupted = subprocess.run(
         [sys.executable, "-c",
-         "import os,sys; from pathlib import Path; from sanvic.backend.maintenance import Admission; "
-         "Path.replace=lambda *_: os._exit(87); Admission(Path(sys.argv[1])).advance('resume')",
+         "import os,signal,sys; from pathlib import Path; from sanvic.backend.maintenance import Admission; "
+         "Path.replace=lambda *_: os.kill(os.getpid(),signal.SIGKILL); "
+         "Admission(Path(sys.argv[1])).advance('resume')",
          str(db)], timeout=10,
     )
-    assert interrupted.returncode == 87
+    assert interrupted.returncode == -signal.SIGKILL
     assert gate.read()["phase"] == "verified"
     with pytest.raises(MaintenanceError, match="writes_paused"), gate.write():
         pytest.fail("accepted after interrupted publication")
-    with closing(sqlite3.connect(db)) as connection:
-        connection.execute("CREATE TABLE unrelated (id INTEGER)")
+    write_json(gate.directory / "state.json", {**gate.read(), "ddl_sha256": "0" * 64})
     with pytest.raises(MaintenanceError, match="schema_changed"):
         gate.advance("resume")
     assert gate.read()["phase"] == "verified"
+
+
+def test_durable_admission_reserves_missing_database_for_recovery(instance):
+    from sanvic.backend.maintenance import Admission
+    from sanvic.local_ops import backup
+
+    state, config, _ = instance
+    db = state / config.database
+    copy = backup.create(state, config)
+    Admission(db).initialize()
+    db.rename(state / "preserved.sqlite3")
+
+    with pytest.raises(backup.BackupError) as error:
+        backup.restore(state, config, copy["name"], target=db)
+    assert error.value.code == "restore_target_in_maintenance"
+    assert not db.exists()
+    assert (state / "preserved.sqlite3").is_file()
+    assert backup.restore(state, config, copy["name"], target=state.parent / "isolated.sqlite3")["valid"]
 
 
 def test_occupied_port_and_stale_pid_never_signal_unmanaged_process(instance):
