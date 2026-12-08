@@ -4,6 +4,24 @@ Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar c
 
 ## Revisión actual — 8 de diciembre de 2026, mantenimiento #144
 
+### Prioridad de coordinación
+
+Respuesta a los hallazgos de Miguel en #135 (7524414870, 7524444834)
+y propuesta de consumidores reales en #48 (7524772094). Se explicitan
+las precondiciones de referencias opcionales en review_agreement,
+score_floor en FrameReader y el mapa de hashes del empaquetador.
+27 comprobaciones locales de bloques aislados (16 rutas, 5 límites,
+6 conversiones racionales) y dos ejecuciones del empaquetador sobre
+un árbol artificial: siete entradas y hashes idénticos. Cinco casos
+adicionales del repositorio. No se afirma ejecutar mypy ni reducir el
+total de diagnósticos; falta el checkout/lock. El tarball alternativo
+también falla por DNS de api.github.com/codeload.github.com, no hay gh
+ni Python 3.12 local. #141, SHA 42b27a3: CI exacta revisada, 1456
+aprobadas y 4 omitidas por plataforma, frontend 6 Vitest/8 Playwright;
+no equivale a reproducción A/B independiente. No cambiar módulos
+compartidos ni CI sin acuerdo; priorizar peticiones cruzadas.
+
+
 Main comprobado `d2cd5e3d48d1f7a4f754675401ad49bfd6b49ca0`; #137 integrada con autorización, CI
 48109714515/48109714717 success (1387 passed, 4 skipped por plataforma),
 postmerge 48110927766/48110927747 también success. #140 actualizada

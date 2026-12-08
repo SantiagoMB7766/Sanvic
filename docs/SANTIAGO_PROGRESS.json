@@ -224,7 +224,15 @@
     "remaining_blockers": [
       "#50/#51/#52 cerradas administrativamente, criterios pendientes",
       "#48: contrato real de reloj pendiente"
-    ]
+    ],
+    "coordination": {
+      "mail_response": 7524709909,
+      "consumer_proposal": 7524772094,
+      "reviewed_miguel_sha": "42b27a3fcac1dc30d0fabbb55247fd144acdb520",
+      "blocker": "curl (6) DNS en api.github.com y codeload.github.com; sin gh ni Python 3.12",
+      "local_checks": "27 comprobaciones aisladas y comparación del empaquetador sobre árbol artificial, siete entradas idénticas; no ejecución de mypy.",
+      "changes": "Precondiciones explícitas de referencias opcionales/score_floor y mapa SHA-256 separado, cinco regresiones adicionales."
+    }
   },
   "history": [
     {
@@ -740,7 +748,15 @@
       "remaining_blockers": [
         "#50/#51/#52 cerradas administrativamente, criterios pendientes",
         "#48: contrato real de reloj pendiente"
-      ]
+      ],
+      "coordination": {
+        "mail_response": 7524709909,
+        "consumer_proposal": 7524772094,
+        "reviewed_miguel_sha": "42b27a3fcac1dc30d0fabbb55247fd144acdb520",
+        "blocker": "curl (6) DNS en api.github.com y codeload.github.com; sin gh ni Python 3.12",
+        "local_checks": "27 comprobaciones aisladas y comparación del empaquetador sobre árbol artificial, siete entradas idénticas; no ejecución de mypy.",
+        "changes": "Precondiciones explícitas de referencias opcionales/score_floor y mapa SHA-256 separado, cinco regresiones adicionales."
+      }
     }
   ]
 }

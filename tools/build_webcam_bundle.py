@@ -27,11 +27,12 @@ def main() -> None:
         payload[f'docs/licenses/{path.name}'] = path.read_bytes()
     for path in sorted((root / 'sanvic').glob('*.py')):
         payload[f'runtime/sanvic/{path.name}'] = path.read_bytes()
+    digests = {name: hashlib.sha256(data).hexdigest() for name, data in payload.items()}
     manifest = {
         'format_version': 1, 'source_revision': revision,
         'inference_max_fps': 1, 'preview_hold_seconds': 1.5,
         'uses_existing_windows_environment': True, 'bundles_model_weights': False,
-        'sha256': {name: hashlib.sha256(data).hexdigest() for name, data in payload.items()},
+        'sha256': digests,
     }
     with args.output.open('xb') as handle, zipfile.ZipFile(handle, 'w', zipfile.ZIP_DEFLATED) as bundle:
         for name, data in payload.items():
@@ -39,7 +40,7 @@ def main() -> None:
         bundle.writestr('CONTENIDO.json', json.dumps(manifest, indent=2) + '\n')
     with zipfile.ZipFile(args.output) as bundle:
         assert bundle.testzip() is None
-        assert all(hashlib.sha256(bundle.read(p)).hexdigest() == sha for p, sha in manifest['sha256'].items())
+        assert all(hashlib.sha256(bundle.read(p)).hexdigest() == sha for p, sha in digests.items())
     print(json.dumps({'files': len(payload) + 1, 'bytes': args.output.stat().st_size, 'source_revision': revision}))
 
 

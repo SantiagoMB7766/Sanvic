@@ -141,3 +141,22 @@ def test_explicit_empty_common_frames_need_no_temporary_evaluator(monkeypatch, r
         rows = [json.loads(row) for row in report.getvalue().splitlines()]
         assert [row["status"] for row in rows[1:-1]] == ["review_b_missing", "review_a_missing"]
         assert rows[-1]["summary"] == result
+
+
+def test_cotejo_does_not_match_rows_across_sessions():
+    inventory = lines({"kind": "corpus_manifest", "schema_version": 1},
+                      {"kind": "session", "session_id": "s1", "group_id": "g1",
+                       "partition": "train", "video_sha256": "a" * 64, "frame_count": 1},
+                      {"kind": "session", "session_id": "s2", "group_id": "g2",
+                       "partition": "train", "video_sha256": "b" * 64, "frame_count": 1},
+                      {"kind": "end", "sessions": 2})
+    a = reference(frame(0, BOX, session="s1"))
+    b = reference(frame(0, BOX, session="s2"))
+    output = io.StringIO()
+    result = compare_reviews(io.BytesIO(inventory), io.BytesIO(a), io.BytesIO(b),
+                             min_iou=.5, report=output)
+    assert result["reviewed_a_only"] == result["reviewed_b_only"] == 1
+    assert result["reviewed_both"] == result["reviewed_neither"] == 0
+    assert result["boxes"] == {"matched_boxes": 0, "unmatched_a": 0, "unmatched_b": 0}
+    assert [row["session_id"] for row in
+            [json.loads(line) for line in output.getvalue().splitlines()][1:-1]] == ["s1", "s2"]
