@@ -80,7 +80,7 @@ La [captura supervisada experimental](docs/decisions/0017-supervised-capture.md)
 
 ## Activar objetos
 
-YOLOX-S ocupa 35.858.002 bytes y sigue siendo el contrato por defecto al proporcionar un modelo. NanoDet FP32 ocupa 3.800.954 bytes y se selecciona con `--detector nanodet --model models/public/nanodet_m.onnx`; exige OpenCV >=4.10. La descarga es explícita y opcional; el programa nunca la inicia. Instrucciones, hashes, licencias y contratos en [DETECTORES.md](docs/DETECTORES.md) y [NANODET.md](docs/NANODET.md).
+YOLOX-S ocupa 35.858.002 bytes y sigue siendo el contrato por defecto al proporcionar un modelo. NanoDet FP32 ocupa 3.800.954 bytes y se selecciona con `--detector nanodet --model models/public/nanodet_m.onnx`; exige OpenCV >=4.10. La descarga es explícita y opcional; el programa nunca la inicia. Instrucciones, hashes, licencias y contratos en [DETECTORES.md](docs/DETECTORES.md) y [NANODET.md](docs/NANODET.md). [Experimento 030](docs/EXPERIMENTO_030.md): selección NanoDet por nivel sin concatenar matrices completas, con equivalencia aislada y reducción del pico trazado.
 
 Una vez proporcionado el archivo:
 

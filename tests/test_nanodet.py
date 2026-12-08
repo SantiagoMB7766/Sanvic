@@ -177,3 +177,70 @@ def test_real_nanodet_opt_in_without_assuming_cartoon_accuracy():
     result = detector.detect(stop_sign_frame())
     assert isinstance(result, tuple)
     assert all(0 <= d.class_id < 80 and 0.4 <= d.score <= 1 for d in result)
+
+
+
+def _reference_selection(classes, logits, threshold, top_k):
+    matrix = np.concatenate(classes)
+    labels = np.argmax(matrix, axis=1)
+    scores = matrix[np.arange(len(labels)), labels]
+    candidates = np.flatnonzero(scores >= threshold)
+    candidates = candidates[np.argsort(-scores[candidates], kind="stable")[:top_k]]
+    return (candidates, labels[candidates], scores[candidates],
+            np.concatenate(logits)[candidates].astype(np.float64))
+
+
+@pytest.mark.parametrize("kind", ["empty", "sparse", "dense"])
+@pytest.mark.parametrize("dtypes", [(np.float32,) * 3, (np.float16, np.float32, np.float64),
+                                    (np.float64,) * 3])
+@pytest.mark.parametrize("top_k", [1, 300, 1000])
+def test_level_selection_matches_original_exactly(kind, dtypes, top_k):
+    from sanvic.nanodet import _select_candidates
+
+    rng = np.random.default_rng(30)
+    sizes = (2704, 676, 169)
+    classes = [rng.uniform(0, 1 if kind == "dense" else .3, (n, 80)).astype(dtype)
+               for n, dtype in zip(sizes, dtypes)]
+    logits = [rng.normal(size=(n, 32)).astype(dtype) for n, dtype in zip(sizes, dtypes)]
+    if kind == "sparse":
+        for cls in classes:
+            cls[::200, 0] = .8
+    for actual, expected in zip(_select_candidates(classes, logits, .4, top_k),
+                                _reference_selection(classes, logits, .4, top_k)):
+        assert actual.dtype == expected.dtype
+        np.testing.assert_array_equal(actual, expected)
+
+
+def test_level_selection_preserves_global_ties_and_noncontiguous_inputs():
+    from sanvic.nanodet import _select_candidates
+
+    rng = np.random.default_rng(30)
+    classes = [np.asfortranarray(np.full((n, 80), .5, dtype=np.float32))
+               for n in (2704, 676, 169)]
+    logits = [np.asfortranarray(rng.normal(size=(len(cls), 32)).astype(np.float32))
+              for cls in classes]
+    actual = _select_candidates(classes, logits, .5, 1000)
+    expected = _reference_selection(classes, logits, .5, 1000)
+    for x, y in zip(actual, expected):
+        np.testing.assert_array_equal(x, y)
+    np.testing.assert_array_equal(actual[0], np.arange(1000))
+
+
+@pytest.mark.parametrize("mixed", [False, True])
+def test_decode_selection_preserves_complete_detections(monkeypatch, mixed):
+    rng = np.random.default_rng(147)
+    out = tensors()
+    for level in range(3):
+        cls, box = out[2 * level:2 * level + 2]
+        cls[0, ::7, level] = .8
+        box[:] = rng.normal(size=box.shape)
+    if mixed:
+        out = [x.astype(dtype) for x, dtype in
+               zip(out, (np.float16, np.float32, np.float32, np.float64, np.float64, np.float16))]
+    original = [x.copy() for x in out]
+    actual = decode(out, DetectionSettings(max_detections=300, pre_nms_top_k=300))
+    monkeypatch.setattr("sanvic.nanodet._select_candidates", _reference_selection)
+    expected = decode(out, DetectionSettings(max_detections=300, pre_nms_top_k=300))
+    assert actual == expected and actual
+    for x, y in zip(out, original):
+        np.testing.assert_array_equal(x, y)

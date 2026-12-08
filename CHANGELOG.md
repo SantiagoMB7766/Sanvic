@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- NanoDet (#146): selección de máximos por cabeza y extracción de logits elegidos sin concatenar matrices completas; conserva orden global, umbrales, geometría y NMS. Experimento 030, sin nueva evaluación neuronal.
 - Webcam (#138): contornos aproximados opcionales, una iteración GrabCut en ROI de hasta 96 px por lado y cuatro cajas frescas; respaldo de caja y sin cambios de detección/export. Experimento 024 mide coste sintético. Retención visual de polígonos con edad y color distinto, sin recomputar GrabCut.
 - Mantenimiento coordinado (#144/#48): precondiciones explícitas de referencias opcionales y score_floor, mapa SHA-256 separado del manifiesto heterogéneo de webcam; mismos formatos y comportamiento en entradas válidas.
 - Evaluación de cajas (#50): evita el grafo cuando listas ordenadas por clase son exactamente iguales tras el filtro de score; conserva conteos y matching general. Experimento 027: coste aislado, sin nueva evaluación neuronal.

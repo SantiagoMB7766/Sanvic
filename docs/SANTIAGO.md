@@ -2,7 +2,38 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Revisión actual — 8 de diciembre de 2026, mantenimiento #144
+## Revisión actual — 8 de diciembre de 2026, #146
+
+Main comprobado `f102183847be4aae6098fba99f7a3e90cac595ae`: #145 integrada, #144 cerrada; CI
+48117404125/48117404179 success tras integrar. No PR propias pendientes
+al inicio. #139/#141/#142/#143 de Miguel consultadas. En #141 se añadió
+el ADR 0034 y temporal.py (b721f69); nueva cabecera 84856e7 incorpora
+nuestra base posterior. El ADR comunica aprobación de ambos fundadores;
+se pidió enlazar la confirmación humana en #48 y no se cambió su rama
+ni se migraron consumidores. Revisión enviada a #141 (7525306583):
+CoverageReport admite solape entre intervalo y hueco, múltiples huecos
+abiertos y cobertura con cero observaciones; tres contraejemplos
+ejecutados sobre transcripción aislada de su validador, no módulo
+completo. Pedida distinción captura/inferencia y presupuesto temporal.
+Se repitieron 138 pruebas originales de adaptador/alertas del SHA
+42b27a3 (0,45 s); faltan 16 backend y puerta B con lock.
+
+Reserva #146: optimización NanoDet en rama perf/santi-nanodet-level-selection.
+Exp. 030: máximos por nivel, concatenación escalar con promoción de tipos
+y logits seleccionados en orden global; se preserva el filtro completo,
+DFL/NMS y modelo. 28 pruebas aisladas aprobadas, 30 casos nuevos del repo.
+CPU mediana 19 candidatos 323,922→211,198 µs, pico trazado 1.638.932→93.184 B;
+300 candidatos 606,459→506,261 µs y 1.677.148→186.080 B. Caso vacío CPU
+solapada. Ensayo de selección, no inferencia, RSS, energía, calidad ni
+almacenamiento. Nueva CI pendiente. Checkout/lock DNS bloqueado, no mypy,
+Ruff ni auditoría local. No tocar contratos o PR ajenas; sin merge.
+
+28%→28%, F01–F05 y C01–C02; 0 preparados, 72 pendientes. Evidencia
+parcial O02, sin completar. Corpus/criterios #50–#52 siguen pendientes
+aunque sus issues se cerraron administrativamente. Coordinar revisión
+temporal y reproducción B antes de migrar o activar productores.
+
+## Revisión histórica — 8 de diciembre de 2026, mantenimiento #144
 
 ### Prioridad de coordinación
 
