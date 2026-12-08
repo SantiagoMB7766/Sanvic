@@ -199,17 +199,22 @@ class ObjectEvaluator:
             # Missing/filtered predictions are common under selective inference.
             # They still count as FN; no graph is needed when either side is empty.
             if actual and detected:
-                adjacency = []
-                for box in actual:
-                    eligible = [
-                        (score, j)
-                        for j, candidate in enumerate(detected)
-                        if (score := box_iou(box, candidate)) >= self.min_iou
-                    ]
-                    adjacency.append(
-                        [j for score, j in sorted(eligible, key=lambda x: (-x[0], x[1]))]
-                    )
-                tp = len(_maximum_matching(adjacency))
+                if actual == detected:
+                    # Equal ordered boxes have a perfect one-to-one matching
+                    # with IoU 1, including duplicates. Only counts are exposed.
+                    tp = len(actual)
+                else:
+                    adjacency = []
+                    for box in actual:
+                        eligible = [
+                            (score, j)
+                            for j, candidate in enumerate(detected)
+                            if (score := box_iou(box, candidate)) >= self.min_iou
+                        ]
+                        adjacency.append(
+                            [j for score, j in sorted(eligible, key=lambda x: (-x[0], x[1]))]
+                        )
+                    tp = len(_maximum_matching(adjacency))
             additions[class_id] = Counts(tp, len(detected) - tp, len(actual) - tp)
         for class_id, counts in additions.items():
             self._counts[class_id] = self._counts.get(class_id, Counts()) + counts
