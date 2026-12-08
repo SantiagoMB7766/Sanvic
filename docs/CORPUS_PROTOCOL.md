@@ -51,3 +51,7 @@ La auditoría retiene una referencia a la vez y hasta 10.000 grupos/huellas de s
 Para cerrar #50 se necesitan el corpus real autorizado, revisión de procedencia/grupos y anotaciones, auditoría aplicada y expediente de soporte/condiciones. Un protocolo o un preflight que pasa con fixtures no completa la issue. Sin esos datos pueden desarrollarse pruebas y controles independientes, pero no publicarse métricas representativas ni decidir el modelo final.
 
 Después, #51 compara ambos modelos con los mismos frames y admisiones, pesos/configuración identificados, repeticiones aisladas, omisiones incluidas y test sin ajuste. El experimento actual `model_comparison.py` está fijado a escenas sintéticas: no acepta arbitrariamente un corpus externo; habrá que preparar el adaptador del estudio tras cerrar el protocolo y reutilizar las herramientas de evaluación existentes.
+
+## Preparación de nuevas categorías
+
+Ver [LEARNING_DATA.md](LEARNING_DATA.md) para el selector offline de candidatos Open Images y el protocolo propuesto de aprendizaje supervisado. No sustituye autorización, referencias completas ni la auditoría de #50.
