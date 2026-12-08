@@ -202,15 +202,16 @@
       "C01",
       "C02"
     ],
-    "reason": "Pausa de desarrollo: auditoría de base, mantenimiento documental y cierre administrativo #149; ninguna funcionalidad ni criterio adicional.",
+    "reason": "Pausa de desarrollo: auditoría de base, mantenimiento documental y cierre administrativo #149 y #135/#103/#93/#58/#57/#56/#48 por orden expresa de Santiago; ninguna funcionalidad ni criterio adicional.",
     "checks": "Auditoría ca4a0334, run 48169394274 job 147842947262: 353 archivos, 284 enlaces relativos, 1496 pytest y 4 omitidas, Ruff, pip check, CLI sintética. #156 reproducción 48169640812 aprobada (1008 equivalencias y VFR/fallback).",
     "coordination": {
-      "notes": "#158 integrada con cotejo de Miguel; pausa acordada, desacuerdo sobre archivo de issues de Miguel. No modificar contratos ni ramas de Miguel."
+      "notes": "#158 integrada con cotejo de Miguel; pausa acordada. Miguel objetó el archivo de sus issues; Santiago ordenó su cierre administrativo posterior. Criterios intactos y reapertura documentada en cada issue. No modificar contratos ni ramas de Miguel."
     },
     "remaining_blockers": [
       "#149 cerrada administrativamente: retest físico y WSL/O03 pendientes",
-      "#48: contrato técnico y parámetros sin completar",
-      "#50–#52: corpus/referencias/particiones y evaluación; pausa de nuevas funcionalidades"
+      "#48 cerrada administrativamente: contrato técnico y parámetros sin completar",
+      "#50–#52: corpus/referencias/particiones y evaluación; pausa de nuevas funcionalidades",
+      "#56/#57/#58/#93/#103 cerradas administrativamente: piloto, capacidad, comercialización, custodia y activación pendientes; sin nuevas autorizaciones"
     ]
   },
   "history": [
@@ -921,6 +922,37 @@
         "#149 cerrada administrativamente: retest físico y WSL/O03 pendientes",
         "#48: contrato técnico y parámetros sin completar",
         "#50–#52: corpus/referencias/particiones y evaluación; pausa de nuevas funcionalidades"
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "main_checked": "ca4a0334b08a174fcee81543903e2cf450f74db6",
+      "branch": "docs/santi-baseline-cleanup",
+      "issue": 149,
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "reason": "Pausa de desarrollo: auditoría de base, mantenimiento documental y cierre administrativo #149 y #135/#103/#93/#58/#57/#56/#48 por orden expresa de Santiago; ninguna funcionalidad ni criterio adicional.",
+      "checks": "Auditoría ca4a0334, run 48169394274 job 147842947262: 353 archivos, 284 enlaces relativos, 1496 pytest y 4 omitidas, Ruff, pip check, CLI sintética. #156 reproducción 48169640812 aprobada (1008 equivalencias y VFR/fallback).",
+      "coordination": {
+        "notes": "#158 integrada con cotejo de Miguel; pausa acordada. Miguel objetó el archivo de sus issues; Santiago ordenó su cierre administrativo posterior. Criterios intactos y reapertura documentada en cada issue. No modificar contratos ni ramas de Miguel."
+      },
+      "remaining_blockers": [
+        "#149 cerrada administrativamente: retest físico y WSL/O03 pendientes",
+        "#48 cerrada administrativamente: contrato técnico y parámetros sin completar",
+        "#50–#52: corpus/referencias/particiones y evaluación; pausa de nuevas funcionalidades",
+        "#56/#57/#58/#93/#103 cerradas administrativamente: piloto, capacidad, comercialización, custodia y activación pendientes; sin nuevas autorizaciones"
       ]
     }
   ]

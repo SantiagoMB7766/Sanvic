@@ -5,8 +5,24 @@ Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar c
 ## Estado vigente — pausa de estabilización, 8 de diciembre de 2026
 
 Santiago solicita detener funcionalidades nuevas y priorizar integración,
-cierre de tareas y mantenimiento. Miguel acepta la pausa, pero no el archivo
-de sus issues con criterios pendientes. Consultar la
+cierre de tareas y mantenimiento. Miguel acepta la pausa, pero objetó el archivo
+de sus issues con criterios pendientes. Por instrucción expresa posterior de
+Santiago, las siete issues siguientes se cerraron administrativamente
+(`not_planned`), sin declarar resuelto ningún criterio ni atribuir conformidad
+a Miguel. Se conservan comentarios, evidencias y dependencias.
+
+| Issue | Condición de reapertura |
+| --- | --- |
+| [#135](https://github.com/SantiagoMB7766/Sanvic/issues/135) | Contingencia si falla la coordinación viva. |
+| [#103](https://github.com/SantiagoMB7766/Sanvic/issues/103) | Antes de activar un backend persistente; compatibilidad, migración y rollback. |
+| [#93](https://github.com/SantiagoMB7766/Sanvic/issues/93) | Antes de uso operativo de cifrado; custodia, recuperación y rotación. |
+| [#58](https://github.com/SantiagoMB7766/Sanvic/issues/58) | Al retomar preparación comercial autorizada, tras #56/#57. |
+| [#57](https://github.com/SantiagoMB7766/Sanvic/issues/57) | Al medir capacidad real tras piloto autorizado. |
+| [#56](https://github.com/SantiagoMB7766/Sanvic/issues/56) | Antes de piloto autorizado, con criterios físicos y privacidad. |
+| [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48) | Antes de resolver contrato restante o conectar productor real; presupuesto/semántica temporal y diagnóstico pendientes. |
+
+Las PR existentes siguen su secuencia y validaciones. No se levantan
+dependencias técnicas por cerrar una issue. Consultar la
 [rama de coordinación](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai)
 antes de cada petición y no duplicar su trabajo. El estado de GitHub prevalece.
 
