@@ -53,6 +53,8 @@ jobs:
       - name: Install Chromium for independent test
         working-directory: frontend
         run: npx playwright install --with-deps chromium
-      - name: Reproduce fixture to SQLite and browser after restart
+      - name: Reproduce both gate B browser cases
         working-directory: frontend
-        run: npm run test:e2e -- --grep 'fixture compartido por el adaptador'
+        env:
+          SANVIC_PYTHON: ${{ github.workspace }}/.venv/bin/python
+        run: npm run test:e2e -- --grep 'fixture compartido por el adaptador|una confirmación de revisión de otro ID'
