@@ -158,10 +158,11 @@ def _sbom(files: dict[str, bytes], version: str) -> bytes:
             continue
         name = path.split("node_modules/")[-1]
         pinned = entry["version"]
+        properties = [{"name": "sanvic:npm-lock-entry", "value": path}]
         component = {
             "type": "library", "name": name, "version": pinned,
             "purl": f"pkg:npm/{quote(name, safe='/')}@{quote(pinned, safe='')}",
-            "properties": [{"name": "sanvic:npm-lock-entry", "value": path}],
+            "properties": properties,
         }
         algorithm, separator, encoded = entry.get("integrity", "").partition("-")
         if separator and algorithm == "sha512":
@@ -173,7 +174,7 @@ def _sbom(files: dict[str, bytes], version: str) -> bytes:
             owner, _, _ = path.rpartition("/node_modules/")
             if not entry.get("inBundle") or not packages.get(owner, {}).get("integrity", "").startswith("sha512-"):
                 raise ValueError("Entrada del lock npm sin integridad SHA-512.")
-            component["properties"].append({"name": "sanvic:npm-bundled-in", "value": owner})
+            properties.append({"name": "sanvic:npm-bundled-in", "value": owner})
         if entry.get("license"):
             component["licenses"] = [{"license": {"name": entry["license"]}}]
         components.append(component)
