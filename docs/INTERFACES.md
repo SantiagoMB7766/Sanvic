@@ -3,6 +3,9 @@
 **Estado: las siete decisiones generales se aprobaron el 8 de diciembre de 2026 en [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7524233721); sus parámetros operativos y el productor real siguen pendientes.** El [ADR 0034](decisions/0034-real-producer-temporal-contract.md) registra origen, unidades, conversión, empates, reset, cobertura, formato, identidad y permisos, y su implementación en `sanvic/temporal.py`. Se aprobaron por separado el [perfil v1 de alertas sintéticas (#53)](decisions/0019-synthetic-alerts.md) y el [contrato HTTP local y persistente (#54)](BACKEND.md) para probar exclusivamente ese perfil. Los ejemplos de abajo ilustran la propuesta general. Actualmente la fuente entrega `(timestamp_s, ndarray BGR)`, los detectores devuelven cajas en píxeles y la exportación usa [JSONL de objetos](ANOTACIONES.md). Una futura adaptación convertirá explícitamente esos formatos, sin cambiar sus consumidores en silencio.
 
 El [reparto aprobado](TEAM.md) no altera el estado de los contratos pendientes.
+El [ADR 0033](decisions/0033-synthetic-adapter-contract-proposal.md) aprueba
+D1–D6 exclusivamente para el adaptador de fixtures sintéticos. La activación
+del productor real y sus parámetros operativos se deciden por separado.
 
 El [perfil congelable del MVP sintético](MVP_CONTRACT_FREEZE.md) registra las referencias ya verificables y los permisos propuestos para diagnóstico web.
 

@@ -443,3 +443,19 @@ def test_database_outage_has_versioned_error_without_path(local):
         settings.db_path.rename(settings.db_path.with_name("unavailable.db"))
         _error(client.get(f"{_API}/health"), 503, "storage_unavailable")
         _error(_send(client, headers, next(synthetic_events(1))), 503, "storage_unavailable")
+
+
+def test_held_sqlite_writer_is_unavailable_not_capacity(local):
+    settings, headers = local
+    payload = next(synthetic_events(1))
+    with _client(replace(settings, max_events=1)) as client:
+        with closing(sqlite3.connect(settings.db_path, isolation_level=None)) as locker:
+            assert locker.execute("PRAGMA journal_mode").fetchone() == ("delete",)
+            locker.execute("BEGIN IMMEDIATE")
+            _error(_send(client, headers, payload), 503, "storage_unavailable")
+            assert locker.execute("SELECT COUNT(*) FROM events").fetchone() == (0,)
+            locker.rollback()
+        assert _send(client, headers, payload).status_code == 201
+        assert _send(client, headers, payload).status_code == 200
+        overflow = next(synthetic_events(1, session_id="synthetic-overflow"))
+        _error(_send(client, headers, overflow), 507, "queue_full")

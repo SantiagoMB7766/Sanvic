@@ -74,15 +74,29 @@ export function createClient(token?: string, onExpired?: () => void, sessionSign
       throw error
     }
   }
+
+  async function sendAlert(id: string, signal?: AbortSignal, body?: ReviewInput): Promise<Alert> {
+    const path = `/alerts/${encodeURIComponent(id)}`
+    const alert = await send<Alert>(body ? `${path}/review` : path, 'alert', signal, body)
+    if (alert.alert_id !== id || (body && (
+      alert.revision !== body.expected_revision + 1
+      || alert.state !== body.decision
+      || alert.review?.reason_code !== body.reason_code
+    ))) {
+      // The review UI already reads back uncertain responses without resending.
+      throw new ApiError(502, 'invalid_response', true)
+    }
+    return alert
+  }
+
   return {
     alerts: (cursor: string, pendingOnly: boolean, signal?: AbortSignal, limit = 25) =>
       send<Schemas['AlertPage']>(`/alerts?${new URLSearchParams({
         cursor, state: pendingOnly ? 'pending_review' : 'all', limit: String(limit),
       })}`, 'alerts', signal),
-    alert: (id: string, signal?: AbortSignal) =>
-      send<Alert>(`/alerts/${encodeURIComponent(id)}`, 'alert', signal),
+    alert: (id: string, signal?: AbortSignal) => sendAlert(id, signal),
     review: (id: string, body: ReviewInput, signal?: AbortSignal) =>
-      send<Alert>(`/alerts/${encodeURIComponent(id)}/review`, 'alert', signal, body),
+      sendAlert(id, signal, body),
     audit: (cursor: string, signal?: AbortSignal, limit = 25) =>
       send<Schemas['AuditPage']>(`/audit?${new URLSearchParams({ cursor, limit: String(limit) })}`, 'audit', signal),
   }
