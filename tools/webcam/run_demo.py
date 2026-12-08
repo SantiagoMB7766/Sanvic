@@ -34,6 +34,7 @@ def parser():
                    help="Maximum neural FPS; higher values increase CPU demand")
     style = p.add_mutually_exclusive_group()
     style.add_argument("--boxes", action="store_true", help="Disable approximate contours")
+    style.add_argument("--fast", action="store_true", help="Use the 64 px/two-object profile")
     style.add_argument("--detail", action="store_true", help="Use the slower 96 px/four-object contour profile")
     p.add_argument("--threads", type=int, choices=(1, 2, 4), default=1,
                    help="OpenCV worker budget; try 2 if neural inference stalls the preview")
@@ -53,7 +54,7 @@ def build_command(args, root=ROOT, python=sys.executable):
     ]
     if not args.boxes:
         command.extend(("--preview-contours", "--preview-contour-profile",
-                        "standard" if args.detail else "fast"))
+                        "standard" if args.detail else "fast" if args.fast else "balanced"))
     return command
 
 
