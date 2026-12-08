@@ -62,6 +62,21 @@ def _error(response, status, code):
     }
 
 
+def test_synthetic_mvp_v1_openapi_and_write_roles(local):
+    settings, headers = local
+    with _client(settings) as client:
+        specification = client.get(f"{_API}/openapi.json").json()
+        canonical = json.dumps(specification, sort_keys=True, indent=2, allow_nan=False) + "\n"
+        assert sha256(canonical.encode()).hexdigest() == "411cf3873b3e4b9924352c99e275c7ace3a5c847619afe928938ec4da6818793"
+        payload = next(synthetic_events(1))
+        for role in ("reader", "reviewer", "admin", "eraser"):
+            _error(client.post(f"{_API}/events", content=payload, headers=headers[role]), 403, "forbidden")
+        created = _send(client, headers, payload)
+        assert created.status_code == 201
+        replay = _send(client, headers, payload)
+        assert replay.status_code == 200 and replay.json() == created.json()
+
+
 def test_full_flow_restart_and_permission_boundaries(local):
     settings, headers = local
     payload = next(synthetic_events(1, uncertain_every=1, step_ns=9_007_199_254_740_993))
