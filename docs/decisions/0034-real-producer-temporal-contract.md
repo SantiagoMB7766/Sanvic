@@ -212,12 +212,12 @@ Ejecutados en macOS ARM64 con el entorno `[test,quality]` del proyecto:
 | Comprobación | SHA / base | Resultado |
 |---|---|---|
 | Pytest completo | `b721f69` | 1.513 aprobadas, 4 omitidas |
-| Pytest completo tras integrar `main` `f102183` (#145) | `84856e7` | 1.551 aprobadas, 4 omitidas |
-| Pytest dirigido temporal + contrato | `84856e7` | 57 aprobadas |
-| Ruff `sanvic tests` | `84856e7` | sin diagnósticos |
-| CLI `python -m sanvic.cli --seconds 12` | `84856e7` | salida válida, sin error |
-| Mypy 1.19.0 sobre `sanvic` | `main` `f102183` frente a `84856e7` | 97 frente a 97 errores; `sanvic/temporal.py` limpio |
-| CI Linux/macOS/CodeQL de #141 | `84856e7` | verde |
+| Pytest completo tras integrar `main` `f102183` (#145) | `be718b2` | 1.559 aprobadas, 4 omitidas |
+| Pytest dirigido temporal + contrato | `be718b2` | 65 aprobadas |
+| Ruff `sanvic tests` | `be718b2` | sin diagnósticos |
+| CLI `python -m sanvic.cli --seconds 12` | `be718b2` | salida válida, sin error |
+| Mypy 1.19.0 sobre `sanvic` | `main` `f102183` frente a `be718b2` | 97 frente a 97 errores; `sanvic/temporal.py` limpio |
+| CI Linux/macOS/CodeQL de #141 | `be718b2` | se comprueba en el head final |
 
 La cifra de Mypy es preexistente y no crece con este cambio; el proyecto no
 fija Mypy como puerta obligatoria en CI. El frontend no se ejecutó en este
