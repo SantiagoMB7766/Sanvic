@@ -269,7 +269,7 @@ por falta de acceso a un checkout y al lock desde su entorno.
 **Estado posterior:** las decisiones generales de origen, calidad, conversión,
 empates/reset, cobertura, formato, identidad y permisos se aprobaron el
 8 de diciembre de 2026 y se registran en la entrada «Siete decisiones del
-productor real» de esta misma memoria ([ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/b721f69/docs/decisions/0034-real-producer-temporal-contract.md)).
+productor real» de esta misma memoria ([ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/84856e7/docs/decisions/0034-real-producer-temporal-contract.md)).
 El fixture aprobado no sustituye el contrato del motor ni conecta un productor
 real. La eficacia sigue #50 → #51 → #52; los umbrales operativos y el evento
 de producto continúan pendientes de decisión.
@@ -344,7 +344,7 @@ antes de cambiar las interfaces.
   correcciones compartidas antes de editar.
 - [#48: matriz de las siete decisiones](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7524233721)
   aprobada por ambos fundadores el 8 de diciembre de 2026. Su implementación
-  verificable está en la sección siguiente y en el [ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/b721f69/docs/decisions/0034-real-producer-temporal-contract.md).
+  verificable está en la sección siguiente y en el [ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/84856e7/docs/decisions/0034-real-producer-temporal-contract.md).
   #57 conserva el defecto histórico sin atribución y la dependencia de #56.
 
 ### 2026-12-08 · Miguel · Siete decisiones del productor real · Aprobado e implementado
@@ -358,8 +358,8 @@ productor real, cámaras, datos personales, piloto, distribución ni cambio de
 defaults. La aprobación humana no sustituye la revisión de código ni la
 validación independiente.
 
-**IMPLEMENTADO** en [`sanvic/temporal.py`](https://github.com/SantiagoMB7766/Sanvic/blob/b721f69/sanvic/temporal.py), con registro
-normativo en el [ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/b721f69/docs/decisions/0034-real-producer-temporal-contract.md).
+**IMPLEMENTADO** en [`sanvic/temporal.py`](https://github.com/SantiagoMB7766/Sanvic/blob/84856e7/sanvic/temporal.py), con registro
+normativo en el [ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/84856e7/docs/decisions/0034-real-producer-temporal-contract.md).
 
 1. **Origen, calidad y unidad.** Ns enteros en `0..2**63−1`, relativos al
    origen de cada sesión. Base `capture_monotonic` con `monotonic_ns` para
@@ -420,12 +420,12 @@ exacta): `0.0 → 0`, `5e-10 → 1`, `1.5e-9 → 1`, `1/1024 → 976562`,
   y esta memoria.
 - Sin cambios en OpenAPI, SQLite, D1–D6, roles, retención, defaults de
   captura ni consumidores de Santiago.
-- **VALIDADO localmente en macOS ARM64** sobre la rama de
-  [#141](https://github.com/SantiagoMB7766/Sanvic/pull/141): 1.513 Pytest
-  aprobadas y 4 omitidas (una omisión específica de Linux), Ruff correcto y
-  CLI de 12 s correcta. Frontend no ejecutado en este entorno por ausencia de
-  Node; su CI se consulta por separado. Los recuentos deben revalidarse en el
-  SHA final.
+- **VALIDADO localmente en macOS ARM64**: `b721f69` con 1.513 Pytest
+  aprobadas y 4 omitidas (una omisión específica de Linux); tras integrar
+  `main` `f102183` (#145) en `84856e7`, 1.551 Pytest aprobadas y las mismas 4
+  omitidas. Ruff correcto y CLI de 12 s correcta. Frontend no ejecutado en
+  este entorno por ausencia de Node; su CI se consulta por separado. Los
+  recuentos deben revalidarse en el SHA final de la PR.
 - **PENDIENTE DE VALIDACIÓN INDEPENDIENTE:** reproducción de Santiago de las
   puertas A/B de #141 y de estos vectores desde un checkout, tarball o vía
   acordada. Las pruebas de Miguel no la sustituyen.
