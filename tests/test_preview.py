@@ -123,3 +123,20 @@ def test_explicit_capture_gap_clears_boxes_even_before_ttl():
     cache.observe((BOX,), SHAPE, 0, 100)
     assert cache.observe(None, SHAPE, .2, 100.2, reset=True) == PreviewState()
     assert cache.observe((BOX,), SHAPE, .3, 100.3, reset=True).detections == (BOX,)
+
+
+
+@pytest.mark.parametrize("enabled,held,expected", [(False, False, 0), (True, True, 0), (True, False, 4)])
+def test_contours_are_opt_in_fresh_and_capped(monkeypatch, enabled, held, expected):
+    calls = []
+    view = np.zeros((240, 320, 3), dtype=np.uint8)
+
+    def approximate(image, box):
+        assert not image.any()
+        calls.append(box)
+        return np.array([[[3, 4]], [[20, 4]], [[12, 24]]], dtype=np.int32)
+
+    monkeypatch.setattr("sanvic.preview.approximate_contour", approximate)
+    draw_overlay(view, PreviewState((BOX,) * 6, 0., held), contours=enabled)
+    assert len(calls) == expected
+    assert view.any()

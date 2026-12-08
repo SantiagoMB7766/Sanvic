@@ -31,3 +31,27 @@ La PR #62 de Miguel conserva `cli.py`; se revisó el alcance y se comprobó la c
 Al extraer todo y abrir `Probar-Sanvic.cmd`, se utiliza el Python y el modelo que el lanzador anterior ya preparó bajo LocalAppData. El script de entrada carga el paquete incluido junto a él, sin sustituir el instalado. No instala dependencias, no accede a Internet ni modifica la caché o el acceso directo anterior. Si falta esa preparación, pide ejecutar primero el lanzador original. No cambia la política de PowerShell ni requiere administrador. Q cierra la imagen; el límite del lanzador es una hora.
 
 Se validó el ZIP y se ejecutó el paquete extraído con el entorno Linux existente. El CMD, la webcam y la ventana física de Windows siguen pendientes de prueba en ese equipo. La ausencia de una instalación preparada o dependencias dañadas produce un error visible sin iniciar una reinstalación oculta.
+
+## Contorno aproximado experimental (#138)
+
+`--preview-contours` requiere `--preview` y modelo local explícito.
+Solo se aplica a las primeras cuatro cajas de una inferencia nueva, antes
+de dibujar otras anotaciones. Una iteración GrabCut en región acotada a
+96 píxeles por lado estima primer plano por color y fondo circundante.
+Se etiqueta «contorno aprox.»; si el recorte, soporte, geometría o
+OpenCV no permiten un polígono admisible, se conserva la caja. Las demás
+detecciones y las retenidas siguen mostrando cajas y edad. No se guarda
+ni propaga ninguna máscara a otros fotogramas. No es segmentación neuronal,
+no mide calidad real ni modifica scores, cadencia, exports o eventos.
+
+```bash
+python -m sanvic.cli --source webcam --model models/public/yolox_s.onnx --seconds 60 --preview --preview-contours
+```
+
+El lanzador CMD original mantiene el modo de cajas. El comando usa el código
+actualizado, no actualiza automáticamente una copia instalada. No hay
+pesos/dependencias nuevos. La calidad visual y el coste en Windows con
+webcam real no están comprobados. [Experimento 024](EXPERIMENTO_024.md).
+Una futura segmentación de instancias necesita modelo autorizado, referencias
+de máscaras independientes y evaluación de calidad/coste antes de sustituir
+las cajas; la aproximación clásica no es esa validación.

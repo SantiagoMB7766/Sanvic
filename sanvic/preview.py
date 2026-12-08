@@ -7,6 +7,7 @@ import numpy as np
 
 from .cadence import _finite_number
 from .detection import Detection
+from .preview_contours import MAX_CONTOURS, approximate_contour
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,13 +85,24 @@ class PreviewCache:
         return PreviewState(self._detections, age, not fresh)
 
 
-def draw_overlay(view: np.ndarray, state: PreviewState) -> None:
-    """Draw onto the caller's existing preview copy, without further frame copies."""
+def draw_overlay(view: np.ndarray, state: PreviewState, *, contours: bool = False) -> None:
+    """Draw on the preview copy; optional approximate contours only on fresh frames."""
     h, w = view.shape[:2]
-    for d in state.detections:
+    # Compute before drawing any labels or boxes, so graphics cannot seed a mask.
+    polygons = (
+        [approximate_contour(view, d.box_xyxy) for d in state.detections[:MAX_CONTOURS]]
+        if contours and not state.held else []
+    )
+    for i, d in enumerate(state.detections):
         x1, y1, x2, y2 = (round(v) for v in d.box_xyxy)
-        cv2.rectangle(view, (x1, y1), (x2, y2), (0, 200, 255), 2)
+        polygon = polygons[i] if i < len(polygons) else None
+        if polygon is None:
+            cv2.rectangle(view, (x1, y1), (x2, y2), (0, 200, 255), 2)
+        else:
+            cv2.polylines(view, [polygon], True, (0, 200, 255), 2)
         text = f"{d.label} score={d.score:.2f}"
+        if polygon is not None:
+            text += " contorno aprox."
         (tw, th), baseline = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, .55, 1)
         left = min(max(0, x1), max(0, w - tw - 8))
         bottom = min(h - 1, max(th + 6, y1 - 5))
