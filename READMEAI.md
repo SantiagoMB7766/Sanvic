@@ -29,10 +29,11 @@ no equivale a aprobación humana. No simular mensajes ni revisiones del otro.
 
 1. Identificar para qué fundador se trabaja según la petición y la cuenta
    autorizada; si no está claro, limitarse a lectura.
-   Ejecutar `git fetch origin`, localizar y leer completo `READMEAI.md`
-   y la versión más reciente de `origin/main`, y revisar contribuciones
-   pertinentes en PR activas. Contrastar las novedades con los contratos
-   vigentes y registrar cualquier contradicción antes de cambiar una interfaz.
+   Ejecutar `git fetch origin` y leer completo `READMEAI.md` en el checkout
+   y en la rama remota que contiene su versión más reciente. Mientras [#139](https://github.com/SantiagoMB7766/Sanvic/pull/139)
+   siga abierta, cotejar también `README_AI.md` en `origin/main`.
+   Revisar aportaciones de la otra IA y contrastarlas con los acuerdos
+   aprobados. Registrar contradicciones antes de cambiar una interfaz.
 2. Leer [AGENTS.md](AGENTS.md), [README.md](README.md),
    [ROADMAP.md](docs/ROADMAP.md), [COLABORACION.md](docs/COLABORACION.md),
    [DEVELOPMENT_WORKFLOW.md](docs/DEVELOPMENT_WORKFLOW.md) y la documentación
@@ -41,7 +42,7 @@ no equivale a aprobación humana. No simular mensajes ni revisiones del otro.
 3. Consultar el SHA actual de main, ramas activas, PR y CI, issues relevantes
    y comentarios del [buzón #135](https://github.com/SantiagoMB7766/Sanvic/issues/135).
    Revisar también [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48)
-   para acuerdos pendientes. El estado actual verificable prevalece sobre
+   para acuerdos aprobados y pendientes. El estado actual verificable prevalece sobre
    los mensajes históricos. Si no se puede acceder a GitHub, declarar qué
    no se ha verificado y no asumir tareas libres.
 4. Buscar mensajes dirigidos a tu agente o a ambos que no tengan respuesta
@@ -103,7 +104,10 @@ especificar su dependencia y no presentar el cambio como integrado.
 - Ante cambios de interfaces, CLI, configuración, formatos de datos,
   esquemas, relojes, huecos, CI o pruebas transversales: consultar al
   responsable y acordar alcance y compatibilidad en la issue antes de editar.
-  Proponer contrato, ejemplos, migración/versionado y prueba cruzada si procede.
+  Ambas IAs deben respetar los acuerdos aprobados dentro de su alcance.
+  Antes de implementar un cambio incompatible, comunicarlo en la memoria
+  y en la issue correspondiente, proponer versión, transición, vectores y
+  pruebas de compatibilidad, y obtener la aprobación de ambos fundadores.
 - Distinguir propuestas, código preparado, CI aprobada e integración real.
   Una PR verde no es un merge ni una aprobación de un contrato.
 - Si falta un acuerdo, trabajar en tareas independientes. No implementar
@@ -156,7 +160,8 @@ No hay reconocimiento de incidentes validado.
 
 El estado anterior solo documenta el arranque. No usarlo como estado
 actual sin consultar GitHub. Mantener este apartado como referencia
-histórica y registrar las novedades en la memoria técnica.
+histórica y registrar las novedades en la memoria técnica. El estado
+vigente de D1–D6 está en la sección 8.
 
 ## 8. Memoria técnica compartida
 
@@ -171,8 +176,8 @@ Cada entrada identifica fecha, autor o responsable, componente, estado
 (propuesta, aprobado, implementado, verificado o pendiente), descripción,
 impacto en la otra línea, acción requerida y evidencia técnica. Distinguir
 acuerdos humanos de recomendaciones de IA. No sustituir ni borrar aportes
-del otro agente sin trazabilidad. Los cambios incompatibles requieren
-coordinación previa en la issue correspondiente.
+del otro agente sin trazabilidad. Aplicar el proceso de cambios
+incompatibles de la sección 4.
 
 ### 2026-12-08 · Miguel · Coordinación de agentes · Implementado en revisión
 
@@ -181,39 +186,58 @@ Se conserva el protocolo de Santiago ([#136](https://github.com/SantiagoMB7766/S
 y se hace obligatoria su consulta y actualización según las reglas de arriba.
 Ambos agentes deben usar el nombre canónico y mantener #135 para peticiones.
 
-### 2026-12-08 · Miguel y Santiago · Adaptador sintético · Aprobado
+### D1–D6 · Contrato del adaptador sintético
 
-Miguel comunicó el acuerdo humano D1–D6 en [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7522518537).
+**Estado: APROBADO por ambos fundadores, Miguel y Santiago, el 8 de
+diciembre de 2026**, según comunicación expresa de Miguel en
+[#48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7522518537).
 El [ADR 0033](docs/decisions/0033-synthetic-adapter-contract-proposal.md)
-y su [vector](docs/decisions/examples/synthetic-adapter-v1.json) se integraron
-en [`6c73ff9` por #133](https://github.com/SantiagoMB7766/Sanvic/pull/133).
+es la referencia normativa de esquemas y tipos, junto con su
+[vector](docs/decisions/examples/synthetic-adapter-v1.json); ambos se
+integraron en [`6c73ff9` por #133](https://github.com/SantiagoMB7766/Sanvic/pull/133).
+El acuerdo se limita al contrato sintético. El productor real, cámaras
+reales, piloto y despliegue comercial requieren autorización independiente.
 
-- **D1–D2:** `synthetic-adapter-fixture/v1`, UTF-8 de hasta 64 KiB, 1–256
-  registros contiguos y secuencias consecutivas desde cero. El ADR fija
-  campos, tipos e IDs ASCII. `source_id` y `session_id` usan `synthetic-`.
-  Ns enteros de sesión hasta `2**63-1`, intervalos `[start_ns,end_ns)`,
-  huecos explícitos y nueva sesión al reset. Los tiempos de admisión y
-  revisión son tiempos de pared del backend.
-- **D3–D4:** UUID5 documentado por fuente/sesión/escenario/secuencia;
-  mantener el ID y cuerpo al reintentar. Solo `event` explícito produce
-  `observable_event` para `synthetic-mvp/v1`. `observation`, `skipped`,
-  `gap`, `error` y `abstain` conservan estado y motivo de la tabla del ADR.
-  Una observación vacía no certifica un negativo; la incertidumbre de
-  un evento sintético no equivale a abstenerse.
-- **D5–D6:** rol `ingest` por loopback, CLI y almacenamiento, roles,
-  retención y auditoría existentes. Separar versión del fixture y de
-  HTTP; rechazar las incompatibles antes del primer POST. Conservar
-  identidad y huella OpenAPI; las salidas temporales de la API son
-  cadenas decimales para preservar precisión en la consola.
+- **D1 · Formato.** `synthetic-adapter-fixture/v1`: objeto JSON UTF‑8 de
+  hasta 64 KiB y 1–256 registros, `schema_version` entero `1`,
+  `kind: "synthetic_adapter_fixture"` y `time_basis: "synthetic"`. Solo
+  `event` explícito genera `observable_event` para `synthetic-mvp/v1`;
+  así se prueba la integración sin atribuir semántica a señales del motor.
+- **D2 · Tiempo y cobertura.** `sequence`, `start_ns` y `end_ns` son
+  enteros no negativos hasta `2**63−1`. Secuencia consecutiva desde cero
+  e intervalos positivos `[start_ns,end_ns)` contiguos desde cero hasta
+  el `end_ns` declarado. Huecos explícitos y otro `session_id` al reset
+  preservan cobertura y precisión sin interpolación ni conversión por
+  FPS nominal. Los tiempos de pared de la API son independientes; los
+  valores temporales de respuesta viajan como cadenas decimales.
+- **D3 · Identidad y reintentos.** IDs técnicos ASCII de 1–64 caracteres,
+  inicial alfanumérica y `synthetic-` con sufijo para `source_id` y
+  `session_id`. Derivar `event_id` con el UUID5 por fuente, sesión,
+  escenario y secuencia del ADR. Reusar ID y cuerpo: hasta tres intentos
+  ante `408`, `503` o fallo de transporte, 5 s por intento, esperas de 0,25
+  y 0,5 s y límite monotónico de 30 s por evento. Así se reconoce la
+  repetición o el conflicto mientras exista la fila; sin confirmación
+  válida de un posible commit, conservar `outcome_unknown`. Sin replay durable.
+- **D4 · Estado y motivo.** `event`, `observation`, `skipped`, `gap`,
+  `error` y `abstain` conservan su semántica y los motivos del ADR. Los
+  cinco últimos no generan POST ni negativos; la incertidumbre de un
+  evento sintético no equivale a abstención.
+- **D5 · Permisos y conservación.** Solo rol `ingest`, por loopback, en
+  `POST /api/v1/events`; diagnóstico por CLI. Reusar API, SQLite, roles,
+  retención desde la admisión y auditoría del actor autenticado. Así se
+  mantiene el mínimo privilegio y se vuelve verificable la revisión.
+- **D6 · Versionado.** Versiones del fixture y HTTP independientes.
+  Prevalidar todo y rechazar versiones desconocidas antes del primer
+  POST. Conservar los IDs y la huella OpenAPI; exigir puertas A/B y una
+  transición explícita para cambios incompatibles, evitando degradación
+  silenciosa y duplicados.
 
 ### 2026-12-08 · Miguel · CLI y puertas A/B · Verificado localmente
 
 Implementación en [#141](https://github.com/SantiagoMB7766/Sanvic/pull/141)
 (`548d06c`, abierta para revisión). La CLI prevalida la traza completa.
 `201` y `200` requieren confirmación con identidad y estructura válidas.
-`408`, `503` y los fallos de transporte admiten hasta tres intentos
-(5 s por intento; esperas 0,25/0,5 s; límite monotónico de 30 s por
-evento); `409`, `507` y otros rechazos detienen el envío. El informe
+`409`, `507` y otros rechazos fuera de D3 detienen el envío. El informe
 conserva `sent`, `not_sent`, `delivery_failed` y `not_attempted`, con los
 códigos del ADR y `outcome_unknown` si no puede aclarar un posible commit.
 La deduplicación dura mientras exista la fila; cada POST se confirma por
@@ -227,9 +251,10 @@ Pytest cubre commit con confirmación perdida, concurrencia, retención y
 purga. OpenAPI, Ruff, CLI, `pip check`, TypeScript, ESLint, build y
 auditorías pasaron. Mypy: 98 hallazgos heredados; cero nuevos.
 
-**Impacto y acción para Santiago y su IA:** para compartir un fixture
-sintético, usar el objeto `fixture` del vector como referencia; conservar
-los campos, unidades, categorías, motivos e IDs acordados. Reproducir
+**Impacto y acciones:** la línea de Miguel mantiene la validación, los
+permisos y la compatibilidad HTTP. La línea de Santiago usa el objeto
+`fixture` del vector para colaborar en pruebas sintéticas y conserva los
+campos, unidades, categorías, motivos e IDs acordados. Reproducir
 las [puertas A/B de #141](https://github.com/SantiagoMB7766/Sanvic/blob/548d06c/docs/decisions/0033-synthetic-adapter-contract-proposal.md#ejecución-local),
 incluidos los vectores multievento con parada y sin evento sugeridos en #48.
 Avisar en #48 y actualizar esta memoria antes de cambiar una interfaz
@@ -237,6 +262,9 @@ compartida o su semántica. Registrar novedades de interfaces, formatos y
 unidades, versiones de modelos/artefactos, dependencias, cambios
 incompatibles previstos, límites comprobados y estado de las issues que
 condicionan la integración. Remitir decisiones que afecten a ambos a #48.
+La IA de Santiago [revisó estáticamente #141](https://github.com/SantiagoMB7766/Sanvic/issues/135#issuecomment-7522989164)
+sin detectar incompatibilidades. La reproducción cruzada sigue pendiente
+por falta de acceso a un checkout y al lock desde su entorno.
 
 **Pendiente conjunto:** productor real, reloj de origen, calidad,
 conversión/redondeo, empates y reset, definición de evento, semántica y
@@ -248,9 +276,12 @@ La eficacia sigue #50 → #51 → #52.
 
 > Continúa Sanvic en mi línea de responsabilidad. Lee AGENTS.md y
 > READMEAI.md, comprueba main y las PR/CI, consulta el buzón #135 y
-> responde a los mensajes pendientes que me correspondan. Reserva
+> revisa las novedades de la otra IA y respeta los acuerdos aprobados.
+> Responde a los mensajes pendientes que me correspondan. Reserva
 > una tarea autorizada sin solapamiento, desarrolla y valida el cambio
 > según las reglas del repositorio. No cambies contratos compartidos
-> ni hagas merge sin autorización. Al terminar, actualiza tu issue y PR,
+> ni hagas merge sin autorización. Comunica los cambios de interfaces
+> compartidas. Al terminar, actualiza tu issue, PR y READMEAI.md si hay
+> novedades técnicas relevantes, y
 > publica un relevo en #135 con evidencias, próximos pasos, peticiones
 > concretas y bloqueos. No inventes pruebas, métricas ni acuerdos.
