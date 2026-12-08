@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import asdict, replace
@@ -11,6 +12,7 @@ import math
 import os
 from pathlib import Path
 import shutil
+import signal
 import socket
 import sqlite3
 import stat
@@ -98,7 +100,7 @@ def _sample(state: Path, config: Config, start: float) -> dict:
 
 
 def _exercise(state: Path, config: Config, child: subprocess.Popen, seconds: int,
-              concurrency: int, profile: str, max_bytes: int) -> dict:
+              concurrency: int, profile: str, max_bytes: int, stop_requested: Callable[[], bool]) -> dict:
     credentials = {role: services.token(state, role) for role in ("reader", "ingest")}
     reads: Counter[str] = Counter()
     writes: Counter[str] = Counter()
@@ -117,7 +119,10 @@ def _exercise(state: Path, config: Config, child: subprocess.Popen, seconds: int
                 break
             if now < start + tick:
                 time.sleep(start + tick - now)
-            elif now >= start + tick + 1:
+            if stop_requested():
+                termination = "interrupted"
+                break
+            if now >= start + tick + 1:
                 skipped_ticks += 1
                 continue
             if child.poll() is not None:
@@ -141,7 +146,10 @@ def _exercise(state: Path, config: Config, child: subprocess.Popen, seconds: int
                 samples.append(_sample(state, config, start))
                 next_sample += _INTERVAL
     if termination == "duration":
-        time.sleep(max(0, start + seconds - time.monotonic()))
+        if not stop_requested():
+            time.sleep(max(0, start + seconds - time.monotonic()))
+        if stop_requested():
+            termination = "interrupted"
     samples.append(_sample(state, config, start))
     return {
         "termination": termination,
@@ -167,7 +175,10 @@ def _final_database(path: Path) -> dict:
         return {"integrity_ok": False, "events": None}
 
 
-def measure(runtime: Path, state: Path, *, seconds: int, concurrency: int, profile: str, max_mib: int) -> dict:
+def measure(
+    runtime: Path, state: Path, *, seconds: int, concurrency: int, profile: str,
+    max_mib: int, stop_requested: Callable[[], bool] = lambda: False,
+) -> dict:
     """Run on a caller-owned empty directory; never open the runtime's SQLite."""
     if not (1 <= seconds <= _MAX_SECONDS and 1 <= concurrency <= 8
             and profile in ("constant", "variable") and 4 <= max_mib <= 64):
@@ -193,7 +204,7 @@ def measure(runtime: Path, state: Path, *, seconds: int, concurrency: int, profi
     with subprocess.Popen(
         [sys.executable, "-m", "sanvic.local_ops", "--state-dir", str(state), "_supervise", generation],
         cwd=ROOT, env=services.runtime_env(config), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL, start_new_session=True,
     ) as supervisor:
         try:
             deadline = time.monotonic() + config.startup_seconds + 8
@@ -205,7 +216,7 @@ def measure(runtime: Path, state: Path, *, seconds: int, concurrency: int, profi
                 time.sleep(.1)
             else:
                 raise OperationError("El supervisor sintético no quedó listo a tiempo.")
-            result = _exercise(state, config, supervisor, seconds, concurrency, profile, max_bytes)
+            result = _exercise(state, config, supervisor, seconds, concurrency, profile, max_bytes, stop_requested)
         finally:
             snapshot = services.status(state)
             write_json(state / "stop.request", True)
@@ -234,7 +245,7 @@ def measure(runtime: Path, state: Path, *, seconds: int, concurrency: int, profi
     return result
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, stop_requested: Callable[[], bool] = lambda: False) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime-state", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -256,7 +267,7 @@ def main(argv: list[str] | None = None) -> int:
                 state = Path(tempfile.mkdtemp(prefix="sanvic-soak-")).resolve()
                 try:
                     result = measure(runtime, state, seconds=args.seconds, concurrency=args.concurrency,
-                                     profile=args.profile, max_mib=args.max_mib)
+                                     profile=args.profile, max_mib=args.max_mib, stop_requested=stop_requested)
                 except BaseException:
                     print(f"Se conserva la instancia sintética para comprobar la parada: {state}", file=sys.stderr)
                     raise
@@ -274,5 +285,17 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
 
+def _run_cli() -> int:
+    interrupted = False
+
+    def request_stop(_signum: int, _frame: object) -> None:
+        # Drain the current HTTP batch before cleanup and report publication.
+        nonlocal interrupted
+        interrupted = True
+
+    signal.signal(signal.SIGINT, request_stop)
+    return main(stop_requested=lambda: interrupted)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(_run_cli())
