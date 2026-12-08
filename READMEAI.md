@@ -273,7 +273,7 @@ frontend y el lock completo siguen pendientes de reproducción independiente.
 **Estado posterior:** las decisiones generales de origen, calidad, conversión,
 empates/reset, cobertura, formato, identidad y permisos se aprobaron el
 8 de diciembre de 2026 y se registran en la entrada «Siete decisiones del
-productor real» de esta misma memoria ([ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/13b88fc/docs/decisions/0034-real-producer-temporal-contract.md)).
+productor real» de esta misma memoria ([ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/c7e8037/docs/decisions/0034-real-producer-temporal-contract.md)).
 El fixture aprobado no sustituye el contrato del motor ni conecta un productor
 real. La eficacia sigue #50 → #51 → #52; los umbrales operativos y el evento
 de producto continúan pendientes de decisión.
@@ -326,7 +326,7 @@ antes de cambiar las interfaces.
   y [#141 `42b27a3`](https://github.com/SantiagoMB7766/Sanvic/commit/42b27a3).
   #139 incorpora este relevo. Cabeceras tras la sincronización con `main`
   `37878aa` (#147): #139 `3a5ff4a` (el commit que publica este relevo solo
-  actualiza la memoria), #142 `d0910e8`, #143 `adcfd1a` y #141 `13b88fc`. #139/#141 tienen CI verde sobre la base anterior; tras
+  actualiza la memoria), #142 `d0910e8`, #143 `adcfd1a` y #141 `c7e8037`. #139/#141 tienen CI verde sobre la base anterior; tras
   esta sincronización se relanza CI en las cuatro. #142/#143 pasan localmente
   1.458/1.455 Pytest y Ruff; #141 pasa 1.602. Orden recomendado bajo
   autorización: #139 → #142 → #143 → #141. No hay dependencia de ejecución
@@ -353,7 +353,7 @@ antes de cambiar las interfaces.
   correcciones compartidas antes de editar.
 - [#48: matriz de las siete decisiones](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7524233721)
   aprobada por ambos fundadores el 8 de diciembre de 2026. Su implementación
-  verificable está en la sección siguiente y en el [ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/13b88fc/docs/decisions/0034-real-producer-temporal-contract.md).
+  verificable está en la sección siguiente y en el [ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/c7e8037/docs/decisions/0034-real-producer-temporal-contract.md).
   #57 conserva el defecto histórico sin atribución y la dependencia de #56.
 
 ### 2026-12-08 · Miguel · Siete decisiones del productor real · Aprobado e implementado
@@ -367,8 +367,8 @@ productor real, cámaras, datos personales, piloto, distribución ni cambio de
 defaults. La aprobación humana no sustituye la revisión de código ni la
 validación independiente.
 
-**IMPLEMENTADO** en [`sanvic/temporal.py`](https://github.com/SantiagoMB7766/Sanvic/blob/13b88fc/sanvic/temporal.py), con registro
-normativo en el [ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/13b88fc/docs/decisions/0034-real-producer-temporal-contract.md).
+**IMPLEMENTADO** en [`sanvic/temporal.py`](https://github.com/SantiagoMB7766/Sanvic/blob/c7e8037/sanvic/temporal.py), con registro
+normativo en el [ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/c7e8037/docs/decisions/0034-real-producer-temporal-contract.md).
 
 1. **Origen, calidad y unidad.** Ns enteros en `0..2**63−1`, relativos al
    origen de cada sesión. Base `capture_monotonic` con `monotonic_ns` para
@@ -434,10 +434,19 @@ exacta): `0.0 → 0`, `5e-10 → 1`, `1.5e-9 → 1`, `1/1024 → 976562`,
   captura. El presupuesto/streaming de listas en sesiones largas sigue
   declarado como límite, no resuelto.
 - **Optimización de Santiago integrada vía [#148](https://github.com/SantiagoMB7766/Sanvic/pull/148)**
-  en `13b88fc`: inclusión de cobertura de inferencia en O(n+m) con índice
-  monotónico, 13 regresiones adicionales y evidencia EXPERIMENTO_031. La
-  suite completa y el dirigido (78) pasan; no cambia el contrato ni los
-  límites de memoria.
+  en `c7e8037`: inclusión de cobertura de inferencia en O(n+m) con índice
+  monotónico, 13 regresiones adicionales y evidencia
+  [EXPERIMENTO_031](docs/EXPERIMENTO_031.md). En 100 spans, CPU mediana
+  214,140→15,326 µs (−92,84%); en 1000, 20,319→0,165 ms (−99,19%); pico
+  trazado 504→112 B. No es ahorro general del sistema ni cambia el
+  almacenamiento O(n+m). La suite completa y el dirigido (78) pasan.
+- **Reproducción independiente de Santiago** sobre archivos completos y
+  hashes exactos de #148/`13b88fc`:
+  [216/216 pruebas focales](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7526087960)
+  en 0,85 s (Linux x86_64/CPython 3.13.5/pytest 9.0.2), incluidas las 65
+  temporales originales/frontera, las 13 nuevas y adaptador/alertas; los 12
+  blobs de código/pruebas/fixture y 2 del benchmark coinciden. No cubre
+  `test_backend.py`, OpenAPI/puerta B, navegador ni lock completo.
 - Documentación: ADR 0034, `docs/INTERFACES.md`, `README.md`, `CHANGELOG.md`
   y esta memoria.
 - Sin cambios en OpenAPI, SQLite, D1–D6, roles, retención, defaults de
@@ -449,16 +458,18 @@ exacta): `0.0 → 0`, `5e-10 → 1`, `1.5e-9 → 1`, `1/1024 → 976562`,
   Mypy 97→97 la cubren.
 - **VALIDADO localmente en macOS ARM64**: `b721f69` con 1.513 Pytest
   aprobadas y 4 omitidas (una omisión específica de Linux); tras integrar
-  `main` `37878aa` (#147) en `13b88fc`, 1.602 Pytest aprobadas y las mismas 4
+  `main` `37878aa` (#147) en `c7e8037`, 1.602 Pytest aprobadas y las mismas 4
   omitidas. Ruff correcto y CLI de 12 s correcta. Mypy 1.19.0: **97 en
-  `main` `37878aa` y 97 en `13b88fc`**, sin diagnósticos nuevos;
+  `main` `37878aa` y 97 en `c7e8037`**, sin diagnósticos nuevos;
   `sanvic/temporal.py` no tiene ninguno. La cifra 99 de entradas anteriores
   corresponde a otra versión de mypy. Frontend no ejecutado en este entorno
   por ausencia de Node; su CI se consulta por separado. Los recuentos deben
   revalidarse en el SHA final de la PR.
-- **PENDIENTE DE VALIDACIÓN INDEPENDIENTE:** reproducción de Santiago de las
-  puertas A/B de #141 y de estos vectores desde un checkout, tarball o vía
-  acordada. Las pruebas de Miguel no la sustituyen.
+- **VALIDACIÓN INDEPENDIENTE PARCIAL:** Santiago reprodujo 216/216 pruebas
+  focales sobre archivos y hashes exactos, incluidas las 65 temporales
+  originales/frontera y las correcciones de cobertura. **Sigue pendiente**
+  `tests/test_backend.py`, OpenAPI/puerta B con SQLite, navegador y lock
+  completo; las pruebas de Miguel no sustituyen esa parte.
 - **PENDIENTE DE DECISIÓN OPERATIVA:** `max_gap_ns` por fuente/caso de uso,
   `resolution_ns` por cámara/archivo, taxonomía y evento de producto,
   umbrales de #50–#52, TTL de eventos/auditoría/copias, diagnóstico web,
