@@ -1,0 +1,5 @@
+# ADR 0025 — Validación inequívoca y contadores de corpus
+
+Los campos CVAT que determinan la interpretación del task deben ser únicos y escalares. No aceptar una declaración válida seguida de otra contradictoria ni texto no interpretado. Leer hasta EOF dentro de 4 MiB más un byte de detección; no ampliar el perfil a nuevos atributos de imagen o shapes. La publicación CLI sigue siendo exclusiva y provisional hasta cierre.
+
+En auditoría, dict.setdefault evalúa su valor por defecto incluso si la clave existe. Sustituir solo ese acceso por get y asignación al descubrir una clase, manteniendo claves de cadena, orden de aparición y las tres métricas. El ahorro estructural es una construcción de diccionario menos por instancia de clase ya presente; no implica una cifra de CPU, RSS ni energía del proceso completo. Reproducir con el script de comparación del bucle aislado; los tiempos dependen del hardware. Sin cambios de formatos, modelos, derechos, cobertura, umbrales o API. #50 permanece abierta.

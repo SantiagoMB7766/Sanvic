@@ -1,9 +1,12 @@
 # Historial
 ## En desarrollo
 - Medición de carga local (#57): `loadtest` sobre instancias sintéticas desechables con concurrencia progresiva, escrituras simultáneas, duplicados/conflictos, saturación y recuperación; p50/p95/p99, CPU/RSS, tamaño e integridad de SQLite y errores de transporte. No sustituye los criterios de capacidad de #57 ni la evaluación del despliegue de #56.
+- Recuperación de servicios no responsivos (#86): vigilancia periódica con gracia, fallos consecutivos, reinicio acotado con espera exponencial, código del lado no sano, comprobación HTTP (no solo PID) y desactivación opcional. La base SQLite se conserva y nunca se envían señales a PID leídos de disco.
+- Copias y restauración de SQLite sintético (#85): snapshot con `Connection.backup()`, SHA-256, `quick_check`, metadatos, retención/cuota, permisos privados y restauración atómica con purga de registros caducados; una validación fallida no sustituye la base existente.
 - Operación de la consola sintética (#83): instalación desde locks, configuración privada, supervisor con recuperación acotada, diagnóstico sin secretos y benchmark de API sobre SQLite desechable. Instalación completa y ciclo de vida verificados en macOS Apple Silicon y Linux ARM64; presupuesto de arranque de las pruebas ampliado para runners fríos.
 - Consola local de alertas sintéticas (#55): consulta paginada, revisión humana con verificación de conflictos, auditoría por rol y pruebas de navegador contra el backend real.
 - Línea Santiago: integración conjunta de #61/#64/#67/#69/#72/#74; corpus preflight, verificación acotada de bytes y protocolo (#50 sigue abierto), demo de cajas legibles sin más inferencias, rechazo temprano de IoU, NMS por clase y matching con poda de regiones cerradas; experimentos 010–014.
+- #80: importación CVAT estricta ante metadatos ambiguos y lecturas cortas; auditoría de corpus evita asignaciones temporales redundantes por caja. Sin cambios de contrato, conteos ni dependencias.
 - Importación offline de referencias CVAT con mapeo explícito, huecos conservados y publicación exclusiva; comprobar límites en píxeles antes de normalizar para rechazar coordenadas subnormales negativas. Sin nuevas dependencias, cambios de contratos ni datos reales.
 - ADR espacial renumerado 0022 para conservar ADR 0020 del backend.
 - Backend local opt-in (#54): API v1 FastAPI/OpenAPI, SQLite transaccional, credenciales técnicas por rol, revisión y auditoría persistentes, retención y borrado verificable de alertas sintéticas.
