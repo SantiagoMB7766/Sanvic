@@ -86,3 +86,7 @@ Siguiente paso: revisión del checkpoint concreto, experimento de extracción
 local autorizado, comparación de clasificador con ejemplos y negativos de
 grupos independientes. No convertir predicciones en etiquetas sin revisión
 humana ni ajustar con test. Mantener modelos ligeros como base.
+
+## Optimización de consulta (consolidación 08/12)
+
+Se guarda la norma L2 de cada suma al actualizar la clase, evitando recalcularla por consulta. No se cambia el orden de clases, puntuación, empate, umbral ni abstención. Se añade O(C) de escalares y coste O(D) por actualización; los arrays persistentes siguen siendo 384 KiB en el control. 128 clases, dimensión 384, cinco muestras por clase, NumPy RNG seed 42. Se compararon 100 consultas con actualizaciones intercaladas, exigiendo igualdad exacta de etiqueta, similitud y margen. Tras 10 consultas de calentamiento por modelo, siete repeticiones alternando orden, 100 consultas cada una. Medianas CPU 0.64700559 → 0.42888999 ms/consulta (−33.7%). Rangos 0.62538–0.70052 y 0.41714–0.44714. Base exacta blob 40de5d9fc223a2c46ddb83a9dd0ee77b49c6e066; candidato 7e235391f6ba2c7831c87056fa88a736d02e8bef. Entorno local Python 3.13.5, NumPy 2.3.5; no lock. Sin extractor, RSS, energía, calidad de imágenes ni medición del coste de actualización. Se añaden dos regresiones para cancelación/recuperación y oráculo coseno; CI conjunta pendiente. No cambia el 24% integrado.
