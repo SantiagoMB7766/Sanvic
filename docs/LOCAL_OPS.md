@@ -85,6 +85,8 @@ El gestor se probó con el frontend real en macOS Apple Silicon. La instalación
 
 ## Medición reproducible
 
+Para compartir un resumen técnico local con campos acotados, consulta [Diagnóstico exportable](DIAGNOSTIC_EXPORT.md).
+
 Con la instancia detenida, el siguiente comando arranca un par nuevo por ensayo, usa bases y credenciales desechables, alterna el orden de cargas y no modifica la base de la demo:
 
 ```bash
