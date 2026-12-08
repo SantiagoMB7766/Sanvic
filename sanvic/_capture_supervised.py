@@ -1,6 +1,6 @@
 """Opt-in local capture with one supervised decoder and no frame queue."""
 
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from contextlib import contextmanager, ExitStack
 from dataclasses import dataclass, field
 import socket
@@ -357,7 +357,7 @@ class _CaptureSession:
             or type(width) is not int or type(height) is not int
             or width < 1 or height < 1
             or quality not in ("estimated", "backend", "synthetic")
-            or type(timestamp) not in (int, float)
+            or not (type(timestamp) is int or type(timestamp) is float)
             or not 0 <= timestamp < self.seconds
         ):
             raise CaptureFault("invalid_message")
@@ -383,7 +383,7 @@ class _CaptureSession:
         self.last_timestamp = timestamp
         return timestamp, np.frombuffer(data, dtype=np.uint8).reshape(height, width, 3)
 
-    def frames(self) -> Iterator[tuple[float, np.ndarray]]:
+    def frames(self) -> Generator[tuple[float, np.ndarray], None, None]:
         while self.worker is not None:
             try:
                 frame = self._read(self.worker)
