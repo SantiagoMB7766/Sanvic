@@ -100,6 +100,10 @@ La migración conserva los acuerdos y evidencias de la [memoria anterior en main
 - #156 `f68f8a3`: VFR MKV/FFV1, 3×4 fotogramas, contenedor 1 ms verificado, `[0,33,83,116]` ms reportados por OpenCV FFmpeg; ocultar posición/FPS produce sesión estimada `[0,40,80,120]` ms, error máximo 7 ms frente a PTS. Vector Santiago ejecutado: 235 ms captura/80 ms inferencia, un empate, hueco 100.000.001 ns, omisión etiquetada y reset censurado. No hay defaults nuevos.
 - Prototipo de laboratorio del recorrido de Santiago: 1.008 equivalencias. M3, CPython 3.12.15, tres procesos nuevos por caso; a 100k por componente, auxiliar 13.600.984→204 B, pico Python 44,000→36,798 MB, retenido Python 30,510→30,510 MB, RSS máximo al cerrar 77,152→68,043 MB y retenido 67,715→63,537 MB. CPU 46,541→43,843 ms y reloj 46,577→43,933 ms de mediana, rangos CPU solapados. No se toca el runtime ni se limita el historial. [Exp. 032](https://github.com/SantiagoMB7766/Sanvic/blob/f68f8a3/docs/EXPERIMENTO_032.md).
 
+### Pausa de estabilización — Santiago
+
+- #149 cerrada administrativamente como no planificada durante la pausa, [comentario](https://github.com/SantiagoMB7766/Sanvic/issues/149#issuecomment-7532253707); retest físico y O03 pendientes. #158 integrada en `ca4a0334b08a174fcee81543903e2cf450f74db6` con 12/12 checks y [cotejo de Miguel](https://github.com/SantiagoMB7766/Sanvic/pull/158#issuecomment-7532237914). No se abren funcionalidades nuevas. Miguel no acepta archivar #48 ni sus pendientes; conservar criterios y coordinar cierre real. Santiago reproduce #156 para desbloquear su integración, sin cambiar runtime.
+
 ## 4. Límites y documentación de referencia
 
 - [TEAM](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/TEAM.md), [ROADMAP](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/ROADMAP.md), [INTERFACES](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/INTERFACES.md), [AGENTS](https://github.com/SantiagoMB7766/Sanvic/blob/main/AGENTS.md), [COLABORACION](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/COLABORACION.md), [DEVELOPMENT_WORKFLOW](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/DEVELOPMENT_WORKFLOW.md).
