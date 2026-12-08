@@ -399,8 +399,8 @@ def main():
         help="Experimental visual-only approximate foreground contours; requires preview and model",
     )
     p.add_argument(
-        "--preview-contour-profile", choices=("standard", "fast"), default="standard",
-        help="Visual-only contour budget: standard 96 px/4, fast 64 px/2; requires --preview-contours",
+        "--preview-contour-profile", choices=("standard", "fast", "balanced"), default="standard",
+        help="Visual-only contour budget: standard 96 px/4, fast 64 px/2, balanced person 96 px/2; requires --preview-contours",
     )
     p.add_argument(
         "--preview-hold-seconds", type=float, default=1.5,

@@ -135,3 +135,37 @@ def test_fast_profile_bounds_work_and_keeps_boxes_for_remaining_objects(monkeypa
     assert contour.resolve(frame, cache.observe((), SHAPE, .3, 100.3)) == ()
     with pytest.raises(ValueError, match="profile"):
         ContourCache(profile="unknown")
+
+
+@pytest.mark.parametrize("classes, expected", [
+    ([1, 2, 0, 0, 0], [(2, 96), (3, 96)]),
+    ([1, 2, 0], [(2, 96), (0, 64)]),
+    ([1, 2, 3], [(0, 64), (1, 64)]),
+    ([0], [(0, 96)]),
+])
+def test_balanced_prioritises_people_without_reordering_boxes(monkeypatch, classes, expected):
+    frame = np.zeros((64, 64, 3), dtype=np.uint8)
+    detections = tuple(Detection(c, "person" if c == 0 else "object", .9,
+                                 (float(i + 1), 2., float(i + 21), 40.))
+                       for i, c in enumerate(classes))
+    calls = []
+
+    def approximate(image, box, *, max_side):
+        calls.append((int(box[0]) - 1, max_side))
+        return POLYGON.copy()
+
+    monkeypatch.setattr("sanvic.preview.approximate_contour", approximate)
+    cache = ContourCache(profile="balanced")
+    polygons = cache.resolve(frame, PreviewState(detections, 0., False))
+    assert calls == expected
+    assert {i for i, p in enumerate(polygons) if p is not None} == {i for i, _ in expected}
+    assert cache.resolve(frame, PreviewState(detections, .1, True)) is polygons
+    assert calls == expected
+    assert cache.resolve(frame, PreviewState()) == ()
+
+
+def test_balanced_does_not_invent_silhouette_when_segmentation_abstains(monkeypatch):
+    frame = np.zeros((*SHAPE, 3), dtype=np.uint8)
+    monkeypatch.setattr("sanvic.preview.approximate_contour", lambda *a, **k: None)
+    cache = ContourCache(profile="balanced")
+    assert cache.resolve(frame, PreviewState((BOX,), 0., False)) == (None,)

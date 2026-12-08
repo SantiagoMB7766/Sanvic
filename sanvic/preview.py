@@ -7,7 +7,9 @@ import numpy as np
 
 from .cadence import _finite_number
 from .detection import Detection
-from .preview_contours import FAST_MAX_CONTOURS, FAST_MAX_SIDE, MAX_CONTOURS, approximate_contour
+from .preview_contours import (
+    FAST_MAX_CONTOURS, FAST_MAX_SIDE, MAX_CONTOURS, MAX_SIDE, approximate_contour,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,9 +96,9 @@ class ContourCache:
     """
 
     def __init__(self, *, profile: str = "standard") -> None:
-        if profile not in ("standard", "fast"):
+        if profile not in ("standard", "fast", "balanced"):
             raise ValueError("Unknown visual contour profile")
-        self._fast = profile == "fast"
+        self._profile = profile
         self._source: tuple[Detection, ...] = ()
         self._shape: tuple[int, int] | None = None
         self._polygons: tuple[np.ndarray | None, ...] = ()
@@ -114,7 +116,22 @@ class ContourCache:
                 self.clear()
             return self._polygons
         self.clear()
-        if self._fast:
+        if self._profile == "balanced":
+            # Prefer people, preserving detector order inside each priority.
+            # Keep original indices: other objects still receive rectangles.
+            priority = [i for i, d in enumerate(state.detections) if d.class_id == 0]
+            if len(priority) < FAST_MAX_CONTOURS:
+                priority.extend(i for i, d in enumerate(state.detections) if d.class_id != 0)
+            selected = priority[:FAST_MAX_CONTOURS]
+            polygons: list[np.ndarray | None] = [None] * (max(selected) + 1)
+            for i in selected:
+                detection = state.detections[i]
+                polygons[i] = approximate_contour(
+                    view, detection.box_xyxy,
+                    max_side=MAX_SIDE if detection.class_id == 0 else FAST_MAX_SIDE,
+                )
+            self._polygons = tuple(polygons)
+        elif self._profile == "fast":
             self._polygons = tuple(
                 approximate_contour(view, d.box_xyxy, max_side=FAST_MAX_SIDE)
                 for d in state.detections[:FAST_MAX_CONTOURS]

@@ -66,3 +66,7 @@ webcam real no están comprobados. [Experimento 024](EXPERIMENTO_024.md).
 Una futura segmentación de instancias necesita modelo autorizado, referencias
 de máscaras independientes y evaluación de calidad/coste antes de sustituir
 las cajas; la aproximación clásica no es esa validación.
+
+## Perfil visual balanceado (candidato de estabilización)
+
+La demo usa el perfil `balanced`: hasta dos intentos por inferencia, prioridad a personas (clase COCO 0), 96 px para ellas y 64 px para otros objetos. El orden de detecciones, scores y cajas no cambia. `--fast` recupera el perfil rápido y `--detail` el estándar; `--boxes` desactiva GrabCut. La CLI directa mantiene estándar. Las regiones ambiguas siguen usando cajas; no se inventan máscaras. La vista previa y la inferencia siguen síncronas. Ver [ensayo 034](EXPERIMENTO_034.md).

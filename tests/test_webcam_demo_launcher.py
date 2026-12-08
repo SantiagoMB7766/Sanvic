@@ -20,7 +20,7 @@ def test_default_contour_and_budget(tmp_path):
     assert command[:5] == ["python", "-m", "sanvic.cli", "--source", "webcam"]
     assert command[command.index("--model") + 1] == str(model)
     assert "--preview-contours" in command
-    assert command[command.index("--preview-contour-profile") + 1] == "fast"
+    assert command[command.index("--preview-contour-profile") + 1] == "balanced"
     assert command[command.index("--detection-fps") + 1] == "1"
     assert command[command.index("--opencv-threads") + 1] == "1"
     assert "--report" not in command and "--objects-jsonl" not in command
@@ -92,3 +92,11 @@ def test_invalid_visual_options(flags):
     with pytest.raises(SystemExit) as exc:
         demo.parser().parse_args(flags)
     assert exc.value.code == 2
+
+
+def test_fast_remains_explicit(tmp_path):
+    model = tmp_path / "model.onnx"
+    model.touch()
+    args = demo.parser().parse_args(["--model", str(model), "--fast"])
+    command = demo.build_command(args, tmp_path, "python")
+    assert command[command.index("--preview-contour-profile") + 1] == "fast"
