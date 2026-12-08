@@ -51,6 +51,15 @@ def test_invalid_candidate_does_not_change_selection(release, monkeypatch, defec
     assert selection(state)["active"] is None
 
 
+def test_prepare_refuses_output_inside_input_build(release):
+    state, config, artifact, _ = release
+    dist = artifact / "dist"
+    nested = dist / "nested"
+    with pytest.raises(OperationError, match="fuera del build"):
+        update.prepare(state, config, dist, nested, "1.2.4")
+    assert not nested.exists()
+
+
 def test_activation_failure_and_recovery_keep_new_database_writes(release, monkeypatch):
     state, config, artifact, pin = release
     target = update._stage(state, config, artifact, pin)

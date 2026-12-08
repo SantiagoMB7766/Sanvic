@@ -79,6 +79,8 @@ def _compatibility(state: Path, config: Config) -> dict:
 def prepare(state: Path, config: Config, dist: Path, artifact: Path, version: str) -> str:
     if not VERSION.fullmatch(version):
         raise OperationError("La versión debe tener formato mayor.menor.parche.")
+    if artifact.resolve().is_relative_to(dist.resolve()):
+        raise OperationError("El artefacto se debe preparar fuera del build de origen.")
     artifact.mkdir(mode=0o700)
     compatibility = _compatibility(state, config)
     digest, size = _copy_assets(dist, artifact / "dist")

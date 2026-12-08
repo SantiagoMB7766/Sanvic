@@ -119,11 +119,11 @@ def main(argv: list[str] | None = None) -> int:
                 result = measure(state, config, args.counts, args.repetitions, args.samples)
                 print(json.dumps(result, indent=2))
             elif action == "loadtest":
-                from .loadtest import measure
+                from .loadtest import measure as measure_load
 
                 services.stopped(state)
-                result = measure(state, config, args.counts, args.concurrency,
-                                 args.write_events, args.read_requests, args.repetitions)
+                result = measure_load(state, config, args.counts, args.concurrency,
+                                      args.write_events, args.read_requests, args.repetitions)
                 print(json.dumps(result, indent=2))
         return 0
     except OperationError as error:
