@@ -26,7 +26,7 @@ La PR #62 de Miguel conserva `cli.py`; se revisó el alcance y se comprobó la c
 
 ## Lanzadores del checkout actual
 
-Ver [WEBCAM_DEMO.md](WEBCAM_DEMO.md) para PowerShell, CMD, Ubuntu y WSL. Los lanzadores nuevos llaman a la CLI existente con contornos aproximados por defecto; `--boxes` conserva solo cajas. No modifican el empaquetador histórico descrito a continuación ni instalan dependencias.
+Ver [WEBCAM_DEMO.md](WEBCAM_DEMO.md) para PowerShell, CMD, Ubuntu y WSL. Los lanzadores nuevos llaman a la CLI existente con perfil rápido de contornos (64 px y dos objetos); `--detail` conserva el estándar (96 px/cuatro) y `--boxes` solo cajas. La CLI mantiene el perfil estándar por defecto. `Prepare-Webcam.cmd` prepara Windows explícitamente; la ejecución no instala ni descarga. No modifican el empaquetador histórico.
 
 ## Lanzador Windows histórico
 

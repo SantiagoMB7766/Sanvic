@@ -103,6 +103,8 @@ relativo al checkout Windows o una ruta Windows, no una ruta absoluta Linux.
 | `--seconds 60` | Límite de tiempo, entre 1 y 3600 segundos. |
 | `--fps 3` | Máximo de inferencias neuronales por segundo, entre 0,1 y 5. No garantiza ese ritmo. |
 | `--boxes` | Solo cajas; evita GrabCut y permite comparar coste gráfico. |
+| `--detail` | Contornos estándar a 96 px y hasta cuatro objetos (más coste). |
+| `--threads 2` | Alternativa de dos hilos OpenCV (opciones 1, 2, 4); medir en tu equipo. |
 | `--detector nanodet` | Modelo ligero opt-in, requiere nanodet_m.onnx local. |
 | `--model "models/public/yolox_s.onnx"` | Ruta local aprobada alternativa, no cualquier export ONNX. |
 | `--help` | Muestra opciones sin abrir cámara. |
@@ -120,8 +122,11 @@ bash tools/webcam/run-webcam.sh --windows-repo "/mnt/c/Users/TU_USUARIO/Sanvic" 
 ```
 
 La demo solicita un hilo OpenCV y usa 1 FPS neuronal máximo por defecto;
-no cambia los defaults de la CLI. El detector conserva el último resultado
-visual 1,5 s y lo marca con edad. El contorno de hasta cuatro objetos es
+no cambia los defaults de la CLI. El perfil rápido limita GrabCut a 64 px por
+lado y dos objetos por inferencia; el resto conserva cajas. `--detail` usa
+96 px y cuatro objetos. Los perfiles no alteran detecciones, scores ni la
+cadencia; pueden variar la calidad visual de los polígonos. El detector
+conserva el último resultado visual 1,5 s y lo marca con edad. El contorno es
 una aproximación de primer plano; puede quedar desplazado, fallar o
 volver a una caja. No es una máscara neuronal, un seguimiento de identidad,
 una probabilidad calibrada ni detección de incidentes.
@@ -144,8 +149,16 @@ carpeta `runtime/` generada por el empaquetador. Los lanzadores nuevos no
 necesitan su caché. Para una instalación actual usa Prepare-Webcam.cmd y
 Run-Webcam.cmd.
 
+Prueba física inicial (Santiago, Windows): imagen y silueta visibles, lag
+percibido; sin medición controlada. Para comparar, ejecutar tres veces la
+misma duración y escena con `--fps 1`, luego `--fps 1 --detail` y
+`--fps 1 --boxes`; conservar FPS de entrada y tiempo máximo por frame del
+JSON, sin publicar imágenes. El detector y la presentación siguen siendo
+síncronos; reducir el coste del contorno no garantiza eliminar los tirones.
+
 Validación inicial: 13 pruebas unitarias aisladas del wrapper (Linux
-CPython 3.13.5, sin lock); sintaxis Bash comprobada. No se ha probado aún
-una cámara física, Windows CMD/PowerShell, interoperabilidad WSL real,
-rendimiento neuronal ni una instalación completa de esta rama. No cerrar
-O03 ni usar estas pruebas como evaluación representativa.
+CPython 3.13.5, sin lock); sintaxis Bash comprobada. Esa evidencia histórica no incluía
+cámara física ni instalación completa. La instalación Windows se verificó
+posteriormente en el run 48163683915 (13 pruebas y smoke neuronal sintético).
+Faltan una nueva prueba física de fluidez y WSL real. No cerrar O03 ni usar
+estas pruebas como evaluación representativa.

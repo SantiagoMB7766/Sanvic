@@ -20,6 +20,7 @@ def test_default_contour_and_budget(tmp_path):
     assert command[:5] == ["python", "-m", "sanvic.cli", "--source", "webcam"]
     assert command[command.index("--model") + 1] == str(model)
     assert "--preview-contours" in command
+    assert command[command.index("--preview-contour-profile") + 1] == "fast"
     assert command[command.index("--detection-fps") + 1] == "1"
     assert command[command.index("--opencv-threads") + 1] == "1"
     assert "--report" not in command and "--objects-jsonl" not in command
@@ -75,3 +76,19 @@ def test_main_preserves_child_status(monkeypatch, tmp_path):
     assert demo.main(["--model", str(model)]) == 7
     assert len(calls) == 1
     assert calls[0][1] == demo.ROOT
+
+
+def test_detailed_profile_and_threads(tmp_path):
+    model = tmp_path / "model.onnx"
+    model.touch()
+    args = demo.parser().parse_args(["--model", str(model), "--detail", "--threads", "2"])
+    command = demo.build_command(args, tmp_path, "python")
+    assert command[command.index("--preview-contour-profile") + 1] == "standard"
+    assert command[command.index("--opencv-threads") + 1] == "2"
+
+
+@pytest.mark.parametrize("flags", [["--boxes", "--detail"], ["--threads", "0"], ["--threads", "8"]])
+def test_invalid_visual_options(flags):
+    with pytest.raises(SystemExit) as exc:
+        demo.parser().parse_args(flags)
+    assert exc.value.code == 2

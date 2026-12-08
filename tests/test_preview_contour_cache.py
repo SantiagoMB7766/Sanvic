@@ -113,3 +113,25 @@ def test_fallback_is_cached_without_retry_until_fresh(monkeypatch):
     assert len(calls) == 1
     assert contour.resolve(frame, cache.observe((BOX,), SHAPE, .3, 100.3)) == (None,)
     assert len(calls) == 2
+
+
+def test_fast_profile_bounds_work_and_keeps_boxes_for_remaining_objects(monkeypatch):
+    cache = PreviewCache()
+    contour = ContourCache(profile="fast")
+    calls = []
+    rectangles = []
+    monkeypatch.setattr("sanvic.preview.approximate_contour",
+                        lambda image, box, *, max_side: calls.append(max_side) or POLYGON.copy())
+    monkeypatch.setattr(cv2, "rectangle", lambda image, p1, p2, color, thickness:
+                        rectangles.append(thickness))
+    frame = np.zeros((*SHAPE, 3), dtype=np.uint8)
+    fresh = cache.observe((BOX,) * 6, SHAPE, 0, 100)
+    draw_overlay(frame, fresh, contours=True, contour_cache=contour)
+    assert calls == [64, 64]
+    assert rectangles.count(2) == 4
+    held = cache.observe(None, SHAPE, .2, 100.2)
+    draw_overlay(frame, held, contours=True, contour_cache=contour)
+    assert calls == [64, 64]
+    assert contour.resolve(frame, cache.observe((), SHAPE, .3, 100.3)) == ()
+    with pytest.raises(ValueError, match="profile"):
+        ContourCache(profile="unknown")

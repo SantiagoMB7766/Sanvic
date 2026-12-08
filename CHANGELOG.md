@@ -1,4 +1,8 @@
 # Historial
+
+### Fluidez de la demo webcam (#149/#150)
+- Perfil visual rápido (64 px, hasta dos contornos por inferencia) por defecto del lanzador; perfil de detalle y cajas disponibles. CLI estándar y modelo sin cambios. Preparador Windows explícito con lock y hash. La prueba física inicial confirmó imagen y silueta, pero mostró lag; fluidez de la revisión pendiente de nueva prueba física.
+
 ## En desarrollo
 - Demo webcam (#149): lanzadores CMD, PowerShell y Bash sobre el checkout actualizado, con contornos aproximados por defecto, selección explícita de modelo, duración y presupuesto de inferencia; modo WSL que invoca Python Windows cuando se indica un checkout Windows. Sin cambio de CLI, captura, contratos o defaults del motor; pendiente validación física.
 - NanoDet (#146): selección de máximos por cabeza y extracción de logits elegidos sin concatenar matrices completas; conserva orden global, umbrales, geometría y NMS. Experimento 030, sin nueva evaluación neuronal.

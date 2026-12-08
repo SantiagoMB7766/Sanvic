@@ -67,7 +67,13 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
     if preview_contours and (not args.preview or args.model is None):
         raise ValueError("--preview-contours requires --preview and an explicit --model")
     preview = PreviewCache(args.preview_hold_seconds, args.max_detections)
-    contour_cache = ContourCache() if preview_contours else None
+    contour_profile = getattr(args, "preview_contour_profile", "standard")
+    if contour_profile != "standard" and not preview_contours:
+        raise ValueError("A visual contour profile requires --preview-contours")
+    contour_cache = (
+        (ContourCache() if contour_profile == "standard" else ContourCache(profile=contour_profile))
+        if preview_contours else None
+    )
     engine = Engine(
         Settings(
             idle_fps=args.idle_fps,
@@ -391,6 +397,10 @@ def main():
     p.add_argument(
         "--preview-contours", action="store_true",
         help="Experimental visual-only approximate foreground contours; requires preview and model",
+    )
+    p.add_argument(
+        "--preview-contour-profile", choices=("standard", "fast"), default="standard",
+        help="Visual-only contour budget: standard 96 px/4, fast 64 px/2; requires --preview-contours",
     )
     p.add_argument(
         "--preview-hold-seconds", type=float, default=1.5,

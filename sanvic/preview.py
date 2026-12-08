@@ -7,7 +7,7 @@ import numpy as np
 
 from .cadence import _finite_number
 from .detection import Detection
-from .preview_contours import MAX_CONTOURS, approximate_contour
+from .preview_contours import FAST_MAX_CONTOURS, FAST_MAX_SIDE, MAX_CONTOURS, approximate_contour
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,7 +93,10 @@ class ContourCache:
     A fresh observation always recomputes, even if a detector reuses its tuple.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, *, profile: str = "standard") -> None:
+        if profile not in ("standard", "fast"):
+            raise ValueError("Unknown visual contour profile")
+        self._fast = profile == "fast"
         self._source: tuple[Detection, ...] = ()
         self._shape: tuple[int, int] | None = None
         self._polygons: tuple[np.ndarray | None, ...] = ()
@@ -111,9 +114,15 @@ class ContourCache:
                 self.clear()
             return self._polygons
         self.clear()
-        self._polygons = tuple(
-            approximate_contour(view, d.box_xyxy) for d in state.detections[:MAX_CONTOURS]
-        )
+        if self._fast:
+            self._polygons = tuple(
+                approximate_contour(view, d.box_xyxy, max_side=FAST_MAX_SIDE)
+                for d in state.detections[:FAST_MAX_CONTOURS]
+            )
+        else:
+            self._polygons = tuple(
+                approximate_contour(view, d.box_xyxy) for d in state.detections[:MAX_CONTOURS]
+            )
         self._source, self._shape = state.detections, shape
         return self._polygons
 

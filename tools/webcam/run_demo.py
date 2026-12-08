@@ -32,7 +32,11 @@ def parser():
     p.add_argument("--seconds", type=bounded_float(1, 3600), default=3600)
     p.add_argument("--fps", type=bounded_float(0.1, 5), default=1,
                    help="Maximum neural FPS; higher values increase CPU demand")
-    p.add_argument("--boxes", action="store_true", help="Disable approximate contours")
+    style = p.add_mutually_exclusive_group()
+    style.add_argument("--boxes", action="store_true", help="Disable approximate contours")
+    style.add_argument("--detail", action="store_true", help="Use the slower 96 px/four-object contour profile")
+    p.add_argument("--threads", type=int, choices=(1, 2, 4), default=1,
+                   help="OpenCV worker budget; try 2 if neural inference stalls the preview")
     return p
 
 
@@ -45,10 +49,11 @@ def build_command(args, root=ROOT, python=sys.executable):
         python, "-m", "sanvic.cli", "--source", "webcam",
         "--detector", args.detector, "--model", str(model),
         "--seconds", str(args.seconds), "--preview", "--preview-hold-seconds", "1.5",
-        "--detection-fps", str(args.fps), "--opencv-threads", "1",
+        "--detection-fps", str(args.fps), "--opencv-threads", str(args.threads),
     ]
     if not args.boxes:
-        command.append("--preview-contours")
+        command.extend(("--preview-contours", "--preview-contour-profile",
+                        "standard" if args.detail else "fast"))
     return command
 
 
