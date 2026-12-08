@@ -427,12 +427,15 @@ class CoverageReport:
             if self.gaps[-1].start_ns != last or self.gaps[-1].reason != self.close_reason:
                 raise TemporalError("invalid_coverage")
 
-        # Inference coverage must be declared inside known capture coverage.
+        # Both interval lists are already ordered and non-overlapping.
+        # Advance the capture cursor only once per interval: O(n + m).
+        i = 0
         for interval in self.inference_intervals:
-            if not any(
-                covered.start_ns <= interval.start_ns
-                and interval.end_ns <= covered.end_ns
-                for covered in self.intervals
+            while i < len(self.intervals) and self.intervals[i].end_ns <= interval.start_ns:
+                i += 1
+            if i == len(self.intervals) or not (
+                self.intervals[i].start_ns <= interval.start_ns
+                and interval.end_ns <= self.intervals[i].end_ns
             ):
                 raise TemporalError("invalid_coverage")
 

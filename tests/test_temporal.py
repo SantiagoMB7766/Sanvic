@@ -465,3 +465,59 @@ def test_observe_inference_is_rejected_after_close():
     timeline.close("source_closed")
     with pytest.raises(TemporalError, match="^stale_session$"):
         timeline.observe_inference(0, 1)
+
+
+@pytest.mark.parametrize(
+    ("capture", "inference", "accepted"),
+    [
+        ((), (), True),
+        ((), (Interval(0, 1),), False),
+        ((Interval(0, 10),), (Interval(0, 10),), True),
+        ((Interval(0, 10),), (Interval(0, 1), Interval(9, 10)), True),
+        ((Interval(0, 10), Interval(10, 20)), (Interval(10, 20),), True),
+        ((Interval(0, 10), Interval(10, 20)), (Interval(9, 11),), False),
+        ((Interval(0, 10), Interval(12, 20)), (Interval(10, 12),), False),
+        ((Interval(0, 10), Interval(12, 20)), (Interval(9, 13),), False),
+        ((Interval(0, 10), Interval(12, 20)), (Interval(12, 20),), True),
+        ((Interval(0, 10),), (Interval(10, 11),), False),
+        ((Interval(2, 10),), (Interval(1, 2),), False),
+        ((Interval(temporal.MAX_NS - 2, temporal.MAX_NS),),
+         (Interval(temporal.MAX_NS - 1, temporal.MAX_NS),), True),
+    ],
+)
+def test_inference_coverage_linear_matches_containment(capture, inference, accepted):
+    gaps = tuple(
+        Gap(a.end_ns, b.start_ns, "capture_gap", False)
+        for a, b in zip(capture, capture[1:])
+        if a.end_ns < b.start_ns
+    )
+    first = capture[0].start_ns if capture else 0
+    last = capture[-1].end_ns if capture else 0
+    gaps += (Gap(last, None, "source_closed", True),)
+    assert accepted == all(
+        any(c.start_ns <= v.start_ns and v.end_ns <= c.end_ns for c in capture)
+        for v in inference
+    )
+    args = ("session-01", capture, gaps, max(1, 2 * len(capture)), 0,
+            first, last, "source_closed", inference)
+    if accepted:
+        report = CoverageReport(*args)
+        assert report.inference_covered_ns == sum(v.duration_ns for v in inference)
+    else:
+        with pytest.raises(TemporalError, match="^invalid_coverage$"):
+            CoverageReport(*args)
+
+
+def test_inference_coverage_many_ordered_spans():
+    capture = tuple(Interval(i * 10, i * 10 + 8) for i in range(1000))
+    inference = tuple(Interval(i * 10 + 1, i * 10 + 7) for i in range(1000))
+    gaps = tuple(
+        Gap(a.end_ns, b.start_ns, "capture_gap", False)
+        for a, b in zip(capture, capture[1:])
+    ) + (Gap(capture[-1].end_ns, None, "source_closed", True),)
+    report = CoverageReport(
+        "session-01", capture, gaps, 2000, 0, 0, capture[-1].end_ns,
+        "source_closed", inference,
+    )
+    assert report.covered_ns == 8000
+    assert report.inference_covered_ns == 6000
