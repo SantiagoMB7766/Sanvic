@@ -1,0 +1,40 @@
+name: Santiago balanced webcam regression
+on:
+  push:
+    branches:
+      - test/santi-preview-balanced-20261208
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 5d94ebcd9a50a11f5b44571ab21673c7edca92c9
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Install pinned environment
+        shell: powershell
+        run: |
+          if ((git rev-parse HEAD) -ne '5d94ebcd9a50a11f5b44571ab21673c7edca92c9') { throw 'Revision mismatch' }
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+          python -m pip install --no-build-isolation --no-deps -e ".[test,quality,backend]"
+          if ($LASTEXITCODE -ne 0) { throw 'Editable install failed' }
+          python -m pip check
+          if ($LASTEXITCODE -ne 0) { throw 'pip check failed' }
+      - name: Focused tests and contour benchmark
+        shell: powershell
+        run: |
+          python -m pytest -q tests/test_preview_contours.py tests/test_preview_contour_cache.py tests/test_preview.py tests/test_webcam_demo_launcher.py tests/test_cli.py
+          if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+          python -m ruff check sanvic tests tools
+          if ($LASTEXITCODE -ne 0) { throw 'Ruff failed' }
+          python docs/experiments/034-preview-balanced.py
+          if ($LASTEXITCODE -ne 0) { throw 'Benchmark failed' }
+          python tools/webcam/run_demo.py --help
+          if ($LASTEXITCODE -ne 0) { throw 'Launcher failed' }
