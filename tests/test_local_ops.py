@@ -218,6 +218,89 @@ def test_start_stop_restart_and_persistent_limits(instance):
     assert digest not in published and "secret-fixture-not-a-log" not in published
 
 
+def test_durable_admission_after_controller_exit_and_watchdog(instance):
+    from dataclasses import replace
+
+    from sanvic.backend.maintenance import Admission
+
+    state, config, _ = instance
+    config = replace(config, synthetic_maintenance=True, health_interval_seconds=1,
+                     health_grace_seconds=0, health_failures=1)
+    write_json(state / "config.json", asdict(config))
+    gate = Admission(state / config.database)
+    gate.initialize()
+
+    def controller(action, *, expected=86):
+        result = subprocess.run(
+            [sys.executable, "-c",
+             "import os,sys; from pathlib import Path; from sanvic.local_ops.__main__ import main; "
+             "code=main(['--state-dir', sys.argv[1], 'maintenance', sys.argv[2]]); os._exit(code or 86)",
+             str(state), action], capture_output=True, timeout=10,
+        )
+        assert result.returncode == expected, result.stderr
+
+    for action in ("drain", "verify", "resume"):
+        controller(action)
+    initial = start_or_report(state)
+    assert services.seed(state, config.backend_port, 1) == 1
+    with gate.write():
+        controller("pause")
+        controller("drain", expected=1)
+    for phase in ("paused", "drained", "verified"):
+        assert Admission(state / config.database).read()["phase"] == phase
+        with pytest.raises(OperationError, match="HTTP 503"):
+            services.seed(state, config.backend_port, 1)
+        if phase == "paused":
+            # Kill only the fixture backend whose launch was just verified.
+            os.kill(initial["services"]["backend"], signal.SIGSTOP)
+            wait_for(lambda: (services.status(state)["phase"] == "running"
+                              and services.status(state)["restart_count"] == 1), state)
+            with pytest.raises(OperationError, match="HTTP 503"):
+                services.seed(state, config.backend_port, 1)
+            controller("drain")
+        elif phase == "drained":
+            controller("verify")
+    controller("resume")
+    assert services.seed(state, config.backend_port, 1) == 1
+    with pytest.raises(OperationError, match="HTTP 507"):
+        services.seed(state, config.backend_port, 1)
+    controller("pause")
+    marker = gate.directory / "state.json"
+    write_json(marker, {"phase": "open"})
+    controller("resume", expected=1)
+    with pytest.raises(OperationError, match="HTTP 503"):
+        services.seed(state, config.backend_port, 1)
+
+
+def test_durable_admission_failed_publication_and_schema_change(instance):
+    import sqlite3
+    from contextlib import closing
+
+    from sanvic.backend.maintenance import Admission, MaintenanceError
+
+    state, config, _ = instance
+    db = state / config.database
+    gate = Admission(db)
+    gate.initialize()
+    gate.advance("drain")
+    gate.advance("verify")
+    interrupted = subprocess.run(
+        [sys.executable, "-c",
+         "import os,sys; from pathlib import Path; from sanvic.backend.maintenance import Admission; "
+         "Path.replace=lambda *_: os._exit(87); Admission(Path(sys.argv[1])).advance('resume')",
+         str(db)], timeout=10,
+    )
+    assert interrupted.returncode == 87
+    assert gate.read()["phase"] == "verified"
+    with pytest.raises(MaintenanceError, match="writes_paused"), gate.write():
+        pytest.fail("accepted after interrupted publication")
+    with closing(sqlite3.connect(db)) as connection:
+        connection.execute("CREATE TABLE unrelated (id INTEGER)")
+    with pytest.raises(MaintenanceError, match="schema_changed"):
+        gate.advance("resume")
+    assert gate.read()["phase"] == "verified"
+
+
 def test_occupied_port_and_stale_pid_never_signal_unmanaged_process(instance):
     state, config, _ = instance
     with subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)"]) as unrelated:

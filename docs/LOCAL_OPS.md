@@ -45,6 +45,8 @@ El directorio es `0700`. Los tokens de 24 horas y verificadores están en archiv
 
 ## Gestionar y diagnosticar
 
+El [ensayo de barrera durable](DURABLE_ADMISSION.md) usa exclusivamente el perfil sintético desechable opt-in.
+
 ```bash
 python3.12 -m sanvic.local_ops diagnose
 python3.12 -m sanvic.local_ops restart
