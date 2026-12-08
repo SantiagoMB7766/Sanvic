@@ -10,6 +10,8 @@ La opción solo indica cómo tratar bibliotecas externas sin metadatos de tipos.
 
 Esta rama corrige contratos de tipos de cabeceras, catálogos de estados HTTP y OpenAPI sin cambiar su representación, un identificador SQLite opcional antes de confirmar la transacción, streams y valores numéricos de captura, tuberías de subprocesos, observaciones SQLite y contadores del ensayo prolongado. El contrato de salida OpenAPI se sigue verificando con el frontend.
 
+Sobre `18f1cc2`: 117 observaciones (28 archivos) antes y 89 (21 archivos) después, con 54 módulos analizados en ambas ejecuciones. Los módulos de backend, alertas, captura y operación local quedan sin hallazgos de esta invocación.
+
 | Responsable propuesto | Módulos pendientes | Observaciones | Prioridad y causa |
 |---|---|---:|---|
 | Ambos | `cli` (6), `engine` (2), `synthetic` (2) | 10 | Alta: precondiciones de sesiones y streams; media: representación NumPy/OpenCV. |
