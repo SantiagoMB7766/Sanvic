@@ -203,31 +203,22 @@
       "C01",
       "C02"
     ],
-    "reason": "Continuación de #137: liberar búfer XML antes de construir árbol, preservar digest, controles de procedencia y omisiones; base actualizada con #133 de Miguel. No completa C03–C05.",
-    "checks": "CI anterior #137 48097499368/48097499454 completa success. 10 pruebas aisladas locales aprobadas sobre bloques equivalentes de lectura/hash/parseo; cinco casos nuevos de repositorio; nuevo SHA requiere CI. Sin checkout/lock local por DNS.",
-    "performance_evidence": {
-      "report": "docs/EXPERIMENTO_026.md",
-      "scope": "isolated XML read/hash/parse",
-      "xml_bytes": 4194304,
-      "synthetic_images": 4000,
-      "cpu_ns_before": 22015235.3,
-      "cpu_ns_after": 21702193.1,
-      "peak_python_before": 20788337,
-      "peak_python_after": 16585884
-    },
-    "remaining_blockers": [
-      "#50: recuperar TAR exacto, referencias revisadas independientes y ampliar grupos/particiones",
-      "#48: contrato real de reloj pendiente",
-      "#52: evento/caso y objetivos de aceptación pendientes"
-    ],
+    "reason": "Cotejo offline de dos referencias humanas con IoU y clase, omisiones diferenciadas y reporte privado para adjudicación. No completa C04.",
+    "checks": "15 pytest aisladas aprobadas (0,07 s); módulo y tests locales con dependencias transcritas de los lectores/evaluadores del repositorio. Prueba de inventario disperso, matching y CLI exclusiva. CI anterior #137 48103958814/48103958802 verde; #140 48102267436/48102267444 verde tras relanzar frontend cancelado. Nueva CI exacta pendiente. Checkout/lock DNS bloqueado.",
     "partial_evidence": {
       "C03": [
         "control de dimensiones CVAT frente al expediente preparado; faltan revisión visual y particiones"
       ],
       "C04": [
-        "16 huecos previos; no negativos completos"
+        "16 huecos previos; no negativos completos",
+        "herramienta de cotejo humano y localización de desacuerdos; no aplicada a referencias reales"
       ]
-    }
+    },
+    "remaining_blockers": [
+      "#50: recuperar TAR exacto, anotaciones independientes, adjudicación y grupos/particiones",
+      "#48: contrato real de reloj pendiente",
+      "#52: evento/caso y objetivos de aceptación pendientes"
+    ]
   },
   "history": [
     {
@@ -616,6 +607,43 @@
           "16 huecos previos; no negativos completos"
         ]
       }
+    },
+    {
+      "date": "2026-12-08",
+      "main_checked": "6c73ff9266a7c64eb8e83bae67b9db7abc638bc9",
+      "branch": "fix/santi-cvat-prepared-dimensions",
+      "issue": 50,
+      "pull_request": 137,
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "reason": "Cotejo offline de dos referencias humanas con IoU y clase, omisiones diferenciadas y reporte privado para adjudicación. No completa C04.",
+      "checks": "15 pytest aisladas aprobadas (0,07 s); módulo y tests locales con dependencias transcritas de los lectores/evaluadores del repositorio. Prueba de inventario disperso, matching y CLI exclusiva. CI anterior #137 48103958814/48103958802 verde; #140 48102267436/48102267444 verde tras relanzar frontend cancelado. Nueva CI exacta pendiente. Checkout/lock DNS bloqueado.",
+      "partial_evidence": {
+        "C03": [
+          "control de dimensiones CVAT frente al expediente preparado; faltan revisión visual y particiones"
+        ],
+        "C04": [
+          "16 huecos previos; no negativos completos",
+          "herramienta de cotejo humano y localización de desacuerdos; no aplicada a referencias reales"
+        ]
+      },
+      "remaining_blockers": [
+        "#50: recuperar TAR exacto, anotaciones independientes, adjudicación y grupos/particiones",
+        "#48: contrato real de reloj pendiente",
+        "#52: evento/caso y objetivos de aceptación pendientes"
+      ]
     }
   ]
 }

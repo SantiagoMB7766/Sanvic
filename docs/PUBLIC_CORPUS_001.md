@@ -193,6 +193,17 @@ Ampliar con medios autorizados de orígenes y condiciones diferentes,
 conservar variantes relacionadas juntas y fijar grupos/particiones antes de
 evaluar. No dividir el lote actual para aparentar independencia.
 
+## Cotejo de las dos revisiones
+
+Una vez obtenidas ambas exportaciones de referencia por separado, usar
+el [comparador de revisiones](REVIEW_AGREEMENT.md) sobre el mismo
+manifiesto preparado. Fijar IoU de cotejo antes de comparar; los frames
+no revisados no se convierten en negativos. Adjudicar las discrepancias
+sobre los PNG, registrar también la revisión de coincidencias según
+el protocolo y preservar las dos entradas originales. No importar
+el diagnóstico como anotación ni asumir que coincidencia implica verdad.
+Si faltan revisores o datos, no declarar C04 completado.
+
 ## Progreso y siguiente entregable
 
 La adquisición, persistencia y expediente completaron C02 con [#130](https://github.com/SantiagoMB7766/Sanvic/pull/130), integrada en main `266b1f1` el 8 de diciembre. Estado integrado: F01–F05 y C01–C02, **28/100**, 0 puntos preparados y 72 pendientes (antes de #130: 24/100). CI posterior al merge: 48071322392 y 48071322017, ambas aprobadas.

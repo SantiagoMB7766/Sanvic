@@ -2,7 +2,36 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Revisión actual — 8 de diciembre de 2026, #50 · continuación de #137
+## Revisión actual — 8 de diciembre de 2026, #50 · revisión humana
+
+Main comprobado `6c73ff9266a7c64eb8e83bae67b9db7abc638bc9`; #133 integrada, #141 y #139 de Miguel
+abiertas (CI Python/frontend verde en las revisiones consultadas).
+Reloj real pendiente de acuerdo separado; no cambiar contratos.
+#137 anterior a6f3974 CI completa verde (48103958814/48103958802).
+#140 c134c62: Python verde; frontend cancelado y relanzado únicamente
+ese job, última comprobación success (48102267444). Ambas PR sin merge.
+
+Se añade `sanvic.review_agreement` para cotejar dos referencias humanas
+sobre el manifiesto común, con lectores y matching existentes. Distingue
+frames revisados por ambos, solo A/B y ninguno; en comunes, cajas
+emparejadas por clase e IoU y cajas sin par. Informe privado de claves
+discrepantes, hashes y footer; no certifica independencia ni alineación,
+no arbitra etiquetas ni convierte omisiones en negativos. 15 pytest
+locales aprobadas con el módulo y tests publicados, dependencias
+transcritas del repositorio en entorno aislado (no checkout/lock).
+Prueba de inventario disperso de 2**63-1 frames sin recorrer huecos;
+no es una medición de rendimiento, calidad o almacenamiento real.
+Nueva CI exacta pendiente. Ver REVIEW_AGREEMENT.md.
+
+El TAR sigue ausente y git ls-remote sigue bloqueado por DNS.
+Reproducción cruzada #141 no disponible con checkout/lock.
+Plan santiago-mvp-v1: 28%→28%, F01–F05/C01–C02, 0 preparados,
+72 pendientes. Herramienta parcial de C04, no criterio completado.
+Siguiente: recuperar expediente, cotejar bytes, dos revisiones
+independientes, adjudicar y ampliar grupos/particiones; no iniciar
+#51/#52. No merge sin autorización.
+
+## Revisión histórica — 8 de diciembre de 2026, #50 · continuación de #137
 
 Main comprobado `6c73ff9266a7c64eb8e83bae67b9db7abc638bc9`: #133 de Miguel integrada, acuerdo D1–D6
 limitado a fixture sintético. #141 y #139 de Miguel siguen abiertas;
