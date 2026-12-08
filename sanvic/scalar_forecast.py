@@ -75,8 +75,11 @@ class ScalarForecast:
         slope = self._projected_y / self._time_norm
         offset = (self._last - self._origin) + horizon - self._mt
         value = self._my + slope * offset
-        std = (self._residual_norm / math.sqrt(n - 2)
-               * math.hypot(math.sqrt(1 + 1 / n), offset / self._time_norm))
+        # Combine the dimensionless factors before scaling the residual.
+        # Dividing a subnormal residual first can round to zero even when
+        # the final prediction deviation is representable.
+        factor = math.hypot(math.sqrt(1 + 1 / n), offset / self._time_norm) / math.sqrt(n - 2)
+        std = self._residual_norm * factor
         if not (math.isfinite(value) and math.isfinite(slope) and math.isfinite(std)):
             return Forecast(None, None, None, n, "numeric_failure")
         if not 0 <= value <= 1:

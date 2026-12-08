@@ -222,3 +222,18 @@ def test_failed_updates_and_queries_preserve_fitted_model():
         with pytest.raises(ValueError):
             model.predict(horizon, max_std=limit)
         assert model.predict(0.25) == before
+
+
+def test_subnormal_prediction_deviation_rounds_after_leverage():
+    # The old residual / sqrt(n-2) rounds to zero before multiplication.
+    # An independent batch fit gives a representable nonzero deviation.
+    unit = math.ulp(0.0)
+    points = [(i / 16, k * unit) for i, k in enumerate((4, 6, 6, 8, 8, 9))]
+    model = ScalarForecast()
+    for t, y in points:
+        model.observe(t, y)
+    _, _, expected = decimal_fit(points, .1)
+    assert expected == unit
+    result = model.predict(.1, max_std=1)
+    assert result.prediction_std == expected
+    assert model.predict(.1, max_std=0).reason == "uncertain"

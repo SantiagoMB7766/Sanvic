@@ -162,10 +162,14 @@ def prepare_input(frame: np.ndarray) -> tuple[np.ndarray, tuple[float, float]]:
     ratio = min(INPUT_SIZE / width, INPUT_SIZE / height)
     resized_width = max(1, int(width * ratio))
     resized_height = max(1, int(height * ratio))
-    canvas = np.full((INPUT_SIZE, INPUT_SIZE, 3), 114, dtype=np.uint8)
-    canvas[:resized_height, :resized_width] = cv2.resize(
-        frame, (resized_width, resized_height), interpolation=cv2.INTER_LINEAR
-    )
+    if height == width == INPUT_SIZE:
+        # The canvas is already complete; blobFromImage does not mutate BGR.
+        canvas = frame
+    else:
+        canvas = np.full((INPUT_SIZE, INPUT_SIZE, 3), 114, dtype=np.uint8)
+        canvas[:resized_height, :resized_width] = cv2.resize(
+            frame, (resized_width, resized_height), interpolation=cv2.INTER_LINEAR
+        )
     blob = cv2.dnn.blobFromImage(canvas, swapRB=True, ddepth=cv2.CV_32F)
     return blob, (resized_width / width, resized_height / height)
 
@@ -204,6 +208,24 @@ def _nms(
     return kept
 
 
+def _stable_top_k(scores: np.ndarray, indices: np.ndarray, top_k: int) -> np.ndarray:
+    """Rank finite scores from ascending indices, preserving the original ties."""
+    values = scores[indices]
+    if len(indices) >= 2048 and len(indices) > 4 * top_k:
+        if values[0] == values[-1] and np.all(values == values[0]):
+            return indices[:top_k]
+        # Partition finds the cutoff, not a stable subset. Select all scores
+        # above it and only the earliest remaining ties in original row order.
+        cutoff = np.partition(values, len(values) - top_k)[len(values) - top_k]
+        higher = values > cutoff
+        needed = top_k - int(np.count_nonzero(higher))
+        ties = np.flatnonzero(values == cutoff)[:needed]
+        higher[ties] = True
+        indices = indices[higher]
+        values = values[higher]
+    return indices[np.argsort(-values, kind="stable")[:top_k]]
+
+
 def _rank_candidates(
     raw: np.ndarray, threshold: float, top_k: int
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -217,7 +239,7 @@ def _rank_candidates(
     classes = np.argmax(rows[:, 5:], axis=1)
     scores = rows[:, 4] * rows[np.arange(len(rows)), classes + 5]
     indices = np.flatnonzero(scores >= threshold)
-    indices = indices[np.argsort(-scores[indices], kind="stable")[:top_k]]
+    indices = _stable_top_k(scores, indices, top_k)
     return (eligible[indices] if sparse else indices, classes[indices], scores[indices])
 
 

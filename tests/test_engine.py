@@ -115,7 +115,7 @@ def test_bad_frame_preserves_stream_state(frame):
 
 def test_preprocessing_error_preserves_stream_state():
     engine = Engine(Settings())
-    frame = np.zeros((10, 10, 3), dtype=np.uint8)
+    frame = np.zeros((400, 400, 3), dtype=np.uint8)
     with patch("sanvic.engine.cv2.resize", side_effect=cv2.error("simulated error")):
         with pytest.raises(cv2.error):
             engine.process(frame, 5)
@@ -195,3 +195,49 @@ def test_compensation_failure_preserves_temporal_state():
             engine.process(frame, 10)
     assert before == engine.stats() and engine.last_time == 0
     engine.process(frame, 0.04)
+
+
+@pytest.mark.parametrize("name", ["idle_fps", "active_fps", "motion_threshold",
+                                  "hold_seconds", "buffer_seconds"])
+@pytest.mark.parametrize("value", [True, "1", None, float("nan"), 10**400])
+def test_invalid_real_settings(name, value):
+    with pytest.raises(ValueError):
+        Settings(**{name: value})
+
+
+@pytest.mark.parametrize("value", [True, "1", None, float("inf"), 10**400])
+def test_invalid_numeric_time_preserves_engine(value):
+    engine = Engine(Settings())
+    frame = np.zeros((8, 8, 3), np.uint8)
+    engine.process(frame, 0)
+    before = engine.stats()
+    with pytest.raises(ValueError):
+        engine.process(frame, value)
+    assert engine.stats() == before and engine.last_time == 0
+    engine.process(frame, .1)
+
+
+@pytest.mark.parametrize("shape", [(10, 10, 3), (64, 128, 3), (32, 99, 3)])
+@pytest.mark.parametrize("strided", [False, True])
+def test_identity_resize_elision_preserves_jpeg_motion_and_input(shape, strided):
+    rng = np.random.default_rng(42)
+    old = Engine(Settings(width=128, height=64, compensate_illumination=True))
+    new = Engine(old.cfg)
+    resize = cv2.resize
+    for i in range(8):
+        if strided:
+            frame = rng.integers(0, 256, (shape[0], shape[1] * 2, 3),
+                                 dtype=np.uint8)[:, ::2, :]
+        else:
+            frame = rng.integers(0, 256, shape, dtype=np.uint8)
+        before = frame.copy()
+        # Emulate previous identity-copy preprocessing independently.
+        expected = old.process(resize(frame, (shape[1], shape[0]),
+                                      interpolation=cv2.INTER_AREA), i * .2)
+        with patch("sanvic.engine.cv2.resize", side_effect=AssertionError("identity resize")):
+            actual = new.process(frame, i * .2)
+        assert actual == expected
+        assert np.array_equal(frame, before)
+        assert np.array_equal(new.previous, old.previous)
+        assert tuple(new.buffer._items) == tuple(old.buffer._items)
+        assert new.stats() == old.stats()

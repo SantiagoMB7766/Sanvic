@@ -372,3 +372,76 @@ def test_real_model_opt_in():
     result = detector.detect(np.zeros((360, 640, 3), dtype=np.uint8))
     assert result == ()
     assert any(item.class_id == 11 for item in detector.detect(stop_sign_frame()))
+
+
+@pytest.mark.parametrize("dtype", [np.float16, np.float32, np.float64])
+@pytest.mark.parametrize("size", [0, 100, 2047, 2048, 3549, 8400])
+@pytest.mark.parametrize("top_k", [1, 50, 300, 1000])
+def test_stable_partial_ranking_matches_full_sort(dtype, size, top_k):
+    from sanvic.detection import _stable_top_k
+
+    rng = np.random.default_rng(20261209)
+    for kind in ("random", "ties", "equal"):
+        values = (rng.random(size) if kind == "random" else
+                  rng.integers(0, 8, size) / 8 if kind == "ties" else
+                  np.full(size, .5))
+        scores = np.asarray(values, dtype=dtype)
+        before = scores.copy()
+        for indices in (np.arange(size), np.flatnonzero(scores >= .4)):
+            expected = indices[np.argsort(-scores[indices], kind="stable")[:top_k]]
+            actual = _stable_top_k(scores, indices, top_k)
+            np.testing.assert_array_equal(actual, expected)
+        np.testing.assert_array_equal(scores, before)
+
+
+def test_dense_yolox_decode_preserves_complete_detections(monkeypatch):
+    rng = np.random.default_rng(42)
+    output = prediction_output()
+    output[0, :, 4] = 1
+    output[0, :, 5:] = rng.integers(0, 8, (8400, 80)) / 8
+    output[0, :, 2:4] = 1
+    before = output.copy()
+    actual = decode(output)
+    monkeypatch.setattr("sanvic.detection._stable_top_k",
+                        lambda scores, indices, k: indices[
+                            np.argsort(-scores[indices], kind="stable")[:k]])
+    assert actual and actual == decode(output)
+    np.testing.assert_array_equal(output, before)
+
+
+def test_equal_dense_scores_skip_partition(monkeypatch):
+    from sanvic.detection import _stable_top_k
+
+    def unexpected(*args, **kwargs):
+        raise AssertionError("Equal scores require neither partition nor sorting")
+
+    monkeypatch.setattr("sanvic.detection.np.partition", unexpected)
+    monkeypatch.setattr("sanvic.detection.np.argsort", unexpected)
+    scores = np.full(8400, .5, dtype=np.float32)
+    indices = np.arange(0, len(scores), 2)
+    np.testing.assert_array_equal(_stable_top_k(scores, indices, 300), indices[:300])
+
+
+@pytest.mark.parametrize("layout", ["contiguous", "reversed", "fortran", "readonly"])
+def test_exact_canvas_avoids_resize_and_preserves_input(layout, monkeypatch):
+    import cv2
+
+    rng = np.random.default_rng(40)
+    frame = rng.integers(0, 256, (640, 640, 3), dtype=np.uint8)
+    if layout == "reversed":
+        frame = frame[:, ::-1]
+    elif layout == "fortran":
+        frame = np.asfortranarray(frame)
+    elif layout == "readonly":
+        frame.setflags(write=False)
+    before = frame.copy()
+    canvas = cv2.resize(frame, (640, 640), interpolation=cv2.INTER_LINEAR)
+    expected = cv2.dnn.blobFromImage(canvas, swapRB=True, ddepth=cv2.CV_32F)
+    def unexpected(*args, **kwargs):
+        raise AssertionError("Already sized frames must not be resized")
+
+    monkeypatch.setattr(cv2, "resize", unexpected)
+    actual, geometry = prepare_input(frame)
+    np.testing.assert_array_equal(actual, expected)
+    np.testing.assert_array_equal(frame, before)
+    assert geometry == (1.0, 1.0)
