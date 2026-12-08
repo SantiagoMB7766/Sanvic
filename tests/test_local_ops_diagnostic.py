@@ -1,5 +1,7 @@
 from dataclasses import asdict
 import json
+import re
+from types import SimpleNamespace
 
 import pytest
 
@@ -33,11 +35,17 @@ def test_export_uses_only_permitted_fields(tmp_path, monkeypatch):
     monkeypatch.setattr(diagnostic.backup, "list_backups", lambda _: [
         {"valid": True, "name": secret, "label": secret, "sha256": secret}, {"valid": False},
     ])
+    free_bytes = 92_612_341_760  # The legitimate disk metric contains the PID's digits.
+    monkeypatch.setattr(diagnostic.shutil, "disk_usage", lambda _: SimpleNamespace(
+        total=154_993_672_192, free=free_bytes,
+    ))
     target = tmp_path / "report.json"
     assert diagnostic.main(["--state-dir", str(state), "--output", str(target)]) == 0
     text = target.read_text()
     report = json.loads(text)
-    assert secret not in text and str(state) not in text and "1234" not in text
+    assert secret not in text and str(state) not in text and '"managed_pid"' not in text
+    assert not re.search(r"\b1234\b", text)
+    assert report["system"]["filesystem_free_bytes"] == free_bytes
     assert "sha256" not in text and "body" not in text and "event" not in report["sqlite"]
     assert report["recent_technical_errors"] == {"watchdog_unhealthy": 1}
     assert report["updates"]["entries"] == [
