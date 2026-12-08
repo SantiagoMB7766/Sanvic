@@ -1,7 +1,7 @@
 """SQLite repository; event admission and review decisions are atomic."""
 
 from collections.abc import Callable, Iterator
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
 from dataclasses import asdict, dataclass
 import json
 import os
@@ -14,6 +14,7 @@ from sanvic.alerts import (
 )
 
 from .config import Settings
+from .maintenance import Admission, MaintenanceError, fingerprint
 
 
 _APPLICATION_ID = 0x53414E56
@@ -96,9 +97,14 @@ class Repository:
         self._settings = settings
         self._clock = clock_ns
         self._uri = settings.db_path.resolve().as_uri() + "?mode=rw"
+        self._admission = Admission(settings.db_path) if settings.synthetic_maintenance else None
 
     def initialize(self) -> None:
         """Create a private database file and apply migrations in a single transaction."""
+        if self._admission is not None:
+            if fingerprint(self._settings.db_path) != self._admission.read()["ddl_sha256"]:
+                raise StorageError("incompatible_schema")
+            return
         try:
             fd = os.open(self._settings.db_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         except FileExistsError:
@@ -125,7 +131,8 @@ class Repository:
     @contextmanager
     def _transaction(self, *, write: bool = False) -> Iterator[sqlite3.Connection]:
         try:
-            with closing(sqlite3.connect(self._uri, uri=True, timeout=1.0, isolation_level=None)) as db:
+            lease = self._admission.write() if write and self._admission is not None else nullcontext()
+            with lease, closing(sqlite3.connect(self._uri, uri=True, timeout=1.0, isolation_level=None)) as db:
                 db.row_factory = sqlite3.Row
                 db.execute("PRAGMA foreign_keys = ON")
                 db.execute("PRAGMA trusted_schema = OFF")
@@ -143,6 +150,8 @@ class Repository:
                 except BaseException:
                     db.rollback()
                     raise
+        except (MaintenanceError, OSError):
+            raise StorageError("storage_unavailable") from None
         except sqlite3.Error as exc:
             is_full = getattr(exc, "sqlite_errorcode", None) == getattr(sqlite3, "SQLITE_FULL", 13)
             code = "storage_full" if is_full else "storage_unavailable"
