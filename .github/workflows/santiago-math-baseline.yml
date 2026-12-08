@@ -12,14 +12,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 0484868ef0b986422e60eb2608feb4bc15569710
+          ref: 92ad789f067c6bd1cf1e15eb4d215c9353d095b0
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12'
       - name: Install locked dependencies
         run: |
-          test "$(git rev-parse HEAD)" = "0484868ef0b986422e60eb2608feb4bc15569710"
+          test "$(git rev-parse HEAD)" = "92ad789f067c6bd1cf1e15eb4d215c9353d095b0"
           python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
           python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
           python -m pip check
