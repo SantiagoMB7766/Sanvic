@@ -196,7 +196,7 @@
       "C02"
     ],
     "reason": "Adquisición real de medios públicos y expediente de licencia/procedencia verificado y persistido, con autorización expresa para corpus público. Estado objetivo tras integrar la entrega; hasta el merge main conserva 24 puntos y estos cuatro están preparados.",
-    "checks": "1315 passed, 2 skipped en Linux/Python 3.12.16 con lock, ambos ONNX locales explícitos, sobre main 7d6974b más la entrega. Ruff, pip check, CLI 12 s y pip-audit estricto aprobados. 77 pruebas focales de imágenes/CVAT aprobadas. Omisiones: age v1.4.0 no provisionado y caso exclusivo de macOS. CI del SHA publicado e integración: ver #128.",
+    "checks": "1316 passed, 2 skipped en Linux/Python 3.12.16 con lock, ambos ONNX locales explícitos, sobre main 7d6974b más la entrega. Ruff, pip check, CLI 12 s y pip-audit estricto aprobados. 78 focales de imágenes/CVAT. Primera CI macOS 48069411300 falló por test que confundía hilos solicitados/reportados; prueba corregida con reproducción portable y sin cambios de producción. Nueva CI exacta: ver #128/#130.",
     "partial_evidence": {
       "C03": [
         "Mapeo de PNG e integridad comprobados; todos en un grupo train, sin particiones reservadas ni referencias alineadas revisadas"
@@ -221,7 +221,8 @@
       "#50: anotaciones y revisión independiente, fuentes/contextos y particiones reservadas",
       "#48/#52: caso, evento y aceptación acordados",
       "#79: coordinación visual"
-    ]
+    ],
+    "pull_request": 130
   },
   "history": [
     {
@@ -486,7 +487,7 @@
         "C02"
       ],
       "reason": "Adquisición real de medios públicos y expediente de licencia/procedencia verificado y persistido, con autorización expresa para corpus público. Estado objetivo tras integrar la entrega; hasta el merge main conserva 24 puntos y estos cuatro están preparados.",
-      "checks": "1315 passed, 2 skipped en Linux/Python 3.12.16 con lock, ambos ONNX locales explícitos, sobre main 7d6974b más la entrega. Ruff, pip check, CLI 12 s y pip-audit estricto aprobados. 77 pruebas focales de imágenes/CVAT aprobadas. Omisiones: age v1.4.0 no provisionado y caso exclusivo de macOS. CI del SHA publicado e integración: ver #128.",
+      "checks": "1316 passed, 2 skipped en Linux/Python 3.12.16 con lock, ambos ONNX locales explícitos, sobre main 7d6974b más la entrega. Ruff, pip check, CLI 12 s y pip-audit estricto aprobados. 78 focales de imágenes/CVAT. Primera CI macOS 48069411300 falló por test que confundía hilos solicitados/reportados; prueba corregida con reproducción portable y sin cambios de producción. Nueva CI exacta: ver #128/#130.",
       "partial_evidence": {
         "C03": [
           "Mapeo de PNG e integridad comprobados; todos en un grupo train, sin particiones reservadas ni referencias alineadas revisadas"
@@ -511,7 +512,8 @@
         "#50: anotaciones y revisión independiente, fuentes/contextos y particiones reservadas",
         "#48/#52: caso, evento y aceptación acordados",
         "#79: coordinación visual"
-      ]
+      ],
+      "pull_request": 130
     }
   ]
 }

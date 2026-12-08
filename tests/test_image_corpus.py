@@ -224,7 +224,8 @@ def test_preparation_cli_does_not_expose_private_paths(monkeypatch, capsys):
     assert "/private" not in capsys.readouterr().err
 
 
-def test_preparation_cli_thread_budget_and_api_leave_caller_setting(corpus, monkeypatch):
+@pytest.mark.parametrize("reported", [None, 3])
+def test_preparation_cli_thread_budget_and_api_leave_caller_setting(corpus, monkeypatch, reported):
     source, output, sessions, entries = corpus
     manifest, index = source / "manifest.jsonl", source / "index.jsonl"
     manifest.write_bytes(inventory(sessions))
@@ -233,16 +234,32 @@ def test_preparation_cli_thread_budget_and_api_leave_caller_setting(corpus, monk
     argv = ["prepare_image_corpus", "--manifest", str(manifest),
             "--media-index", str(index), "--source-root", str(source), "--output", str(output)]
     threads = cv2.getNumThreads()
+    setter = cv2.setNumThreads
+    requests = []
+
+    def request_threads(value):
+        requests.append(value)
+        setter(value)
+
     try:
+        if reported is not None:
+            # Some OpenCV backends report a value different from the request.
+            # Reproduce that contract on every platform, including Linux.
+            monkeypatch.setattr(cv2, "getNumThreads", lambda: reported)
+        observed = cv2.getNumThreads()
+        monkeypatch.setattr(cv2, "setNumThreads", request_threads)
         run(corpus)
-        assert cv2.getNumThreads() == threads
+        assert cv2.getNumThreads() == observed
+        assert requests == []
         # A separate new destination for the command-line invocation.
         argv[-1] += "-cli"
         monkeypatch.setattr(sys, "argv", argv)
         main()
-        assert cv2.getNumThreads() == 1
+        assert requests == [1]
+        report = json.loads((output.parent / (output.name + "-cli") / "preparation.json").read_text())
+        assert report["opencv_threads_reported"] == cv2.getNumThreads()
     finally:
-        cv2.setNumThreads(threads)
+        setter(threads)
 
 
 @pytest.mark.parametrize("threads", [0, -1, 65])

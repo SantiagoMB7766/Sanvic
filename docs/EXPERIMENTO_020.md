@@ -74,6 +74,15 @@ No se ha desplegado CVAT en esta sesión; se contrasta el perfil soportado
 con su [documentación oficial](https://docs.cvat.ai/docs/dataset_management/formats/format-cvat/).
 No se copian implementaciones ni se añaden dependencias de CVAT.
 
+La primera CI de #130 (91b41f0) detectó una suposición incorrecta del test:
+macOS reportó tres hilos tras solicitar uno. Se corrige la prueba para
+comprobar la solicitud y que el informe conserva el valor reportado, además
+de reproducir esa discrepancia en Linux con un backend simulado. No se
+sustituye por uno el valor reportado, no se elimina la comprobación ni se cambia producción.
+OpenCV documenta que la interpretación de
+[getNumThreads depende del framework](https://docs.opencv.org/4.x/db/de0/group__core__utils.html).
+No se identifica el backend concreto de ese runner solo a partir del valor tres.
+
 El corpus sigue con 16 huecos y sin referencias finales. El expediente puede
 completar C02 tras integrar; estas pruebas no completan C03–C05, una evaluación
 representativa o reconocimiento de acontecimientos.

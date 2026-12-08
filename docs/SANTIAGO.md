@@ -31,8 +31,8 @@ expediente reales; F01–F05 y C01–C02 suman siete criterios, 0 preparados y
 No se completan C03–C05 ni otros criterios de calidad real. #50 permanece
 abierta: ahora faltan anotaciones revisadas y ampliar/separar fuentes, no la
 adquisición de cualquier medio autorizado. #79 sigue pendiente de coordinación.
-Suite final: **1315 aprobadas, 2 omitidas**, Linux/Python 3.12.16 con lock y ambos ONNX locales; Ruff, pip check, CLI y auditoría estricta aprobados. Se omiten age v1.4.0 no provisionado y un caso exclusivo de macOS; Windows físico pendiente. Los resultados de CI e integración se registran en #128 y su PR;
-los apartados siguientes son el historial de las sesiones anteriores.
+Suite final: **1316 aprobadas, 2 omitidas**, Linux/Python 3.12.16 con lock y ambos ONNX locales; Ruff, pip check, CLI y auditoría estricta aprobados. Se omiten age v1.4.0 no provisionado y un caso exclusivo de macOS; Windows físico pendiente. Los resultados de CI e integración se registran en #128 y su PR;
+La primera CI de #130 detectó una suposición incorrecta del test de hilos en macOS; se corrigió contrastando solicitud y reporte, sin cambiar producción. Los apartados siguientes son el historial de las sesiones anteriores.
 
 ## Revisión histórica — 8 de diciembre de 2026, #123
 
