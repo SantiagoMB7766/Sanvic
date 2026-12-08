@@ -35,4 +35,6 @@ Comprobado en macOS ARM64, Python 3.12.15: `18f1cc2` frente a `8a9fab0`, dos ent
 
 ## Pendiente de acuerdo
 
+El rumbo general quedó aprobado en el [acuerdo conjunto del 8 de diciembre](decisions/0032-founders-local-infrastructure.md). El [laboratorio de transición](BACKEND_TRANSITION_LAB.md) implementa un ensayo acotado de esa fase, independiente de cualquier instalación persistente.
+
 Para activar backend en una instalación debe acordarse con Santiago: pares de versiones admisibles; cambios permitidos en OpenAPI, retención y auditoría; bloqueo de nuevas escrituras y drenaje de transacciones; verificación de migraciones con fallos entre fases; y política cuando la versión anterior no entiende escrituras nuevas. Hasta entonces, rechazar la activación de candidatos sobre instalaciones existentes. Si se permite un esquema nuevo, acordar cómo conservar escrituras posteriores (por ejemplo, compatibilidad de doble lectura/escritura durante una transición o actualización correctiva hacia delante). Restaurar un snapshot anterior no es rollback seguro. Un arranque correcto no autoriza activación.
