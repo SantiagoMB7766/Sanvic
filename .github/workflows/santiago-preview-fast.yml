@@ -1,0 +1,38 @@
+name: Santiago contour budget benchmark
+on:
+  push:
+    branches:
+      - test/santi-preview-fast-20261208
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d94d730e211bf692e8759fb191b9a5c715dfadae
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Verify revision and dependencies
+        shell: powershell
+        run: |
+          if ((git rev-parse HEAD) -ne 'd94d730e211bf692e8759fb191b9a5c715dfadae') { throw 'Unexpected revision' }
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          if ($LASTEXITCODE -ne 0) { throw 'Lock install failed' }
+          python -m pip install --no-build-isolation --no-deps -e ".[test,quality,backend]"
+          if ($LASTEXITCODE -ne 0) { throw 'Project install failed' }
+          python -m pip check
+          if ($LASTEXITCODE -ne 0) { throw 'pip check failed' }
+      - name: Tests and benchmark
+        shell: powershell
+        run: |
+          python -m pytest -q tests/test_preview_contours.py tests/test_preview_contour_cache.py tests/test_preview.py tests/test_webcam_demo_launcher.py tests/test_cli.py
+          if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+          python -m ruff check sanvic tests
+          if ($LASTEXITCODE -ne 0) { throw 'Ruff failed' }
+          python docs/experiments/033-preview-fast.py
+          if ($LASTEXITCODE -ne 0) { throw 'Benchmark failed' }
