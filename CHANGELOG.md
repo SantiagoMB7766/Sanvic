@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Línea Santiago (#50/#90): consolidación de extracción PNG y catálogo, selección offline de candidatos Open Images, prototipos vectoriales y filtro exacto de objectness YOLOX. Cache de normas de prototipos medida aisladamente; no mejora neuronal real demostrada.
 - Artefacto interno (#102): ZIP de fuente desde Git, manifiesto SHA-256, SBOM CycloneDX desde locks y staging offline de candidatos de backend sin activación.
 - Contención tras muerte del guardián (#101): Linux termina el hijo directo mediante señal del kernel; macOS detecta la ocupación tras perder el guardián sin señalizar PIDs observados.
 - Tipado Python (#99): contratos de backend, captura supervisada y operaciones sin cambiar OpenAPI; referencia reproducible para los módulos compartidos y de evaluación.
