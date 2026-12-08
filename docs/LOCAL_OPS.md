@@ -79,7 +79,7 @@ python3.12 -m sanvic.local_ops restore backup-20261207T193000Z-a1b2c3d4.sqlite3 
   --to /ruta/privada/restaurada.sqlite3
 ```
 
-Sin `--replace`, un destino existente se rechaza. Los temporales de copias o restauraciones interrumpidas se limpian en la siguiente operación. Las pruebas automatizadas cubren pérdida simulada de la base, corrupción por cambio de bytes, restauración fallida sin destruir el destino, retención, cuota, permisos, limpieza de temporales y purga de registros caducados.
+La publicación sin `--replace` rechaza incluso un destino creado durante la restauración. `--replace` solo admite la base de la instancia; para un destino externo, elige un nombre nuevo en un directorio propio no escribible por terceros. No abras ese destino con otro programa mientras se publica. Si existen archivos auxiliares de SQLite (`-wal`, `-shm`, `-journal`) en el destino, el gestor se detiene y los conserva para que se pueda cerrar y recuperar la base antes de reintentar. Durante la restauración se mantiene el bloqueo que impide arrancar el supervisor. Los temporales obsoletos se limpian en la siguiente operación para el mismo almacén o destino.
 
 El gestor se probó con el frontend real en macOS Apple Silicon. La instalación completa, arranque, ingesta, diagnóstico y parada también se verificaron en Linux el 7 de diciembre de 2026 (contenedor `python:3.12-bookworm`, ARM64, Node.js 26.14.0, npm 11.21.3, Python 3.12.16, SQLite 3.40.1; sin `sudo` en el host). Linux es un objetivo del gestor POSIX; los tests del supervisor usan el backend real y un sustituto mínimo del frontend. La instalación y el ciclo de vida en Windows requieren una validación y un gestor compatibles con esa plataforma; los comandos de operación de esta página no se aplican allí.
 

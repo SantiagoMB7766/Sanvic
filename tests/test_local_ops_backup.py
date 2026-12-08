@@ -224,13 +224,13 @@ def test_restore_cleans_stale_restore_temporaries(tmp_path):
     created = backup.create(state, config)
     directory = tmp_path / "restore-dir"
     directory.mkdir()
-    stale = directory / ".restored.sqlite3-old.restore.tmp"
+    stale = directory / ".restored.sqlite3-old12345.restore.tmp"
     stale.write_bytes(b"partial")
     old = time.time() - 3600
     os.utime(stale, (old, old))
-    fresh = directory / ".restored.sqlite3-new.restore.tmp"
+    fresh = directory / ".restored.sqlite3-new12345.restore.tmp"
     fresh.write_bytes(b"partial")
-    unrelated = directory / ".other.sqlite3-old.restore.tmp"
+    unrelated = directory / ".restored.sqlite3-other-old12345.restore.tmp"
     unrelated.write_bytes(b"unrelated")
     os.utime(unrelated, (old, old))
     backup.restore(state, config, created["name"], target=directory / "restored.sqlite3")
@@ -282,3 +282,104 @@ def test_invalid_backup_still_counts_towards_quota(tmp_path):
         backup.create(state, replace(config, backup_max_mib=1))
     assert error.value.code == "backup_quota_exceeded"
     assert (directory / created["name"]).exists()
+
+
+@pytest.mark.parametrize("suffix", ["-wal", "-shm", "-journal"])
+def test_restore_preserves_database_and_auxiliary_files(tmp_path, suffix):
+    state, config = _instance(tmp_path)
+    _seed(state, config)
+    created = backup.create(state, config)
+    database = state / config.database
+    before = database.read_bytes()
+    sidecar = database.with_name(database.name + suffix)
+    sidecar.symlink_to(state / "missing")
+    with pytest.raises(backup.BackupError) as error:
+        backup.restore(state, config, created["name"], replace=True)
+    assert error.value.code == "sqlite_sidecar_present"
+    assert database.read_bytes() == before and sidecar.is_symlink()
+
+
+def test_restore_with_no_replace_does_not_overwrite_new_destination(tmp_path, monkeypatch):
+    state, config = _instance(tmp_path)
+    _seed(state, config)
+    created = backup.create(state, config)
+    destination = tmp_path / "restored.sqlite3"
+    link = os.link
+
+    def race(source, target):
+        destination.write_bytes(b"created concurrently")
+        link(source, target)
+
+    monkeypatch.setattr(backup.os, "link", race)
+    with pytest.raises(backup.BackupError) as error:
+        backup.restore(state, config, created["name"], target=destination)
+    assert error.value.code == "restore_target_exists"
+    assert destination.read_bytes() == b"created concurrently"
+
+
+def test_restore_only_replaces_managed_database_and_holds_lease(tmp_path, monkeypatch):
+    state, config = _instance(tmp_path)
+    _seed(state, config)
+    created = backup.create(state, config)
+    target = tmp_path / "external.sqlite3"
+    target.write_bytes(b"external")
+    with pytest.raises(backup.BackupError) as error:
+        backup.restore(state, config, created["name"], target=target, replace=True)
+    assert error.value.code == "restore_external_replace"
+    assert target.read_bytes() == b"external"
+    with pytest.raises(backup.BackupError) as error:
+        backup.restore(state, config, created["name"], target=access_path(state) / "new.sqlite3")
+    assert error.value.code == "restore_target_reserved"
+
+    verify = backup.verify
+
+    def verify_while_stopped(*args):
+        with lock(state / "services.lock") as lease:
+            assert lease is None
+        return verify(*args)
+
+    monkeypatch.setattr(backup, "verify", verify_while_stopped)
+    credentials = access_path(state) / "credentials.json"
+    before = credentials.read_bytes()
+    assert backup.restore(state, config, created["name"], replace=True)["restored_events"] == 3
+    assert credentials.read_bytes() == before
+
+
+def test_verify_rejects_sidecars_and_invalid_metadata_types(tmp_path):
+    state, config = _instance(tmp_path)
+    _seed(state, config)
+    created = backup.create(state, config)
+    directory = state / "backups"
+    name = created["name"]
+    sidecar = directory / (name + "-wal")
+    sidecar.write_bytes(b"unexpected auxiliary file")
+    with pytest.raises(backup.BackupError) as error:
+        backup.verify(state, name)
+    assert error.value.code == "sqlite_sidecar_present"
+    sidecar.unlink()
+    write_json(directory / (name + ".json"), dict(created, events=True))
+    with pytest.raises(backup.BackupError) as error:
+        backup.verify(state, name)
+    assert error.value.code == "backup_invalid_metadata"
+
+
+def test_backup_checks_actual_snapshot_size_with_active_wal(tmp_path):
+    from contextlib import closing
+
+    state, config = _instance(tmp_path)
+    _seed(state, config)
+    source = state / config.database
+    with closing(sqlite3.connect(source)) as db:
+        assert db.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+        db.execute("PRAGMA wal_autocheckpoint=0")
+        db.execute("CREATE TABLE filler (payload BLOB)")
+        db.execute("INSERT INTO filler VALUES (zeroblob(?))", (2 * 1024 * 1024,))
+        db.commit()
+        assert source.stat().st_size < 1024 * 1024
+        with pytest.raises(backup.BackupError) as error:
+            backup.create(state, replace(config, backup_max_mib=1))
+        assert error.value.code == "backup_quota_exceeded"
+        assert not list((state / "backups").iterdir())
+        created = backup.create(state, config)
+        assert created["size_bytes"] > 2 * 1024 * 1024
+        assert backup.verify(state, created["name"])["valid"]
