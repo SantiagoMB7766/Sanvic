@@ -168,7 +168,10 @@ class _Session:
             headers["Content-Type"] = "application/json"
         self.connection.request(method, path, body=body, headers=headers)
         response = self.connection.getresponse()
-        return response.status, response.read(256 * 1024)
+        body = response.read(256 * 1024 + 1)
+        if len(body) > 256 * 1024:
+            raise HTTPException("Response exceeds the benchmark limit")
+        return response.status, body
 
     def close(self) -> None:
         self.connection.close()
@@ -196,8 +199,10 @@ def _concurrent(total: int, concurrency: int, operation, *, port: int,
                 try:
                     status, _ = operation(session, index)
                     local.append((status, (perf_counter() - started) * 1000, None))
-                except (OSError, ValueError, ConnectionError, HTTPException) as error:
+                except (OSError, ValueError, HTTPException) as error:
                     local.append((None, (perf_counter() - started) * 1000, type(error).__name__))
+                    # The next operation is independent; do not retry an uncertain write.
+                    session.close()
         finally:
             session.close()
         with lock:
@@ -218,7 +223,7 @@ def _phase(name: str, records: list, wall: float, concurrency: int, *, expected:
                      if status == "transport" or (status.isdigit() and int(status) not in expected))
     return {
         "phase": name,
-        "concurrency": concurrency,
+        "concurrency": min(concurrency, len(records)),
         "requests": len(records),
         "wall_seconds": round(wall, 3),
         "requests_per_second": round(len(records) / wall, 3) if wall > 0 else None,
@@ -292,15 +297,15 @@ def measure(state: Path, config: Config, counts: list[int], concurrencies: list[
             write_events: int, read_requests: int, repetitions: int) -> dict:
     _validate(counts, concurrencies, write_events, read_requests, repetitions, config)
     private_directory(state)
-    concurrency_order = sorted(set(concurrencies))
+    concurrency_order = list(dict.fromkeys(concurrencies))
     scale_runs = []
     write_runs = []
     for repetition in range(1, repetitions + 1):
         order = counts if repetition % 2 else list(reversed(counts))
+        levels = concurrency_order if repetition % 2 else list(reversed(concurrency_order))
         for count in order:
             with _disposable(state, config) as instance:
                 payloads = _payloads(count, session=f"synthetic-load-{uuid4().hex}")
-                before = None
                 with _backend(instance, config) as process:
                     before = _usage(process.pid)
                     ingest_before = before
@@ -317,7 +322,7 @@ def measure(state: Path, config: Config, counts: list[int], concurrencies: list[
                     ingest.update(_delta(ingest_before, _usage(process.pid)))
                     reads = []
                     reader_token = services.token(instance, "reader")
-                    for level in concurrency_order:
+                    for level in levels:
                         read_before = _usage(process.pid)
                         records, wall = _concurrent(
                             read_requests, level,
@@ -351,7 +356,7 @@ def measure(state: Path, config: Config, counts: list[int], concurrencies: list[
                         "database": _database_info(database_path(instance, config)),
                         "recovery": _recovery(instance, config, process, reader_token),
                     })
-        for level in concurrency_order:
+        for level in levels:
             with _disposable(state, config) as instance:
                 payloads = _payloads(write_events, session=f"synthetic-write-{uuid4().hex}")
                 with _backend(instance, config) as process:

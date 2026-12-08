@@ -72,6 +72,31 @@ def test_loadtest_parses_ps_cpu_time_and_percentiles():
     assert loadtest._percentile([1.0, 2.0], 0.99) == 2.0
 
 
+def test_worker_closes_failed_connection_without_retrying_operation(monkeypatch):
+    observed = []
+
+    class Session:
+        def __init__(self, port):
+            self.closed = False
+
+        def close(self):
+            self.closed = True
+
+    def operation(session, index):
+        observed.append(index)
+        if index == 0:
+            raise TimeoutError
+        assert session.closed
+        return 200, b""
+
+    monkeypatch.setattr(loadtest, "_Session", Session)
+    records, wall = loadtest._concurrent(2, 1, operation, port=18000)
+    phase = loadtest._phase("read", records, wall, 1, expected={200})
+    assert observed == [0, 1]
+    assert phase["status_counts"] == {"200": 1, "transport": 1}
+    assert phase["unexpected_errors"] == 1
+
+
 def test_loadtest_handles_empty_database_and_rejects_unsafe_limits(load_state):
     state, config = load_state
     result = loadtest.measure(state, config, [0], [1], 5, 5, 1)
