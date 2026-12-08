@@ -78,6 +78,8 @@ La CLI informa de tiempo de lectura, procesamiento por frame, RSS de proceso don
 
 La [captura supervisada experimental](docs/decisions/0017-supervised-capture.md) se activa desde Python con `open_source(..., supervision=CaptureOptions())` para fuentes sintéticas y archivos locales. La CLI mantiene su comportamiento predeterminado.
 
+Para preparar la evaluación con corpus autorizado, consultar el [protocolo](docs/CORPUS_PROTOCOL.md) y el [recuento de soporte por grupo](docs/CORPUS_GROUP_SUPPORT.md), que no trata referencias ausentes como negativos.
+
 ## Activar objetos
 
 YOLOX-S ocupa 35.858.002 bytes y sigue siendo el contrato por defecto al proporcionar un modelo. NanoDet FP32 ocupa 3.800.954 bytes y se selecciona con `--detector nanodet --model models/public/nanodet_m.onnx`; exige OpenCV >=4.10. La descarga es explícita y opcional; el programa nunca la inicia. Instrucciones, hashes, licencias y contratos en [DETECTORES.md](docs/DETECTORES.md) y [NANODET.md](docs/NANODET.md). [Experimento 030](docs/EXPERIMENTO_030.md): selección NanoDet por nivel sin concatenar matrices completas, con equivalencia aislada y reducción del pico trazado.
