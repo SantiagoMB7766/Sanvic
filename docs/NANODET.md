@@ -45,3 +45,12 @@ SANVIC_TEST_MODEL=models/public/yolox_s.onnx SANVIC_TEST_NANODET=models/public/n
 Sin variables, ambas pruebas neuronales se omiten expresamente; CI no descarga pesos. Las otras pruebas usan tensores matemáticos y dobles, y no validan calidad neuronal. Una salida vacía de NanoDet sobre el dibujo a score0.4 es válida; no se fuerza una prueba positiva cambiando umbrales.
 
 Comparación reproducible y límites en [EXPERIMENTO_009.md](EXPERIMENTO_009.md). Los exports completos, cadencia, retención y ráfaga mantienen los contratos comunes de [DETECTORES.md](DETECTORES.md).
+
+## Selección por nivel (#146)
+
+Se evita concatenar las matrices completas de clases y regresión. Los máximos
+por cabeza se reúnen antes del umbral y ranking estable global; solo se
+extraen los logits elegidos en float64. Se mantienen los controles sobre
+todos los tensores y el DFL/NMS original. [Experimento 030](EXPERIMENTO_030.md):
+comparación aislada de selección sobre tensores sintéticos, sin nueva
+validación neuronal ni cambio de modelo por defecto.

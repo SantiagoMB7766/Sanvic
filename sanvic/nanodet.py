@@ -73,6 +73,32 @@ def _anchors() -> tuple[np.ndarray, np.ndarray]:
     return anchors, strides
 
 
+def _select_candidates(
+    classes: list[np.ndarray], logits: list[np.ndarray], threshold: float, top_k: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Rank across levels without concatenating the full class/logit tensors."""
+    level_labels = [np.argmax(cls, axis=1) for cls in classes]
+    labels = np.concatenate(level_labels)
+    # Concatenating only maxima retains NumPy's common score dtype before
+    # comparing the threshold. Stable ties still follow global row order.
+    scores = np.concatenate([
+        cls[np.arange(len(cls)), lab] for cls, lab in zip(classes, level_labels)
+    ])
+    candidates = np.flatnonzero(scores >= threshold)
+    candidates = candidates[
+        np.argsort(-scores[candidates], kind="stable")[:top_k]
+    ]
+    selected = np.empty((len(candidates), 32), dtype=np.float64)
+    offset = 0
+    for level in logits:
+        end = offset + len(level)
+        mask = (candidates >= offset) & (candidates < end)
+        # Scatter into globally ranked order, not level order.
+        selected[mask] = level[candidates[mask] - offset]
+        offset = end
+    return candidates, labels[candidates], scores[candidates], selected
+
+
 def decode_output(
     outputs: tuple[np.ndarray, ...] | list[np.ndarray],
     frame_size: tuple[int, int],
@@ -121,16 +147,12 @@ def decode_output(
             raise ValueError("NanoDet class scores must lie in [0,1]")
         classes.append(cls[0])
         logits.append(box[0])
-    scores_by_class = np.concatenate(classes)
-    labels = np.argmax(scores_by_class, axis=1)
-    scores = scores_by_class[np.arange(len(labels)), labels]
-    candidates = np.flatnonzero(scores >= settings.score_threshold)
-    candidates = candidates[
-        np.argsort(-scores[candidates], kind="stable")[: settings.pre_nms_top_k]
-    ]
+    candidates, labels, scores, selected = _select_candidates(
+        classes, logits, settings.score_threshold, settings.pre_nms_top_k
+    )
     if not candidates.size:
         return ()
-    selected = np.concatenate(logits)[candidates].astype(np.float64).reshape(-1, 4, 8)
+    selected = selected.reshape(-1, 4, 8)
     if np.any(np.abs(selected) > 1e4):
         raise ValueError("NanoDet produced unbounded regression logits")
     # Subtracting the maximum avoids overflow; selected logits are bounded first.
@@ -146,14 +168,14 @@ def decode_output(
     boxes[:, (0, 2)] = np.clip((boxes[:, (0, 2)] - left) * (w / rw), 0, w)
     boxes[:, (1, 3)] = np.clip((boxes[:, (1, 3)] - top) * (h / rh), 0, h)
     valid = (boxes[:, 2] > boxes[:, 0]) & (boxes[:, 3] > boxes[:, 1])
-    boxes, candidates = boxes[valid], candidates[valid]
-    labels = labels[candidates]
+    boxes = boxes[valid]
+    labels, scores = labels[valid], scores[valid]
     kept = _nms(boxes, labels, settings.max_detections, settings.nms_iou)
     return tuple(
         Detection(
             int(labels[i]),
             COCO_LABELS[labels[i]],
-            float(scores[candidates[i]]),
+            float(scores[i]),
             tuple(float(v) for v in boxes[i]),
         )
         for i in kept
