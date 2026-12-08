@@ -160,5 +160,10 @@ Validación inicial: 13 pruebas unitarias aisladas del wrapper (Linux
 CPython 3.13.5, sin lock); sintaxis Bash comprobada. Esa evidencia histórica no incluía
 cámara física ni instalación completa. La instalación Windows se verificó
 posteriormente en el run 48163683915 (13 pruebas y smoke neuronal sintético).
-Faltan una nueva prueba física de fluidez y WSL real. No cerrar O03 ni usar
-estas pruebas como evaluación representativa.
+El perfil rápido posterior pasó 148 pruebas focales en Windows y se midió
+su coste visual en [EXPERIMENTO_033.md](EXPERIMENTO_033.md).
+[#149](https://github.com/SantiagoMB7766/Sanvic/issues/149) se cerró
+administrativamente durante la pausa solicitada por Santiago; nueva prueba
+física de fluidez y WSL real pendientes. Reabrir al retomar validación o
+si persisten tirones. No cerrar O03 ni usar estas pruebas como evaluación
+representativa.
