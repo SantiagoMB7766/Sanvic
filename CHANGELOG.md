@@ -1,10 +1,8 @@
 # Historial
-
-### Fluidez de la demo webcam (#149/#150)
-- Perfil visual rápido (64 px, hasta dos contornos por inferencia) por defecto del lanzador; perfil de detalle y cajas disponibles. CLI estándar y modelo sin cambios. Preparador Windows explícito con lock y hash. La prueba física inicial confirmó imagen y silueta, pero mostró lag; fluidez de la revisión pendiente de nueva prueba física.
-
 ## En desarrollo
-- Demo webcam (#149): lanzadores CMD, PowerShell y Bash sobre el checkout actualizado, con contornos aproximados por defecto, selección explícita de modelo, duración y presupuesto de inferencia; modo WSL que invoca Python Windows cuando se indica un checkout Windows. Sin cambio de CLI, captura, contratos o defaults del motor; pendiente validación física.
+- Corpus (#151): informe offline separado de soporte por grupo y clase, con positivos/negativos completos y grupos incompletos positivos/desconocidos. Reutiliza el recorrido estricto, sin cambios de JSONL o salida v1. Evidencia aislada; sin cierre C03/C04.
+- Fluidez de la demo webcam (#149/#150): perfil rápido (64 px, dos contornos), detalle o cajas; CLI estándar/modelo sin cambios. Preparador Windows con lock y hash. CPU de contornos sintéticos en Windows: -57,1% para una figura, -80,8% para cuatro (dos contornos). Pendiente retest físico.
+- Demo webcam (#149): lanzadores CMD, PowerShell y Bash sobre el checkout actualizado, con contornos aproximados por defecto, selección explícita de modelo, duración y presupuesto de inferencia; modo WSL que invoca Python Windows cuando se indica un checkout Windows. Sin cambio de captura, contratos o defaults del motor; primera prueba física Windows correcta en apertura y detección, con lag; WSL y fluidez pendientes.
 - NanoDet (#146): selección de máximos por cabeza y extracción de logits elegidos sin concatenar matrices completas; conserva orden global, umbrales, geometría y NMS. Experimento 030, sin nueva evaluación neuronal.
 - Webcam (#138): contornos aproximados opcionales, una iteración GrabCut en ROI de hasta 96 px por lado y cuatro cajas frescas; respaldo de caja y sin cambios de detección/export. Experimento 024 mide coste sintético. Retención visual de polígonos con edad y color distinto, sin recomputar GrabCut.
 - Mantenimiento coordinado (#144/#48): precondiciones explícitas de referencias opcionales y score_floor, mapa SHA-256 separado del manifiesto heterogéneo de webcam; mismos formatos y comportamiento en entradas válidas.
