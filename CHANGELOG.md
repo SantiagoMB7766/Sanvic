@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Preparación IA (#50): extracción exploratoria local de fotogramas PNG con índices de decodificación y presupuestos; catálogo alfabético de clases existentes sin cambiar IDs. Sin evaluación neuronal real.
 - Diagnóstico exportable (#92): informe JSON local con campos técnicos permitidos, publicación exclusiva y exclusión de secretos, identificadores y datos de eventos.
 - Actualización sintética (#96): preparación local de builds estáticos, comprobaciones de compatibilidad, copia previa y rollback de selección sin revertir SQLite.
 - Ensayo de estabilidad local (#94): carga constante o variable sobre una instancia nueva, histograma de latencia acotado, serie de recursos y verificación de SQLite y apagado.
