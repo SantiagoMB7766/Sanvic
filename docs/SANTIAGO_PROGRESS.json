@@ -185,9 +185,9 @@
   ],
   "last_review": {
     "date": "2026-12-08",
-    "main_checked": "f102183847be4aae6098fba99f7a3e90cac595ae",
-    "branch": "perf/santi-nanodet-level-selection",
-    "issue": 146,
+    "main_checked": "37878aaf6795269f8d46c5d08aeef79d36886b7e",
+    "branch": "feat/santi-webcam-launchers",
+    "issue": 149,
     "integrated_before": 28,
     "integrated_after": 28,
     "prepared_points": 0,
@@ -202,33 +202,16 @@
       "C01",
       "C02"
     ],
-    "reason": "Optimización del bloque de selección NanoDet por nivel con equivalencia exacta de entradas sintéticas y revisión cruzada temporal. No completa O02.",
-    "checks": "28 pruebas locales aisladas aprobadas en 0,22 s; 30 casos nuevos de repo. CI postmerge #145 48117404125/48117404179 aprobada; 138 pruebas originales de #141 42b27a3 repetidas localmente en 0,45 s, fuera del lock; nueva CI exacta pendiente.",
-    "performance_evidence": {
-      "report": "docs/EXPERIMENTO_030.md",
-      "scope": "selection block, prebuilt synthetic tensors",
-      "sparse_19": {
-        "cpu_ns_before": 323922.41,
-        "cpu_ns_after": 211198.03,
-        "peak_before": 1638932,
-        "peak_after": 93184
-      },
-      "dense_300": {
-        "cpu_ns_before": 606459.32,
-        "cpu_ns_after": 506260.89,
-        "peak_before": 1677148,
-        "peak_after": 186080
-      }
-    },
+    "reason": "Lanzadores de webcam independientes con contornos aproximados y ruta WSL a Python Windows. No completa O03.",
+    "checks": "13 pytest aisladas aprobadas (0,06 s, Linux CPython 3.13.5); Bash -n, ayuda, falta de cámara y simulación de forwarding WSL con espacios y código 7; hashes cotejados. Checkout/lock DNS bloqueado; sin CLI completa, Ruff/auditoría locales, Windows/WSL físicos o nueva inferencia.",
     "coordination": {
-      "reviewed_temporal_sha": "b721f69224c6e37bb08bb689e3b894436415532d",
-      "review_comment": 7525306583,
-      "notes": "Tres inconsistencias de CoverageReport reproducidas sobre transcripción; no editar temporal.py. Nueva cabecera 84856e7 consultada. Pendiente corroborar confirmación humana en #48 y presupuesto/semántica de cobertura."
+      "mail_response": 7527209776,
+      "notes": "Main #147 integrado; #148 integrada en #141 de Miguel, no main. Mantener cola #139/#142/#143/#141 y no fusionar ramas de Miguel sin su autorización; nueva PR después de cola."
     },
     "remaining_blockers": [
-      "#50/#51/#52 cerradas administrativamente, criterios pendientes",
-      "#48: confirmación y revisión de implementación temporal, migración coordinada y parámetros operativos",
-      "#141: backend focal y puerta B independiente con locks; DNS bloquea checkout"
+      "#50/#51/#52 cerradas administrativamente; recuperar corpus y anotaciones, particiones, evaluación y evento",
+      "#48: parámetros operativos y criterios de aceptación; puerta B independiente",
+      "#149: CI exacta y validación física de Windows y WSL pendientes"
     ]
   },
   "history": [
@@ -809,6 +792,37 @@
         "#50/#51/#52 cerradas administrativamente, criterios pendientes",
         "#48: confirmación y revisión de implementación temporal, migración coordinada y parámetros operativos",
         "#141: backend focal y puerta B independiente con locks; DNS bloquea checkout"
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "main_checked": "37878aaf6795269f8d46c5d08aeef79d36886b7e",
+      "branch": "feat/santi-webcam-launchers",
+      "issue": 149,
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "reason": "Lanzadores de webcam independientes con contornos aproximados y ruta WSL a Python Windows. No completa O03.",
+      "checks": "13 pytest aisladas aprobadas (0,06 s, Linux CPython 3.13.5); Bash -n, ayuda, falta de cámara y simulación de forwarding WSL con espacios y código 7; hashes cotejados. Checkout/lock DNS bloqueado; sin CLI completa, Ruff/auditoría locales, Windows/WSL físicos o nueva inferencia.",
+      "coordination": {
+        "mail_response": 7527209776,
+        "notes": "Main #147 integrado; #148 integrada en #141 de Miguel, no main. Mantener cola #139/#142/#143/#141 y no fusionar ramas de Miguel sin su autorización; nueva PR después de cola."
+      },
+      "remaining_blockers": [
+        "#50/#51/#52 cerradas administrativamente; recuperar corpus y anotaciones, particiones, evaluación y evento",
+        "#48: parámetros operativos y criterios de aceptación; puerta B independiente",
+        "#149: CI exacta y validación física de Windows y WSL pendientes"
       ]
     }
   ]
