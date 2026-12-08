@@ -444,3 +444,84 @@ def test_permuted_multiset_skips_graph_preserves_multiplicity(monkeypatch, scale
     evaluator = ObjectEvaluator(min_iou=1., score_threshold=.4)
     evaluator.update(refs, predictions)
     assert evaluator.summary()["micro"] == Counts(size, 0, 0).as_dict()
+
+
+@pytest.mark.parametrize("axis", ["x", "y"])
+@pytest.mark.parametrize("threshold", [0.01, 0.5, 1.0])
+def test_box_sweep_preserves_exact_graph_and_ties(axis, threshold, monkeypatch):
+    import sanvic.object_evaluation as module
+
+    def stripe(i, shift=0.0):
+        lo, hi = (i + shift) / 128, (i + 0.5 + shift) / 128
+        return Box(lo, 0, hi, 1) if axis == "x" else Box(0, lo, 1, hi)
+
+    actual = [stripe(i) for i in range(64)] + [stripe(0)]
+    detected = [stripe(i, 0.125) for i in reversed(range(64))] + [
+        stripe(0, 0.125), stripe(63, 0.5)
+    ]
+    expected = module._direct_box_adjacency(actual, detected, threshold)
+
+    def unexpected(*args):
+        raise AssertionError("Sparse projections should not use the dense path")
+
+    monkeypatch.setattr(module, "_direct_box_adjacency", unexpected)
+    assert module._box_adjacency(actual, detected, threshold) == expected
+    evaluator = ObjectEvaluator(min_iou=threshold)
+    evaluator.update([obj(box=b) for b in actual], [pred(box=b) for b in detected])
+    tp = len(module._maximum_matching(expected))
+    assert evaluator.summary()["micro"] == Counts(
+        tp, len(detected) - tp, len(actual) - tp
+    ).as_dict()
+
+
+def test_box_sweep_dense_fallback_matches_original(monkeypatch):
+    import sanvic.object_evaluation as module
+
+    actual = [Box(0, 0, 0.8 + i / 1000, 1) for i in range(64)]
+    detected = [Box(0, 0, 0.85 + i / 1000, 1) for i in range(64)]
+    direct = module._direct_box_adjacency
+    expected = direct(actual, detected, 0.5)
+    calls = []
+
+    def spy(*args):
+        calls.append(True)
+        return direct(*args)
+
+    monkeypatch.setattr(module, "_direct_box_adjacency", spy)
+    assert module._box_adjacency(actual, detected, 0.5) == expected
+    assert calls == [True]
+
+
+def test_box_sweep_subnormal_touch_and_duplicates():
+    import sanvic.object_evaluation as module
+
+    step = math.ulp(0.0)
+    actual = [Box(i * 4 * step, 0, (i * 4 + 2) * step, 1) for i in range(64)]
+    detected = [Box(i * 4 * step, 0, (i * 4 + 1) * step, 1) for i in range(64)]
+    detected += [actual[0], Box(2 * step, 0, 3 * step, 1)]
+    for threshold in (0.5, 1.0):
+        assert module._box_adjacency(actual, detected, threshold) == (
+            module._direct_box_adjacency(actual, detected, threshold)
+        )
+
+
+def test_box_sweep_random_graphs_against_pairwise_reference():
+    import random
+    import sanvic.object_evaluation as module
+
+    rng = random.Random(39)
+
+    def boxes(n, width):
+        result = []
+        for _ in range(n):
+            x, y = rng.randrange(256 - width), rng.randrange(256 - width)
+            result.append(Box(x / 256, y / 256, (x + width) / 256, (y + width) / 256))
+        return result
+
+    for i in range(40):
+        actual = boxes(64 + i % 7, (2, 16, 96)[i % 3])
+        detected = boxes(70, (2, 16, 96)[i % 3])
+        threshold = (0.01, 0.25, 0.5, 1.0)[i % 4]
+        assert module._box_adjacency(actual, detected, threshold) == (
+            module._direct_box_adjacency(actual, detected, threshold)
+        )
