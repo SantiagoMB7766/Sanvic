@@ -120,6 +120,9 @@ La migración conserva los acuerdos y evidencias de la [memoria anterior en main
 
 ### Reanudación de Miguel
 
+- #156 `192fe4d` (12/12 checks) integrada por Santiago en `f3e19d4` tras #141/#157, árbol exacto y local sincronizado; conserva los blobs de scripts, temporal, fuentes y locks de la [reproducción Linux](https://github.com/SantiagoMB7766/Sanvic/pull/156#issuecomment-7532400309). [REQ-M-032-REV cerrada](https://github.com/SantiagoMB7766/Sanvic/pull/156#issuecomment-7533054142). El roadmap distingue el cierre administrativo de #48 y #50–#52. Runtime y defaults no cambiaron. Secuencia posterior de Santiago #159→#160; rutas de Miguel liberadas.
+- Parada de control adicional sobre main `08fdd7b`: SIGINT tras la primera escritura, `interrupted` y salida 1, 1,37 s, 3 lecturas 200/1 escritura 201, SQLite íntegra con una fila, puertos libres y cero procesos observados remanentes. [Control y runbook](https://github.com/SantiagoMB7766/Sanvic/issues/94#issuecomment-7532923125); campaña de 8 h no iniciada.
+
 - REQ-M-094-STOP cerrada con [evidencias macOS y Linux](https://github.com/SantiagoMB7766/Sanvic/pull/157#issuecomment-7532881629). #157 integrada en `08fdd7b`, árbol idéntico a `70cbc15` (12/12 checks); 1.644 Pytest/4 omitidas sobre el árbol candidato y cuatro focales tras merge en macOS, Mypy 98→98 respecto a la base, Ruff/CLI/pip check/auditoría Python correctos. Smoke anterior recuperado de árbol idéntico: 12,06 s, 46 lecturas/2 escrituras, cero reinicios/ticks omitidos, 32 KiB SQLite, integridad/FK correctas, ambos puertos libres, cero remanentes observados. No campaña de 8 h.
 - DEC-S-COORD-DOCS revisión 1 completada por ambas líneas: #158 integrada `ca4a0334`; [cotejo independiente de Miguel](https://github.com/SantiagoMB7766/Sanvic/pull/158#issuecomment-7532237914) y preservación de protecciones, acuerdos y tablero.
 
