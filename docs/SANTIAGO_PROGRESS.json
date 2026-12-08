@@ -185,44 +185,44 @@
   ],
   "last_review": {
     "date": "2026-12-08",
-    "main_checked": "7d6974be2c239a65e238a4bff4884bb84565bf9e",
-    "branch": "feat/santi-public-corpus",
-    "issue": 128,
-    "integrated_before": 24,
+    "main_checked": "6692bfd6bceabbc6dd00f851fdfc615afab438d2",
+    "branch": "fix/santi-cvat-prepared-dimensions",
+    "issue": 50,
+    "integrated_before": 28,
     "integrated_after": 28,
     "prepared_points": 0,
     "pending_points": 72,
-    "newly_completed": [
+    "newly_completed": [],
+    "completed_criteria": [
+      "F01",
+      "F02",
+      "F03",
+      "F04",
+      "F05",
+      "C01",
       "C02"
     ],
-    "reason": "Adquisición real de medios públicos y expediente de licencia/procedencia verificado y persistido, con autorización expresa para corpus público. PR #130 integrada en main 266b1f1936cd0386d26bf8c99d9d62bae35ee970: 28 puntos integrados, 0 preparados.",
-    "checks": "1316 passed, 2 skipped en Linux/Python 3.12.16 con lock, ambos ONNX locales explícitos, sobre main 7d6974b más la entrega. Ruff, pip check, CLI 12 s y pip-audit estricto aprobados. 78 focales de imágenes/CVAT. Primera CI macOS 48069411300 falló por test que confundía hilos solicitados/reportados; prueba corregida con reproducción portable y sin cambios de producción. CI exacta del head e563963 aprobada (48070749351/48070749346). CI posterior en main 266b1f1 aprobada (48071322392/48071322017); 78 focales y CLI tras merge registrados en #128.",
+    "reason": "Integración autorizada de #134 (incluye #131/#132) y #136. Nueva preparación de control de dimensiones CVAT con expediente vinculado a manifiesto; no completa C03 ni C04.",
+    "checks": "CI de #134 consolidada 48094991893/48094991825 aprobada, 1333 passed y 4 skipped por plataforma. 16 pruebas aisladas locales de lógica de procedencia/normalización aprobadas; no checkout ni lock. Nueva CI exacta pendiente de comprobar en PR.",
     "partial_evidence": {
       "C03": [
-        "Mapeo de PNG e integridad comprobados; todos en un grupo train, sin particiones reservadas ni referencias alineadas revisadas"
+        "Control opt-in de dimensiones declaradas CVAT frente al expediente preparado; faltan revisión visual y particiones reservadas"
       ],
       "C04": [
-        "16 huecos explícitos, cero negativos completos; revisión de anotaciones pendiente"
+        "16 huecos previos, cero negativos completos; revisión independiente pendiente"
       ]
     },
-    "corpus_evidence": {
-      "images": 16,
-      "author_blobs_verified": 18,
-      "source_bytes": 56562105,
-      "png_bytes": 30922685,
-      "groups": 1,
-      "partition": "train",
-      "missing_annotation_frames": 16,
-      "negative_sessions": 0,
-      "independent_review_completed": false,
-      "model_inference_performed": false
-    },
     "remaining_blockers": [
-      "#50: anotaciones y revisión independiente, fuentes/contextos y particiones reservadas",
-      "#48/#52: caso, evento y aceptación acordados",
-      "#79: coordinación visual"
+      "#50: recuperar TAR exacto, anotaciones independientes, fuentes/contextos y particiones reservadas",
+      "#48/#52: caso, evento y aceptación acordados"
     ],
-    "pull_request": 130
+    "preserved_integrations": [
+      130,
+      131,
+      132,
+      134,
+      136
+    ]
   },
   "history": [
     {
@@ -514,6 +514,47 @@
         "#79: coordinación visual"
       ],
       "pull_request": 130
+    },
+    {
+      "date": "2026-12-08",
+      "main_checked": "6692bfd6bceabbc6dd00f851fdfc615afab438d2",
+      "branch": "fix/santi-cvat-prepared-dimensions",
+      "issue": 50,
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "reason": "Integración autorizada de #134 (incluye #131/#132) y #136. Nueva preparación de control de dimensiones CVAT con expediente vinculado a manifiesto; no completa C03 ni C04.",
+      "checks": "CI de #134 consolidada 48094991893/48094991825 aprobada, 1333 passed y 4 skipped por plataforma. 16 pruebas aisladas locales de lógica de procedencia/normalización aprobadas; no checkout ni lock. Nueva CI exacta pendiente de comprobar en PR.",
+      "partial_evidence": {
+        "C03": [
+          "Control opt-in de dimensiones declaradas CVAT frente al expediente preparado; faltan revisión visual y particiones reservadas"
+        ],
+        "C04": [
+          "16 huecos previos, cero negativos completos; revisión independiente pendiente"
+        ]
+      },
+      "remaining_blockers": [
+        "#50: recuperar TAR exacto, anotaciones independientes, fuentes/contextos y particiones reservadas",
+        "#48/#52: caso, evento y aceptación acordados"
+      ],
+      "preserved_integrations": [
+        130,
+        131,
+        132,
+        134,
+        136
+      ]
     }
   ]
 }

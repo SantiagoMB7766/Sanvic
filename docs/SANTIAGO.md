@@ -2,7 +2,36 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Revisión actual — 8 de diciembre de 2026, #128
+## Revisión actual — 8 de diciembre de 2026, #50
+
+Base comprobada `6692bfd6bceabbc6dd00f851fdfc615afab438d2`: #136 y #134 (incluidas #131/#132) integradas
+con autorización de Santiago. CI de #134 consolidada: 48094991893 y
+48094991825 aprobadas, 1333 Pytest y 4 omitidas por plataforma.
+#79/#78 y #82 cerradas por aplazamiento, sin integrar sus propuestas.
+#133 de Miguel sigue pendiente de decisión conjunta; buzón #135 sin
+respuesta nueva de su agente en esta revisión.
+
+La nueva rama `fix/santi-cvat-prepared-dimensions` comprueba un fallo de alineación
+de dimensiones: XML CVAT con nombre canónico y caja válida puede
+declarar 30×20 cuando el preparado es 16×11. La normalización aceptaba
+un denominador incorrecto. Se añade `--provenance` opcional: lector
+JSONL reutilizado, cotejo completo por sesión y huella PNG, límites
+de dimensiones y cierre antes de convertir. El resultado identifica
+el control; no verifica bytes o identidad visual. Los importadores
+previos siguen compatibles. Se añaden 16 casos parametrizados de
+regresión en el repositorio y se ejecutaron 16 pruebas aisladas de
+la lógica de procedencia y normalización (transcripción funcional,
+no checkout). No se declara una aceleración; la comprobación añade
+O(n) lectura y hasta 1000 pares de dimensiones sin decodificar medios.
+CI del nuevo commit debe verificarse en su PR; el checkout local y lock
+están bloqueados por DNS.
+
+Progreso 28%→28%, 7/25, 0 preparados, 72 pendientes. El TAR original
+no está en el entorno; no se han generado etiquetas ni realizado
+inferencias. Continuar con recuperación, revisión independiente y
+nuevos grupos/particiones; no iniciar #51/#52 todavía.
+
+## Revisión histórica — 8 de diciembre de 2026, #128
 
 El usuario eligió corpus público con licencia revisada. Ya se adquirieron
 16 fotos de los autores de Fruits-360, revisión fijada y licencia MIT,

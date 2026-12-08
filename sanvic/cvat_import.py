@@ -34,13 +34,22 @@ def convert_images(
     frame_count: int,
     class_map: dict[str, int],
     reviewed: bool = False,
+    expected_sizes: tuple[tuple[int, int], ...] | None = None,
 ) -> dict:
-    """One explicitly reviewed image task; never synthesize missing frames."""
+    """One explicitly reviewed task; optionally check declared frame sizes."""
     validate_session(session_id)
     if reviewed is not True:
         raise ValueError("Explicit review confirmation required")
     if type(frame_count) is not int or not 1 <= frame_count < 2**63:
         raise ValueError("Invalid declared decoded frame count")
+    if expected_sizes is not None and (
+        type(expected_sizes) is not tuple
+        or len(expected_sizes) != frame_count
+        or any(type(size) is not tuple or len(size) != 2
+               or any(type(n) is not int or not 1 <= n <= 100000 for n in size)
+               for size in expected_sizes)
+    ):
+        raise ValueError("Invalid expected CVAT image dimensions")
     if (
         not isinstance(class_map, dict)
         or not 1 <= len(class_map) <= 80
@@ -131,6 +140,8 @@ def convert_images(
         height = _uint(image.get("height"), 100000)
         if not width or not height or len(image) > MAX_BOXES:
             raise ValueError("Invalid dimensions or frame box capacity")
+        if expected_sizes is not None and (width, height) != expected_sizes[index]:
+            raise ValueError("CVAT dimensions disagree with prepared image provenance")
         objects = []
         for shape in image:
             if (

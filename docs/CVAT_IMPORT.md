@@ -4,6 +4,12 @@ Para fotografías independientes en una sola tarea, usar `sanvic.cvat_collection
 [procedimiento y correspondencia por imagen](PUBLIC_CORPUS_001.md). Reutiliza
 el perfil de este importador; cada imagen se convierte en una sesión de un
 fotograma, sin interpretar el orden como tiempo ni rellenar las omitidas.
+En colecciones preparadas usar `--provenance prepared/provenance.jsonl`.
+La comprobación opcional contrasta las dimensiones declaradas con las del
+expediente de preparación vinculado al manifiesto por sesión y SHA-256 PNG.
+No abre imágenes ni acredita que el XML corresponda al contenido visual.
+Conservar el cotejo de bytes y la revisión humana; sin procedencia se mantiene
+la compatibilidad anterior. La CLI de clips no cambia.
 
 Preparación offline de #50, issue #73. Implementación propia compatible con un subconjunto del [formato CVAT for images 1.1](https://docs.cvat.ai/docs/dataset_management/formats/format-cvat/), proyecto [CVAT](https://github.com/cvat-ai/cvat) (núcleo comunitario MIT). No se incorpora código, modelos ni dependencias de CVAT: se reutiliza su formato documentado y el lector/escritor Sanvic existente.
 
