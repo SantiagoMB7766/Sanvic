@@ -161,6 +161,9 @@ def commands(state: Path, config: Config) -> dict[str, list[str]]:
 
 def guard(argv: list[str]) -> int:
     """Own only a direct Popen child. EOF on stdin also stops it after supervisor death."""
+    if sys.platform == "linux":
+        child_entry = Path(__file__).with_name("_guard_linux.py")
+        argv = [sys.executable, str(child_entry), str(os.getpid()), *argv]
     child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL)
     try:
@@ -211,6 +214,7 @@ def supervise(state: Path, generation: str) -> int:
             workers: dict[str, subprocess.Popen] = {}
             failure = None
             ready = False
+            guard_lost = False
             role = "backend"
             try:
                 publish("starting", "starting")
@@ -257,7 +261,8 @@ def supervise(state: Path, generation: str) -> int:
                     while not stop_file.exists():
                         failed = next((name for name, worker in workers.items() if worker.poll() is not None), None)
                         if failed:
-                            failure = f"{failed}_exited"
+                            guard_lost = (workers[failed].returncode or 0) < 0
+                            failure = "guard_exited_by_signal" if guard_lost else f"{failed}_exited"
                             break
                         moment = time.monotonic()
                         if (config.watchdog and moment - ready_at >= config.health_grace_seconds
@@ -297,6 +302,14 @@ def supervise(state: Path, generation: str) -> int:
 
             if stop_file.exists():
                 break
+            if guard_lost and sys.platform != "linux":
+                try:
+                    with available_ports(config):
+                        pass
+                except OperationError:
+                    # Ports prove occupation only, never ownership. Do not retry or signal.
+                    publish("failed", "guard_lost_ports_occupied", error=True)
+                    return 1
             if not ready or retries >= config.restart_attempts:
                 publish("failed", failure or "startup_failed", error=True)
                 return 1

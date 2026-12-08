@@ -4,6 +4,7 @@ import signal
 import socket
 import subprocess
 import sys
+from threading import Thread
 import time
 
 import pytest
@@ -232,6 +233,69 @@ def test_occupied_port_and_stale_pid_never_signal_unmanaged_process(instance):
                 assert unrelated.poll() is None
         finally:
             unrelated.terminate()
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux parent-death signal")
+def test_guard_death_releases_child_listener_on_linux():
+    with socket.socket() as reservation:
+        reservation.bind(("127.0.0.1", 0))
+        port = reservation.getsockname()[1]
+    script = (
+        "import socket, sys, time; "
+        "listener = socket.socket(); listener.bind(('127.0.0.1', int(sys.argv[1]))); "
+        "listener.listen(); time.sleep(20)"
+    )
+
+    def listening():
+        with socket.socket() as probe:
+            probe.settimeout(.2)
+            return probe.connect_ex(("127.0.0.1", port)) == 0
+
+    with subprocess.Popen(
+        [sys.executable, "-m", "sanvic.local_ops", "_guard", sys.executable, "-c", script, str(port)],
+        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    ) as guard:
+        wait_for(listening, timeout=5)
+        guard.kill()  # Signal only the Popen that belongs to this test.
+        guard.wait(timeout=5)
+        wait_for(lambda: not listening(), timeout=3)
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="macOS conservative guardian loss")
+def test_macos_reports_occupied_port_after_owned_guard_is_killed(instance, monkeypatch):
+    state, config, script = instance
+    script.write_text(
+        "import os\nfrom threading import Timer\n"
+        "timer = Timer(8, lambda: os._exit(0))\ntimer.daemon = True\ntimer.start()\n" + FRONTEND_FIXTURE
+    )
+    popen = subprocess.Popen
+    owned = []
+
+    def track(*args, **kwargs):
+        process = popen(*args, **kwargs)
+        if "_guard" in args[0]:
+            owned.append(process)
+        return process
+
+    monkeypatch.setattr(services.subprocess, "Popen", track)
+    supervisor = Thread(target=services.supervise, args=(state, "guard-loss-test"))
+    supervisor.start()
+    try:
+        wait_for(lambda: services.status(state)["phase"] == "running", state)
+        frontend_guard = owned[1]
+        frontend_guard.kill()
+        wait_for(lambda: services.status(state)["phase"] == "failed", state)
+        assert services.status(state)["reason"] == "guard_lost_ports_occupied"
+        assert services._frontend_ready(config.frontend_port)
+    finally:
+        services.stop(state)
+        supervisor.join(timeout=10)
+    def listener_gone():
+        with socket.socket() as probe:
+            probe.settimeout(.2)
+            return probe.connect_ex(("127.0.0.1", config.frontend_port)) != 0
+
+    wait_for(listener_gone, state)
 
 
 def test_failed_start_cleans_up_peer_and_suppresses_raw_error(instance):
