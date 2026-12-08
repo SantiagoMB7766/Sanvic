@@ -134,6 +134,8 @@ Falta medir precisión/recall de objetos sobre un conjunto representativo anotad
 
 ## Continuidad de la línea de Santiago
 
+[Preparación local de fotogramas y catálogo de objetos](docs/FRAME_EXTRACTION.md): extracción exploratoria PNG con límites y consulta alfabética de las 80 clases existentes sin cambiar IDs ni cargar pesos.
+
 [Alcance y estado de IA](docs/SANTIAGO.md) · [25 criterios](docs/SANTIAGO_PROGRESS.json) · [protocolo del corpus](docs/CORPUS_PROTOCOL.md). El [verificador explícito de bytes](docs/CORPUS_MEDIA.md) contrasta archivos locales con el manifiesto con presupuestos y búfer de 1 MiB; `python -m sanvic.corpus_preflight` comprueba mínimos estructurales. El [importador CVAT](docs/CVAT_IMPORT.md) conserva huecos y exige mapeo de clases y confirmación de revisión. El importador rechaza metadatos críticos ambiguos y contenido fuera de su perfil. No certifican derechos, alineación ni representatividad.
 
 Optimización matemática: [IoU espacial](docs/EXPERIMENTO_012.md), [NMS por clase](docs/EXPERIMENTO_013.md) y [matching determinista](docs/EXPERIMENTO_014.md). Las comparaciones conservan resultados en sus controles sintéticos; no acreditan precisión ni ahorro energético real. Los modelos y umbrales permanecen iguales.
