@@ -145,12 +145,15 @@ def commands(state: Path, config: Config) -> dict[str, list[str]]:
     check_private_file(credentials)
     dist = active_dist(state)
     preview_args = ["--outDir", str(dist)] if dist is not None else []
+    marker = state / "maintenance"
+    maintenance = config.synthetic_maintenance or marker.exists() or marker.is_symlink()
     return {
         "backend": [
             str(state / "venv/bin/python"), "-m", "sanvic.backend", "serve",
             "--credentials", str(credentials), "--db", str(db), "--port", str(config.backend_port),
             "--max-events", str(config.max_events), "--max-db-mib", str(config.max_db_mib),
             "--retention-seconds", str(config.retention_seconds), "--sweep-seconds", str(config.sweep_seconds),
+            *(["--synthetic-maintenance"] if maintenance else []),
         ],
         "frontend": [
             runtime["node_path"], str(state / "frontend/node_modules/vite/bin/vite.js"), "preview",

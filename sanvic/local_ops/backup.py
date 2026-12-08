@@ -477,6 +477,9 @@ def publish_restore(state: Path, config: Config, source: Path, metadata: dict, *
     if destination.is_relative_to(directory.resolve()):
         raise BackupError("restore_target_is_backup")
     managed = destination == state.resolve() / config.database
+    marker = state / "maintenance"
+    if managed and (config.synthetic_maintenance or marker.exists() or marker.is_symlink()):
+        raise BackupError("restore_target_in_maintenance")
     if destination.is_relative_to(state.resolve()) and not managed:
         raise BackupError("restore_target_reserved")
     if destination.name.endswith(_SIDECARS):
