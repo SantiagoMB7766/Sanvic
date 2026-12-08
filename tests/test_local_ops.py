@@ -280,30 +280,25 @@ def test_guards_stop_services_if_supervisor_dies(instance):
     assert not services.healthy(config.frontend_port, frontend=True)
 
 
-def test_watchdog_restarts_a_live_but_unresponsive_service(instance):
+@pytest.mark.parametrize("role", ["backend", "frontend"])
+def test_watchdog_restarts_a_live_but_unresponsive_service(instance, role):
     state, config, _ = instance
     config = replace(config, watchdog=True, health_interval_seconds=1, health_failures=2,
                      health_grace_seconds=0, restart_attempts=1)
     write_json(state / "config.json", asdict(config))
-    old = start_or_report(state)["services"]["backend"]
+    old = start_or_report(state)["services"][role]
     os.kill(old, signal.SIGSTOP)
-    try:
-        def recovered():
-            snapshot = services.status(state)
-            return (snapshot.get("phase") == "running" and snapshot.get("restart_count") == 1
-                    and snapshot.get("services", {}).get("backend") not in (None, old))
+    def recovered():
+        snapshot = services.status(state)
+        return (snapshot.get("phase") == "running" and snapshot.get("restart_count") == 1
+                and snapshot.get("services", {}).get(role) not in (None, old))
 
-        wait_for(recovered, state, timeout=40)
-        assert services.healthy(config.backend_port)
-        assert services.healthy(config.frontend_port, frontend=True)
-        assert services.diagnose(state, config, detailed=False)["watchdog"]["enabled"] is True
-        codes = {event["code"] for event in services.status(state)["recent_events"]}
-        assert "watchdog_unhealthy" in codes and "ready" in codes
-    finally:
-        try:
-            os.kill(old, signal.SIGCONT)
-        except ProcessLookupError:
-            pass
+    wait_for(recovered, state, timeout=40)
+    assert services.healthy(config.backend_port)
+    assert services.healthy(config.frontend_port, frontend=True)
+    assert services.diagnose(state, config, detailed=False)["watchdog"]["enabled"] is True
+    codes = {event["code"] for event in services.status(state)["recent_events"]}
+    assert {"watchdog_unhealthy", f"unresponsive_{role}", "ready"} <= codes
 
 
 def test_watchdog_is_opt_out(instance):
