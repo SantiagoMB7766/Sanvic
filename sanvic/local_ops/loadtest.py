@@ -332,17 +332,22 @@ def measure(state: Path, config: Config, counts: list[int], concurrencies: list[
                         phase = _phase("read", records, wall, level, expected={200})
                         phase.update(_delta(read_before, _usage(process.pid)))
                         reads.append(phase)
-                    duplicate = {"skipped": "empty_database"}
-                    conflict = {"skipped": "empty_database"}
-                    if count:
+                    if not count:
+                        duplicate = conflict = {"skipped": "empty_database"}
+                        saturation = {"skipped": "capacity_available"}
+                    elif ingest["status_counts"] != {"201": count}:
+                        # A missing admission can turn a probe that should reject or replay
+                        # into a new write. Preserve the observed database for diagnosis.
+                        duplicate = conflict = saturation = {"skipped": "ingest_incomplete"}
+                    else:
+                        saturation = {"skipped": "capacity_available"}
                         duplicate = _probe(config.backend_port, ingest_token,
                                            payloads[0], expected={200}, concurrency=min(4, len(payloads)))
                         conflict = _probe(config.backend_port, ingest_token,
                                           _conflicting(payloads[0]), expected={409})
-                    saturation = {"skipped": "capacity_available"}
-                    if count >= config.max_events:
-                        overflow = _payloads(1, session=f"synthetic-overflow-{uuid4().hex}")[0]
-                        saturation = _probe(config.backend_port, ingest_token, overflow, expected={507})
+                        if count >= config.max_events:
+                            overflow = _payloads(1, session=f"synthetic-overflow-{uuid4().hex}")[0]
+                            saturation = _probe(config.backend_port, ingest_token, overflow, expected={507})
                     after = _usage(process.pid)
                     scale_runs.append({
                         "events": count,

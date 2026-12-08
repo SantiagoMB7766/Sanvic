@@ -269,15 +269,22 @@ def test_durable_admission_after_controller_exit_and_watchdog(instance):
             release.set()
         accepted, created = pending.result(timeout=5)
         assert created
+    old_backend = initial["services"]["backend"]
+
+    def recovered():
+        # A previous "running" state cannot be paired with the next restart count.
+        snapshot = services.status(state)
+        return (snapshot.get("phase") == "running" and snapshot.get("restart_count") == 1
+                and snapshot.get("services", {}).get("backend") not in (None, old_backend))
+
     for phase in ("paused", "drained", "verified"):
         assert Admission(state / config.database).read()["phase"] == phase
         with pytest.raises(OperationError, match="HTTP 503"):
             services.seed(state, config.backend_port, 1)
         if phase == "paused":
-            # Kill only the fixture backend whose launch was just verified.
-            os.kill(initial["services"]["backend"], signal.SIGSTOP)
-            wait_for(lambda: (services.status(state)["phase"] == "running"
-                              and services.status(state)["restart_count"] == 1), state)
+            # Suspend only the fixture backend whose launch was just verified.
+            os.kill(old_backend, signal.SIGSTOP)
+            wait_for(recovered, state)
             with pytest.raises(OperationError, match="HTTP 503"):
                 services.seed(state, config.backend_port, 1)
             code, _ = services.request(config.backend_port, f"/api/v1/alerts/{accepted.alert_id}",
