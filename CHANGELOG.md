@@ -1,16 +1,18 @@
 # Historial
 ## En desarrollo
-- Línea Santiago (#50/#90): consolidación de extracción PNG y catálogo, selección offline de candidatos Open Images, prototipos vectoriales y filtro exacto de objectness YOLOX. Cache de normas de prototipos medida aisladamente; no mejora neuronal real demostrada.
+- Línea Santiago (#50/#90): consolidación de extracción PNG y catálogo, selección offline de candidatos Open Images, prototipos vectoriales y filtro exacto de objectness YOLOX. Cache de normas y recorte escalar de similitud medidos aisladamente; no mejora neuronal real demostrada.
 - Artefacto interno (#102): ZIP de fuente desde Git, manifiesto SHA-256, SBOM CycloneDX desde locks y staging offline de candidatos de backend sin activación.
 - Contención tras muerte del guardián (#101): Linux termina el hijo directo mediante señal del kernel; macOS detecta la ocupación tras perder el guardián sin señalizar PIDs observados.
 - Tipado Python (#99): contratos de backend, captura supervisada y operaciones sin cambiar OpenAPI; referencia reproducible para los módulos compartidos y de evaluación.
 - Diagnóstico exportable (#92): informe JSON local con campos técnicos permitidos, publicación exclusiva y exclusión de secretos, identificadores y datos de eventos.
 - Actualización sintética (#96): preparación local de builds estáticos, comprobaciones de compatibilidad, copia previa y rollback de selección sin revertir SQLite.
+- Compatibilidad de backend (#103): ensayo sintético con runtimes separados, escrituras en ambos sentidos, retención y rechazo de esquemas fuera del perfil reversible.
 - Ensayo de estabilidad local (#94): carga constante o variable sobre una instancia nueva, histograma de latencia acotado, serie de recursos y verificación de SQLite y apagado.
 - Medición de carga local (#57): `loadtest` sobre instancias sintéticas desechables con concurrencia progresiva, escrituras simultáneas, duplicados/conflictos, saturación y recuperación; p50/p95/p99, CPU/RSS, tamaño e integridad de SQLite y errores de transporte. No sustituye los criterios de capacidad de #57 ni la evaluación del despliegue de #56.
 - Recuperación de servicios no responsivos (#86): vigilancia periódica con gracia, fallos consecutivos, reinicio acotado con espera exponencial, código del lado no sano, comprobación HTTP (no solo PID) y desactivación opcional. La base SQLite se conserva y nunca se envían señales a PID leídos de disco.
 - Copias y restauración de SQLite sintético (#85): snapshot con `Connection.backup()`, SHA-256, `quick_check`, metadatos, retención/cuota, permisos privados y restauración atómica con purga de registros caducados; una validación fallida no sustituye la base existente.
 - Operación de la consola sintética (#83): instalación desde locks, configuración privada, supervisor con recuperación acotada, diagnóstico sin secretos y benchmark de API sobre SQLite desechable. Instalación completa y ciclo de vida verificados en macOS Apple Silicon y Linux ARM64; presupuesto de arranque de las pruebas ampliado para runners fríos.
+- Demostración unificada (#48): lanzador aislado y ciclo verificable de revisión, copias, actualización del frontend y recuperación sin perder escrituras.
 - Consola local de alertas sintéticas (#55): consulta paginada, revisión humana con verificación de conflictos, auditoría por rol y pruebas de navegador contra el backend real.
 - Línea Santiago: integración conjunta de #61/#64/#67/#69/#72/#74; corpus preflight, verificación acotada de bytes y protocolo (#50 sigue abierto), demo de cajas legibles sin más inferencias, rechazo temprano de IoU, NMS por clase y matching con poda de regiones cerradas; experimentos 010–014.
 - #80: importación CVAT estricta ante metadatos ambiguos y lecturas cortas; auditoría de corpus evita asignaciones temporales redundantes por caja. Sin cambios de contrato, conteos ni dependencias.

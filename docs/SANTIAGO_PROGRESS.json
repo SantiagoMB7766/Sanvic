@@ -185,43 +185,26 @@
   ],
   "last_review": {
     "date": "2026-12-08",
-    "main_checked": "59e13ecf89d462aff7f7cf32a852bd2c3d033d63",
+    "main_checked": "6c64a540ed82b9b9b2ad010b865c2bf47e68fca2",
     "branch": "feat/santi-ai-consolidation-20261208",
     "issue": 50,
+    "pull_request": 113,
     "integrated_before": 24,
     "integrated_after": 24,
     "prepared_points": 0,
     "pending_points": 76,
-    "reason": "Consolidación candidata de #91/#108/#109/#112; mantenimiento de criterios existentes, sin corpus real ni nuevos criterios.",
-    "checks": "CI histórica verde #91/#108/#112, #109 sin runs visibles. Comparación local aislada de prototipos: 100 consultas iguales y 7x100 tiempos por variante; suite conjunta, CLI, Ruff y auditoría pendientes de CI. DNS impide checkout/lock local.",
-    "source_prs": [
-      {
-        "number": 91,
-        "sha": "5a0d3255fcc5a56a62740eb0ecb71111ccda9af4"
-      },
-      {
-        "number": 108,
-        "sha": "cfcda7b38c0d300317f6caade64d13fec5a593a7"
-      },
-      {
-        "number": 109,
-        "sha": "8b35988d45d8089ce8d4e53562a052d35c8fb6cf"
-      },
-      {
-        "number": 112,
-        "sha": "a46f827bb337a93169731476ed5a46f7a55a4d13"
-      }
-    ],
+    "reason": "Actualización de la rama #113 con base actual y optimización escalar. Sin nuevos criterios ni corpus real.",
+    "checks": "CI histórica #113 48047028584/48047028636 y #115 48048469098/48048469142 verde. 15 pruebas aisladas y comparación exacta de 200 consultas locales del candidato. Nuevo CI pendiente; DNS impide checkout/lock, CLI y auditoría local; Ruff no instalado.",
     "partial_evidence": {
       "C03": [
-        "Herramientas de extracción/candidatos; falta corpus real, alineación y revisión independiente"
+        "Herramientas de extracción/candidatos en #113; falta corpus real, alineación y revisión independiente"
       ]
     },
     "optimization_evidence": {
-      "scope": "Clasificador aislado sobre vectores sintéticos, 128x384",
-      "baseline_cpu_ms": 0.64700559,
-      "candidate_cpu_ms": 0.42888999,
-      "comparison": "100 consultas con actualizaciones, resultados idénticos",
+      "scope": "Clasificador aislado, 128x384, 7x100",
+      "baseline_cpu_ms": 0.42245124,
+      "candidate_cpu_ms": 0.12958624,
+      "comparison": "200 resultados exactamente iguales con 20 actualizaciones",
       "real_quality_validated": false
     }
   },
@@ -356,6 +339,48 @@
         ]
       },
       "pull_request": 81
+    },
+    {
+      "date": "2026-12-08",
+      "main_checked": "59e13ecf89d462aff7f7cf32a852bd2c3d033d63",
+      "branch": "feat/santi-ai-consolidation-20261208",
+      "issue": 50,
+      "integrated_before": 24,
+      "integrated_after": 24,
+      "prepared_points": 0,
+      "pending_points": 76,
+      "reason": "Consolidación candidata de #91/#108/#109/#112; mantenimiento de criterios existentes, sin corpus real ni nuevos criterios.",
+      "checks": "CI histórica verde #91/#108/#112, #109 sin runs visibles. Comparación local aislada de prototipos: 100 consultas iguales y 7x100 tiempos por variante; suite conjunta, CLI, Ruff y auditoría pendientes de CI. DNS impide checkout/lock local.",
+      "source_prs": [
+        {
+          "number": 91,
+          "sha": "5a0d3255fcc5a56a62740eb0ecb71111ccda9af4"
+        },
+        {
+          "number": 108,
+          "sha": "cfcda7b38c0d300317f6caade64d13fec5a593a7"
+        },
+        {
+          "number": 109,
+          "sha": "8b35988d45d8089ce8d4e53562a052d35c8fb6cf"
+        },
+        {
+          "number": 112,
+          "sha": "a46f827bb337a93169731476ed5a46f7a55a4d13"
+        }
+      ],
+      "partial_evidence": {
+        "C03": [
+          "Herramientas de extracción/candidatos; falta corpus real, alineación y revisión independiente"
+        ]
+      },
+      "optimization_evidence": {
+        "scope": "Clasificador aislado sobre vectores sintéticos, 128x384",
+        "baseline_cpu_ms": 0.64700559,
+        "candidate_cpu_ms": 0.42888999,
+        "comparison": "100 consultas con actualizaciones, resultados idénticos",
+        "real_quality_validated": false
+      }
     }
   ]
 }

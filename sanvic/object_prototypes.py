@@ -78,7 +78,8 @@ class ObjectPrototypes:
             norm = self._norms[label]
             if norm <= 1e-12 * self._counts[label]:
                 continue  # Incoherent/cancelled prototype.
-            score = float(np.clip(np.dot(query, total) / norm, -1.0, 1.0))
+            score = float(np.dot(query, total) / norm)
+            score = min(1.0, max(-1.0, score))
             if score > best:
                 best_label, best, second = label, score, best
             elif score > second:
