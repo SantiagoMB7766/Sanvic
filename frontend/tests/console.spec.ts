@@ -181,6 +181,25 @@ test('respuesta incierta bloquea reenvíos hasta verificar el detalle', async ({
   expect(posts).toBe(1)
 })
 
+test('una confirmación de revisión de otro ID se reconcilia sin repetir el POST', async ({ page, backend }) => {
+  await backend.seed(1)
+  await page.goto('/')
+  await login(page, backend.token.reviewer)
+  await openFirst(page)
+  let posts = 0
+  await page.route(/\/api\/v1\/alerts\/[a-f0-9]{32}\/review$/, async route => {
+    posts++
+    const response = await route.fetch()
+    const alert = await response.json()
+    await route.fulfill({ response, json: { ...alert, alert_id: '0'.repeat(32) } })
+  })
+  await page.getByRole('button', { name: 'Preparar decisión' }).click()
+  await page.getByRole('button', { name: 'Enviar decisión' }).click()
+  await expect(page.getByRole('status')).toContainText('Estado verificado en el backend')
+  await expect(page.getByText('Confirmada', { exact: true })).toBeVisible()
+  expect(posts).toBe(1)
+})
+
 test('una alerta borrada durante la revisión devuelve a la cola', async ({ page, backend, request }) => {
   await backend.seed(1)
   await page.goto('/')

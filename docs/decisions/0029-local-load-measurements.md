@@ -10,4 +10,14 @@ Los límites son deliberadamente conservadores: hasta 5 cargas de 0–20.000 eve
 
 El resultado separa admisión, lectura, escritura concurrente, duplicado, conflicto, saturación y recuperación. Publica p50/p95/p99, estados HTTP, errores de transporte, CPU/RSS de `ps`, bytes y conteos de SQLite y `quick_check`. Una muestra de RSS no es memoria exclusiva ni pico, y la resolución de CPU de `ps` es de 10 ms. Los números describen un equipo y una configuración; no acreditan capacidad de despliegue ni sustituyen la evaluación con cámara, inferencia o navegador.
 
+Si la tanda inicial no confirma todas las altas con `201`, los sondeos que
+envían POST se marcan `skipped: ingest_incomplete`. Un replay de un ID no
+admitido o una sonda de desborde con plazas libres podría insertar una fila
+y ocultar la omisión en el conteo final. Lecturas, conteo y recuperación
+siguen ejecutándose. Se mantienen los requisitos de 20 altas y un `507`
+cuando se prueba capacidad. Un bloqueo de escritura SQLite sostenido
+produce `503 storage_unavailable`, distinto del `507 queue_full`; eso
+reproduce el mecanismo bajo bloqueo controlado, sin atribuir a SQLite
+los fallos históricos de CI sin una traza de ese ensayo.
+
 Comandos, límites y una referencia medida están en [Operación local](../LOCAL_OPS.md).

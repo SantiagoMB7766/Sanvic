@@ -1,4 +1,5 @@
 from dataclasses import asdict
+import json
 import socket
 import sys
 
@@ -60,6 +61,36 @@ def test_loadtest_reports_capacity_saturation(load_state):
     assert run["database"]["events"] == 20
     assert run["saturation"]["status_counts"] == {"507": 1}, run["saturation"]
     assert run["saturation"]["unexpected_errors"] == 0
+
+
+@pytest.mark.parametrize("missing", [0, 19])
+def test_incomplete_ingest_does_not_run_mutating_probes(load_state, monkeypatch, missing):
+    state, config = load_state
+    call = loadtest._Session.call
+    rejected = False
+
+    def reject_one(session, path, *, method="GET", body=None, token=None):
+        nonlocal rejected
+        if method == "POST" and not rejected:
+            event = json.loads(body)
+            if (
+                event["session_id"].startswith("synthetic-load-")
+                and event["extensions"]["sanvic.synthetic"]["sequence"] == missing
+            ):
+                rejected = True
+                return 503, b""
+        return call(session, path, method=method, body=body, token=token)
+
+    monkeypatch.setattr(loadtest._Session, "call", reject_one)
+    result = loadtest.measure(state, config, [20], [1], 10, 10, 1)
+    run = result["scale_runs"][0]
+    assert run["ingest"]["status_counts"] == {"201": 19, "503": 1}
+    assert run["ingest"]["unexpected_errors"] == 1
+    assert run["database"]["events"] == 19
+    for probe in ("duplicate", "conflict", "saturation"):
+        assert run[probe] == {"skipped": "ingest_incomplete"}
+    assert run["reads"][0]["status_counts"] == {"200": 10}
+    assert run["recovery"]["healthy"] is True
 
 
 def test_loadtest_parses_ps_cpu_time_and_percentiles():
