@@ -111,6 +111,11 @@ La migración conserva los acuerdos y evidencias de la [memoria anterior en main
 
 - [#159 `240507f`](https://github.com/SantiagoMB7766/Sanvic/pull/159) documenta auditoría, resultados Exp.033, estado real #149/O03, referencia explícita al relevo histórico y cuatro guías sin enlaces nominales, disambiguación de ADR 0031. Cinco archivos Markdown/JSON propios, ninguna modificación runtime, contratos, deps o evidencia histórica. CI pendiente y se secuencia con Miguel para no retrasar #141. Main ca4a0334: 7/7 checks postmerge success. API de alertas abiertas CodeQL/Dependabot no accesible con conector; no afirmar cero alertas.
 
+### Cierre administrativo solicitado explícitamente por Santiago
+
+- 2026-12-08: [mandato registrado](https://github.com/SantiagoMB7766/Sanvic/blob/b7bae2ea1ede33d8c02d8a43aa675152c3f7a098/READ_BEFORE_WRITE.md). #135/#103/#93/#58/#57/#56/#48 cerradas como not_planned, con requisitos pendientes, evidencia y condiciones individuales de reapertura. Cero issues abiertas en la consulta posterior; no confundir con PR. La discrepancia anterior de Miguel se conserva, no se presume acuerdo. #135 es contingencia reabrible, no una cola activa. #48 y las demás dependencias siguen técnicas y no autorizan productor, piloto, activación persistente, custodia, capacidad ni comercialización. Sin cambio de contratos, código, permisos o puntuación 28%.
+- #141 `c811e3c` y #159 `240507f` 12/12 checks en verde, base `ca4a0334`; #156 8/8 sobre rama apilada; #157 detrás de main. Miguel conserva su reserva de integración; Santiago no adelanta #141.
+
 ## 4. Límites y documentación de referencia
 
 - [TEAM](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/TEAM.md), [ROADMAP](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/ROADMAP.md), [INTERFACES](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/INTERFACES.md), [AGENTS](https://github.com/SantiagoMB7766/Sanvic/blob/main/AGENTS.md), [COLABORACION](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/COLABORACION.md), [DEVELOPMENT_WORKFLOW](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/DEVELOPMENT_WORKFLOW.md).
