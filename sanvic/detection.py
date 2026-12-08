@@ -204,6 +204,23 @@ def _nms(
     return kept
 
 
+def _rank_candidates(
+    raw: np.ndarray, threshold: float, top_k: int
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Rank valid scores, retaining original rows and stable tie order."""
+    # With validated objectness and classes in [0,1], multiplication cannot
+    # produce a score above objectness. Use the same dtype comparison as the
+    # final score threshold. Keep the dense path to avoid a large gather.
+    eligible = np.flatnonzero(raw[:, 4] >= threshold)
+    sparse = eligible.size < len(raw) // 2
+    rows = raw[eligible] if sparse else raw
+    classes = np.argmax(rows[:, 5:], axis=1)
+    scores = rows[:, 4] * rows[np.arange(len(rows)), classes + 5]
+    indices = np.flatnonzero(scores >= threshold)
+    indices = indices[np.argsort(-scores[indices], kind="stable")[:top_k]]
+    return (eligible[indices] if sparse else indices, classes[indices], scores[indices])
+
+
 def decode_output(
     output: np.ndarray,
     frame_size: tuple[int, int],
@@ -234,13 +251,11 @@ def decode_output(
     raw = output[0]
     if np.any(raw[:, 4:] < 0) or np.any(raw[:, 4:] > 1):
         raise ValueError("Expected objectness and class scores in [0,1]")
-    classes = np.argmax(raw[:, 5:], axis=1)
-    scores = raw[:, 4] * raw[np.arange(len(raw)), classes + 5]
-    candidates = np.flatnonzero(scores >= settings.score_threshold)
+    candidates, chosen_classes, chosen_scores = _rank_candidates(
+        raw, settings.score_threshold, settings.pre_nms_top_k
+    )
     if not candidates.size:
         return ()
-    order = np.argsort(-scores[candidates], kind="stable")[: settings.pre_nms_top_k]
-    candidates = candidates[order]
     selected = raw[candidates, :4].astype(np.float64)
     # Reject pathological geometry before exponentiation instead of hiding overflow.
     if np.any(np.abs(selected[:, 2:]) > 50) or np.any(np.abs(selected[:, :2]) > 1e6):
@@ -252,14 +267,15 @@ def decode_output(
     boxes[:, (0, 2)] = np.clip(boxes[:, (0, 2)] / scales[0], 0, width)
     boxes[:, (1, 3)] = np.clip(boxes[:, (1, 3)] / scales[1], 0, height)
     valid = (boxes[:, 2] > boxes[:, 0]) & (boxes[:, 3] > boxes[:, 1])
-    boxes, candidates = boxes[valid], candidates[valid]
-    chosen_classes = classes[candidates]
+    boxes = boxes[valid]
+    chosen_classes = chosen_classes[valid]
+    chosen_scores = chosen_scores[valid]
     kept = _nms(boxes, chosen_classes, settings.max_detections, settings.nms_iou)
     return tuple(
         Detection(
             int(chosen_classes[i]),
             COCO_LABELS[chosen_classes[i]],
-            float(scores[candidates[i]]),
+            float(chosen_scores[i]),
             tuple(float(v) for v in boxes[i]),
         )
         for i in kept

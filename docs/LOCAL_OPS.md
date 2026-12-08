@@ -80,6 +80,8 @@ Eliminar el directorio borra configuración, credenciales, SQLite, frontend inst
 
 ## Copias de seguridad y restauración
 
+Para ensayos exclusivos con datos desechables, consulta el [laboratorio de copias cifradas](AGE_BACKUP_LAB.md).
+
 Las copias usan `sqlite3.Connection.backup()` sobre la base sintética de la instancia. Se guardan en `data/local-ops/backups/` (directorio `0700`, archivos `0600`) con metadatos separados: fecha UTC, SHA-256, tamaño, versión de esquema, identificador de aplicación y conteos de eventos, revisiones y auditoría. Las credenciales viven fuera de la copia y no se incluyen.
 
 ```bash
