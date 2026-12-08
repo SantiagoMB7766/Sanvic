@@ -1,5 +1,7 @@
 # Inventario y autenticidad de artefactos internos (#58)
 
+La [revisión de ruedas](PYTHON_WHEEL_LICENSES.md) distingue evidencia por SHA-256, declaración y obligaciones. El inventario complementario enlaza esa evidencia al candidato exacto del lock, no a todas las ruedas de una versión.
+
 El [ZIP reproducible](LOCAL_ARTIFACT.md) sigue excluyendo dependencias binarias, pesos, datos, credenciales y bases. Su SBOM enumera candidatos de los locks. Este inventario complementario añade dependencias Python observadas y componentes sujetos a revisión; no cambia el verificador de ZIP v1 ni concede licencia.
 
 ```bash
