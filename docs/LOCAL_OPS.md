@@ -109,6 +109,8 @@ Para compartir un resumen técnico local con campos acotados, consulta [Diagnós
 
 ## Medición reproducible
 
+Para registrar la evolución de salud, CPU/RSS y SQLite bajo carga sintética prolongada, consulta el [ensayo local de estabilidad](LOCAL_SOAK.md).
+
 Con la instancia detenida, el siguiente comando arranca un par nuevo por ensayo, usa bases y credenciales desechables, alterna el orden de cargas y no modifica la base de la demo:
 
 ```bash

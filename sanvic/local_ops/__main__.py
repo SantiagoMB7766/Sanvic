@@ -8,6 +8,7 @@ import sys
 
 from . import backup, install, services
 from .config import DEFAULT_STATE, ROLES, OperationError, load_config, lock, private_directory
+from .frontend_release import selection
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -69,6 +70,12 @@ def main(argv: list[str] | None = None) -> int:
                 print("Servicios detenidos; se conserva SQLite.")
                 return 0
             config = load_config(state, create=action in ("init", "install"))
+            if action in ("install", "start", "restart"):
+                selected = selection(state)
+                if selected["pending"] is not None:
+                    raise OperationError("Hay una actualización interrumpida; usa local_ops.update recover.")
+                if action == "install" and selected["active"] is not None:
+                    raise OperationError("Vuelve a la versión instalada antes de reinstalar el runtime.")
             if action == "init":
                 print(f"Configuración: {state / 'config.json'}")
             elif action == "install":
@@ -112,11 +119,11 @@ def main(argv: list[str] | None = None) -> int:
                 result = measure(state, config, args.counts, args.repetitions, args.samples)
                 print(json.dumps(result, indent=2))
             elif action == "loadtest":
-                from .loadtest import measure
+                from .loadtest import measure as measure_load
 
                 services.stopped(state)
-                result = measure(state, config, args.counts, args.concurrency,
-                                 args.write_events, args.read_requests, args.repetitions)
+                result = measure_load(state, config, args.counts, args.concurrency,
+                                      args.write_events, args.read_requests, args.repetitions)
                 print(json.dumps(result, indent=2))
         return 0
     except OperationError as error:
