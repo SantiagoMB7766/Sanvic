@@ -244,3 +244,18 @@ def test_decode_selection_preserves_complete_detections(monkeypatch, mixed):
     assert actual == expected and actual
     for x, y in zip(out, original):
         np.testing.assert_array_equal(x, y)
+
+
+def test_dense_nanodet_decode_preserves_complete_detections(monkeypatch):
+    rng = np.random.default_rng(42)
+    out = tensors()
+    for cls in out[::2]:
+        cls[:] = rng.integers(0, 8, cls.shape) / 8
+    before = [a.copy() for a in out]
+    actual = decode(out)
+    monkeypatch.setattr("sanvic.nanodet._stable_top_k",
+                        lambda scores, indices, k: indices[
+                            np.argsort(-scores[indices], kind="stable")[:k]])
+    assert actual and actual == decode(out)
+    for x, y in zip(out, before):
+        np.testing.assert_array_equal(x, y)

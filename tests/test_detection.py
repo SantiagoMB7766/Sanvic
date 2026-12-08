@@ -372,3 +372,38 @@ def test_real_model_opt_in():
     result = detector.detect(np.zeros((360, 640, 3), dtype=np.uint8))
     assert result == ()
     assert any(item.class_id == 11 for item in detector.detect(stop_sign_frame()))
+
+
+@pytest.mark.parametrize("dtype", [np.float16, np.float32, np.float64])
+@pytest.mark.parametrize("size", [0, 100, 2047, 2048, 3549, 8400])
+@pytest.mark.parametrize("top_k", [1, 50, 300, 1000])
+def test_stable_partial_ranking_matches_full_sort(dtype, size, top_k):
+    from sanvic.detection import _stable_top_k
+
+    rng = np.random.default_rng(20261209)
+    for kind in ("random", "ties", "equal"):
+        values = (rng.random(size) if kind == "random" else
+                  rng.integers(0, 8, size) / 8 if kind == "ties" else
+                  np.full(size, .5))
+        scores = np.asarray(values, dtype=dtype)
+        before = scores.copy()
+        for indices in (np.arange(size), np.flatnonzero(scores >= .4)):
+            expected = indices[np.argsort(-scores[indices], kind="stable")[:top_k]]
+            actual = _stable_top_k(scores, indices, top_k)
+            np.testing.assert_array_equal(actual, expected)
+        np.testing.assert_array_equal(scores, before)
+
+
+def test_dense_yolox_decode_preserves_complete_detections(monkeypatch):
+    rng = np.random.default_rng(42)
+    output = prediction_output()
+    output[0, :, 4] = 1
+    output[0, :, 5:] = rng.integers(0, 8, (8400, 80)) / 8
+    output[0, :, 2:4] = 1
+    before = output.copy()
+    actual = decode(output)
+    monkeypatch.setattr("sanvic.detection._stable_top_k",
+                        lambda scores, indices, k: indices[
+                            np.argsort(-scores[indices], kind="stable")[:k]])
+    assert actual and actual == decode(output)
+    np.testing.assert_array_equal(output, before)

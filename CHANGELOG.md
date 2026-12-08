@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Ranking neuronal YOLOX/NanoDet: selección parcial top-k estable para listas grandes de candidatos; conserva exactamente scores, empates, geometría y resultados, sin cambiar la red ni los umbrales. Experimento 038.
 - Evaluación temporal offline: barrido de extremos para conjuntos dispersos, sin calcular IoU de intervalos disjuntos; conserva orden, cardinalidad y retardos. Camino original en entradas pequeñas/densas. Experimento 037.
 - Evaluación matemática: las permutaciones de multiconjuntos de cajas exactamente iguales evitan construir el grafo sin cambiar TP/FP/FN; la predicción escalar combina los factores de incertidumbre antes de multiplicar el residuo para evitar redondeo prematuro a cero. Experimento 036.
 - Mantenimiento del motor: validación numérica coherente con la cadencia y eliminación del resize de identidad cuando el frame ya cabe en el presupuesto espacial. Sin cambios en JPEG, estadísticas, cadencia, formatos ni dependencias para entradas válidas; ver experimento 035.

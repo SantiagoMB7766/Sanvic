@@ -19,6 +19,7 @@ from .detection import (
     Detection,
     DetectionSettings,
     _nms,
+    _stable_top_k,
     _verified_model_bytes,
 )
 from .images import bgr_frame_size
@@ -85,9 +86,7 @@ def _select_candidates(
         cls[np.arange(len(cls)), lab] for cls, lab in zip(classes, level_labels)
     ])
     candidates = np.flatnonzero(scores >= threshold)
-    candidates = candidates[
-        np.argsort(-scores[candidates], kind="stable")[:top_k]
-    ]
+    candidates = _stable_top_k(scores, candidates, top_k)
     selected = np.empty((len(candidates), 32), dtype=np.float64)
     offset = 0
     for level in logits:
