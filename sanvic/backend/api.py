@@ -159,7 +159,8 @@ def create_app(settings: Settings, *, clock_ns: Callable[[], int] = time.time_ns
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         await run_in_threadpool(repo.initialize)
-        await run_in_threadpool(repo.purge_expired)
+        if not settings.synthetic_maintenance:
+            await run_in_threadpool(repo.purge_expired)
         task = asyncio.create_task(sweep())
         try:
             yield

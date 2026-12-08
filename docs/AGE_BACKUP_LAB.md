@@ -1,5 +1,7 @@
 # Copias `age` v1 en laboratorio sintético (#93)
 
+La [propuesta operativa y de CI](AGE_OPERATING_POLICY.md) detalla custodia, exposición en claro y alcance del ensayo.
+
 Operación explícita: añade un almacén independiente (`encrypted-backups/`, `0700`) sin cambiar `backup`, `backups` o `restore` de texto claro. El acuerdo permite ensayo local; la adopción requiere política de custodia y revisión de plataformas. **SQLite activa y los temporales de trabajo siguen en claro.** Los archivos publicados llevan formato `age` v1 y contienen un TAR USTAR sin compresión con dos miembros regulares: manifiesto interno v1 y SQLite. Se valida el fin autenticado antes de publicar y se vuelve a aplicar la retención de eventos al restaurar. `age` autentica el ciphertext, no identifica a su autor: quien conoce destinatarios públicos puede cifrar otro archivo válido.
 
 Preparar el ejecutable oficial [age 1.4.0](https://github.com/FiloSottile/age/releases/tag/v1.4.0) en un directorio externo. Verificar el paquete por una referencia oficial de confianza y obtener `age_sha` de ese binario aprobado. Los paquetes ensayados coinciden con los SHA-256 de GitHub Releases:

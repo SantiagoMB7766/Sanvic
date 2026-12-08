@@ -12,6 +12,7 @@ class Settings:
     max_db_mib: int = 32
     retention_seconds: int = 7 * 86_400
     sweep_seconds: int = 60
+    synthetic_maintenance: bool = False
 
     def __post_init__(self) -> None:
         ranges = (

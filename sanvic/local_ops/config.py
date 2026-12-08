@@ -90,6 +90,7 @@ class Config:
     backup_max_age_days: int = 30
     log_level: str = "info"
     environment: str = "synthetic"
+    synthetic_maintenance: bool = False
 
     def __post_init__(self):
         if (any(type(port) is not int or not 1024 <= port <= 65535
@@ -106,6 +107,8 @@ class Config:
             raise OperationError("restart_attempts debe ser un entero entre 0 y 3.")
         if type(self.watchdog) is not bool:
             raise OperationError("watchdog debe ser true o false.")
+        if type(self.synthetic_maintenance) is not bool:
+            raise OperationError("synthetic_maintenance debe ser true o false.")
         if type(self.health_interval_seconds) is not int or not 1 <= self.health_interval_seconds <= 300:
             raise OperationError("health_interval_seconds debe ser un entero entre 1 y 300.")
         if type(self.health_failures) is not int or not 1 <= self.health_failures <= 10:
