@@ -39,25 +39,7 @@ Solo `event` se traduce a ingesta. Los demás estados conservan su categoría po
 
 ### Ejemplo de entrada válida
 
-```json
-{
-  "schema_version": 1,
-  "kind": "synthetic_adapter_fixture",
-  "time_basis": "synthetic",
-  "source_id": "synthetic-source",
-  "session_id": "synthetic-session-a",
-  "scenario_id": "contract",
-  "end_ns": 6000000000,
-  "records": [
-    {"sequence": 0, "start_ns": 0, "end_ns": 1000000000, "status": "event"},
-    {"sequence": 1, "start_ns": 1000000000, "end_ns": 2000000000, "status": "observation", "reason": "no_detections"},
-    {"sequence": 2, "start_ns": 2000000000, "end_ns": 3000000000, "status": "skipped", "reason": "cadence_skip"},
-    {"sequence": 3, "start_ns": 3000000000, "end_ns": 4000000000, "status": "gap", "reason": "capture_gap"},
-    {"sequence": 4, "start_ns": 4000000000, "end_ns": 5000000000, "status": "error", "reason": "inference_failed"},
-    {"sequence": 5, "start_ns": 5000000000, "end_ns": 6000000000, "status": "abstain", "reason": "insufficient_evidence"}
-  ]
-}
-```
+El [vector compartido](examples/synthetic-adapter-v1.json) contiene dos objetos: `fixture` es la entrada completa y `expected_event` es el único cuerpo HTTP esperado. Por ejemplo, la secuencia `0` declara un evento en `[0,1000000000)` ns y la secuencia `3` declara un hueco en `[3000000000,4000000000)` ns. El contenedor con ambos objetos es solo un artefacto de prueba; no se envía al adaptador ni al backend.
 
 Ejemplos inválidos que sustituyen un registro del fixture: `{"sequence":3,"start_ns":3000000000,"end_ns":4000000000,"status":"gap"}` (falta `reason`) y `{"sequence":5,"start_ns":5000000000,"end_ns":6000000000,"status":"abstain","reason":"occlusion","uncertainty":"synthetic_uncertainty"}` (la abstención no admite incertidumbre de evento). En ambos casos se rechaza el documento completo antes del primer POST.
 
@@ -67,25 +49,7 @@ Ejemplos inválidos que sustituyen un registro del fixture: `{"sequence":3,"star
 2. **Adaptador local:** lee con límites, valida el documento completo y prepara los mensajes de forma pura antes de cualquier HTTP. Conserva `start_ns` y `end_ns` exactos. Reutiliza la regla de `synthetic_events` para la identidad: `uuid5(NAMESPACE_URL, "sanvic/synthetic/v1/{source_id}/{session_id}/{scenario_id}/{sequence}").hex`. Orden, tiempos y motivo de incertidumbre no regeneran un ID ya emitido; la secuencia es parte de la identidad y no puede renumerarse tras publicar. Los IDs no admiten `/`. Reutilizar la lógica de identidad al implementar, sin usar el generador de intervalos regulares para intervalos arbitrarios. Validar cada cuerpo con `sanvic.alerts.decode_event()` antes de enviarlo.
 3. **API existente en loopback:** un `POST /api/v1/events` por `event`. Roles, persistencia, revisión y consulta se mantienen en el backend/consola existentes. Sin endpoint de fixture, base adicional, cola durable, credencial de revisión en el adaptador ni acceso directo de éste a SQLite.
 
-Salida para `sequence: 0` del ejemplo; coincide con el cuerpo existente de `synthetic_events` para esos IDs, secuencia e intervalo:
-
-```json
-{
-  "schema_version": 1,
-  "kind": "observable_event",
-  "event_id": "8bcf2ce6d2515c44910ac9b72991f622",
-  "source_id": "synthetic-source",
-  "session_id": "synthetic-session-a",
-  "taxonomy": "toy-events-v1",
-  "event_type": "generic_test",
-  "start_ns": 0,
-  "end_ns": 1000000000,
-  "evidence_frame_indexes": [],
-  "confidence": {"kind": "unknown", "value": null},
-  "uncertainty": ["none_known"],
-  "extensions": {"sanvic.synthetic": {"scenario_id": "contract", "sequence": 0}}
-}
-```
+La salida `expected_event` para `sequence: 0` coincide con `synthetic_events` para esos IDs e intervalo. Es `observable_event` de taxonomía `toy-events-v1` y tipo `generic_test`, con `event_id: "8bcf2ce6d2515c44910ac9b72991f622"`, sin evidencia de vídeo y con confianza desconocida.
 
 Todos los campos del ejemplo son obligatorios **para este mapeo**. `extensions` sigue siendo opcional en el backend; aquí conserva la correlación sintética. La respuesta HTTP de éxito es la alerta existente (`201` o `200`), con `event_id`, `alert_id`, estado y revisión. Sus nanosegundos, cursores y secuencias se representan como cadenas decimales; no pasan por `Number` en el navegador.
 
@@ -103,21 +67,21 @@ Un rechazo de prevalidación devuelve solo `invalid_fixture` o `unsupported_vers
 ### Entrega, permisos y conservación
 
 - **Reintento:** `200` devuelve la misma alerta y su revisión actual; `409 id_conflict` detiene la entrega. Para `408`, `503` o fallo de transporte, hasta tres intentos totales con el mismo cuerpo, misma identidad, espera y plazos acotados (propuesta: 5 s por intento, esperas de 0,25 y 0,5 s, límite monotónico de 30 s por evento). Un timeout puede haber ocurrido después del commit. `507` detiene la ejecución para revisar capacidad. `400/401/403/413/415/422` u otra respuesta inesperada detienen la entrega sin reenvío automático. Nunca se cambia el ID para resolver un conflicto. Reintentar el POST no vuelve a ejecutar el productor.
-- **Alcance del fallo:** prevalidación sin escrituras; cada POST se confirma por separado. Un fallo detiene los envíos siguientes, y no revierte eventos anteriores. Si no puede confirmarse una escritura (por ejemplo, se agotan reintentos de transporte o llega una respuesta de éxito malformada), indicar `outcome_unknown`, sin afirmar que no hubo escritura. No hay atomicidad de lote, garantía de entrega ni reenvío automático al arrancar.
+- **Alcance del fallo:** prevalidación sin escrituras; cada POST se confirma por separado. Un fallo detiene los envíos siguientes y no revierte eventos anteriores. Si un intento pudo haber hecho commit y no se obtiene confirmación válida para el mismo evento, indicar `outcome_unknown`, aunque un intento posterior devuelva `401`, `507` u otro rechazo. Un éxito malformado también deja el resultado incierto. El rechazo posterior detiene los envíos, pero no demuestra que el anterior no escribió. No hay atomicidad de lote, garantía de entrega ni reenvío automático al arrancar.
 - **Retención:** usar una SQLite desechable y evitar purgas/borrado concurrentes durante las pruebas de reintento. Edad desde admisión (valor por defecto: 7 días); la deduplicación dura mientras exista la fila. Tras borrado/purga un POST idéntico puede crear otra alerta. No reejecutar automáticamente un fixture fuera de una sesión de prueba con retención conocida; para una ejecución independiente usar otra sesión. No se guardan lápidas; la política de copias es independiente.
 - **Acceso y auditoría:** el adaptador solo recibe una credencial `ingest` de la instancia; `reader`/`reviewer` consultan, `reviewer` decide con revisión esperada, `admin` lee auditoría y `eraser` purga. La entrada de auditoría de revisión proviene del principal autenticado, no del fixture; caduca con el evento. Los fallos y abstenciones se registran como resultados técnicos acotados de la prueba, sin cuerpos ni secretos, sin simular revisiones. Diagnóstico solo por CLI en esta fase.
 - **Versiones:** validar primero `kind` y versión; rechazar desconocidas sin degradar ni escribir. `schema_version: 1` del fixture no equivale a API v1. Cambiar semántica, límites, identidad o campos requiere versión de fixture y ejemplos acordados; un nuevo adaptador debe conservar la traducción de los fixtures v1 si decide soportarlos. No se modifica la huella OpenAPI ni se cambia el significado de IDs ya emitidos; si una futura traducción los cambia, exige plan explícito de transición y comprobación de duplicados.
 
 ## Batería de aceptación
 
-Cada fila parte del ejemplo válido y de una base vacía, salvo indicación. **Puerta A**: pruebas futuras de prevalidación/traducción del adaptador. **Puerta B**: HTTP/SQLite/consola existentes, reutilizando `tests/test_backend.py` y `frontend/tests/{backend.ts,console.spec.ts}`. Las mutaciones son vectores de prueba propuestos; pasar B sin A no valida el adaptador.
+Cada fila parte del ejemplo válido y de una base vacía, salvo indicación. **Puerta A**: pruebas futuras de prevalidación, traducción y transporte del adaptador. **Puerta B**: HTTP/SQLite/consola existentes. `tests/test_backend.py` cubre el contrato HTTP, y el caso `salida de referencia del adaptador` en `frontend/tests/console.spec.ts` toma `expected_event` del vector para probar el recorrido completo hasta auditoría, incluida la repetición tras reinicio. **B usa la salida esperada directamente:** no ejecuta la traducción. Los casos A son especificaciones pendientes, no resultados.
 
 | Caso | Entrada o secuencia | Resultado exigido |
 |---|---|---|
 | A/B · Válida | Fixture anterior. | Un POST con el cuerpo esperado, `201`, revisión `0`; cinco resultados no enviados, cada uno con su propia categoría. |
 | A · Inválida o incompleta | `end_ns: true` en un registro; quitar `source_id`; repetir una clave; añadir `event_id` al fixture; cambiar la longitud total sin añadir el tramo. Cada mutación por separado. | Rechazo completo **antes del primer POST**, incluso con el error al final. |
 | A/B · Identidad | Repetir `sequence: 0` en otro registro; en otro ensayo, conservar la identidad y cambiar `uncertainty` de la fila `0` a `synthetic_uncertainty` después de la primera admisión. | El primero se rechaza localmente; el segundo entrega el mismo `event_id` y obtiene `409 id_conflict`, sin nueva fila. Una sesión diferente genera otro ID. |
-| A/B · Reintento | Enviar dos veces; repetir tras reinicio y tras la revisión; simular pérdida de la primera respuesta después de commit. | `201` y luego `200`, mismo `alert_id`, una fila, revisión actual; límite de reintentos respetado. Probar también el agotamiento, sin afirmar ausencia de escritura. |
+| A/B · Reintento | Enviar dos veces; repetir tras reinicio y tras la revisión; simular pérdida de la primera respuesta después de commit, y en otro caso responder `401` al reintento. | `201` y luego `200` al repetir una admisión conocida; mismo `alert_id`, una fila y revisión actual. Respetar el límite de reintentos; si nunca se confirma el primer commit, `outcome_unknown`, incluso ante el `401` posterior. |
 | A · Hueco, omisión y fallo | Conservar las filas `gap`, `skipped`, `error`; cambiar el final del primer evento a `4000000000` para solaparlo con el hueco; separar un reset en otra sesión con origen cero. | Estados distintos sin nuevos POST; solape rechazado, sesiones separadas; no se rellenan intervalos ni se fabrican negativos. |
 | A/B · Abstención | Conservar `abstain`; en otro ensayo declarar `event` con `synthetic_uncertainty`. | Abstención sin POST; el evento incierto se admite como evento sintético revisable. |
 | A/B · Versión y precisión | Fixture con `schema_version: 2`; POST directo del ejemplo con versión de evento `2`; variante válida con fin `9007199254740993` como número entero (ajustar la cobertura de la traza o usar un solo registro). | Fixture sin HTTP, POST inválido `400`, y valor válido devuelto exactamente como cadena decimal. |
@@ -128,13 +92,19 @@ Los fixtures no sirven para medir eficacia del motor. Esa puerta exige referenci
 
 ## Decisiones para los dos fundadores
 
-| Decisión | Situación y problema | Alternativas; recomendación y motivo | Responsable y aceptación |
-|---|---|---|---|
-| D1 · Frontera | JSONL y episodios son señales; no declaran un evento de producto. | Usar export bruto, o fixture discriminado. **Fixture completo v1**: verifica transporte sin inferir semántica. El evento de producto se elige aparte, en #48/#52. | Santiago aporta casos; ambos aprueban. Una señal técnica o lista vacía nunca emite un evento. |
-| D2 · Tiempo y cobertura | Segundos/índices no equivalen a ns ni a UTC; hay omisiones y resets. | Derivar tiempos vía FPS, o declarar reloj y cobertura. **Ns sintéticos enteros, huecos explícitos y nueva sesión**: no inventa tiempos. | Miguel captura y Santiago consumidor; ambos aprueban. Preservar precisión, rechazar cruces y demostrar reset. |
-| D3 · Identidad y reintentos | Hay idempotencia por evento retenido; un timeout puede ocultar un commit. | ID aleatorio/derivado del contenido, o identidad fija de ámbito y secuencia. **Regla UUID existente, reintento acotado y sin replay durable**: conserva la deduplicación y detecta cambios. | Miguel entrega, Santiago garantiza estabilidad del productor. `201→200`, `409` ante cambio y caso de respuesta perdida. |
-| D4 · Fallo, omisión y abstención | Inferencia vacía, fallo y abstención tienen significado distinto. | Convertir todos en alertas inciertas, o conservar estados separados. **Separar estados y admitir solo `event`**: conserva cobertura sin contaminar revisión. | Santiago define los motivos; Miguel verifica que no se envían. Cero altas para estados no publicables. |
-| D5 · Permisos y conservación | Roles, retención y auditoría ya existen; exponer diagnóstico agregaría acceso. | Mantener el perfil y CLI, o añadir permisos/endpoints. **Reutilizar roles/TTL existentes y CLI**: evita otro plano de acceso; revisar política real más adelante. | Miguel demuestra roles, purga, actor y reinicio; ambos aprueban alcance. |
-| D6 · Versiones y puerta de integración | Hay OpenAPI congelado, pero falta transición para el productor real. | Aceptar cambios tácitos, o rechazar versiones desconocidas y acordar transición. **Versiones independientes, fixture versionado y batería A/B**: prueba un cambio sin tocar consumidores. | Ambos aprueban cambios; Miguel verifica API y Santiago semántica. Batería completa, huella OpenAPI intacta y decisión registrada en #48. |
+**Ya acordado:** responsabilidades, perfil local de eventos sintéticos y dirección del ADR 0032 (congelar contratos y separar compatibilidad de eficacia). **Pendiente:** ambas personas deben resolver D1–D6 en #48 para el fixture y su adaptador; la revisión de la PR no sustituye el acuerdo explícito.
 
-**Siguiente entrega tras aprobación:** Miguel implementa la prevalidación y traducción de fixtures con los validadores existentes; Santiago revisa los vectores y confirma las limitaciones de sus salidas. Ambos revisan la batería A/B y su evidencia en #48. La conexión del motor exige un acuerdo posterior sobre productor, tiempo y evento, y no sustituye la puerta de eficacia.
+| Decisión | Situación actual | Alternativas | Recomendación | Justificación | Riesgos | Trabajo que desbloquea | Criterio de aceptación |
+|---|---|---|---|---|---|---|---|
+| D1 · Frontera | JSONL y episodios son señales, sin declaración de evento. | Export bruto; fixture discriminado. | Adoptar `synthetic-adapter-fixture/v1` completo; exigir `event` explícito. | Permite probar integración sin atribuir semántica. | Confundir señal con evento de producto. | Santiago revisa el vector; Miguel implementa el mapeo. | Una señal o lista vacía nunca emite un evento. |
+| D2 · Reloj y cobertura | Segundos/índices del motor y UTC de backend tienen bases distintas. | Tiempo por FPS; reloj explícito. | Usar ns enteros sintéticos, huecos explícitos y nueva sesión al reset. | Conserva precisión y cobertura sin interpolar evidencia. | Pérdida de precisión en JS; intervalos que ocultan omisiones. | Casos temporales de ambos y base para futura traducción de reloj real. | Precisión encima de `2**53`, rechazo de solape y reset reproducible. |
+| D3 · Identidad y reintentos | API deduplica mientras existe la fila; el commit puede preceder al timeout. | ID nuevo por envío; ID estable y reintento acotado. | Reutilizar UUID de ámbito/secuencia, tres intentos como máximo y sin replay durable. | Se reutiliza la garantía de SQLite y se detectan cambios de contenido. | Un borrado permite readmisión; un rechazo posterior no descarta un commit previo. | Miguel implementa entrega; Santiago garantiza identidad estable del productor futuro. | `201→200`, `409` ante cambio y preservación de `outcome_unknown`. |
+| D4 · Fallo, omisión y abstención | Una inferencia vacía, un fallo y una abstención significan cosas distintas. | Alertas inciertas para todo; categorías separadas. | Conservar estado y motivo; admitir solo `event`. | Preserva denominadores y evita contaminar la revisión. | Interpretar ausencia de alerta como negativo observado. | Santiago fija motivos; Miguel verifica que no se envían. | Cero POST para `observation`, `skipped`, `gap`, `error` o `abstain`. |
+| D5 · Permisos y conservación | Roles, retención y auditoría ya existen. | Conservar perfil/CLI; añadir permisos o endpoint de diagnóstico. | Solo `ingest` para el adaptador; mantener roles, retención del backend y CLI. | Limita acceso y reutiliza la auditoría autenticada. | Exposición de credenciales; confundir auditoría ligada al evento con registro permanente. | Miguel verifica permisos, retención y reinicio en base desechable. | Rechazos por rol, revisión única con actor autenticado y purga en cascada. |
+| D6 · Versiones | HTTP/OpenAPI v1 existentes; aún no hay acuerdo del productor real. | Compatibilidad tácita; versiones independientes con rechazo explícito. | Rechazar versiones desconocidas antes del POST; exigir A/B y transición explícita para cambios. | Evita cambios silenciosos de semántica y duplicación. | Dos alertas para un evento al cambiar su identidad entre versiones. | Ambos pueden revisar compatibilidad sin tocar consumidores. | Batería A/B superada, huella OpenAPI intacta y decisión registrada en #48. |
+
+## Hoja de ruta y condiciones del MVP
+
+1. **En paralelo ahora:** Miguel mantiene la prueba de salida en #133; Santiago revisa con él el significado de los seis estados y puede avanzar las anotaciones y grupos en #50 a partir de #128, que ya está cerrada. La evaluación reservada requiere los permisos y criterios de datos acordados.
+2. **Acuerdo en #48 → integración sintética:** ambos resuelven D1–D6. Miguel desarrolla prevalidación, traducción y envío usando los validadores existentes; Santiago revisa los vectores del productor. Se supera A (forma, intervalos, identidad, no envíos y transporte) y B (persistencia, consulta, revisión y auditoría). Registrar resultados y autorización antes de conectar el motor.
+3. **Vía de eficacia:** #50 (referencias independientes, grupos y cohorte reservada) → #51 (comparación con criterios previos) → #52 (evento observable, falsos avisos, omisiones, cobertura, latencia y abstención). Ambos deben acordar el productor real, su reloj y el caso de uso. El MVP integrado exige evidencia técnica con ese contrato y resultados de #52 dentro de los criterios acordados. El piloto [#56](https://github.com/SantiagoMB7766/Sanvic/issues/56) requiere autorización específica; [#57](https://github.com/SantiagoMB7766/Sanvic/issues/57) depende de la evidencia de #56 para capacidad de despliegue.
