@@ -25,9 +25,11 @@ salidas semánticas idénticas: CPU mediana −6,6 %, RSS pico −6,9 % y pared
 no optimización neuronal o energía; se conserva un ensayo previo con CPU
 desfavorable. [Método y resultados completos](EXPERIMENTO_020.md).
 
-Estado objetivo tras integrar: **24 % → 28 %**, C02 completado por medios y
+Estado integrado tras #130: **24 % → 28 %**, C02 completado por medios y
 expediente reales; F01–F05 y C01–C02 suman siete criterios, 0 preparados y
-72 pendientes. Antes del merge, main sigue en 24 % y hay 4 puntos preparados.
+72 pendientes. Merge `266b1f1`; CI posterior 48071322392/48071322017 aprobada.
+La siguiente sesión debe recuperar el TAR externo exacto, no duplicar la
+adquisición. El procedimiento de anotación y revisión está en PUBLIC_CORPUS_001.md.
 No se completan C03–C05 ni otros criterios de calidad real. #50 permanece
 abierta: ahora faltan anotaciones revisadas y ampliar/separar fuentes, no la
 adquisición de cualquier medio autorizado. #79 sigue pendiente de coordinación.

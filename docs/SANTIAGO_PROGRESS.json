@@ -195,8 +195,8 @@
     "newly_completed": [
       "C02"
     ],
-    "reason": "Adquisición real de medios públicos y expediente de licencia/procedencia verificado y persistido, con autorización expresa para corpus público. Estado objetivo tras integrar la entrega; hasta el merge main conserva 24 puntos y estos cuatro están preparados.",
-    "checks": "1316 passed, 2 skipped en Linux/Python 3.12.16 con lock, ambos ONNX locales explícitos, sobre main 7d6974b más la entrega. Ruff, pip check, CLI 12 s y pip-audit estricto aprobados. 78 focales de imágenes/CVAT. Primera CI macOS 48069411300 falló por test que confundía hilos solicitados/reportados; prueba corregida con reproducción portable y sin cambios de producción. Nueva CI exacta: ver #128/#130.",
+    "reason": "Adquisición real de medios públicos y expediente de licencia/procedencia verificado y persistido, con autorización expresa para corpus público. PR #130 integrada en main 266b1f1936cd0386d26bf8c99d9d62bae35ee970: 28 puntos integrados, 0 preparados.",
+    "checks": "1316 passed, 2 skipped en Linux/Python 3.12.16 con lock, ambos ONNX locales explícitos, sobre main 7d6974b más la entrega. Ruff, pip check, CLI 12 s y pip-audit estricto aprobados. 78 focales de imágenes/CVAT. Primera CI macOS 48069411300 falló por test que confundía hilos solicitados/reportados; prueba corregida con reproducción portable y sin cambios de producción. CI exacta del head e563963 aprobada (48070749351/48070749346). CI posterior en main 266b1f1 aprobada (48071322392/48071322017); 78 focales y CLI tras merge registrados en #128.",
     "partial_evidence": {
       "C03": [
         "Mapeo de PNG e integridad comprobados; todos en un grupo train, sin particiones reservadas ni referencias alineadas revisadas"
