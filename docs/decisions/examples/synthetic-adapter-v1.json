@@ -1,0 +1,34 @@
+{
+  "fixture": {
+    "schema_version": 1,
+    "kind": "synthetic_adapter_fixture",
+    "time_basis": "synthetic",
+    "source_id": "synthetic-source",
+    "session_id": "synthetic-session-a",
+    "scenario_id": "contract",
+    "end_ns": 6000000000,
+    "records": [
+      {"sequence": 0, "start_ns": 0, "end_ns": 1000000000, "status": "event"},
+      {"sequence": 1, "start_ns": 1000000000, "end_ns": 2000000000, "status": "observation", "reason": "no_detections"},
+      {"sequence": 2, "start_ns": 2000000000, "end_ns": 3000000000, "status": "skipped", "reason": "cadence_skip"},
+      {"sequence": 3, "start_ns": 3000000000, "end_ns": 4000000000, "status": "gap", "reason": "capture_gap"},
+      {"sequence": 4, "start_ns": 4000000000, "end_ns": 5000000000, "status": "error", "reason": "inference_failed"},
+      {"sequence": 5, "start_ns": 5000000000, "end_ns": 6000000000, "status": "abstain", "reason": "insufficient_evidence"}
+    ]
+  },
+  "expected_event": {
+    "schema_version": 1,
+    "kind": "observable_event",
+    "event_id": "8bcf2ce6d2515c44910ac9b72991f622",
+    "source_id": "synthetic-source",
+    "session_id": "synthetic-session-a",
+    "taxonomy": "toy-events-v1",
+    "event_type": "generic_test",
+    "start_ns": 0,
+    "end_ns": 1000000000,
+    "evidence_frame_indexes": [],
+    "confidence": {"kind": "unknown", "value": null},
+    "uncertainty": ["none_known"],
+    "extensions": {"sanvic.synthetic": {"scenario_id": "contract", "sequence": 0}}
+  }
+}
