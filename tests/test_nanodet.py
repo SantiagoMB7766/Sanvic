@@ -318,3 +318,43 @@ def test_softmax_decode_preserves_all_original_tensors():
     decode(out)
     for actual, expected in zip(out, before):
         np.testing.assert_array_equal(actual, expected)
+
+
+@pytest.mark.parametrize("shape", [(416, 208), (312, 416), (720, 1280), (1280, 720), (1, 5000)])
+@pytest.mark.parametrize("layout", ["normal", "reversed", "fortran"])
+def test_letterbox_direct_roi_matches_previous_path(shape, layout, monkeypatch):
+    import cv2
+
+    h, w = shape
+    frame = np.random.default_rng(41).integers(0, 256, (h, w, 3), dtype=np.uint8)
+    if layout == "reversed":
+        frame = frame[:, ::-1]
+    elif layout == "fortran":
+        frame = np.asfortranarray(frame)
+    before = frame.copy()
+    if w >= h:
+        rw, rh = 416, max(1, h * 416 // w)
+    else:
+        rh, rw = 416, max(1, w * 416 // h)
+    top, left = (416 - rh) // 2, (416 - rw) // 2
+    geometry = (top, left, rh, rw)
+    resize = cv2.resize
+    canvas = np.full((416, 416, 3), 0, dtype=np.uint8)
+    canvas[top:top + rh, left:left + rw] = resize(
+        frame, (rw, rh), interpolation=cv2.INTER_AREA
+    )
+    expected = cv2.dnn.blobFromImage(canvas, swapRB=True, ddepth=cv2.CV_32F)
+    expected -= np.asarray(MEAN, dtype=np.float32).reshape(1, 3, 1, 1)
+    expected /= np.asarray(STD, dtype=np.float32).reshape(1, 3, 1, 1)
+    calls = []
+
+    def spy(src, size, **kwargs):
+        calls.append(kwargs["dst"].shape)
+        return resize(src, size, **kwargs)
+
+    monkeypatch.setattr(cv2, "resize", spy)
+    actual, transform = prepare_input(frame)
+    assert transform == geometry
+    assert calls == ([] if (rw, rh) == (w, h) else [(rh, rw, 3)])
+    np.testing.assert_array_equal(actual, expected)
+    np.testing.assert_array_equal(frame, before)

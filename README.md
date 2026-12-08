@@ -2,9 +2,11 @@
 
 Prototipo de visión artificial local para investigar acontecimientos observables en vídeo. Proyecto empresarial y base de investigación del TFG de Matemáticas e Ingeniería de Software.
 
-## Estado actual — 8 de diciembre de 2026
+## Estado actual — 9 de diciembre de 2026
 
 Sanvic procesa vídeo local, identifica cambios visuales, los agrupa en episodios temporales y puede ejecutar un detector neuronal de objetos. La red es opcional: requiere un modelo local aprobado y no se descarga nada durante la ejecución.
+
+El mantenimiento matemático de [#161](https://github.com/SantiagoMB7766/Sanvic/pull/161) está integrado: evaluación espacial/temporal, ranking estable y reducción de asignaciones neuronales. Ver [experimento 040](docs/EXPERIMENTO_040.md). La evaluación representativa sigue pendiente.
 
 Detectar un objeto no permite concluir que se ha producido un hurto, una agresión o un accidente. Todavía no hay clasificador de incidentes ni validación para vigilancia operativa.
 

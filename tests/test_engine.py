@@ -135,10 +135,11 @@ def test_negative_time_rejected():
 def test_compensation_uses_bounded_signed_grid_without_byte_overflow(shape, change):
     before = np.full(shape, 220 if change < 0 else 20, dtype=np.uint8)
     after = np.full(shape, int(before[0, 0]) + change, dtype=np.uint8)
-    partition = np.partition
-    with patch("sanvic.engine.np.partition", wraps=partition) as select:
+    subtract = np.subtract
+    with patch("sanvic.engine.np.subtract", wraps=subtract) as difference:
         motion, shift = _compensated_motion(after, before)
-    assert select.call_args.args[0].size <= 1024
+    assert difference.call_args.args[0].size <= 1024
+    assert difference.call_args.kwargs["dtype"] == np.int16
     assert shift == change and motion == 0
 
 
@@ -241,3 +242,24 @@ def test_identity_resize_elision_preserves_jpeg_motion_and_input(shape, strided)
         assert np.array_equal(new.previous, old.previous)
         assert tuple(new.buffer._items) == tuple(old.buffer._items)
         assert new.stats() == old.stats()
+
+
+@pytest.mark.parametrize("layout", ["normal", "reversed", "fortran"])
+def test_compensation_exact_against_sorted_lower_median(layout):
+    rng = np.random.default_rng(41)
+    for h, w in [(1, 1), (2, 2), (31, 32), (33, 63), (320, 320)]:
+        previous = rng.integers(0, 256, (h, w), dtype=np.uint8)
+        gray = rng.integers(0, 256, (h, w), dtype=np.uint8)
+        if layout == "reversed":
+            previous, gray = previous[:, ::-1], gray[:, ::-1]
+        elif layout == "fortran":
+            previous, gray = np.asfortranarray(previous), np.asfortranarray(gray)
+        before, after = previous.copy(), gray.copy()
+        sy, sx = (h + 31) // 32, (w + 31) // 32
+        delta = gray.astype(np.int16) - previous.astype(np.int16)
+        sample = sorted(delta[::sy, ::sx].ravel().tolist())
+        offset = sample[(len(sample) - 1) // 2]
+        motion = np.count_nonzero(np.abs(delta - offset) > 24) / gray.size
+        assert _compensated_motion(gray, previous) == (motion, offset)
+        np.testing.assert_array_equal(gray, after)
+        np.testing.assert_array_equal(previous, before)
