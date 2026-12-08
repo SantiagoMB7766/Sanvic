@@ -26,6 +26,22 @@ def inventory(root: Path) -> dict:
     version = tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"]
     report = json.loads(_sbom(files, version))
     components = report["components"]
+    reviewed = {}
+    for row in (root / "docs/licenses/python-wheel-review.tsv").read_text().splitlines():
+        if not row.startswith("#"):
+            name, pinned, digest, evidence = row.split("\t")
+            reviewed[name, pinned, digest] = evidence
+    for component in components:
+        for integrity in component.get("hashes", []):
+            normalized = re.sub(r"[-_.]+", "-", component["name"]).lower()
+            key = (normalized, component["version"], integrity["content"])
+            if component["purl"].startswith("pkg:pypi/") and key in reviewed:
+                component["properties"].extend([
+                    _property("reviewed-wheel-sha256", key[2]),
+                    _property("reviewed-wheel-license-evidence", reviewed.pop(key)),
+                ])
+    if reviewed:
+        raise ValueError("Hay evidencia de ruedas que ya no coincide con los locks.")
     observed = {}
     for package in distributions():
         name, installed = package.metadata.get("Name", ""), package.version or ""
