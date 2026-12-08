@@ -161,9 +161,18 @@ class PresenceEvaluator:
             raise ValueError("Merge requires distinct, finished presence evaluations")
         hits = self.observed_runs + other.observed_runs
         if other.observed_runs:
-            self._mean_delay += (other._mean_delay - self._mean_delay) * (
-                other.observed_runs / hits
-            )
+            if not self.observed_runs:
+                self._mean_delay = other._mean_delay
+            elif other.observed_runs > self.observed_runs:
+                # Anchor at the heavier group: a weight near one can round
+                # to one and cancel the smaller group's contribution.
+                self._mean_delay = other._mean_delay + (
+                    self._mean_delay - other._mean_delay
+                ) * (self.observed_runs / hits)
+            else:
+                self._mean_delay += (other._mean_delay - self._mean_delay) * (
+                    other.observed_runs / hits
+                )
             self._max_delay = max(self._max_delay, other._max_delay)
         for field in (
             "frames",
