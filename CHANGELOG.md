@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- #48: propuesta documental de contrato v1 para traducir fixtures locales al perfil sintético existente, con casos de aceptación y decisiones pendientes de ambos socios. Sin cambios de ejecución.
 - Corpus público 001 (#128): 16 fotografías de los autores con licencia/versionado y expediente conservados fuera de Git; preparación PNG acotada y colección CVAT → sesiones de un fotograma sin inventar negativos. Control explícito de hilos en la nueva CLI y liberación de buffers medidos en EXPERIMENTO_020.md. C02 aporta cuatro puntos tras integrar; anotaciones, test reservado y evaluación real pendientes.
 - Incertidumbre temporal (#123): factores de raíz cuadrada y rotación de Givens conservan residuos pequeños que antes desaparecían por cancelación o underflow; mantienen el estado O(1) y los límites públicos. Oráculo de alta precisión, comparación de coste y regresiones del recorrido extracción/CVAT/auditoría en EXPERIMENTO_019.md. Sin validación de incertidumbre real ni nuevos criterios del MVP.
 - Línea Santiago (#50/#90): consolidación de extracción PNG y catálogo, selección offline de candidatos Open Images, prototipos vectoriales y filtro exacto de objectness YOLOX. Cache de normas y recorte escalar de similitud medidos aisladamente; no mejora neuronal real demostrada.
