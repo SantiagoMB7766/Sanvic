@@ -307,9 +307,13 @@ antes de cambiar las interfaces.
 - Base de trabajo `d2cd5e3`: [#137](https://github.com/SantiagoMB7766/Sanvic/pull/137)
   integrada. Coteja dimensiones CVAT con su procedencia y dos revisiones
   humanas offline; la evaluación de cajas conserva el resultado al omitir
-  el grafo para listas ordenadas idénticas. #50 aún necesita el expediente
-  externo, anotaciones independientes adjudicadas y grupos/particiones
-  reservados. #138/#140 siguen a cargo de Santiago.
+  el grafo para listas ordenadas idénticas. Según el
+  [relevo de Santiago](https://github.com/SantiagoMB7766/Sanvic/issues/135#issuecomment-7524218206),
+  #50/#51/#52 se cerraron administrativamente (`NOT_PLANNED`); sus
+  criterios y dependencias siguen pendientes. #50 aún necesita el
+  expediente externo, dos revisiones adjudicadas y grupos/particiones
+  reservados. Siguen sin evidencia representativa #51 y #52. #138/#140
+  siguen a cargo de Santiago.
 - Ramas propias actualizadas a esa base, sin conflictos y con sus
   aportaciones concurrentes conservadas: [#142 `3d8e0ff`](https://github.com/SantiagoMB7766/Sanvic/commit/3d8e0ff),
   [#143 `f8402bd`](https://github.com/SantiagoMB7766/Sanvic/commit/f8402bd)
