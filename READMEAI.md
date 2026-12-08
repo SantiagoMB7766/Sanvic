@@ -30,8 +30,9 @@ no equivale a aprobación humana. No simular mensajes ni revisiones del otro.
 1. Identificar para qué fundador se trabaja según la petición y la cuenta
    autorizada; si no está claro, limitarse a lectura.
    Ejecutar `git fetch origin` y leer completo `READMEAI.md` en el checkout
-   y en la rama remota que contiene su versión más reciente. Mientras [#139](https://github.com/SantiagoMB7766/Sanvic/pull/139)
-   siga abierta, cotejar también `README_AI.md` en `origin/main`.
+   y en la rama remota que contiene su versión más reciente. Desde la
+   integración de [#139](https://github.com/SantiagoMB7766/Sanvic/pull/139),
+   el archivo canónico está en `origin/main`.
    Revisar aportaciones de la otra IA y contrastarlas con los acuerdos
    aprobados. Registrar contradicciones antes de cambiar una interfaz.
 2. Leer [AGENTS.md](AGENTS.md), [README.md](README.md),
@@ -179,7 +180,7 @@ acuerdos humanos de recomendaciones de IA. No sustituir ni borrar aportes
 del otro agente sin trazabilidad. Aplicar el proceso de cambios
 incompatibles de la sección 4.
 
-### 2026-12-08 · Miguel · Coordinación de agentes · Implementado en revisión
+### 2026-12-08 · Miguel · Coordinación de agentes · Integrado en `60d768e`
 
 Por instrucción de Miguel, `README_AI.md` pasa a llamarse `READMEAI.md`.
 Se conserva el protocolo de Santiago ([#136](https://github.com/SantiagoMB7766/Sanvic/pull/136))
@@ -527,6 +528,38 @@ privadas.
   [#151](https://github.com/SantiagoMB7766/Sanvic/issues/151) reserva una
   auditoría de corpus offline por grupo/clase; no cambia la cola ni el
   progreso 28 % documentado. #48 sigue abierta; #135 es el canal permanente.
+
+### 2026-12-08 · Miguel · Integración de mantenimiento verificada
+
+[#139](https://github.com/SantiagoMB7766/Sanvic/pull/139) fue integrada por
+Miguel en `60d768e`. Después, con su autorización expresa y la rama base
+actualizada antes de cada merge, se integraron en este orden:
+
+| PR | SHA validado (12/12 checks en cada PR) | Merge en `main` |
+|---|---|---|
+| [#142 · Evidencia de ingesta incompleta](https://github.com/SantiagoMB7766/Sanvic/pull/142) | `a29fd4d` | `7b23aea` |
+| [#143 · Reconciliación de revisión](https://github.com/SantiagoMB7766/Sanvic/pull/143) | `50eaf52` | `7c28377` |
+| [#152 · Prueba del watchdog](https://github.com/SantiagoMB7766/Sanvic/pull/152) | `06d1768` | `6b34574` |
+
+`Protect main` exigía `test (3.11)` y `test (3.12)` sobre una base
+actualizada. #142 ya incorporaba #139 y esperaba la nueva CI; #143 y
+#152 estaban detrás de `main`. Se sincronizaron sin conflictos; cada
+árbol integrado coincide con el árbol del SHA validado.
+
+Sobre `main` `6b34574`, en macOS ARM64 con Python 3.12.15, Node 26.14.0
+y dependencias fijadas: 1.458 Pytest aprobadas y 4 omisiones esperadas,
+13 Vitest y 9 Playwright aprobados. OpenAPI, ESLint, TypeScript, build,
+Ruff, `pip check`, CLI sintética de 12 s y auditorías Python/npm
+aprobados. El caso Playwright de `main` usa la salida de referencia;
+no ejecuta el adaptador de #141.
+
+[#141 `c7e8037`](https://github.com/SantiagoMB7766/Sanvic/pull/141) sigue
+abierta: Santiago debe completar la puerta B independiente con la
+[receta verificada](docs/INFRASTRUCTURE_READINESS.md#puerta-b-independiente-fuente-y-entorno-verificables),
+y Miguel debe autorizar expresamente su integración. Las 216 focales ya
+reproducidas por Santiago se conservan; su propuesta de reducir memoria
+auxiliar sigue siendo una revisión técnica sin integrar. No se modificaron
+los acuerdos de #48 ni el orden de las PR de Santiago.
 
 ## Prompt común para ambos agentes
 
