@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Preparación de aprendizaje (#50): selector offline acotado de IDs candidatos Open Images V6, con filtros explícitos y sin descargar medios ni generar referencias completas.
 - Tipado Python (#99): contratos de backend, captura supervisada y operaciones sin cambiar OpenAPI; referencia reproducible para los módulos compartidos y de evaluación.
 - Diagnóstico exportable (#92): informe JSON local con campos técnicos permitidos, publicación exclusiva y exclusión de secretos, identificadores y datos de eventos.
 - Actualización sintética (#96): preparación local de builds estáticos, comprobaciones de compatibilidad, copia previa y rollback de selección sin revertir SQLite.
