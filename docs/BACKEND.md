@@ -92,4 +92,6 @@ La retención corre desde el momento de admisión, para pendientes y finalizadas
 
 Borrado lógico no equivale a borrado físico irreversible. SQLite solicita `secure_delete` en escrituras, pero journals, WAL si se habilita externamente, snapshots, medios y copias pueden conservar bytes o datos anteriores. Mantener el presupuesto y la caducidad de copias por separado; una restauración puede reintroducir registros. El comprobante no certifica el estado de otros archivos o medios.
 
+Para contrastar dos versiones sin tocar una instalación, usa el [ensayo desechable de compatibilidad](BACKEND_COMPATIBILITY.md).
+
 Para [#55](https://github.com/SantiagoMB7766/Sanvic/issues/55) se requiere integrar este backend, autorizar la fase y acordar cómo el cliente manejará credenciales, errores, cursores y refresco de alertas. Implementación de la interfaz y conexión a eventos reales quedan fuera del prototipo.

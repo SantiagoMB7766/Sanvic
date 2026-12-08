@@ -161,6 +161,9 @@ def commands(state: Path, config: Config) -> dict[str, list[str]]:
 
 def guard(argv: list[str]) -> int:
     """Own only a direct Popen child. EOF on stdin also stops it after supervisor death."""
+    if sys.platform == "linux":
+        child_entry = Path(__file__).with_name("_guard_linux.py")
+        argv = [sys.executable, str(child_entry), str(os.getpid()), *argv]
     child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL)
     try:
@@ -211,6 +214,7 @@ def supervise(state: Path, generation: str) -> int:
             workers: dict[str, subprocess.Popen] = {}
             failure = None
             ready = False
+            guard_lost = False
             role = "backend"
             try:
                 publish("starting", "starting")
@@ -229,10 +233,11 @@ def supervise(state: Path, generation: str) -> int:
                     )
                     workers[role] = worker
                     guards[role] = worker.pid
-                    if not select.select([worker.stdout], [], [], max(0, deadline - time.monotonic()))[0]:
+                    output = worker.stdout
+                    if output is None or not select.select([output], [], [], max(0, deadline - time.monotonic()))[0]:
                         raise TimeoutError
-                    pids[role] = int(worker.stdout.readline(32))
-                    worker.stdout.close()
+                    pids[role] = int(output.readline(32))
+                    output.close()
                 backend_ready = False
                 frontend_ready = False
                 while not stop_file.exists() and time.monotonic() < deadline:
@@ -256,7 +261,8 @@ def supervise(state: Path, generation: str) -> int:
                     while not stop_file.exists():
                         failed = next((name for name, worker in workers.items() if worker.poll() is not None), None)
                         if failed:
-                            failure = f"{failed}_exited"
+                            guard_lost = (workers[failed].returncode or 0) < 0
+                            failure = "guard_exited_by_signal" if guard_lost else f"{failed}_exited"
                             break
                         moment = time.monotonic()
                         if (config.watchdog and moment - ready_at >= config.health_grace_seconds
@@ -287,7 +293,8 @@ def supervise(state: Path, generation: str) -> int:
                 for worker in workers.values():
                     if worker.stdout and not worker.stdout.closed:
                         worker.stdout.close()
-                    worker.stdin.close()
+                    if worker.stdin is not None:
+                        worker.stdin.close()
                 for worker in workers.values():
                     worker.wait()
                 pids.clear()
@@ -295,6 +302,14 @@ def supervise(state: Path, generation: str) -> int:
 
             if stop_file.exists():
                 break
+            if guard_lost and sys.platform != "linux":
+                try:
+                    with available_ports(config):
+                        pass
+                except OperationError:
+                    # Ports prove occupation only, never ownership. Do not retry or signal.
+                    publish("failed", "guard_lost_ports_occupied", error=True)
+                    return 1
             if not ready or retries >= config.restart_attempts:
                 publish("failed", failure or "startup_failed", error=True)
                 return 1
@@ -398,7 +413,7 @@ def diagnose(state: Path, config: Config, *, detailed: bool) -> dict:
     if detailed:
         live_config = replace(config, database=snapshot["database"]) if active and "database" in snapshot else config
         db = database_path(state, live_config)
-        db_info = {"status": "missing", "bytes": None}
+        db_info: dict[str, str | int | None] = {"status": "missing", "bytes": None}
         if db.exists():
             db_info = {"status": "unavailable", "bytes": db.stat().st_size}
             try:

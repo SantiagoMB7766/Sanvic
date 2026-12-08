@@ -1,7 +1,7 @@
 """FastAPI adapter for the versioned localhost-only synthetic service."""
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import asynccontextmanager, suppress
 import json
 import logging
@@ -42,7 +42,7 @@ _HTTP_CODES = {
     400: "invalid_request", 401: "unauthenticated", 403: "forbidden", 404: "not_found",
     405: "method_not_allowed", 408: "request_timeout", 413: "body_too_large", 415: "unsupported_media_type",
 }
-_ERRORS = {
+_ERRORS: dict[int | str, dict[str, object]] = {
     status: {"model": ErrorResponse, "description": description}
     for status, description in (
         (400, "Invalid request"), (401, "Invalid or missing bearer credential"),
@@ -94,9 +94,17 @@ def _request_body(schema: dict, example: dict) -> dict:
 
 
 def _error(
-    status: int, code: str, *, retryable: bool = False, headers: dict[str, str] | None = None,
+    status: int, code: str, *, retryable: bool = False, headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
     return JSONResponse(ErrorResponse(code=code, retryable=retryable).model_dump(), status, headers)
+
+
+class _SanvicAPI(FastAPI):
+    def openapi(self) -> dict:
+        specification = super().openapi()
+        # FastAPI drops nested nulls and rounds int64 bounds in arbitrary examples.
+        specification["paths"][f"{_PREFIX}/events"]["post"].update(_request_body(_EVENT_SCHEMA, _EVENT_EXAMPLE))
+        return specification
 
 
 async def _read_json_body(request: Request) -> bytes:
@@ -160,7 +168,7 @@ def create_app(settings: Settings, *, clock_ns: Callable[[], int] = time.time_ns
             with suppress(asyncio.CancelledError):
                 await task
 
-    app = FastAPI(
+    app = _SanvicAPI(
         title="Sanvic · Synthetic review API", version="1.0.0", lifespan=lifespan,
         openapi_url=f"{_PREFIX}/openapi.json", docs_url=None, redoc_url=None,
         redirect_slashes=False,
@@ -276,14 +284,4 @@ def create_app(settings: Settings, *, clock_ns: Callable[[], int] = time.time_ns
     def delete(alert_id: _ALERT_ID) -> DeleteResponse:
         return DeleteResponse.from_record(repo.delete(alert_id))
 
-    generate_openapi = app.openapi
-
-    def openapi() -> dict:
-        specification = generate_openapi()
-        # FastAPI's schema serializer drops nested nulls and rounds int64 bounds
-        # in arbitrary examples. Insert the exact wire contract after generation.
-        specification["paths"][f"{_PREFIX}/events"]["post"].update(_request_body(_EVENT_SCHEMA, _EVENT_EXAMPLE))
-        return specification
-
-    app.openapi = openapi
     return app
