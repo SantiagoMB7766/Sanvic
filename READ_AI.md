@@ -138,6 +138,8 @@ La migración conserva los acuerdos y evidencias de la [memoria anterior en main
 
 - #156 integrada por Santiago por petición explícita en `f3e19d40c6df2d09ec09d6d187d5b5b3fcbc76a1`, head `192fe4d`, 12/12 checks, scripts del laboratorio idénticos a los reproducidos en ambas líneas; el informe añade resultados Linux. #159 sincronizada en `55f6318` sobre ese main, cinco blobs idénticos, CI nueva pendiente. #160 sigue después. No modifica contratos, protecciones, ni progreso 28%.
 
+- #159 integrada en `35a680956b5fa65fc3602dfb4db918319fcf6ccb` con 12/12 checks en `55f6318` y árbol idéntico. #160 sincronizada en `f1192a4511a047e3e55150d9586070a7b6ddabc1`: seis blobs técnicos intactos, README/CHANGELOG/WEBCAM_DEMO/PREVIEW y Exp.034 reconciliados con las pruebas ya ejecutadas, sin cambios de código respecto a 5d94ebc. CI exacta en curso; falta retest físico. No se crean PR ni issues nuevas.
+
 ## 4. Límites y documentación de referencia
 
 - [TEAM](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/TEAM.md), [ROADMAP](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/ROADMAP.md), [INTERFACES](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/INTERFACES.md), [AGENTS](https://github.com/SantiagoMB7766/Sanvic/blob/main/AGENTS.md), [COLABORACION](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/COLABORACION.md), [DEVELOPMENT_WORKFLOW](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/DEVELOPMENT_WORKFLOW.md).
