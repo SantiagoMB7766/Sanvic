@@ -309,6 +309,29 @@ def create(state: Path, config: Config, *, label: str | None = None, clock=None)
         return _create(state, config, label=label, clock=clock)
 
 
+def snapshot(source_path: Path, target: Path, *, max_bytes: int | None = None) -> None:
+    """Write a consistent snapshot to a new private file."""
+    check_private_file(source_path)
+    _check_sidecars(source_path, allow_private=True)
+    os.close(os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+    deadline = time.monotonic() + 30
+
+    with closing(sqlite3.connect(source_path.as_uri() + "?mode=ro", uri=True, timeout=2)) as source:
+        source.execute("PRAGMA trusted_schema = OFF")
+        page_size = source.execute("PRAGMA page_size").fetchone()[0]
+
+        def progress(status: int, remaining: int, total: int) -> None:
+            if max_bytes is not None and total * page_size > max_bytes:
+                raise BackupError("backup_quota_exceeded")
+            if time.monotonic() >= deadline:
+                raise BackupError("backup_failed")
+
+        with closing(sqlite3.connect(target)) as destination:
+            source.backup(destination, pages=128, progress=progress)
+            if destination.execute("PRAGMA journal_mode=DELETE").fetchone() != ("delete",):
+                raise BackupError("backup_failed")
+
+
 def _create(state: Path, config: Config, *, label: str | None, clock) -> dict:
     if label is not None and (not isinstance(label, str) or not _LABEL.fullmatch(label)):
         raise BackupError("invalid_backup_label")
@@ -332,22 +355,8 @@ def _create(state: Path, config: Config, *, label: str | None, clock) -> dict:
     temporary_database = directory / f".{name}-{uuid4().hex}.tmp"
     temporary_metadata = directory / f".{_metadata_name(name)}-{uuid4().hex}.tmp"
     try:
-        descriptor = os.open(temporary_database, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        os.close(descriptor)
         try:
-            deadline = time.monotonic() + 30
-
-            def progress(status: int, remaining: int, total: int) -> None:
-                if time.monotonic() >= deadline:
-                    raise BackupError("backup_failed")
-
-            with closing(sqlite3.connect(source_path.as_uri() + "?mode=ro", uri=True, timeout=2)) as source:
-                source.execute("PRAGMA trusted_schema = OFF")
-                with closing(sqlite3.connect(temporary_database)) as destination:
-                    source.backup(destination, pages=128, progress=progress)
-                    if destination.execute("PRAGMA journal_mode=DELETE").fetchone() != ("delete",):
-                        raise BackupError("backup_failed")
-            os.chmod(temporary_database, 0o600)
+            snapshot(source_path, temporary_database)
             observed = temporary_database.stat().st_size
             if observed > limit:
                 raise BackupError("backup_quota_exceeded")
@@ -455,6 +464,13 @@ def _restore(state: Path, config: Config, name: str, *, target: Path | None, rep
     metadata = verify(state, name)
     directory = _backup_directory(state, create=False)
     source = directory / _valid_name(name)
+    return publish_restore(state, config, source, metadata, target=target, replace=replace)
+
+
+def publish_restore(state: Path, config: Config, source: Path, metadata: dict, *,
+                    target: Path | None, replace: bool) -> dict:
+    """Publish a validated snapshot while the caller holds service and backup locks."""
+    directory = _backup_directory(state, create=False)
     destination = _restore_target(state, config, target)
     if destination.is_symlink():
         raise BackupError("restore_target_symlink")
