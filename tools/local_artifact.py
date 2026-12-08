@@ -32,6 +32,7 @@ _HEX = re.compile(r"[a-f0-9]{64}")
 _NAME = re.compile(r"[-a-zA-Z0-9_./@]+")
 _MANIFEST = "MANIFEST.json"
 _SBOM = "SBOM.cdx.json"
+_METADATA_FILES = {"pyproject.toml", "requirements-dev.lock", "frontend/package-lock.json", "frontend/.nvmrc"}
 _BACKEND_SMOKE = """
 import json
 from pathlib import Path
@@ -69,6 +70,25 @@ def _json(value: object) -> bytes:
 
 def _hash(data: bytes) -> str:
     return sha256(data).hexdigest()
+
+
+def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Clave JSON repetida.")
+        result[key] = value
+    return result
+
+
+def _validate_tree(names: set[str]) -> None:
+    # A valid snapshot extracts to the same tree on case-sensitive and default macOS volumes.
+    paths: dict[str, str] = {}
+    for name in sorted(names):
+        for path in (PurePosixPath(name), *PurePosixPath(name).parents):
+            spelling = path.as_posix()
+            if paths.setdefault(spelling.lower(), spelling) != spelling or (spelling != name and spelling in names):
+                raise ValueError("Rutas ambiguas en el artefacto.")
 
 
 def _allowed(name: str) -> bool:
@@ -118,8 +138,10 @@ def _sbom(files: dict[str, bytes], version: str) -> bytes:
     for requirement in lock.replace("\\\n", "").splitlines():
         if not requirement or requirement.lstrip().startswith("#"):
             continue
-        match = re.fullmatch(r"([\w.-]+)==([^\s;]+)\s*(?:;\s*(.+?))?\s+((?:--hash=sha256:[a-f0-9]{64}\s*)+)",
-                             requirement)
+        match = re.fullmatch(
+            r"([a-zA-Z0-9_.-]+)==([a-zA-Z0-9_.+!]+)\s*(?:;\s*([a-zA-Z0-9_ .*'\"!<>=()]+?))?"
+            r"\s+((?:--hash=sha256:[a-f0-9]{64}\s*)+)", requirement,
+        )
         if match is None:
             raise ValueError("Entrada del lock Python fuera del formato fijado con SHA-256.")
         name, pinned, marker, hashes = match.groups()
@@ -130,7 +152,7 @@ def _sbom(files: dict[str, bytes], version: str) -> bytes:
                            {"name": "sanvic:python-marker", "value": marker or ""}],
         }
         components.append(component)
-    packages = json.loads(files["frontend/package-lock.json"])["packages"]
+    packages = json.loads(files["frontend/package-lock.json"], object_pairs_hook=_unique_object)["packages"]
     for path, entry in sorted(packages.items()):
         if not path:
             continue
@@ -166,6 +188,7 @@ def build(repo: Path, ref: str, output: Path) -> str:
         text=True, timeout=5,
     ).strip()
     files = _sources(repo, commit)
+    _validate_tree(set(files) | {_MANIFEST, _SBOM})
     project = tomllib.loads(files["pyproject.toml"].decode())["project"]
     files[_SBOM] = _sbom(files, project["version"])
     files[_MANIFEST] = _json({
@@ -207,19 +230,31 @@ def _verified_archive(artifact: Path, expected: str) -> tuple[bytes, dict]:
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         entries = archive.infolist()
         names = {entry.filename for entry in entries}
-        if (len(entries) != len(names) or not {_MANIFEST, _SBOM} <= names
+        if (len(entries) != len(names) or not (_METADATA_FILES | {_MANIFEST, _SBOM}) <= names
                 or sum(entry.file_size for entry in entries) > _LIMIT
                 or any(entry.compress_type != zipfile.ZIP_STORED
+                       or not stat.S_ISREG(entry.external_attr >> 16)
+                       or entry.orig_filename != entry.filename
                        or (entry.filename not in {_MANIFEST, _SBOM} and not _allowed(entry.filename))
                        for entry in entries)):
             raise ValueError("Entradas inválidas en el artefacto.")
-        manifest = json.loads(archive.read(_MANIFEST))
-        if manifest["format"] != 1 or manifest["files"].keys() != names - {_MANIFEST}:
+        _validate_tree(names)
+        manifest = json.loads(archive.read(_MANIFEST), object_pairs_hook=_unique_object)
+        if (type(manifest["format"]) is not int or manifest["format"] != 1
+                or not re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", manifest["commit"])
+                or manifest["license_status"] != "internal; source-license-agreement-pending"
+                or manifest["files"].keys() != names - {_MANIFEST}):
             raise ValueError("El manifiesto no coincide con los miembros.")
         for name, metadata in manifest["files"].items():
             contents = archive.read(name)
             if metadata != {"bytes": len(contents), "sha256": _hash(contents)}:
                 raise ValueError("El contenido no coincide con el manifiesto.")
+        inputs = {name: archive.read(name) for name in _METADATA_FILES}
+        project = tomllib.loads(inputs["pyproject.toml"].decode())["project"]
+        if (manifest["version"] != project["version"] or manifest["requires_python"] != project["requires-python"]
+                or manifest["node_version"] != inputs["frontend/.nvmrc"].decode().strip()
+                or archive.read(_SBOM) != _sbom(inputs, project["version"])):
+            raise ValueError("Metadatos o SBOM incoherentes con las fuentes.")
         return data, manifest
 
 
@@ -255,10 +290,7 @@ def stage_backend(artifact: Path, expected: str, wheelhouse: Path, destination: 
         raise ValueError("Se necesita Python 3.12 y la huella OpenAPI aprobada.")
     if not wheelhouse.is_dir():
         raise ValueError("Se necesita un directorio local de wheels previamente preparado.")
-    with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        _sbom({name: archive.read(name) for name in ("requirements-dev.lock", "frontend/package-lock.json")},
-              manifest["version"])
-    destination = destination.resolve()
+    destination = destination.absolute()
     destination.mkdir(mode=0o700)
     source = destination / "source"
     source.mkdir(mode=0o700)
@@ -266,7 +298,8 @@ def stage_backend(artifact: Path, expected: str, wheelhouse: Path, destination: 
         for name in manifest["files"]:
             path = source / name
             path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            path.write_bytes(archive.read(name))
+            with path.open("xb") as stream:
+                stream.write(archive.read(name))
     env = {key: os.environ[key] for key in ("PATH", "TMPDIR", "LANG") if key in os.environ}
     env.update(PIP_CONFIG_FILE=os.devnull, PIP_DISABLE_PIP_VERSION_CHECK="1",
                PIP_NO_INDEX="1", PYTHONNOUSERSITE="1", HOME=str(destination))
