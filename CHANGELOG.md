@@ -1,6 +1,7 @@
 # Historial
 ## En desarrollo
 - #48: contrato v1 aprobado para traducir fixtures locales al perfil sintético existente, con vector de referencia y puertas de aceptación. Sin cambios de ejecución.
+- #48: adaptador CLI para fixtures completos v1, validación previa a la ingesta, reintentos acotados en loopback y viaje completo hasta revisión y auditoría sobre SQLite desechable.
 - Lectura de imágenes (#50): se lee el tamaño observado en vez del presupuesto máximo, con detección de discrepancias de tamaño y SHA-256 previo al decodificador. Regresión de desbordamiento y comparación aislada en EXPERIMENTO_021.md; sin cambios de contratos ni puntuación de progreso.
 - Corpus público 001 (#128): 16 fotografías de los autores con licencia/versionado y expediente conservados fuera de Git; preparación PNG acotada y colección CVAT → sesiones de un fotograma sin inventar negativos. Control explícito de hilos en la nueva CLI y liberación de buffers medidos en EXPERIMENTO_020.md. C02 aporta cuatro puntos tras integrar; anotaciones, test reservado y evaluación real pendientes.
 - Incertidumbre temporal (#123): factores de raíz cuadrada y rotación de Givens conservan residuos pequeños que antes desaparecían por cancelación o underflow; mantienen el estado O(1) y los límites públicos. Oráculo de alta precisión, comparación de coste y regresiones del recorrido extracción/CVAT/auditoría en EXPERIMENTO_019.md. Sin validación de incertidumbre real ni nuevos criterios del MVP.

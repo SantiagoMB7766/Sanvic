@@ -157,7 +157,7 @@ El segundo adaptador y la comparación aislada ya están implementados y medidos
 
 El [backend local](docs/BACKEND.md) y la [consola de revisión](docs/FRONTEND.md) permiten probar alertas sintéticas con persistencia. RTSP/ONVIF, Windows, multicámara e integración de eventos reales siguen en el [roadmap](docs/ROADMAP.md). Sanvic OS permanece como investigación futura, después de validar motor y modelos en hardware real.
 
-El [contrato aprobado del adaptador sintético](docs/decisions/0033-synthetic-adapter-contract-proposal.md) reúne el fixture, los casos de aceptación y el acuerdo D1–D6 de [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48). La implementación y las pruebas con el adaptador quedan como siguiente entregable.
+El [adaptador sintético](docs/decisions/0033-synthetic-adapter-contract-proposal.md#ejecución-local) admite fixtures completos v1 desde una CLI, valida su cobertura y solo envía eventos explícitos al backend local. El ADR documenta D1–D6 de [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48) y cómo reproducir las puertas A/B. Siguiente paso: revisión cruzada de los vectores y la compatibilidad; el productor real requiere su propio contrato y evidencia.
 
 ## Código y documentación
 
