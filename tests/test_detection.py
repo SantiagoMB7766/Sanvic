@@ -407,3 +407,16 @@ def test_dense_yolox_decode_preserves_complete_detections(monkeypatch):
                             np.argsort(-scores[indices], kind="stable")[:k]])
     assert actual and actual == decode(output)
     np.testing.assert_array_equal(output, before)
+
+
+def test_equal_dense_scores_skip_partition(monkeypatch):
+    from sanvic.detection import _stable_top_k
+
+    def unexpected(*args, **kwargs):
+        raise AssertionError("Equal scores require neither partition nor sorting")
+
+    monkeypatch.setattr("sanvic.detection.np.partition", unexpected)
+    monkeypatch.setattr("sanvic.detection.np.argsort", unexpected)
+    scores = np.full(8400, .5, dtype=np.float32)
+    indices = np.arange(0, len(scores), 2)
+    np.testing.assert_array_equal(_stable_top_k(scores, indices, 300), indices[:300])

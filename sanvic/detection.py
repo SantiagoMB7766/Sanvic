@@ -208,6 +208,8 @@ def _stable_top_k(scores: np.ndarray, indices: np.ndarray, top_k: int) -> np.nda
     """Rank finite scores from ascending indices, preserving the original ties."""
     values = scores[indices]
     if len(indices) >= 2048 and len(indices) > 4 * top_k:
+        if values[0] == values[-1] and np.all(values == values[0]):
+            return indices[:top_k]
         # Partition finds the cutoff, not a stable subset. Select all scores
         # above it and only the earliest remaining ties in original row order.
         cutoff = np.partition(values, len(values) - top_k)[len(values) - top_k]
