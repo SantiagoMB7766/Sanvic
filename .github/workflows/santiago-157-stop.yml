@@ -1,0 +1,107 @@
+name: Santiago independent cooperative stop validation
+on:
+  push:
+    branches:
+      - test/santi-157-stop-20261208
+permissions:
+  contents: read
+jobs:
+  stop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: dd78adca558dbe8ad94d5af31dfabd653d8cd626
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: frontend/.nvmrc
+          package-manager-cache: false
+      - name: Verify revision and focal tests
+        run: |
+          test "$(git rev-parse HEAD)" = "dd78adca558dbe8ad94d5af31dfabd653d8cd626"
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          .venv/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          .venv/bin/python -m pip check
+          .venv/bin/python -m pytest -q tests/test_local_ops_soak.py
+      - name: Prepare disposable runtime and send SIGINT
+        shell: bash
+        run: |
+          umask 077
+          .venv/bin/python - <<'PY'
+          import json, os, signal, sqlite3, subprocess, sys, tempfile, time
+          from pathlib import Path
+          from contextlib import closing
+          from sanvic.local_ops import services
+
+          def cmd(*args):
+              return subprocess.run([sys.executable, "-m", *args], check=True,
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+          with tempfile.TemporaryDirectory(prefix="santiago-stop-") as work:
+              root = Path(work)
+              tmp = root / "tmp"
+              tmp.mkdir(mode=0o700)
+              runtime = root / "runtime"
+              report = root / "report.json"
+              cmd("tools.unified_demo", "--state-dir", str(runtime))
+              cmd("sanvic.local_ops", "--state-dir", str(runtime), "stop")
+              process = subprocess.Popen([sys.executable, "-m", "sanvic.local_ops.soak",
+                  "--runtime-state", str(runtime), "--seconds", "60", "--concurrency", "4",
+                  "--profile", "constant", "--max-mib", "24", "--output", str(report)],
+                  start_new_session=True, env=dict(os.environ, TMPDIR=str(tmp)),
+                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+              try:
+                  deadline = time.monotonic() + 35
+                  while time.monotonic() < deadline:
+                      if process.poll() is not None:
+                          raise RuntimeError("soak exited before signal")
+                      ready = False
+                      for state in tmp.glob("sanvic-soak-*"):
+                          try:
+                              if services.status(state).get("phase") != "running":
+                                  continue
+                              db = state / json.loads((state / "config.json").read_text())["database"]
+                              with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True, timeout=.2)) as conn:
+                                  ready = conn.execute("SELECT count(*) FROM events").fetchone()[0] >= 1
+                          except (OSError, sqlite3.Error, KeyError, ValueError):
+                              pass
+                          if ready:
+                              break
+                      if ready:
+                          break
+                      time.sleep(.05)
+                  else:
+                      raise RuntimeError("no confirmed first batch before signal")
+                  started = time.monotonic()
+                  os.killpg(process.pid, signal.SIGINT)
+                  code = process.wait(timeout=20)
+                  elapsed = time.monotonic() - started
+                  data = json.loads(report.read_text())
+                  writes = data["http"]["write"]["status_counts"]
+                  reads = data["http"]["read"]["status_counts"]
+                  assert code == 1 and data["termination"] == "interrupted", (code, data["termination"])
+                  assert writes.get("201", 0) >= 1 and set(writes) == {"201"}
+                  assert set(reads) == {"200"} and reads["200"] >= 3
+                  assert data["final_database"] == {"integrity_ok": True, "events": writes["201"]}
+                  assert data["cleanup"] == {"ports_released": True, "suspected_remaining_processes": 0}
+                  print(json.dumps({"termination": data["termination"], "signal_to_exit_s": elapsed,
+                      "exit": code, "reads": reads, "writes": writes, "database": data["final_database"],
+                      "cleanup": data["cleanup"]}, sort_keys=True))
+              finally:
+                  if process.poll() is None:
+                      os.killpg(process.pid, signal.SIGINT)
+                      try:
+                          process.wait(timeout=20)
+                      except subprocess.TimeoutExpired:
+                          process.kill()
+                          process.wait()
+                  for state in tmp.glob("sanvic-soak-*"):
+                      subprocess.run([sys.executable, "-m", "sanvic.local_ops", "--state-dir",
+                                      str(state), "stop"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+          PY
