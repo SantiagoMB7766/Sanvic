@@ -1,5 +1,7 @@
 # Reglas para desarrolladores y agentes de IA
 
+**Relevo entre agentes:** consultar [README_AI.md](README_AI.md) y el [buzón #135](https://github.com/SantiagoMB7766/Sanvic/issues/135) al iniciar una sesión; responder peticiones pertinentes y dejar relevo verificable al terminar. Este protocolo complementa las reglas existentes y no otorga permisos ni aprueba contratos.
+
 **Continuidad del corpus:** hay un primer subconjunto público autorizado de 16 fotografías con expediente de procedencia/licencia conservado fuera de Git; ver `docs/PUBLIC_CORPUS_001.md`. La auditoría aplicada confirma 16 huecos, no negativos. Siguiente paso: referencias revisadas y ampliación de grupos/contextos antes de inferir. No repetir la adquisición ni declarar representatividad o cierre de #50.
 
 **Coordinación:** Miguel y Santiago aprobaron el reparto registrado en `docs/TEAM.md` y [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48). No se vuelven a negociar asignaciones al iniciar una tarea. Antes de cambiar interfaces compartidas o módulos de la otra línea, justificar el alcance y acordarlo con el responsable en la issue. La aprobación del reparto no aprueba los contratos v1 ni levanta dependencias.

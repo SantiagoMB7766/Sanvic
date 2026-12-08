@@ -124,12 +124,67 @@ Después de importar, aplicar `corpus_audit`, `corpus_preflight` y `corpus_media
 con los PNG y su índice. No inferir antes de congelar las referencias y
 revisar procedencia, grupos y cobertura según [CORPUS_PROTOCOL.md](CORPUS_PROTOCOL.md).
 
+## Continuidad de la revisión: siguiente sesión
+
+La adquisición ya terminó. Recuperar el TAR externo exacto de #128;
+no descargar una selección aproximada ni reconstruirla por nombres de clase.
+Si no está accesible, registrar el bloqueo en #50 y recuperar el archivo antes
+de anotar. Mantener el original y una copia de trabajo privada; inspeccionar
+las rutas del TAR antes de extraer y rechazar miembros que salgan de la raíz,
+enlaces y archivos especiales. No subir el paquete, rutas privadas, XML o
+referencias a Git.
+
+Sobre la carpeta preparada original, que contiene `manifest.jsonl`,
+`media-index.jsonl`, `images/` y `provenance.jsonl`:
+
+1. Verificar bytes y comprobar que el expediente coincide con la revisión de
+   origen y las 16 imágenes. Conservar los informes previos; las salidas
+   siguientes deben usar nombres nuevos en un directorio privado existente.
+2. Fijar por escrito el alcance y mapa de clases antes de inferir. Revisar
+   imagen por imagen sobre los PNG canónicos (sin autoetiquetado del modelo
+   evaluado). Registrar casos ocluidos, truncados, pequeños y ambiguos conforme
+   a CORPUS_PROTOCOL.md; dejar sin exportar lo que no se pueda revisar.
+3. Propuesta para este lote exploratorio de 16 fotos: segunda revisión
+   independiente de las 16, antes de ver predicciones. Registrar diferencias
+   de clase, caja, objetos omitidos, falsas cajas y decisión de adjudicación.
+   Si no hay segundo revisor, conservar el resultado como preliminar, sin
+   declarar referencias finales ni usar `--reviewed` indebidamente.
+4. Exportar CVAT for images 1.1 en orden/nombre canónico y contrastar
+   dimensiones de cada imagen con el PNG. Importar con el manifiesto original
+   y un mapeo completo de etiquetas, usando el comando de la sección anterior.
+   Una fila vacía requiere revisión explícita; una foto sin revisión es un hueco.
+5. Conservar XML, mapa, registro de desacuerdos y referencia adjudicada fuera
+   de Git. Aplicar los comandos siguientes antes de inferir.
+
+Ejemplo (sustituir las rutas por las del expediente privado;
+`prepared` es la raíz que contiene las imágenes, no `prepared/images`):
+
+```bash
+python -m sanvic.corpus_media \
+  --manifest prepared/manifest.jsonl --media-index prepared/media-index.jsonl \
+  --media-root prepared --report reports/media-check-02.json
+python -m sanvic.corpus_audit \
+  --manifest prepared/manifest.jsonl --annotations reviewed.jsonl \
+  --report reports/corpus-audit-02.json
+```
+
+Crear previamente `reports/` fuera de Git. Comparar el `manifest_sha256` de
+ambos informes. El objetivo del lote revisado es 16 sesiones de un frame
+y 16 referencias explícitas si se logra resolver todo; no convertir las
+omitidas en negativos ni forzar ese número si quedan casos pendientes.
+Comprobar soporte por clase y las negativas completas realmente observadas.
+Usar después `corpus_preflight` con clases y mínimos predeclarados del
+estudio, siguiendo CORPUS_PROTOCOL.md. Aunque se revisen las 16 fotos,
+validation/test permanecen vacíos y el único grupo train no satisface la
+separación requerida: no iniciar la comparación representativa #51.
+
+Ampliar con medios autorizados de orígenes y condiciones diferentes,
+conservar variantes relacionadas juntas y fijar grupos/particiones antes de
+evaluar. No dividir el lote actual para aparentar independencia.
+
 ## Progreso y siguiente entregable
 
-La adquisición, persistencia y expediente de estos medios públicos completan
-C02 una vez integrada esta entrega. Estado objetivo de main: F01–F05,
-C01–C02, **28/100**, 0 puntos preparados y 72 pendientes. Antes del merge,
-main conserva 24/100 y esta entrega aporta 4 puntos preparados.
+La adquisición, persistencia y expediente completaron C02 con [#130](https://github.com/SantiagoMB7766/Sanvic/pull/130), integrada en main `266b1f1` el 8 de diciembre. Estado integrado: F01–F05 y C01–C02, **28/100**, 0 puntos preparados y 72 pendientes (antes de #130: 24/100). CI posterior al merge: 48071322392 y 48071322017, ambas aprobadas.
 
 C03 no se completa: faltan particiones reservadas y revisión de alineación
 con referencias. C04 requiere anotaciones y su control de calidad; C05 exige
