@@ -184,9 +184,65 @@ Ambos agentes deben usar el nombre canónico y mantener #135 para peticiones.
 ### 2026-12-08 · Miguel y Santiago · Adaptador sintético · Aprobado
 
 Miguel comunicó el acuerdo humano D1–D6 en [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7522518537).
-Definición normativa, campos, motivos y vector en el ADR 0033 de [#133](https://github.com/SantiagoMB7766/Sanvic/pull/133).
-Santiago puede revisar los vectores sintéticos; siguen pendientes el reloj,
-origen, calidad temporal, empates, semántica y cobertura del productor real.
+El [ADR 0033](docs/decisions/0033-synthetic-adapter-contract-proposal.md)
+y su [vector](docs/decisions/examples/synthetic-adapter-v1.json) se integraron
+en [`6c73ff9` por #133](https://github.com/SantiagoMB7766/Sanvic/pull/133).
+
+- **D1–D2:** `synthetic-adapter-fixture/v1`, UTF-8 de hasta 64 KiB, 1–256
+  registros contiguos y secuencias consecutivas desde cero. El ADR fija
+  campos, tipos e IDs ASCII. `source_id` y `session_id` usan `synthetic-`.
+  Ns enteros de sesión hasta `2**63-1`, intervalos `[start_ns,end_ns)`,
+  huecos explícitos y nueva sesión al reset. Los tiempos de admisión y
+  revisión son tiempos de pared del backend.
+- **D3–D4:** UUID5 documentado por fuente/sesión/escenario/secuencia;
+  mantener el ID y cuerpo al reintentar. Solo `event` explícito produce
+  `observable_event` para `synthetic-mvp/v1`. `observation`, `skipped`,
+  `gap`, `error` y `abstain` conservan estado y motivo de la tabla del ADR.
+  Una observación vacía no certifica un negativo; la incertidumbre de
+  un evento sintético no equivale a abstenerse.
+- **D5–D6:** rol `ingest` por loopback, CLI y almacenamiento, roles,
+  retención y auditoría existentes. Separar versión del fixture y de
+  HTTP; rechazar las incompatibles antes del primer POST. Conservar
+  identidad y huella OpenAPI; las salidas temporales de la API son
+  cadenas decimales para preservar precisión en la consola.
+
+### 2026-12-08 · Miguel · CLI y puertas A/B · Verificado localmente
+
+Implementación en [#141](https://github.com/SantiagoMB7766/Sanvic/pull/141)
+(`548d06c`, abierta para revisión). La CLI prevalida la traza completa.
+`201` y `200` requieren confirmación con identidad y estructura válidas.
+`408`, `503` y los fallos de transporte admiten hasta tres intentos
+(5 s por intento; esperas 0,25/0,5 s; límite monotónico de 30 s por
+evento); `409`, `507` y otros rechazos detienen el envío. El informe
+conserva `sent`, `not_sent`, `delivery_failed` y `not_attempted`, con los
+códigos del ADR y `outcome_unknown` si no puede aclarar un posible commit.
+La deduplicación dura mientras exista la fila; cada POST se confirma por
+separado y no hay replay automático ni garantía tras purga.
+
+Evidencia macOS ARM64: 154 Pytest dirigidas (A y HTTP/SQLite), suite de
+1.405 aprobadas con una omisión específica de Linux, 6 Vitest y 8
+Playwright. La prueba de navegador ejecutó el adaptador y verificó
+permisos, consulta, revisión, reinicio, idempotencia y auditoría;
+Pytest cubre commit con confirmación perdida, concurrencia, retención y
+purga. OpenAPI, Ruff, CLI, `pip check`, TypeScript, ESLint, build y
+auditorías pasaron. Mypy: 98 hallazgos heredados; cero nuevos.
+
+**Impacto y acción para Santiago y su IA:** para compartir un fixture
+sintético, usar el objeto `fixture` del vector como referencia; conservar
+los campos, unidades, categorías, motivos e IDs acordados. Reproducir
+las [puertas A/B de #141](https://github.com/SantiagoMB7766/Sanvic/blob/548d06c/docs/decisions/0033-synthetic-adapter-contract-proposal.md#ejecución-local),
+incluidos los vectores multievento con parada y sin evento sugeridos en #48.
+Avisar en #48 y actualizar esta memoria antes de cambiar una interfaz
+compartida o su semántica. Registrar novedades de interfaces, formatos y
+unidades, versiones de modelos/artefactos, dependencias, cambios
+incompatibles previstos, límites comprobados y estado de las issues que
+condicionan la integración. Remitir decisiones que afecten a ambos a #48.
+
+**Pendiente conjunto:** productor real, reloj de origen, calidad,
+conversión/redondeo, empates y reset, definición de evento, semántica y
+cobertura. La propuesta temporal de Santiago en #48 requiere un acuerdo
+independiente. El fixture aprobado no sustituye el contrato de su motor.
+La eficacia sigue #50 → #51 → #52.
 
 ## Prompt común para ambos agentes
 
