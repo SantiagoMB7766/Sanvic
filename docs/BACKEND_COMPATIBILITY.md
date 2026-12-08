@@ -8,15 +8,15 @@ En cada checkout limpio, registra `git rev-parse HEAD` y prepara **su propio** e
 
 ```bash
 # En cada checkout y con un directorio de venv nuevo:
-python3.12 -m venv .venv-compat
-.venv-compat/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
-.venv-compat/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
-.venv-compat/bin/python -m pip check
+python3.12 -m venv .venv
+.venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+.venv/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+.venv/bin/python -m pip check
 
 # Desde el checkout que contiene el ensayo:
 python3.12 tools/backend_compatibility.py \
-  --previous-python "$BASE/.venv-compat/bin/python" \
-  --candidate-python "$CANDIDATE/.venv-compat/bin/python"
+  --previous-python "$BASE/.venv/bin/python" \
+  --candidate-python "$CANDIDATE/.venv/bin/python"
 ```
 
 `BASE` y `CANDIDATE` son rutas absolutas. Para instalaciones offline, usa un wheelhouse previamente aprobado, `--no-index --find-links "$WHEELS"` y los mismos hashes. No pases ejecutables desconocidos; el ensayo importa y ejecuta el backend seleccionado. Registrar en la issue ambos SHAs, versiones, sistema operativo, intérpretes/locks y el JSON. La versión de paquete puede coincidir aun cuando cambie el commit.
@@ -30,6 +30,8 @@ python3.12 tools/backend_compatibility.py \
 | Rechazo explícito | Ambas versiones deben rechazar por incompatibilidad una copia con versión futura y una copia con identificador ajeno; se verifica que no cambian sus bytes. |
 
 El proceso devuelve un código distinto de cero ante una fase fallida. Un éxito significa compatibilidad para el perfil sintético secuencial ensayado: no cubre clientes concurrentes durante el cambio, todos los tipos de datos, corrupción, fallos de energía ni migraciones reales. El ensayo usa ASGI en proceso (sin sockets); la consola y el proxy tienen pruebas separadas.
+
+Comprobado en macOS ARM64, Python 3.12.15: `18f1cc2` frente a `8a9fab0`, dos entornos preparados por separado desde sus snapshots con dependencias fijadas. Ambas llevan `0.1.0a1`; conservaron las dos escrituras y auditorías antes de retención y una después. Mismo OpenAPI y esquema 1, integridad correcta y rechazo de las dos copias incompatibles.
 
 ## Pendiente de acuerdo
 
