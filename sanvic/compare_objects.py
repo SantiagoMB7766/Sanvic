@@ -8,7 +8,7 @@ from typing import BinaryIO, TextIO
 
 from .object_dataset import _write_json, new_output
 from .object_evaluation import Counts
-from .session_reports import SessionReportReader, _counts, _COVERAGE
+from .session_reports import SessionReportReader, _COVERAGE
 
 
 def _difference(base: Counts, candidate: Counts) -> dict:
@@ -18,38 +18,43 @@ def _difference(base: Counts, candidate: Counts) -> dict:
     }
 
 
-def _compare_rows(base: dict, candidate: dict) -> dict:
+def _check_reference_support(base: dict, candidate: dict) -> None:
+    """Compare support on rows already validated by SessionReportReader."""
     if base["frames_evaluated"] != candidate["frames_evaluated"]:
         raise ValueError("Compared reports have different annotated frame counts")
-    per_class = {}
-    for key in sorted(
-        base["per_class"].keys() | candidate["per_class"].keys(), key=int
-    ):
-        a = _counts(base["per_class"][key]) if key in base["per_class"] else Counts()
-        b = (
-            _counts(candidate["per_class"][key])
-            if key in candidate["per_class"]
-            else Counts()
-        )
-        if a.true_positives + a.false_negatives != b.true_positives + b.false_negatives:
+    left, right = base["per_class"], candidate["per_class"]
+    for key in left.keys() | right.keys():
+        a, b = left.get(key), right.get(key)
+        n_a = a["true_positives"] + a["false_negatives"] if a is not None else 0
+        n_b = b["true_positives"] + b["false_negatives"] if b is not None else 0
+        if n_a != n_b:
             raise ValueError("Compared reports have different reference class counts")
+
+
+def _validated_counts(metrics: dict) -> Counts:
+    """Use counts from an already validated report row, not its stored ratios."""
+    return Counts(metrics["true_positives"], metrics["false_positives"],
+                  metrics["false_negatives"])
+
+
+def _compare_rows(base: dict, candidate: dict) -> dict:
+    _check_reference_support(base, candidate)
+    left, right = base["per_class"], candidate["per_class"]
+    per_class = {}
+    for key in sorted(left.keys() | right.keys(), key=int):
+        a = _validated_counts(left[key]) if key in left else Counts()
+        b = _validated_counts(right[key]) if key in right else Counts()
         per_class[key] = _difference(a, b)
+    a, b = _validated_counts(base["micro"]), _validated_counts(candidate["micro"])
     return {
-        "baseline": {
-            "micro": _counts(base["micro"]).as_dict(),
-            **{k: base[k] for k in _COVERAGE},
-        },
-        "candidate": {
-            "micro": _counts(candidate["micro"]).as_dict(),
-            **{k: candidate[k] for k in _COVERAGE},
-        },
+        "baseline": {"micro": a.as_dict(), **{k: base[k] for k in _COVERAGE}},
+        "candidate": {"micro": b.as_dict(), **{k: candidate[k] for k in _COVERAGE}},
         "delta": {
-            "micro": _difference(_counts(base["micro"]), _counts(candidate["micro"])),
+            "micro": _difference(a, b),
             **{k: candidate[k] - base[k] for k in _COVERAGE},
         },
         "per_class_delta": per_class,
     }
-
 
 def compare_reports(
     baseline: BinaryIO, candidate: BinaryIO, *, session_report: TextIO | None = None
@@ -79,8 +84,10 @@ def compare_reports(
             break
         if a is None or b is None or a["session_id"] != b["session_id"]:
             raise ValueError("Compared reports must contain identical ordered sessions")
-        difference = _compare_rows(a, b)
-        if session_report is not None:
+        if session_report is None:
+            _check_reference_support(a, b)
+        else:
+            difference = _compare_rows(a, b)
             _write_json(
                 session_report,
                 {"kind": "session", "session_id": a["session_id"], **difference},
