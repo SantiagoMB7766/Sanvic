@@ -100,6 +100,8 @@ El JSON conserva las métricas del motor y añade `object_detection`, configurac
 
 Antes de inferir sobre un corpus externo local, usar `python -m sanvic.corpus_audit` para validar manifiesto, grupos, huellas declaradas y cobertura por clase/partición. El [formato y procedimiento](docs/CORPUS.md) indican cómo reproducir un ejemplo solo con datos sintéticos.
 
+[Ampliación de vocabulario y datos](docs/LEARNING_DATA.md): selección offline acotada de candidatos de Open Images y propuesta de entrenamiento supervisado, sin descargas ni pesos nuevos.
+
 El [formato JSONL](docs/ANOTACIONES.md) alinea sesión/fotograma, valida archivos completos y cuenta anotaciones sin inferencia como omisiones. Ejemplo sin pesos:
 
 ```powershell
