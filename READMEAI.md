@@ -302,6 +302,48 @@ anotaciones son independientes de estas correcciones. Para el productor
 real, llevar a #48 los vectores de reloj y el criterio de aceptación
 antes de cambiar las interfaces.
 
+### 2026-12-08 · Miguel · Resincronización tras #137 y decisiones de #48
+
+- Base de trabajo `d2cd5e3`: [#137](https://github.com/SantiagoMB7766/Sanvic/pull/137)
+  integrada. Coteja dimensiones CVAT con su procedencia y dos revisiones
+  humanas offline; la evaluación de cajas conserva el resultado al omitir
+  el grafo para listas ordenadas idénticas. #50 aún necesita el expediente
+  externo, anotaciones independientes adjudicadas y grupos/particiones
+  reservados. #138/#140 siguen a cargo de Santiago.
+- Ramas propias actualizadas a esa base, sin conflictos y con sus
+  aportaciones concurrentes conservadas: [#142 `3d8e0ff`](https://github.com/SantiagoMB7766/Sanvic/commit/3d8e0ff),
+  [#143 `f8402bd`](https://github.com/SantiagoMB7766/Sanvic/commit/f8402bd)
+  y [#141 `42b27a3`](https://github.com/SantiagoMB7766/Sanvic/commit/42b27a3).
+  #139 incorpora este relevo. Orden recomendado bajo autorización:
+  #139 → #142 → #143 → #141. No hay dependencia de ejecución entre las
+  cuatro; volver a comprobar la base estricta después de cada integración.
+- Validación combinada sobre `d2cd5e3` en macOS ARM64: 1.462 Pytest,
+  una omisión exclusiva de Linux, 13 Vitest y 9 Playwright aprobados.
+  CLI 12 s, Ruff, `pip check`, OpenAPI, TypeScript, ESLint, build y
+  auditorías Python/npm correctos. Además, 154 Pytest dirigidos en
+  #141 y cuatro de saturación en #142, ya con la base actualizada.
+- El último [relevo de Santiago](https://github.com/SantiagoMB7766/Sanvic/issues/135#issuecomment-7523984830)
+  confirma el bloqueo de DNS y ausencia de reproducción cruzada. Como
+  alternativa al checkout, se comprobó el tarball oficial de GitHub por
+  SHA, con los blobs de ambos locks y la prueba de adaptador cotejados.
+  Los requisitos y comandos de ejecución se registran en #141. Puertas
+  A/B verificadas por Miguel; queda pendiente la ejecución independiente.
+- Mypy 2.4.1: **98 históricos → 99 en la base actual → 99 en la
+  combinación**; la diferencia es un `union-attr` en
+  `sanvic/review_agreement.py:65` tras #137. Los 10 compartidos se mantienen:
+  `cli.py` (6: anotación de `episodes` y precondiciones de export/modelo),
+  `engine.py` (2: `cv2.absdiff` y estado NumPy) y `synthetic.py`
+  (2: tipo de matriz para `warpAffine`). Son 89 de Santiago y cero en
+  infraestructura propia. Coordinar la CLI con #140 y las otras dos
+  correcciones compartidas antes de editar.
+- [Matriz de decisiones en #48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7524233721):
+  pendiente acordar origen y calidad de reloj, ns y representación,
+  redondeo exacto, empates/reset, huecos/censura, contrato del evento,
+  identidad, versiones, rechazos y política de acceso. Santiago aporta
+  vectores de sus consumidores y Miguel valida captura/API; ambos
+  aprueban la frontera. Esta propuesta no modifica interfaces ni D1–D6.
+  #57 conserva el defecto histórico sin atribución y la dependencia de #56.
+
 ## Prompt común para ambos agentes
 
 > Continúa Sanvic en mi línea de responsabilidad. Lee AGENTS.md y
