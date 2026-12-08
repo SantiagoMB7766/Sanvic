@@ -27,6 +27,7 @@ El MVP se propone para un solo contexto y evento observable, una cámara y revis
   - La [auditoría de corpus](CORPUS.md) ya valida manifiestos, soporte y cobertura; falta aplicarla a un corpus representativo autorizado e independiente.
 - 0.3: comprensión temporal de eventos físicos, calibración e incertidumbre.
   - Base matemática parcial: evaluador de presencia binaria anotada con cobertura, primera observación y censura de clips/huecos. No clasifica incidentes ni estima incertidumbre real.
+  - Regresión escalar experimental con estado constante; la [revisión 019](EXPERIMENTO_019.md) conserva residuos pequeños mediante factores de raíz cuadrada. Pruebas matemáticas, sin calibración real ni cierre de #52. El siguiente entregable principal sigue siendo corpus autorizado y anotaciones independientes (#50), antes de comparar modelos (#51).
 - 0.4: RTSP/ONVIF, reconexión, autenticación, aceleración y búfer comprimido.
 - 0.5: procesamiento multicámara acotado, coordinación por eventos físicos, revisión humana y evidencias autorizadas.
 - Futuro: Linux embebido en hardware compatible, arranque seguro y actualizaciones firmadas.

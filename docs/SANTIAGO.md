@@ -2,6 +2,43 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
+## Revisión actual — 8 de diciembre de 2026, #123
+
+Base inicial `d4fd5de`; #113 y #115 ya integradas y #91/#108/#109/#112
+sustituidas sin perder sus módulos. Último main revisado: `d55af9b`, con
+#122/#121/#120/#119 integradas por Miguel. Se conservan sus cambios de
+contrato sintético, licencias, copias y admisión durable. #79 sigue en
+borrador: la revisión de Miguel no aprobó su integración. Nuestra entrega
+se concentra en [PR #125](https://github.com/SantiagoMB7766/Sanvic/pull/125).
+
+Se corrige un fallo comprobado de `ScalarForecast`: cancelación y underflow
+podían convertir residuos no nulos en incertidumbre cero. Un factor de raíz
+cuadrada actualizado por rotación de Givens conserva esos residuos con estado
+O(1). El [experimento 019](EXPERIMENTO_019.md) registra el algoritmo, fuentes,
+oráculo Decimal de 90 dígitos, resultados favorables y desfavorables, y el
+coste: CPU mediana 46.542→47.018 ms/25.600 consultas (+1.0 %, rangos
+solapados), sin declarar aceleración ni ahorro de energía. Se añaden pruebas
+de integración extracción/CVAT/verificación de bytes/preflight que mantienen
+los huecos de anotación como tales. No se crean módulos paralelos de producto.
+
+Entorno limpio del lock, Linux/Python 3.12.16: **1284 pruebas aprobadas y
+2 omitidas** sobre main `d55af9b` más esta entrega, con ambos ONNX locales
+explícitos. Se omiten el binario age v1.4.0 no provisionado y una prueba
+exclusiva de macOS. Ruff, pip check, auditoría estricta y CLI sintética de
+12 s aprobados. CI anterior completa de `0e3a2cd` en verde (48060680959 y
+48060681206); la actualización posterior incorpora #119 sin reescribir
+historial. Su CI exacta y el cierre se registran en #125 y
+[#123](https://github.com/SantiagoMB7766/Sanvic/issues/123); no se extrapola
+un pase a commits posteriores. No se ha probado Windows físico.
+
+**24 % → 24 %**, F01–F05 y C01 integrados, 0 puntos preparados y 76
+pendientes. La mejora matemática y las pruebas de herramientas no completan
+T02/T04, C02–C05 ni otros criterios de validación real. Siguiente entregable:
+medios autorizados, procedencia y anotaciones independientes para #50;
+después comparación de objetos #51 y evento acordado #52. No se elimina
+ningún archivo: experimentos, licencias y pruebas siguen siendo referencias
+necesarias. Los apartados siguientes conservan el historial de sesiones.
+
 ## Objetivo del proyecto
 
 Sanvic busca un motor local y modular de análisis de vídeo: detectar objetos, interpretar secuencias de acciones físicas observables y proporcionar eventos con evidencia e incertidumbre a un sistema de revisión humana. Tiene una finalidad empresarial y puede sustentar el TFG de Matemáticas e Ingeniería de Software de Santiago. Su evolución general puede cubrir comercio, instalaciones, industria u otros contextos, siempre con validación específica. No es únicamente un detector de personas ni una demo de webcam.

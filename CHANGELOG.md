@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Incertidumbre temporal (#123): factores de raíz cuadrada y rotación de Givens conservan residuos pequeños que antes desaparecían por cancelación o underflow; mantienen el estado O(1) y los límites públicos. Oráculo de alta precisión, comparación de coste y regresiones del recorrido extracción/CVAT/auditoría en EXPERIMENTO_019.md. Sin validación de incertidumbre real ni nuevos criterios del MVP.
 - Línea Santiago (#50/#90): consolidación de extracción PNG y catálogo, selección offline de candidatos Open Images, prototipos vectoriales y filtro exacto de objectness YOLOX. Cache de normas y recorte escalar de similitud medidos aisladamente; no mejora neuronal real demostrada.
 - Regresión temporal escalar experimental (#114): mínimos cuadrados centrados incrementales, estado constante, horizonte y segmento acotados, abstención y comparación reproducible con persistencia y recálculo. No es un modelo de incidentes ni una probabilidad calibrada.
 - Artefacto interno (#102): ZIP de fuente desde Git, manifiesto SHA-256, SBOM CycloneDX desde locks y staging offline de candidatos de backend sin activación.
