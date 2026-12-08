@@ -4,6 +4,7 @@ This is maximum-cardinality matching, not COCO AP or score-greedy matching.
 Images, identities and previous-frame annotations are never retained.
 """
 
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 import math
@@ -199,9 +200,12 @@ class ObjectEvaluator:
             # Missing/filtered predictions are common under selective inference.
             # They still count as FN; no graph is needed when either side is empty.
             if actual and detected:
-                if actual == detected:
-                    # Equal ordered boxes have a perfect one-to-one matching
-                    # with IoU 1, including duplicates. Only counts are exposed.
+                if actual == detected or (
+                    len(actual) == len(detected) and Counter(actual) == Counter(detected)
+                ):
+                    # Equal multisets have a perfect one-to-one matching
+                    # with IoU 1, including duplicates and permutations.
+                    # Only counts are exposed; no pair identities are reported.
                     tp = len(actual)
                 else:
                     adjacency = []

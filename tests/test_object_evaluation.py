@@ -405,14 +405,14 @@ def test_equal_fast_path_follows_class_and_score_filtering(monkeypatch):
     }
 
 
-@pytest.mark.parametrize("variant", ["reordered", "shifted", "extra"])
+@pytest.mark.parametrize("variant", ["shifted", "extra", "different_multiplicity"])
 def test_nonidentical_class_boxes_still_use_general_matching(monkeypatch, variant):
     import sanvic.object_evaluation as module
 
     first, second = Box(0, 0, .4, 1), Box(.6, 0, 1, 1)
     actual = [obj(0, first), obj(0, second)]
     candidates = {
-        "reordered": [pred(0, second), pred(0, first)],
+        "different_multiplicity": [pred(0, first), pred(0, first)],
         "shifted": [pred(0, Box(.1, 0, .5, 1)), pred(0, second)],
         "extra": [pred(0, first), pred(0, second), pred(0, first)],
     }[variant]
@@ -427,4 +427,20 @@ def test_nonidentical_class_boxes_still_use_general_matching(monkeypatch, varian
     evaluator = ObjectEvaluator()
     evaluator.update(actual, candidates)
     assert len(calls) == 1
-    assert evaluator.summary()["micro"] == Counts(2, int(variant == "extra"), 0).as_dict()
+    expected = Counts(1, 1, 1) if variant == "different_multiplicity" else Counts(2, int(variant == "extra"), 0)
+    assert evaluator.summary()["micro"] == expected.as_dict()
+
+
+@pytest.mark.parametrize("scale", [1., 1e-300, math.ulp(0.) * 4])
+@pytest.mark.parametrize("size", [2, 64, 500])
+def test_permuted_multiset_skips_graph_preserves_multiplicity(monkeypatch, scale, size):
+    def unexpected(*args):
+        raise AssertionError("Equal multisets do not require IoU or matching")
+    monkeypatch.setattr("sanvic.object_evaluation.box_iou", unexpected)
+    monkeypatch.setattr("sanvic.object_evaluation._maximum_matching", unexpected)
+    first, second = Box(0., 0., scale, scale), Box(0., 0., scale / 2, scale)
+    refs = [obj(0, first)] * (size - 1) + [obj(0, second)]
+    predictions = [ObjectPrediction(o, .4) for o in reversed(refs)]
+    evaluator = ObjectEvaluator(min_iou=1., score_threshold=.4)
+    evaluator.update(refs, predictions)
+    assert evaluator.summary()["micro"] == Counts(size, 0, 0).as_dict()
