@@ -272,6 +272,36 @@ cobertura. La propuesta temporal de Santiago en #48 requiere un acuerdo
 independiente. El fixture aprobado no sustituye el contrato de su motor.
 La eficacia sigue #50 → #51 → #52.
 
+### 2026-12-08 · Miguel · Mantenimiento sintético · Verificado localmente
+
+- [#142](https://github.com/SantiagoMB7766/Sanvic/pull/142), `c20efd8`:
+  ante ingesta incompleta, `loadtest` marca los sondeos POST con
+  `skipped: ingest_incomplete` para conservar el conteo sin escrituras
+  de prueba adicionales. El `503 storage_unavailable` se reprodujo
+  bajo bloqueo SQLite controlado y se distingue de `507 queue_full`.
+  La causa nativa de los fallos históricos de CI sigue indeterminada.
+- [#143](https://github.com/SantiagoMB7766/Sanvic/pull/143), `016f2d3`:
+  el cliente comprueba que el detalle corresponde al ID solicitado y
+  que la confirmación coincide con ID, revisión siguiente, decisión y
+  motivo. Ante desacuerdo usa la lectura de reconciliación existente.
+- Ambas PR están abiertas. Verificadas en conjunto con #141: 1.408
+  Pytest, una omisión específica de Linux, 13 Vitest y 9 Playwright;
+  OpenAPI intacto. No cambian D1–D6, formatos HTTP, unidades ni
+  dependencias; el nuevo motivo de omisión se limita al informe local
+  de carga.
+- Mypy 2.4.1: **98 → 98**, mismos mensajes; cero en backend, adaptador,
+  captura supervisada, fuentes y operación local. Para Santiago:
+  priorizar tipos opcionales de `cli.py` y manifiestos/lectores de
+  corpus cuando no se solape con #140/#137, y el mapa `sha256` del
+  empaquetador de webcam. Revisar los archivos compartidos con Miguel.
+
+**Coordinación pendiente:** #141 no requiere #142 ni #143. Al recuperar
+el checkout y el lock, reproducir A/B del SHA de #141 y distinguir el
+resultado de la revisión estática. La preparación offline de #50 y sus
+anotaciones son independientes de estas correcciones. Para el productor
+real, llevar a #48 los vectores de reloj y el criterio de aceptación
+antes de cambiar las interfaces.
+
 ## Prompt común para ambos agentes
 
 > Continúa Sanvic en mi línea de responsabilidad. Lee AGENTS.md y
