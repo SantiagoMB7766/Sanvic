@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from './backend'
 
@@ -119,6 +119,48 @@ test('conflicto real, auditoría restringida y persistencia tras reiniciar', asy
   await expect(table.getByRole('row')).toHaveCount(2)
   await expect(table.getByText('peer', { exact: true })).toBeVisible()
   await expect(table.getByText('Descarte de prueba')).toBeVisible()
+})
+
+test('salida de referencia del adaptador: ingesta, revisión y auditoría tras reinicio', async ({ page, backend, request }) => {
+  const vector = new URL('../../docs/decisions/examples/synthetic-adapter-v1.json', import.meta.url)
+  const { expected_event: event } = JSON.parse(readFileSync(vector, 'utf8'))
+  const url = 'http://127.0.0.1:18080/api/v1/events'
+  const headers = { Authorization: `Bearer ${backend.token.writer}` }
+  const rejected = await request.post(url, {
+    headers: { Authorization: `Bearer ${backend.token.reader}` }, data: event,
+  })
+  expect(rejected.status()).toBe(403)
+  const created = await request.post(url, { headers, data: event })
+  expect(created.status()).toBe(201)
+  const alert = await created.json()
+  expect(alert).toMatchObject({ event_id: event.event_id, state: 'pending_review', revision: 0 })
+
+  await page.goto('/')
+  await login(page, backend.token.reviewer)
+  await page.getByRole('button', { name: `Ver detalle de ${event.event_id}` }).click()
+  await expect(page.getByText(alert.alert_id, { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Preparar decisión' }).click()
+  await page.getByRole('button', { name: 'Enviar decisión' }).click()
+  await expect(page.getByRole('status')).toContainText('Decisión guardada')
+
+  await backend.restart()
+  const replay = await request.post(url, { headers, data: event })
+  expect(replay.status()).toBe(200)
+  expect(await replay.json()).toMatchObject({
+    alert_id: alert.alert_id, event_id: event.event_id, state: 'confirmed_observation', revision: 1,
+  })
+  const alerts = await request.get('http://127.0.0.1:18080/api/v1/alerts', {
+    headers: { Authorization: `Bearer ${backend.token.reviewer}` },
+  })
+  expect(alerts.status()).toBe(200)
+  expect((await alerts.json()).items.map((item: { alert_id: string }) => item.alert_id)).toEqual([alert.alert_id])
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+  await login(page, backend.token.auditor, 'audit')
+  const table = page.getByRole('table')
+  await expect(table.getByRole('row')).toHaveCount(2)
+  const row = table.getByRole('row').filter({ hasText: alert.alert_id })
+  await expect(row.getByRole('cell', { name: 'reviewer', exact: true })).toBeVisible()
+  await expect(row).toContainText('Revisión 1')
 })
 
 test('respuesta incierta bloquea reenvíos hasta verificar el detalle', async ({ page, backend }) => {

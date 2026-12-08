@@ -2,7 +2,32 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Revisión actual — 8 de diciembre de 2026, #50
+## Revisión actual — 8 de diciembre de 2026, #50 · continuación de #137
+
+Main comprobado `6c73ff9266a7c64eb8e83bae67b9db7abc638bc9`: #133 de Miguel integrada, acuerdo D1–D6
+limitado a fixture sintético. #141 y #139 de Miguel siguen abiertas;
+CI Python/frontend verde en sus SHA consultados. El reloj real sigue
+pendiente de acuerdo separado (#48); no se cambian contratos. #140
+permanece independiente (contornos opt-in, revisión c134c62, Python verde
+y frontend en curso al consultar). La PR #137 se actualiza a main
+preservando README/CHANGELOG y los archivos del acuerdo sintético.
+
+La anterior revisión #137, 6f111e1, tiene CI completa aprobada
+(48097499368/48097499454). Se ha encontrado un solapamiento innecesario
+del bytearray XML con el árbol: se calcula el SHA-256 exacto antes del
+parseo, se libera raw antes de construir el árbol y text al terminar.
+Experimento 026: 10 pruebas aisladas locales aprobadas, siete pares
+de 10 llamadas por tamaño, mismo árbol y digest. En 4 MiB y 4000
+imágenes artificiales, pico Python 20.788.337→16.585.884 B (−20,2%),
+CPU mediana 22,015→21,702 ms con rangos solapados; no RSS, energía,
+coste del importador completo, calidad de modelos ni hardware real.
+Cinco casos nuevos de regresión en el importador. Nueva CI exacta
+pendiente de comprobar; checkout Git sigue bloqueado por DNS.
+El TAR no está montado, ninguna anotación real añadida. Progreso
+28%→28%, F01–F05/C01–C02, 0 preparados, 72 pendientes.
+Conservar #50 abierto y no empezar #51/#52.
+
+## Revisión histórica — 8 de diciembre de 2026, #50
 
 Base comprobada `6692bfd6bceabbc6dd00f851fdfc615afab438d2`: #136 y #134 (incluidas #131/#132) integradas
 con autorización de Santiago. CI de #134 consolidada: 48094991893 y

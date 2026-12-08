@@ -214,3 +214,30 @@ def test_expected_dimensions_applies_to_explicit_empty_review():
     wrong = sizes[:3] + ((101, 100),) + sizes[4:]
     with pytest.raises(ValueError, match="dimensions disagree"):
         convert(task(IMAGES), expected_sizes=wrong)
+
+
+@pytest.mark.parametrize("padding,bom", [
+    (" " * 65536, b""),
+    ("á漢" * 32768, b""),
+    ("á漢" * 32768, b"\xef\xbb\xbf"),
+])
+def test_parse_releases_input_without_changing_reviewed_rows(padding, bom):
+    original = task(IMAGES)
+    # Put padding inside metadata that is intentionally not exported.
+    raw = bom + original.replace(b"</owner>", padding.encode("utf-8") + b"</owner>")
+    data, report = convert(raw)
+    expected_data, expected_report = convert(original)
+    assert list(FrameReader(io.BytesIO(data), "reference")) == list(
+        FrameReader(io.BytesIO(expected_data), "reference")
+    )
+    assert report == expected_report | {"source_sha256": hashlib.sha256(raw).hexdigest()}
+    assert json.loads(data.splitlines()[0])["metadata"]["source_sha256"] == report["source_sha256"]
+
+
+@pytest.mark.parametrize("raw", [b"<annotations>", b"\xef\xbb\xbf\xff"])
+def test_parse_errors_precede_publication(raw):
+    output = io.StringIO()
+    with pytest.raises(ValueError, match="Invalid CVAT XML"):
+        convert_images(io.BytesIO(raw), output, session_id="test01", frame_count=5,
+                       class_map={"person": 0}, reviewed=True)
+    assert output.getvalue() == ""

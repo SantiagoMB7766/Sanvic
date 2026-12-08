@@ -34,3 +34,10 @@ sin crear una copia completa de tipo bytes. El [experimento 023](EXPERIMENTO_023
 mide el bloque aislado de lectura, comprobación, hash y decodificación; no
 implica reducción de RSS ni tiempo de inferencia. Las regresiones cubren BOM,
 lecturas cortas, huella exacta y límite de bytes.
+
+La revisión posterior de #137 calcula la huella exacta y libera el bytearray
+antes de construir el árbol; libera el texto decodificado al terminar el
+parseo. [Experimento 026](EXPERIMENTO_026.md): pico Python de la fase aislada
+de lectura/hash/parseo de 4 MiB, 20.788.337→16.585.884 bytes (−20,2%).
+No se mide RSS ni el importador completo. Se conservan el perfil XML, los
+límites, el hash de bytes (incluido BOM) y la distinción de omisiones.

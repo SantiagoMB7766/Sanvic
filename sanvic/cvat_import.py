@@ -78,7 +78,13 @@ def convert_images(
         # before invoking the parser. No ZIP, network, or paths are resolved.
         raise ValueError("Unsupported or oversized CVAT XML")
     try:
-        root = ET.fromstring(raw.decode("utf-8-sig"))
+        text = raw.decode("utf-8-sig")
+        digest = hashlib.sha256(raw).hexdigest()
+        # The XML tree does not need the original bytes. Release the input
+        # buffer before parsing and the decoded text as soon as parsing ends.
+        del raw
+        root = ET.fromstring(text)
+        del text
     except (UnicodeError, ET.ParseError) as exc:
         raise ValueError("Invalid CVAT XML") from exc
     if (
@@ -112,7 +118,6 @@ def convert_images(
     last = -1
     ids: set[int] = set()
     records = boxes = 0
-    digest = hashlib.sha256(raw).hexdigest()
     _write_json(output, {
         "kind": "manifest", "schema_version": 1, "role": "reference",
         "metadata": {

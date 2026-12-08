@@ -185,9 +185,10 @@
   ],
   "last_review": {
     "date": "2026-12-08",
-    "main_checked": "6692bfd6bceabbc6dd00f851fdfc615afab438d2",
+    "main_checked": "6c73ff9266a7c64eb8e83bae67b9db7abc638bc9",
     "branch": "fix/santi-cvat-prepared-dimensions",
     "issue": 50,
+    "pull_request": 137,
     "integrated_before": 28,
     "integrated_after": 28,
     "prepared_points": 0,
@@ -202,37 +203,31 @@
       "C01",
       "C02"
     ],
-    "reason": "Integración autorizada de #134 (incluye #131/#132) y #136. Nueva preparación de control de dimensiones CVAT con expediente vinculado a manifiesto; no completa C03 ni C04. Se elimina además una copia completa del XML, con benchmark aislado 023.",
-    "checks": "CI de #134 consolidada 48094991893/48094991825 aprobada, 1333 passed y 4 skipped por plataforma. 16 pruebas aisladas locales de lógica de procedencia/normalización aprobadas; no checkout ni lock. Nueva CI exacta pendiente de comprobar en PR. Ensayo 023 ejecutado localmente (7 pares por tamaño); 21 casos nuevos en los tests del repositorio, CI exacta pendiente.",
-    "partial_evidence": {
-      "C03": [
-        "Control opt-in de dimensiones declaradas CVAT frente al expediente preparado; faltan revisión visual y particiones reservadas"
-      ],
-      "C04": [
-        "16 huecos previos, cero negativos completos; revisión independiente pendiente"
-      ]
+    "reason": "Continuación de #137: liberar búfer XML antes de construir árbol, preservar digest, controles de procedencia y omisiones; base actualizada con #133 de Miguel. No completa C03–C05.",
+    "checks": "CI anterior #137 48097499368/48097499454 completa success. 10 pruebas aisladas locales aprobadas sobre bloques equivalentes de lectura/hash/parseo; cinco casos nuevos de repositorio; nuevo SHA requiere CI. Sin checkout/lock local por DNS.",
+    "performance_evidence": {
+      "report": "docs/EXPERIMENTO_026.md",
+      "scope": "isolated XML read/hash/parse",
+      "xml_bytes": 4194304,
+      "synthetic_images": 4000,
+      "cpu_ns_before": 22015235.3,
+      "cpu_ns_after": 21702193.1,
+      "peak_python_before": 20788337,
+      "peak_python_after": 16585884
     },
     "remaining_blockers": [
-      "#50: recuperar TAR exacto, anotaciones independientes, fuentes/contextos y particiones reservadas",
-      "#48/#52: caso, evento y aceptación acordados"
+      "#50: recuperar TAR exacto, referencias revisadas independientes y ampliar grupos/particiones",
+      "#48: contrato real de reloj pendiente",
+      "#52: evento/caso y objetivos de aceptación pendientes"
     ],
-    "preserved_integrations": [
-      130,
-      131,
-      132,
-      134,
-      136
-    ],
-    "performance_evidence": {
-      "report": "docs/EXPERIMENTO_023.md",
-      "scope": "read/hash/decode, no XML tree or pipeline",
-      "xml_bytes": 4194304,
-      "cpu_ns_before": 6881178.366666666,
-      "cpu_ns_after": 6291886.566666666,
-      "peak_python_before": 8396975,
-      "peak_python_after": 8397344
-    },
-    "pull_request": 137
+    "partial_evidence": {
+      "C03": [
+        "control de dimensiones CVAT frente al expediente preparado; faltan revisión visual y particiones"
+      ],
+      "C04": [
+        "16 huecos previos; no negativos completos"
+      ]
+    }
   },
   "history": [
     {
@@ -575,6 +570,52 @@
         "peak_python_after": 8397344
       },
       "pull_request": 137
+    },
+    {
+      "date": "2026-12-08",
+      "main_checked": "6c73ff9266a7c64eb8e83bae67b9db7abc638bc9",
+      "branch": "fix/santi-cvat-prepared-dimensions",
+      "issue": 50,
+      "pull_request": 137,
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "reason": "Continuación de #137: liberar búfer XML antes de construir árbol, preservar digest, controles de procedencia y omisiones; base actualizada con #133 de Miguel. No completa C03–C05.",
+      "checks": "CI anterior #137 48097499368/48097499454 completa success. 10 pruebas aisladas locales aprobadas sobre bloques equivalentes de lectura/hash/parseo; cinco casos nuevos de repositorio; nuevo SHA requiere CI. Sin checkout/lock local por DNS.",
+      "performance_evidence": {
+        "report": "docs/EXPERIMENTO_026.md",
+        "scope": "isolated XML read/hash/parse",
+        "xml_bytes": 4194304,
+        "synthetic_images": 4000,
+        "cpu_ns_before": 22015235.3,
+        "cpu_ns_after": 21702193.1,
+        "peak_python_before": 20788337,
+        "peak_python_after": 16585884
+      },
+      "remaining_blockers": [
+        "#50: recuperar TAR exacto, referencias revisadas independientes y ampliar grupos/particiones",
+        "#48: contrato real de reloj pendiente",
+        "#52: evento/caso y objetivos de aceptación pendientes"
+      ],
+      "partial_evidence": {
+        "C03": [
+          "control de dimensiones CVAT frente al expediente preparado; faltan revisión visual y particiones"
+        ],
+        "C04": [
+          "16 huecos previos; no negativos completos"
+        ]
+      }
     }
   ]
 }
