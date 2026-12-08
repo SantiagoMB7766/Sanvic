@@ -187,7 +187,7 @@ def _concurrent(total: int, concurrency: int, operation, *, port: int,
     lock = Lock()
 
     def worker(offset: int):
-        local = []
+        local: list[tuple[int | None, float, str | None]] = []
         session = _Session(port)
         try:
             try:
@@ -240,12 +240,12 @@ def _phase(name: str, records: list, wall: float, concurrency: int, *, expected:
     }
 
 
-def _payloads(count: int, *, session: str, uncertain_every: int = 3) -> list[str]:
+def _payloads(count: int, *, session: str, uncertain_every: int = 3) -> list[bytes]:
     return list(synthetic_events(count, session_id=session, scenario_id="loadtest",
                                  uncertain_every=uncertain_every))
 
 
-def _probe(port: int, credential: str, payload: str, *, expected: set[int], concurrency: int = 1) -> dict:
+def _probe(port: int, credential: str, payload: bytes, *, expected: set[int], concurrency: int = 1) -> dict:
     records, wall = _concurrent(
         concurrency, concurrency,
         lambda session, _: session.call("/api/v1/events", method="POST", body=payload, token=credential),
@@ -254,11 +254,11 @@ def _probe(port: int, credential: str, payload: str, *, expected: set[int], conc
     return _phase("probe", records, wall, concurrency, expected=expected)
 
 
-def _conflicting(payload: str) -> str:
+def _conflicting(payload: bytes) -> bytes:
     value = json.loads(payload)
     uncertainty = value.get("uncertainty", [])
     value["uncertainty"] = ["none_known"] if uncertainty != ["none_known"] else ["synthetic_uncertainty"]
-    return json.dumps(value)
+    return json.dumps(value).encode("utf-8")
 
 
 def _recovery(instance: Path, config: Config, process: subprocess.Popen, credential: str) -> dict:
