@@ -66,6 +66,10 @@ Tres procesos nuevos por variante y tamaño en Apple M3/macOS 27.2.1/CPython 3.1
 
 Con 100.000, se midieron 27,998 MB Python antes del cierre en ambas variantes; después se retuvieron **30,510 MB Python en ambas**, y el RSS retenido pasó de **67,715 a 63,537 MB**. El rango CPU fue 45,986–49,316 ms actual frente a 43,557–52,407 ms candidato: no hay evidencia sólida de aceleración en el caso grande. El descenso del pico es compatible con eliminar la copia transitoria; el historial y otras materializaciones del informe siguen creciendo con el número de intervalos.
 
+### Reproducción independiente en Linux
+
+[Run 48169640812 de Santiago](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48169640812), candidato `d88d60b`, Linux x86_64, CPython 3.12.16, OpenCV 4.14 y FFmpeg 8.0.1. Confirmó los PTS VFR en las tres repeticiones, el error máximo de fallback de 7 ms, la cobertura 235/80 ms y las 1.008 equivalencias. A 100.000 spans por componente coincidieron el pico auxiliar (13.600.984 → 204 B), el pico Python de cierre (43.999.516 → 36.797.960 B) y los bytes Python retenidos (30.510.280 → 30.510.048 B). CPU mediana de cierre: 86,951 → 80,943 ms. El RSS máximo del proceso fue 91.316.224 B en ambas variantes; ya se había alcanzado antes del cierre. La reducción del pico Python es reproducible en ambos entornos; la del RSS máximo solo se observó en el ensayo macOS.
+
 ## Propuesta técnica para revisión
 
 Para cada plataforma/perfil, acordar la fuente y el significado de `resolution_ns`, medir por separado granularidad del reloj, variación entre observaciones y error respecto a una referencia si existe. Para `max_gap_ns`, cruzar distribuciones etiquetadas de intervalos sanos y pérdidas, registrar huecos falsos y pérdidas absorbidas, y verificar empates, censura y reset sin mezclar bases ni sesiones. Si ambas distribuciones se solapan, explicitar qué casos se censuran y preservar las pérdidas declaradas. Los datos de este ensayo sirven para comparar métodos; ningún valor de la tabla pasa a ser un default operativo.
