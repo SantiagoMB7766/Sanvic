@@ -266,14 +266,14 @@ La IA de Santiago [revisó estáticamente #141](https://github.com/SantiagoMB776
 sin detectar incompatibilidades y ha reproducido parcialmente la puerta A
 sobre `42b27a3` en Linux x86_64/CPython 3.13.5: 138 pruebas focales
 (`test_synthetic_adapter.py` + `test_alerts.py`). Los blobs de adaptador,
-alertas, vector y pruebas son idénticos en `9ab386c`, por lo que esa
+alertas, vector y pruebas son idénticos en `be718b2`, por lo que esa
 evidencia sigue siendo válida para el head actual. La puerta B, OpenAPI,
 frontend y el lock completo siguen pendientes de reproducción independiente.
 
 **Estado posterior:** las decisiones generales de origen, calidad, conversión,
 empates/reset, cobertura, formato, identidad y permisos se aprobaron el
 8 de diciembre de 2026 y se registran en la entrada «Siete decisiones del
-productor real» de esta misma memoria ([ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/9ab386c/docs/decisions/0034-real-producer-temporal-contract.md)).
+productor real» de esta misma memoria ([ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/be718b2/docs/decisions/0034-real-producer-temporal-contract.md)).
 El fixture aprobado no sustituye el contrato del motor ni conecta un productor
 real. La eficacia sigue #50 → #51 → #52; los umbrales operativos y el evento
 de producto continúan pendientes de decisión.
@@ -325,7 +325,7 @@ antes de cambiar las interfaces.
   [#143 `f8402bd`](https://github.com/SantiagoMB7766/Sanvic/commit/f8402bd)
   y [#141 `42b27a3`](https://github.com/SantiagoMB7766/Sanvic/commit/42b27a3).
   #139 incorpora este relevo. Cabeceras tras esta sesión: #139 `45c6b0a`,
-  #142 `b402d7a`, #143 `a511b5a` y #141 `9ab386c`, todas con base
+  #142 `b402d7a`, #143 `a511b5a` y #141 `be718b2`, todas con base
   `main` `f102183`. #139 y #141 tienen CI completa verde en el SHA
   comprobado; #142/#143 esperan los jobs macOS al redactar este relevo.
   Orden recomendado bajo autorización: #139 → #142 → #143 → #141. No hay
@@ -352,7 +352,7 @@ antes de cambiar las interfaces.
   correcciones compartidas antes de editar.
 - [#48: matriz de las siete decisiones](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7524233721)
   aprobada por ambos fundadores el 8 de diciembre de 2026. Su implementación
-  verificable está en la sección siguiente y en el [ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/9ab386c/docs/decisions/0034-real-producer-temporal-contract.md).
+  verificable está en la sección siguiente y en el [ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/be718b2/docs/decisions/0034-real-producer-temporal-contract.md).
   #57 conserva el defecto histórico sin atribución y la dependencia de #56.
 
 ### 2026-12-08 · Miguel · Siete decisiones del productor real · Aprobado e implementado
@@ -366,8 +366,8 @@ productor real, cámaras, datos personales, piloto, distribución ni cambio de
 defaults. La aprobación humana no sustituye la revisión de código ni la
 validación independiente.
 
-**IMPLEMENTADO** en [`sanvic/temporal.py`](https://github.com/SantiagoMB7766/Sanvic/blob/9ab386c/sanvic/temporal.py), con registro
-normativo en el [ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/9ab386c/docs/decisions/0034-real-producer-temporal-contract.md).
+**IMPLEMENTADO** en [`sanvic/temporal.py`](https://github.com/SantiagoMB7766/Sanvic/blob/be718b2/sanvic/temporal.py), con registro
+normativo en el [ADR 0034](https://github.com/SantiagoMB7766/Sanvic/blob/be718b2/docs/decisions/0034-real-producer-temporal-contract.md).
 
 1. **Origen, calidad y unidad.** Ns enteros en `0..2**63−1`, relativos al
    origen de cada sesión. Base `capture_monotonic` con `monotonic_ns` para
@@ -422,8 +422,16 @@ exacta): `0.0 → 0`, `5e-10 → 1`, `1.5e-9 → 1`, `1/1024 → 976562`,
 **Cambios efectivos y evidencia:**
 
 - Código nuevo: `sanvic/temporal.py`; pruebas nuevas `tests/test_temporal.py`
-  (52 casos) y `tests/test_temporal_contract.py` (5 casos de frontera con el
+  (60 casos) y `tests/test_temporal_contract.py` (5 casos de frontera con el
   adaptador/API/roles).
+- **Revisión cruzada de Santiago incorporada** en `be718b2`: rechazo de
+  intervalos que solapan huecos, una sola cola censurada coherente con
+  `last_ns` y el motivo de cierre, informe vacío sin cobertura y partición
+  explícita de `[first_ns, last_ns]`. La cobertura de captura ya no implica
+  inferencia: `observe` acepta `status` como metadato y la inferencia se
+  declara con `observe_inference(start_ns, end_ns)`, validada dentro de la
+  captura. El presupuesto/streaming de listas en sesiones largas sigue
+  declarado como límite, no resuelto.
 - Documentación: ADR 0034, `docs/INTERFACES.md`, `README.md`, `CHANGELOG.md`
   y esta memoria.
 - Sin cambios en OpenAPI, SQLite, D1–D6, roles, retención, defaults de
@@ -435,9 +443,9 @@ exacta): `0.0 → 0`, `5e-10 → 1`, `1.5e-9 → 1`, `1/1024 → 976562`,
   Mypy 97→97 la cubren.
 - **VALIDADO localmente en macOS ARM64**: `b721f69` con 1.513 Pytest
   aprobadas y 4 omitidas (una omisión específica de Linux); tras integrar
-  `main` `f102183` (#145) en `9ab386c`, 1.551 Pytest aprobadas y las mismas 4
+  `main` `f102183` (#145) en `be718b2`, 1.559 Pytest aprobadas y las mismas 4
   omitidas. Ruff correcto y CLI de 12 s correcta. Mypy 1.19.0: **97 en
-  `main` `f102183` y 97 en `9ab386c`**, sin diagnósticos nuevos;
+  `main` `f102183` y 97 en `be718b2`**, sin diagnósticos nuevos;
   `sanvic/temporal.py` no tiene ninguno. La cifra 99 de entradas anteriores
   corresponde a otra versión de mypy. Frontend no ejecutado en este entorno
   por ausencia de Node; su CI se consulta por separado. Los recuentos deben
