@@ -54,3 +54,32 @@ def test_bounded_native_work(monkeypatch):
     monkeypatch.setattr(cv2, 'grabCut', check)
     approximate_contour(frame, box)
     assert len(calls) == 1 and max(calls[0][0][:2]) <= 96 and calls[0][1] == 1
+
+
+@pytest.mark.parametrize("max_side", [64, 96])
+def test_profiles_preserve_simple_geometry_and_limit_native_resolution(monkeypatch, max_side):
+    frame, box = scene()
+    original = frame.copy()
+    grab = cv2.grabCut
+    calls = []
+
+    def check(image, mask, rect, bg, fg, iterations, mode):
+        calls.append(max(image.shape[:2]))
+        return grab(image, mask, rect, bg, fg, iterations, mode)
+
+    monkeypatch.setattr(cv2, "grabCut", check)
+    polygon = approximate_contour(frame, box, max_side=max_side)
+    assert polygon is not None
+    assert calls == [max_side]
+    assert np.array_equal(frame, original)
+    x, y = polygon[:, 0, :].T
+    assert x.min() >= box[0] and x.max() < box[2]
+    assert y.min() >= box[1] and y.max() < box[3]
+    assert .5 * np.pi * 65 * 110 < cv2.contourArea(polygon) < 1.5 * np.pi * 65 * 110
+
+
+@pytest.mark.parametrize("value", [True, 64.0, 0, 192, None])
+def test_unsupported_visual_budget(value):
+    frame, box = scene()
+    with pytest.raises(ValueError, match="resolution"):
+        approximate_contour(frame, box, max_side=value)

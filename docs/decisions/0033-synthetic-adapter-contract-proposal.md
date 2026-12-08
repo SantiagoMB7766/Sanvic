@@ -45,7 +45,7 @@ Ejemplos inválidos que sustituyen un registro del fixture: `{"sequence":3,"star
 
 ## Salida y arquitectura
 
-1. **Productor de fixtures:** declara cobertura, intervalos y decisión explícita `event`; los demás resultados no se infieren del silencio. Santiago comprueba que las distinciones corresponden a su productor futuro. El fixture de esta propuesta es manual y no invoca el motor.
+1. **Productor de fixtures:** declara cobertura, intervalos y decisión explícita `event`; los demás resultados no se infieren del silencio. Santiago puede revisar estas distinciones con los vectores sintéticos. El fixture compartido es manual y no invoca el motor.
 2. **Adaptador local:** lee con límites, valida el documento completo y prepara los mensajes de forma pura antes de cualquier HTTP. Conserva `start_ns` y `end_ns` exactos. Reutiliza la regla de `synthetic_events` para la identidad: `uuid5(NAMESPACE_URL, "sanvic/synthetic/v1/{source_id}/{session_id}/{scenario_id}/{sequence}").hex`. Orden, tiempos y motivo de incertidumbre no regeneran un ID ya emitido; la secuencia es parte de la identidad y no puede renumerarse tras publicar. Los IDs no admiten `/`. Reutilizar la lógica de identidad al implementar, sin usar el generador de intervalos regulares para intervalos arbitrarios. Validar cada cuerpo con `sanvic.alerts.decode_event()` antes de enviarlo.
 3. **API existente en loopback:** un `POST /api/v1/events` por `event`. Roles, persistencia, revisión y consulta se mantienen en el backend/consola existentes. Sin endpoint de fixture, base adicional, cola durable, credencial de revisión en el adaptador ni acceso directo de éste a SQLite.
 
@@ -66,7 +66,7 @@ Un rechazo de prevalidación devuelve solo `invalid_fixture` o `unsupported_vers
 
 ### Entrega, permisos y conservación
 
-- **Reintento:** `200` devuelve la misma alerta y su revisión actual; `409 id_conflict` detiene la entrega. Para `408`, `503` o fallo de transporte, hasta tres intentos totales con el mismo cuerpo, misma identidad, espera y plazos acotados (propuesta: 5 s por intento, esperas de 0,25 y 0,5 s, límite monotónico de 30 s por evento). Un timeout puede haber ocurrido después del commit. `507` detiene la ejecución para revisar capacidad. `400/401/403/413/415/422` u otra respuesta inesperada detienen la entrega sin reenvío automático. Nunca se cambia el ID para resolver un conflicto. Reintentar el POST no vuelve a ejecutar el productor.
+- **Reintento:** `200` devuelve la misma alerta y su revisión actual; `409 id_conflict` detiene la entrega. Para `408`, `503` o fallo de transporte, hasta tres intentos totales con el mismo cuerpo, misma identidad, 5 s por intento, esperas de 0,25 y 0,5 s y límite monotónico de 30 s por evento. Un timeout puede haber ocurrido después del commit. `507` detiene la ejecución para revisar capacidad. `400/401/403/413/415/422` u otra respuesta inesperada detienen la entrega sin reenvío automático. Nunca se cambia el ID para resolver un conflicto. Reintentar el POST no vuelve a ejecutar el productor.
 - **Alcance del fallo:** prevalidación sin escrituras; cada POST se confirma por separado. Un fallo detiene los envíos siguientes y no revierte eventos anteriores. Si un intento pudo haber hecho commit y no se obtiene confirmación válida para el mismo evento, indicar `outcome_unknown`, aunque un intento posterior devuelva `401`, `507` u otro rechazo. Un éxito malformado también deja el resultado incierto. El rechazo posterior detiene los envíos, pero no demuestra que el anterior no escribió. No hay atomicidad de lote, garantía de entrega ni reenvío automático al arrancar.
 - **Retención:** usar una SQLite desechable y evitar purgas/borrado concurrentes durante las pruebas de reintento. Edad desde admisión (valor por defecto: 7 días); la deduplicación dura mientras exista la fila. Tras borrado/purga un POST idéntico puede crear otra alerta. No reejecutar automáticamente un fixture fuera de una sesión de prueba con retención conocida; para una ejecución independiente usar otra sesión. No se guardan lápidas; la política de copias es independiente.
 - **Acceso y auditoría:** el adaptador solo recibe una credencial `ingest` de la instancia; `reader`/`reviewer` consultan, `reviewer` decide con revisión esperada, `admin` lee auditoría y `eraser` purga. La entrada de auditoría de revisión proviene del principal autenticado, no del fixture; caduca con el evento. Los fallos y abstenciones se registran como resultados técnicos acotados de la prueba, sin cuerpos ni secretos, sin simular revisiones. Diagnóstico solo por CLI en esta fase.
@@ -74,7 +74,9 @@ Un rechazo de prevalidación devuelve solo `invalid_fixture` o `unsupported_vers
 
 ## Batería de aceptación
 
-Cada fila parte del ejemplo válido y de una base vacía, salvo indicación. **Puerta A**: pruebas futuras de prevalidación, traducción y transporte del adaptador. **Puerta B**: HTTP/SQLite/consola existentes. `tests/test_backend.py` cubre el contrato HTTP, y el caso `salida de referencia del adaptador` en `frontend/tests/console.spec.ts` toma `expected_event` del vector para probar el recorrido completo hasta auditoría, incluida la repetición tras reinicio. **B usa la salida esperada directamente:** no ejecuta la traducción. Los casos A son especificaciones pendientes, no resultados.
+Cada fila parte del ejemplo válido y de una base vacía, salvo indicación.
+**Puerta A**: `tests/test_synthetic_adapter.py` valida prevalidación, traducción y política de transporte.
+**Puerta B**: `tests/test_backend.py` cubre compatibilidad OpenAPI, permisos, commit con respuesta perdida, concurrencia, retención y purga; el caso `fixture compartido por el adaptador` en `frontend/tests/console.spec.ts` pasa el objeto `fixture` a la CLI y prueba admisión, permisos, revisión manual y auditoría tras el reinicio. `expected_event` sirve como oráculo de prueba.
 
 | Caso | Entrada o secuencia | Resultado exigido |
 |---|---|---|
@@ -89,6 +91,34 @@ Cada fila parte del ejemplo válido y de una base vacía, salvo indicación. **P
 | B · Persistencia, frontend y auditoría | Consultar la alerta en el frontend, confirmar manualmente con `expected_revision: 0` (incluido un conflicto concurrente), reiniciar y consultar con `admin`. | El mismo ID pasa de pendiente a revisión `1`, queda una única decisión con actor autenticado y persiste tras reinicio. Comprobar purga/cascada y que una alerta purgada no garantice deduplicación. |
 
 Los fixtures no sirven para medir eficacia del motor. Esa puerta exige referencias independientes, negativos, cobertura, omisiones, falsos avisos, latencia y abstención en un protocolo aprobado antes de evaluar #50–#52.
+
+## Ejecución local
+
+En una instancia desechable del [backend local](../BACKEND.md), provisionar una
+credencial de rol `ingest` e introducirla mediante `SANVIC_INGEST_TOKEN` en el
+entorno del proceso. Ejecutar con el puerto de esa instancia, por ejemplo `18080`.
+El destino está fijado a `127.0.0.1`; el cliente no usa proxies ni sigue redirecciones.
+
+```bash
+python -m sanvic.synthetic_adapter --port 18080 fixture.json
+```
+
+La CLI recibe el objeto `fixture` solo (un archivo o `-` para stdin). Los
+nanosegundos son enteros JSON; para preparar variantes por encima de `2**53`,
+usar un lector/escritor con enteros exactos. La salida contiene `results` y
+una fila por secuencia, o solo `code` si se rechaza la prevalidación. Código de
+salida: 0 si se procesó la traza sin fallo de entrega, 1 si se detuvo un envío,
+2 si se rechazaron la entrada o la configuración. Los errores de transporte
+tras iniciar un POST se consideran ambiguos hasta recibir una confirmación
+válida. Un `outcome_unknown` requiere comprobar la instancia y su ventana de
+retención antes de decidir un reenvío manual.
+
+Pruebas reproducibles (entorno Python y herramientas de [frontend](../FRONTEND.md) preparados):
+
+```bash
+python -m pytest -q tests/test_synthetic_adapter.py tests/test_backend.py tests/test_alerts.py
+(cd frontend && npm run contract -- --check && npm run test:e2e -- --grep 'fixture compartido por el adaptador')
+```
 
 ## Decisiones para los dos fundadores
 
@@ -105,6 +135,6 @@ Los fixtures no sirven para medir eficacia del motor. Esa puerta exige referenci
 
 ## Hoja de ruta y condiciones del MVP
 
-1. **En paralelo ahora:** Miguel mantiene la prueba de salida en #133; Santiago revisa con él el significado de los seis estados y puede avanzar las anotaciones y grupos en #50 a partir de #128, que ya está cerrada. La evaluación reservada requiere los permisos y criterios de datos acordados.
-2. **Integración sintética:** con D1–D6 aprobadas, Miguel desarrolla prevalidación, traducción y envío usando los validadores existentes; Santiago revisa los vectores sintéticos. Se exige A (forma, intervalos, identidad, no envíos y transporte) y B (persistencia, consulta, revisión y auditoría). La conexión del motor requiere un acuerdo independiente.
+1. **En paralelo ahora:** Santiago puede avanzar las anotaciones y grupos en #50 a partir de #128, que ya está cerrada. La evaluación reservada requiere los permisos y criterios de datos acordados.
+2. **Integración sintética:** revisar la implementación y reproducir A (forma, intervalos, identidad, no envíos y transporte) y B (persistencia, consulta, revisión y auditoría). Santiago puede revisar los vectores sintéticos; la conexión del motor requiere un acuerdo independiente.
 3. **Vía de eficacia:** #50 (referencias independientes, grupos y cohorte reservada) → #51 (comparación con criterios previos) → #52 (evento observable, falsos avisos, omisiones, cobertura, latencia y abstención). Ambos deben acordar el productor real, su reloj y el caso de uso. El MVP integrado exige evidencia técnica con ese contrato y resultados de #52 dentro de los criterios acordados. El piloto [#56](https://github.com/SantiagoMB7766/Sanvic/issues/56) requiere autorización específica; [#57](https://github.com/SantiagoMB7766/Sanvic/issues/57) depende de la evidencia de #56 para capacidad de despliegue.
