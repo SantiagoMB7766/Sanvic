@@ -503,3 +503,52 @@ def test_ratio_tolerance_does_not_accept_values_outside_unit_interval(value):
     rows[1]["micro"]["precision"] = value
     with pytest.raises(ValueError):
         list(SessionReportReader(BytesIO(encoded(rows))))
+
+
+def test_summary_only_skips_unused_deltas_and_keeps_same_global_result(monkeypatch):
+    from sanvic import compare_objects
+
+    a = report_rows([session("a"), session("b", counts={11: Counts(0, 0, 2)}, aligned=0)])
+    b = report_rows([
+        session("a", counts={11: Counts(2, 0, 0), 12: Counts(0, 1, 0)}, aligned=2),
+        session("b", counts={11: Counts(0, 0, 2)}, aligned=0),
+    ])
+    calls = []
+    original = compare_objects._compare_rows
+
+    def track(left, right):
+        calls.append(left.get("session_id"))
+        return original(left, right)
+
+    monkeypatch.setattr(compare_objects, "_compare_rows", track)
+    result = compare(a, b)
+    assert calls == [None]  # Only the final summary needs deltas.
+    assert result["per_class_delta"]["12"]["precision"] is None
+    calls.clear()
+    sink = StringIO()
+    assert compare(a, b, session_report=sink) == result
+    assert calls == ["a", "b", None]
+    assert json.loads(sink.getvalue().splitlines()[-1])["summary"] == result
+
+
+@pytest.mark.parametrize("stream_deltas", [False, True])
+def test_comparison_rejects_swapped_support_even_with_identical_global_totals(stream_deltas):
+    a = report_rows([
+        session("a", counts={11: Counts(1, 0, 1)}),
+        session("b", counts={12: Counts(1, 0, 1)}),
+    ])
+    b = report_rows([
+        session("a", counts={12: Counts(1, 0, 1)}),
+        session("b", counts={11: Counts(1, 0, 1)}),
+    ])
+    assert a[-1] == b[-1]
+    with pytest.raises(ValueError, match="reference class counts"):
+        compare(a, b, session_report=StringIO() if stream_deltas else None)
+
+
+@pytest.mark.parametrize("stream_deltas", [False, True])
+def test_comparison_still_validates_ratios_before_using_counts(stream_deltas):
+    a, b = report_rows(), report_rows()
+    b[1]["per_class"]["11"]["recall"] = .9
+    with pytest.raises(ValueError, match="Metrics do not agree"):
+        compare(a, b, session_report=StringIO() if stream_deltas else None)

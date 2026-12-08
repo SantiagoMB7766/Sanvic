@@ -7,8 +7,12 @@ Images, identities and previous-frame annotations are never retained.
 from collections.abc import Sequence
 from dataclasses import dataclass
 import math
+import sys
 
 from .evaluation import _maximum_matching
+
+
+_MIN_NORMAL = sys.float_info.min
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +31,24 @@ class Box:
             raise ValueError("Expected finite positive-area normalized xyxy box")
 
 
+def _area_parts(width: float, height: float) -> tuple[float, int]:
+    """Represent an area as mantissa times a power of two, without underflow."""
+    w, ew = math.frexp(width)
+    h, eh = math.frexp(height)
+    return w * h, ew + eh
+
+
+def _small_intersection_iou(a: Box, b: Box, iw: float, ih: float) -> float:
+    """Scale the union by its area exponent; round tiny ratios only at the end."""
+    i, ei = _area_parts(iw, ih)
+    aa, ea = _area_parts(a.x2 - a.x1, a.y2 - a.y1)
+    ab, eb = _area_parts(b.x2 - b.x1, b.y2 - b.y1)
+    exponent = max(ea, eb)
+    union = (math.ldexp(aa, ea - exponent) + math.ldexp(ab, eb - exponent)
+             - math.ldexp(i, ei - exponent))
+    return math.ldexp(i / union, ei - exponent)
+
+
 def box_iou(a: Box, b: Box) -> float:
     """Rescale each axis before area products, preserving IoU for tiny boxes."""
     iw = min(a.x2, b.x2) - max(a.x1, b.x1)
@@ -39,11 +61,10 @@ def box_iou(a: Box, b: Box) -> float:
     # the original scaled operations for positive overlap, including tiny boxes.
     sx = max(a.x2, b.x2) - min(a.x1, b.x1)
     sy = max(a.y2, b.y2) - min(a.y1, b.y1)
-    iw /= sx
-    ih /= sy
-    intersection = iw * ih
-    if intersection == 0:
-        return 0.0
+    intersection = (iw / sx) * (ih / sy)
+    if intersection < _MIN_NORMAL:
+        # Reuse the original overlap widths, not rounded normalized products.
+        return _small_intersection_iou(a, b, iw, ih)
     area_a = ((a.x2 - a.x1) / sx) * ((a.y2 - a.y1) / sy)
     area_b = ((b.x2 - b.x1) / sx) * ((b.y2 - b.y1) / sy)
     return intersection / (area_a + area_b - intersection)

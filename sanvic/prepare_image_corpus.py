@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import stat
+import sys
 from typing import BinaryIO
 
 import cv2
@@ -47,7 +48,12 @@ def _payload(root: Path, relative: str, expected: str, limit: int) -> bytes:
         info = os.fstat(handle.fileno())
         if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= limit:
             raise ValueError("Expected a nonempty regular image within byte budget")
-        payload = handle.read(limit + 1)
+        if info.st_size >= sys.maxsize:
+            raise ValueError("Image size exceeds addressable read budget")
+        # Read the observed size, not the potentially much larger budget.
+        payload = handle.read(info.st_size)
+        if len(payload) != info.st_size or handle.read(1):
+            raise ValueError("Image size changed during read")
     # Decode these exact bytes, not a path that might now refer to other data.
     if len(payload) > limit or hashlib.sha256(payload).hexdigest() != expected:
         raise ValueError("Image byte budget or SHA-256 mismatch")
