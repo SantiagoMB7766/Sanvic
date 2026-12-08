@@ -70,3 +70,40 @@ def test_input_not_modified_or_retained():
     assert sample[0] == 3
     sample[:] = 0
     assert model.predict(vector(1, 0)).label == "cup"
+
+
+def test_cached_norm_refresh_and_recovery():
+    model = ObjectPrototypes(2)
+    model.add("cup", vector(1, 0))
+    model.add("cup", vector(-1, 0))
+    assert model.predict(vector(1, 0)).label is None
+    model.add("cup", vector(0, 1))
+    assert model.predict(vector(0, 1)).label == "cup"
+    assert model.predict(vector(0, 1)).similarity == pytest.approx(1.0)
+
+
+def test_cached_norm_matches_direct_oracle():
+    rng = np.random.default_rng(42)
+    model = ObjectPrototypes(16)
+    sums = {}
+    for i in range(60):
+        label = f"object_{i % 5}"
+        sample = rng.normal(size=16)
+        model.add(label, sample)
+        unit = sample / np.max(np.abs(sample))
+        unit /= np.linalg.norm(unit)
+        sums[label] = sums.get(label, np.zeros(16)) + unit
+        q = rng.normal(size=16)
+        q /= np.max(np.abs(q))
+        q /= np.linalg.norm(q)
+        scores = sorted(
+            ((float(np.clip(np.dot(q, total) / np.linalg.norm(total), -1, 1)), name)
+             for name, total in sums.items()), reverse=True
+        )
+        result = model.predict(q, min_similarity=-1, min_margin=0)
+        assert result.label == scores[0][1]
+        assert result.similarity == pytest.approx(scores[0][0], abs=1e-14)
+        if len(scores) > 1:
+            assert result.margin == pytest.approx(scores[0][0] - scores[1][0], abs=1e-14)
+        else:
+            assert result.margin is None
