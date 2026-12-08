@@ -47,10 +47,13 @@ def prepare_input(frame: np.ndarray) -> tuple[np.ndarray, tuple[int, int, int, i
     else:
         rh, rw = INPUT_SIZE, max(1, width * INPUT_SIZE // height)
     top, left = (INPUT_SIZE - rh) // 2, (INPUT_SIZE - rw) // 2
-    canvas = np.zeros((INPUT_SIZE, INPUT_SIZE, 3), dtype=np.uint8)
-    canvas[top : top + rh, left : left + rw] = cv2.resize(
-        frame, (rw, rh), interpolation=cv2.INTER_AREA
-    )
+    if height == width == INPUT_SIZE:
+        canvas = frame
+    else:
+        canvas = np.zeros((INPUT_SIZE, INPUT_SIZE, 3), dtype=np.uint8)
+        canvas[top : top + rh, left : left + rw] = cv2.resize(
+            frame, (rw, rh), interpolation=cv2.INTER_AREA
+        )
     blob = cv2.dnn.blobFromImage(canvas, swapRB=True, ddepth=cv2.CV_32F)
     blob -= np.asarray(MEAN, dtype=np.float32).reshape(1, 3, 1, 1)
     blob /= np.asarray(STD, dtype=np.float32).reshape(1, 3, 1, 1)
@@ -96,6 +99,14 @@ def _select_candidates(
         selected[mask] = level[candidates[mask] - offset]
         offset = end
     return candidates, labels[candidates], scores[candidates], selected
+
+
+def _distribution_distances(selected: np.ndarray) -> np.ndarray:
+    """Reuse the private, owned float64 logit buffer for stable softmax."""
+    selected -= selected.max(axis=2, keepdims=True)
+    np.exp(selected, out=selected)
+    selected /= selected.sum(axis=2, keepdims=True)
+    return selected @ np.arange(8, dtype=np.float64)
 
 
 def decode_output(
@@ -155,10 +166,7 @@ def decode_output(
     if np.any(np.abs(selected) > 1e4):
         raise ValueError("NanoDet produced unbounded regression logits")
     # Subtracting the maximum avoids overflow; selected logits are bounded first.
-    selected -= selected.max(axis=2, keepdims=True)
-    probabilities = np.exp(selected)
-    probabilities /= probabilities.sum(axis=2, keepdims=True)
-    distances = probabilities @ np.arange(8, dtype=np.float64)
+    distances = _distribution_distances(selected)
     anchors, strides = _anchors()
     distances *= strides[candidates, None]
     points = anchors[candidates]

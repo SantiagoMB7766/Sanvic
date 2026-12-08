@@ -22,16 +22,18 @@ de ordenar hasta dos listas de extremos). No es una cota de todo el matching.
 CPython 3.13.5, Linux, siete repeticiones alternando las funciones, mediana
 de CPU en ms. Se reprodujo el código del barrido y la rama de IoU de escala
 ordinaria de forma aislada (no un checkout del repositorio ni el lock).
+La primera tabla publicada no disponía de un registro de ejecución
+verificable. Se sustituye por la reproducción ejecutada el 9 de diciembre:
 240 grafos aleatorios de escala ordinaria coincidieron exactamente.
 
 | Perfil | Cajas por lado | Directo (ms) | Barrido (ms) |
 | --- | ---: | ---: | ---: |
-| Franjas x | 32 | 0.152326 | 0.143613 |
-| Franjas x | 100 | 1.270878 | 0.192807 |
-| Franjas x | 500 | 31.522463 | 1.008808 |
-| Franjas y | 500 | 45.774162 | 1.633626 |
-| Denso | 100 | 6.304675 | 6.496009 |
-| Denso | 500 | 168.785210 | 165.771455 |
+| Franjas x | 32 | 0.141250 | 0.142091 |
+| Franjas x | 100 | 1.270327 | 0.204864 |
+| Franjas x | 500 | 31.061769 | 1.032093 |
+| Franjas y | 500 | 44.538826 | 1.577564 |
+| Denso | 100 | 6.091849 | 6.384253 |
+| Denso | 500 | 170.218811 | 171.836544 |
 
 Para reproducir el patrón de franjas, usar cajas con proyección
 [i/(n+1), (i+0.6)/(n+1)] y dimensión perpendicular [0,1]; desplazar
@@ -46,7 +48,8 @@ Medir process_time_ns alternando el orden en siete repeticiones.
 `python -m pytest -q tests/test_object_evaluation.py`
 
 Incluye franjas x/y, empates, tangencias, duplicados, subnormales, fallback
-denso y 40 grafos pseudoaleatorios contra referencia por parejas. La CI del
-commit publicado debe ejecutarse antes de integrar. La prueba aislada no
+denso y 40 grafos pseudoaleatorios contra referencia por parejas. El commit
+28f1632 obtuvo los 12 checks de GitHub en verde; el head posterior requiere
+su propia CI antes de integrar. La prueba aislada no
 acredita precisión real, ahorro de RSS/energía ni reducción de tiempo de
 inferencia. No se completan criterios del MVP.

@@ -259,3 +259,62 @@ def test_dense_nanodet_decode_preserves_complete_detections(monkeypatch):
     assert actual and actual == decode(out)
     for x, y in zip(out, before):
         np.testing.assert_array_equal(x, y)
+
+
+@pytest.mark.parametrize("layout", ["contiguous", "reversed", "fortran", "readonly"])
+def test_exact_canvas_avoids_resize_and_preserves_input(layout, monkeypatch):
+    import cv2
+
+    rng = np.random.default_rng(40)
+    frame = rng.integers(0, 256, (416, 416, 3), dtype=np.uint8)
+    if layout == "reversed":
+        frame = frame[:, ::-1]
+    elif layout == "fortran":
+        frame = np.asfortranarray(frame)
+    elif layout == "readonly":
+        frame.setflags(write=False)
+    before = frame.copy()
+    canvas = cv2.resize(frame, (416, 416), interpolation=cv2.INTER_AREA)
+    expected = cv2.dnn.blobFromImage(canvas, swapRB=True, ddepth=cv2.CV_32F)
+    expected -= np.asarray(MEAN, dtype=np.float32).reshape(1, 3, 1, 1)
+    expected /= np.asarray(STD, dtype=np.float32).reshape(1, 3, 1, 1)
+    def unexpected(*args, **kwargs):
+        raise AssertionError("Already sized frames must not be resized")
+
+    monkeypatch.setattr(cv2, "resize", unexpected)
+    actual, geometry = prepare_input(frame)
+    np.testing.assert_array_equal(actual, expected)
+    np.testing.assert_array_equal(frame, before)
+    assert geometry == (0, 0, 416, 416)
+
+
+@pytest.mark.parametrize("n", [1, 50, 300, 1000])
+@pytest.mark.parametrize("kind", ["uniform", "random", "extreme"])
+def test_private_inplace_softmax_matches_previous_operations(n, kind):
+    from sanvic.nanodet import _distribution_distances
+
+    rng = np.random.default_rng(40)
+    logits = rng.uniform(-5, 5, (n, 4, 8))
+    if kind == "uniform":
+        logits.fill(0)
+    elif kind == "extreme":
+        logits *= 2000
+    reference = logits.copy()
+    reference -= reference.max(axis=2, keepdims=True)
+    probabilities = np.exp(reference)
+    probabilities /= probabilities.sum(axis=2, keepdims=True)
+    expected = probabilities @ np.arange(8, dtype=np.float64)
+    actual = _distribution_distances(logits.copy())
+    np.testing.assert_array_equal(actual, expected)
+
+
+def test_softmax_decode_preserves_all_original_tensors():
+    out = tensors()
+    rng = np.random.default_rng(40)
+    for level in range(3):
+        out[2 * level][0, :30, 0] = 0.9
+        out[2 * level + 1][0, :30] = rng.uniform(-100, 100, (30, 32))
+    before = [a.copy() for a in out]
+    decode(out)
+    for actual, expected in zip(out, before):
+        np.testing.assert_array_equal(actual, expected)

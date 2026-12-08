@@ -420,3 +420,28 @@ def test_equal_dense_scores_skip_partition(monkeypatch):
     scores = np.full(8400, .5, dtype=np.float32)
     indices = np.arange(0, len(scores), 2)
     np.testing.assert_array_equal(_stable_top_k(scores, indices, 300), indices[:300])
+
+
+@pytest.mark.parametrize("layout", ["contiguous", "reversed", "fortran", "readonly"])
+def test_exact_canvas_avoids_resize_and_preserves_input(layout, monkeypatch):
+    import cv2
+
+    rng = np.random.default_rng(40)
+    frame = rng.integers(0, 256, (640, 640, 3), dtype=np.uint8)
+    if layout == "reversed":
+        frame = frame[:, ::-1]
+    elif layout == "fortran":
+        frame = np.asfortranarray(frame)
+    elif layout == "readonly":
+        frame.setflags(write=False)
+    before = frame.copy()
+    canvas = cv2.resize(frame, (640, 640), interpolation=cv2.INTER_LINEAR)
+    expected = cv2.dnn.blobFromImage(canvas, swapRB=True, ddepth=cv2.CV_32F)
+    def unexpected(*args, **kwargs):
+        raise AssertionError("Already sized frames must not be resized")
+
+    monkeypatch.setattr(cv2, "resize", unexpected)
+    actual, geometry = prepare_input(frame)
+    np.testing.assert_array_equal(actual, expected)
+    np.testing.assert_array_equal(frame, before)
+    assert geometry == (1.0, 1.0)

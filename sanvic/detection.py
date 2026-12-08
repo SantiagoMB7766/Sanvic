@@ -162,10 +162,14 @@ def prepare_input(frame: np.ndarray) -> tuple[np.ndarray, tuple[float, float]]:
     ratio = min(INPUT_SIZE / width, INPUT_SIZE / height)
     resized_width = max(1, int(width * ratio))
     resized_height = max(1, int(height * ratio))
-    canvas = np.full((INPUT_SIZE, INPUT_SIZE, 3), 114, dtype=np.uint8)
-    canvas[:resized_height, :resized_width] = cv2.resize(
-        frame, (resized_width, resized_height), interpolation=cv2.INTER_LINEAR
-    )
+    if height == width == INPUT_SIZE:
+        # The canvas is already complete; blobFromImage does not mutate BGR.
+        canvas = frame
+    else:
+        canvas = np.full((INPUT_SIZE, INPUT_SIZE, 3), 114, dtype=np.uint8)
+        canvas[:resized_height, :resized_width] = cv2.resize(
+            frame, (resized_width, resized_height), interpolation=cv2.INTER_LINEAR
+        )
     blob = cv2.dnn.blobFromImage(canvas, swapRB=True, ddepth=cv2.CV_32F)
     return blob, (resized_width / width, resized_height / height)
 
