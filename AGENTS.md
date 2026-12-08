@@ -1,6 +1,6 @@
 # Reglas para desarrolladores y agentes de IA
 
-**Continuidad del corpus:** la herramienta de auditoría propuesta en la regla 12 ya está implementada y probada con datos sintéticos. El siguiente paso es aplicarla a un corpus autorizado con referencias independientes y revisar el soporte y la cobertura antes de inferir. Ver `docs/CORPUS.md`.
+**Continuidad del corpus:** hay un primer subconjunto público autorizado de 16 fotografías con expediente de procedencia/licencia conservado fuera de Git; ver `docs/PUBLIC_CORPUS_001.md`. La auditoría aplicada confirma 16 huecos, no negativos. Siguiente paso: referencias revisadas y ampliación de grupos/contextos antes de inferir. No repetir la adquisición ni declarar representatividad o cierre de #50.
 
 **Coordinación:** Miguel y Santiago aprobaron el reparto registrado en `docs/TEAM.md` y [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48). No se vuelven a negociar asignaciones al iniciar una tarea. Antes de cambiar interfaces compartidas o módulos de la otra línea, justificar el alcance y acordarlo con el responsable en la issue. La aprobación del reparto no aprueba los contratos v1 ni levanta dependencias.
 

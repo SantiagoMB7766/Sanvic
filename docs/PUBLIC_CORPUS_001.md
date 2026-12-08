@@ -1,0 +1,139 @@
+# Primer corpus público de objetos — preparación y procedencia
+
+8 de diciembre de 2026 · Santiago · #128, continuación de #50.
+
+## Fuente admitida y límites
+
+El usuario eligió expresamente un corpus público con licencia revisada.
+Se seleccionaron 16 fotografías de fruta de los propios autores de
+[Fruits-360, revisión ffda2d14eada57a0c5537700190b309cfea2e120](https://github.com/Horea94/Fruit-Images-Dataset/tree/ffda2d14eada57a0c5537700190b309cfea2e120).
+Se cotejaron 18 blobs del autor: 16 fotografías, LICENSE y readme.md.
+La revisión publica [licencia MIT](https://github.com/Horea94/Fruit-Images-Dataset/blob/ffda2d14eada57a0c5537700190b309cfea2e120/LICENSE)
+y describe la captura por los autores. El expediente externo conserva esos
+archivos exactos, la selección, procedencia, atribuciones, permisos declarados
+y verificación de bytes. No se generaliza esta licencia a los repositorios
+actuales de Fruits-360 ni a otros exports, fuentes o imágenes.
+
+La admisión se basa en la publicación y licencia de los autores, no en que
+la descarga sea pública. MIT exige conservar aviso y licencia; no proporciona
+garantías sobre titularidad o derechos de terceros. La revisión técnica no
+equivale a una opinión jurídica, un permiso de vigilancia o un lanzamiento.
+Se descartaron para esta línea las fuentes con restricción no comercial:
+[MVTec D2S](https://www.mvtec.com/research-teaching/datasets/mvtec-d2s) y
+[Washington RGB-D](https://rgbd-dataset.cs.washington.edu/dataset.html).
+Open Images requiere además comprobar derechos por imagen, trabajo aún pendiente.
+
+Atribución: Horea Muresan, Mihai Oltean, *Fruit recognition from images using
+deep learning*, Acta Univ. Sapientiae, Informatica 10(1), 26–42, 2018.
+El corpus y su expediente se conservan fuera de Git como
+`Sanvic_corpus_publico_Fruits360_01.tar`; aquí no se publican fotos, selección
+individual ni huellas del corpus. El paquete contiene originales, PNG,
+manifiestos, índices y auditorías; no es una entrega de código.
+
+## Estado real
+
+| Concepto | Estado comprobado |
+| --- | --- |
+| Medios | 16 fotos; 56.562.105 bytes originales, sin modificación. |
+| Preparación | 30.922.685 bytes PNG; máximo 1280 píxeles por lado. |
+| Origen | 18/18 blobs del autor cotejados con la revisión fijada. |
+| Particiones | Un único grupo conservador, todas las fotos en train. Validation y test vacíos. |
+| Referencias | 16 imágenes sin anotar; cero negativos completos. |
+| Inferencia | Ninguna predicción usada para preparar etiquetas. |
+| Generalización | Sin test reservado, exclusión demostrada de preentrenamientos ni evaluación representativa. |
+
+Se inspeccionó visualmente el contenido de las 16 fotos; no se observaron
+personas identificables. Hay primeros planos, fondos, objetos de fondo y
+oclusiones; varias vistas comparten frutos y montaje. Una foto no es una
+sesión independiente por tener otro nombre. Por precaución se conserva todo
+en un grupo, sin repartir variantes entre particiones. La selección es
+exploratoria: no representa una cámara de comercio ni acontecimientos.
+
+El auditor aplicado confirma 16 sesiones de un fotograma, un grupo train,
+16 huecos de anotación y cero sesiones negativas. El preflight falla por
+referencias y soportes ausentes; ese diagnóstico es el resultado correcto.
+Los indicadores automáticos de derechos e independencia siguen en falso:
+contrastar bytes no certifica decisiones manuales de licencia o muestreo.
+
+## Preparación reproducible de fotografías locales
+
+`sanvic.prepare_image_corpus` recibe el manifiesto y el índice v1 existentes.
+Cada entrada declara una imagen de un solo fotograma. Rechaza duplicados,
+grupos entre particiones, sesiones extra, cierres inválidos, rutas fuera de
+la raíz y bytes distintos de los declarados antes de llamar al decodificador.
+La herramienta no inicia descargas ni inferencia y exige una carpeta nueva.
+
+```bash
+python -m sanvic.prepare_image_corpus \
+  --manifest /ruta/privada/source-manifest.jsonl \
+  --media-index /ruta/privada/source-media-index.jsonl \
+  --source-root /ruta/privada/source --output /ruta/privada/prepared
+```
+
+PNG canónicos `images/frame_000000000000.png`, etc.; manifiesto preparado,
+índice de medios y procedencia conservan la correspondencia con los originales.
+Se ignora orientación EXIF expresamente, se reduce con INTER_AREA y se anota
+sobre los PNG resultantes. No se arrastran metadatos de los JPEG al PNG.
+El orden de la colección no tiene significado temporal. No usarlo para
+medir presencia, trayectorias, cadencia de vídeo o latencia de incidentes.
+
+La CLI solicita un hilo a OpenCV por defecto (`--opencv-threads 1`, admite
+1–64). El informe registra el número reportado por OpenCV. Es una solicitud
+al pool de esa biblioteca, no un límite duro de todos los hilos nativos.
+La función reutilizable no modifica la configuración global de su llamante.
+El ensayo 020 compara esta política con los nueve hilos observados en el
+primer borrador: menos CPU acumulada y RSS, con mayor tiempo de espera.
+
+Límites por defecto: 1.000 imágenes, 16 MiB por archivo fuente, 256 MiB de
+fuentes, 512 MiB de PNG, 20 millones de píxeles decodificados por foto y
+1280 píxeles por lado preparado. Bytes comprobados antes del parser;
+píxeles después de decodificar. No son un límite de memoria nativa o de
+tiempo del decodificador. Se procesa una imagen cada vez y se liberan sus
+buffers antes de la siguiente. La carpeta debe ser privada y estable;
+no se ofrece aislamiento de un sistema de archivos hostil. Un error
+manejado elimina la salida creada; un cierre abrupto puede dejarla incompleta.
+
+## Una tarea CVAT, sesiones separadas
+
+Anotar los PNG en una tarea CVAT for images 1.1, sin volteo, con rectángulos
+del perfil existente. Exportar solo las imágenes revisadas, ordenadas por
+nombre canónico; incluir una imagen vacía únicamente si fue revisada como
+negativa. Conservar exactamente el manifiesto que acompañaba esos PNG.
+
+```bash
+python -m sanvic.cvat_collection --xml /ruta/privada/reviewed.xml \
+  --manifest /ruta/privada/prepared/manifest.jsonl \
+  --output /ruta/privada/reviewed.jsonl --label banana=46 --label apple=47 --reviewed
+```
+
+Los dos mapeos ilustran clases objetivo, no una taxonomía exhaustiva de estas
+fotos. Antes de evaluar se deben etiquetar también otras clases COCO visibles
+que entren en el protocolo, resolver ambigüedades y completar la revisión
+independiente. Los nombres de archivo no son referencias de clase.
+
+El importador reutiliza `convert_images` y `FrameReader`: valida el XML en
+un archivo temporal y convierte el índice del nombre a la sesión correspondiente,
+siempre con `frame_index=0`. El ID interno de CVAT no determina esa relación.
+No modifica JSONL v1 ni el importador de clips. Conserva imágenes omitidas
+como huecos; el manifiesto utilizado se identifica en la metadata privada.
+`--reviewed` es una declaración del operador, no una revisión automatizada.
+Un cambio de orden exige regenerar las correspondencias y revisar de nuevo.
+
+`unreviewed-reference.jsonl` contiene cero filas, no una fila vacía por imagen.
+Después de importar, aplicar `corpus_audit`, `corpus_preflight` y `corpus_media`
+con los PNG y su índice. No inferir antes de congelar las referencias y
+revisar procedencia, grupos y cobertura según [CORPUS_PROTOCOL.md](CORPUS_PROTOCOL.md).
+
+## Progreso y siguiente entregable
+
+La adquisición, persistencia y expediente de estos medios públicos completan
+C02 una vez integrada esta entrega. Estado objetivo de main: F01–F05,
+C01–C02, **28/100**, 0 puntos preparados y 72 pendientes. Antes del merge,
+main conserva 24/100 y esta entrega aporta 4 puntos preparados.
+
+C03 no se completa: faltan particiones reservadas y revisión de alineación
+con referencias. C04 requiere anotaciones y su control de calidad; C05 exige
+la auditoría final de un corpus adecuado y cierre de #50. No se completan
+M01–M03, criterios de eventos, integración operativa o rendimiento representativo.
+La mejora de consumo del preparador y sus límites se registran en
+[EXPERIMENTO_020.md](EXPERIMENTO_020.md), sin atribuirlos a inferencia neuronal.

@@ -16,6 +16,12 @@ El inventario técnico v1 conserva exclusivamente los campos de [CORPUS.md](CORP
 
 ## Preparación y anotación
 
+El [primer corpus público](PUBLIC_CORPUS_001.md) ya dispone de medios y
+expediente de licencia/procedencia. Son 16 fotos exploratorias en un único
+grupo train; aún faltan cajas revisadas, particiones reservadas y amplitud de
+contextos. No volver a describir la falta de cualquier medio autorizado como
+el bloqueo actual; tampoco interpretar esa adquisición como cierre de #50.
+
 1. Revisar los bytes locales autorizados y su SHA-256; registrar el orden real de decodificación utilizado al anotar. No fiarse únicamente de CAP_PROP_FRAME_COUNT. Los hashes del auditor son declarados y no verifican el medio. El nuevo [verificador explícito de bytes](CORPUS_MEDIA.md) permite comprobarlos con un índice privado, sin demostrar todavía alineación de decodificación.
 2. Definir los grupos por origen/contexto, con revisión humana. Separar train cuando haya entrenamiento, validation para ajuste y test reservado. Registrar quién puede consultar test y cuándo se abre.
 3. Anotar todos los fotogramas del ámbito que se evaluará, con el vocabulario COCO actual o una conversión revisada. Las cajas normalizadas deben corresponder al frame original decodificado. No usar las predicciones del modelo evaluado como verdad de referencia sin revisión independiente.
