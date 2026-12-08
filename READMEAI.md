@@ -325,7 +325,7 @@ antes de cambiar las interfaces.
   [#143 `f8402bd`](https://github.com/SantiagoMB7766/Sanvic/commit/f8402bd)
   y [#141 `42b27a3`](https://github.com/SantiagoMB7766/Sanvic/commit/42b27a3).
   #139 incorpora este relevo. Cabeceras tras la sincronización con `main`
-  `37878aa` (#147): #139 `b30873b`, #142 `d0910e8`, #143 `adcfd1a` y
+  `37878aa` (#147): #139 `3a5ff4a`, #142 `d0910e8`, #143 `adcfd1a` y
   #141 `13b88fc`. #139/#141 tienen CI verde sobre la base anterior; tras
   esta sincronización se relanza CI en las cuatro. #142/#143 pasan localmente
   1.458/1.455 Pytest y Ruff; #141 pasa 1.602. Orden recomendado bajo
