@@ -17,3 +17,39 @@
 Percentiles en intervalos de 1 ms redondeados hacia arriba. RSS viene de `ps`; CPU acumulada no mide energía. El host compartió demos anteriores, pruebas Python/ONNX, navegador, compilaciones, preparación de wheels y auditorías; con prioridad reducida cuando fue viable. Descendió el espacio libre del volumen mientras el estado de la prueba creció 163.840 bytes: la variación del volumen no es consumo de SQLite del ensayo. No comparar como referencia aislada ni inferir capacidad del piloto, deriva de largo plazo o semántica. No se ejecutaron ensayos de 8 ni 24 horas.
 
 El [resultado publicado en #94](https://github.com/SantiagoMB7766/Sanvic/issues/94#issuecomment-7515110539) conserva el SHA-256 del JSON completo de `reports/soak-miguel-3600s-2026-12-08.json`.
+
+## Ensayos opcionales de 8 y 24 horas
+
+Ejecutar desde este checkout, con Python 3.12 y Node/npm de `frontend/.nvmrc`. Usar un runtime sintético nuevo por campaña y elegir **un** ensayo en una terminal dedicada. El directorio `run` debe permanecer privado. No usar la demo ni su estado. Preparación y control de 12 segundos:
+
+```bash
+set +x
+umask 077
+mkdir -p reports
+run=$(mktemp -d "$PWD/reports/soak.XXXXXX")
+mkdir "$run/tmp"
+runtime="$run/runtime"
+python3.12 -m tools.unified_demo --state-dir "$runtime"
+python3.12 -m sanvic.local_ops --state-dir "$runtime" stop
+
+soak() {
+  TMPDIR="$run/tmp" nice -n 10 python3.12 -m sanvic.local_ops.soak \
+    --runtime-state "$runtime" --seconds "$1" --concurrency 4 \
+    --profile constant --max-mib 24 --output "$run/$2.json"
+}
+soak 12 smoke
+```
+
+Cuando se autorice la ventana:
+
+```bash
+soak 28800 8h
+# O bien, en una ventana separada:
+soak 86400 24h
+```
+
+Son cuatro solicitudes por segundo planificado, una escritura cada diez segundos, máximo 10.000 eventos, SQLite limitada a 12 MiB, presupuesto de 24 MiB para archivos directos del estado y mínimo de espacio libre comprobado por el ensayo. El presupuesto no incluye el runtime instalado ni es un tope de RSS, CPU o espacio total. `nice` baja prioridad. Las credenciales efímeras del ensayo incluyen 15 minutos para preparar el arranque.
+
+El informe JSON se publica al terminar. Desde otra terminal, `find "$run/tmp" -maxdepth 1 -type d -name 'sanvic-soak-*'` localiza la instancia efímera; usa `python3.12 -m sanvic.local_ops --state-dir "$estado" status` para supervisarla. Registra cambios de salud, reinicios, RSS y espacio libre. Detén con `Ctrl-C` en la terminal del ensayo si el host entra en presión sostenida, hay fallos de salud repetidos, se libera espacio por debajo del presupuesto o interfiere con el desarrollo. Tras interrumpir, usa la ruta de estado conservada para ejecutar `python3.12 -m sanvic.local_ops --state-dir "$estado" stop` y registrar el diagnóstico.
+
+El criterio de aceptación exige duración completa, cero ticks omitidos y reinicios, solo HTTP 200/201, 2.880/8.640 eventos respectivamente y coincidencia con el número de escrituras HTTP 201. Comprueba en el JSON `final_database.integrity_ok` (integridad y FK), `cleanup.ports_released` y cero `suspected_remaining_processes`. Un código de salida cero por sí solo no implica cumplir cobertura, disponibilidad o latencia. El ensayo breve obtuvo 46 lecturas/2 escrituras, integridad correcta y puertos liberados; las duraciones completas quedan sin ejecutar.
