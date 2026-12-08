@@ -85,6 +85,9 @@ class Config:
     health_interval_seconds: int = 15
     health_failures: int = 3
     health_grace_seconds: int = 30
+    backup_keep: int = 10
+    backup_max_mib: int = 64
+    backup_max_age_days: int = 30
     log_level: str = "info"
     environment: str = "synthetic"
 
@@ -109,6 +112,12 @@ class Config:
             raise OperationError("health_failures debe ser un entero entre 1 y 10.")
         if type(self.health_grace_seconds) is not int or not 0 <= self.health_grace_seconds <= 300:
             raise OperationError("health_grace_seconds debe ser un entero entre 0 y 300.")
+        if type(self.backup_keep) is not int or not 1 <= self.backup_keep <= 100:
+            raise OperationError("backup_keep debe ser un entero entre 1 y 100.")
+        if type(self.backup_max_mib) is not int or not 1 <= self.backup_max_mib <= 1024:
+            raise OperationError("backup_max_mib debe ser un entero entre 1 y 1.024.")
+        if type(self.backup_max_age_days) is not int or not 1 <= self.backup_max_age_days <= 3650:
+            raise OperationError("backup_max_age_days debe ser un entero entre 1 y 3.650.")
         try:
             self.backend_settings(Path("."), Path("."))
         except ValueError:

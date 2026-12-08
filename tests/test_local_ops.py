@@ -22,6 +22,7 @@ from sanvic.local_ops.config import Config, OperationError, load_config, lock, p
     {"startup_seconds": 0}, {"restart_attempts": 4}, {"log_level": "debug"},
     {"watchdog": 1}, {"health_interval_seconds": 0}, {"health_failures": 11},
     {"health_grace_seconds": -1},
+    {"backup_keep": 0}, {"backup_max_mib": 1025}, {"backup_max_age_days": 0},
 ])
 def test_invalid_config(changes):
     with pytest.raises(OperationError):

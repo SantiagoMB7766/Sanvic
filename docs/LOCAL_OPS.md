@@ -38,6 +38,7 @@ Por defecto, todo se guarda en `data/local-ops/`, ignorado por Git. Para una ubi
 | `retention_seconds`, `sweep_seconds` | 604.800 y 60 s; retención entre 1 s y 365 días, barrido entre 1 y 3.600 s. Política existente del backend. |
 | `startup_seconds`, `restart_attempts` | 12 s (2–30) y un reintento (0–3) por arranque del supervisor. |
 | `watchdog`, `health_interval_seconds`, `health_failures`, `health_grace_seconds` | Activado, 15 s (1–300), 3 fallos consecutivos (1–10) y 30 s de gracia tras estar listo (0–300). `watchdog: false` lo desactiva. |
+| `backup_keep`, `backup_max_mib`, `backup_max_age_days` | 10 copias (1–100), 64 MiB (1–1.024) y 30 días (1–3.650). La cuota cubre archivos de copia; los metadatos son pequeños. |
 | `log_level`, `environment` | `info` o `warning` para los eventos de ciclo de vida; `environment` solo admite `synthetic`. |
 
 El directorio es `0700`. Los tokens de 24 horas y verificadores están en archivos `0600`, separados de la configuración. Las generaciones antiguas quedan privadas e inactivas una vez arrancado el backend con la nueva. No reutilices el directorio de una demo previa para probar una configuración alternativa.
@@ -74,6 +75,33 @@ rm -rf data/local-ops          # o la ruta indicada con --state-dir
 ```
 
 Eliminar el directorio borra configuración, credenciales, SQLite, frontend instalado y entorno de la instancia. No borra el checkout, el entorno de desarrollo del repositorio ni bases de demostración creadas fuera de esa ruta. Antes de borrar, comprueba la ruta y conserva una copia si la necesitas; la operación no se puede deshacer desde el gestor.
+
+## Copias de seguridad y restauración
+
+Las copias usan `sqlite3.Connection.backup()` sobre la base sintética de la instancia. Se guardan en `data/local-ops/backups/` (directorio `0700`, archivos `0600`) con metadatos separados: fecha UTC, SHA-256, tamaño, versión de esquema, identificador de aplicación y conteos de eventos, revisiones y auditoría. Las credenciales viven fuera de la copia y no se incluyen.
+
+```bash
+python3.12 -m sanvic.local_ops backup --label antes-de-una-prueba
+python3.12 -m sanvic.local_ops backups
+python3.12 -m sanvic.local_ops backup-verify backup-20261207T193000Z-a1b2c3d4.sqlite3
+```
+
+`backup` puede ejecutarse con los servicios activos porque SQLite garantiza una instantánea consistente; la escritura de la copia sí requiere que el proceso padre mantenga el bloqueo de control. La retención elimina copias por antigüedad y por número, y rechaza crear una copia que no quepa en `backup_max_mib`. La eliminación local no se presenta como borrado físico irreversible: SSD, copias del sistema y journal pueden conservar bytes.
+
+La restauración exige los servicios detenidos y valida nombre, metadatos, tamaño, SHA-256, `quick_check`, esquema y conteos antes de tocar el destino. Después copia a un temporal privado, aplica migraciones, purga eventos fuera de `retention_seconds` y solo entonces sustituye el destino de forma atómica. Un fallo de validación no modifica una base existente.
+
+```bash
+# Restaurar sobre la base de la instancia (requiere parada y confirmación explícita)
+python3.12 -m sanvic.local_ops stop
+python3.12 -m sanvic.local_ops restore backup-20261207T193000Z-a1b2c3d4.sqlite3 --replace
+python3.12 -m sanvic.local_ops start
+
+# Restaurar en una ubicación independiente sin tocar la base de la instancia
+python3.12 -m sanvic.local_ops restore backup-20261207T193000Z-a1b2c3d4.sqlite3 \
+  --to /ruta/privada/restaurada.sqlite3
+```
+
+La publicación sin `--replace` rechaza incluso un destino creado durante la restauración. `--replace` solo admite la base de la instancia; para un destino externo, elige un nombre nuevo en un directorio propio no escribible por terceros. No abras ese destino con otro programa mientras se publica. Si existen archivos auxiliares de SQLite (`-wal`, `-shm`, `-journal`) en el destino, el gestor se detiene y los conserva para que se pueda cerrar y recuperar la base antes de reintentar. Durante la restauración se mantiene el bloqueo que impide arrancar el supervisor. Los temporales obsoletos se limpian en la siguiente operación para el mismo almacén o destino.
 
 El gestor se probó con el frontend real en macOS Apple Silicon. La instalación completa, arranque, ingesta, diagnóstico y parada también se verificaron en Linux el 7 de diciembre de 2026 (contenedor `python:3.12-bookworm`, ARM64, Node.js 26.14.0, npm 11.21.3, Python 3.12.16, SQLite 3.40.1; sin `sudo` en el host). Linux es un objetivo del gestor POSIX; los tests del supervisor usan el backend real y un sustituto mínimo del frontend. La instalación y el ciclo de vida en Windows requieren una validación y un gestor compatibles con esa plataforma; los comandos de operación de esta página no se aplican allí.
 

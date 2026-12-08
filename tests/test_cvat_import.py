@@ -137,3 +137,45 @@ def test_cli_exclusive_publication_and_cleanup(tmp_path, monkeypatch):
         main()
     assert not out.exists()
     assert not list(tmp_path.glob(".sanvic-*.tmp"))
+
+
+@pytest.mark.parametrize("old,new", [
+    ("<mode>annotation</mode>", "<mode>annotation</mode><mode>interpolation</mode>"),
+    ("<flipped>False</flipped>", "<flipped>False</flipped><flipped>True</flipped>"),
+    ("<size>2</size>", "<size>2</size><size>3</size>"),
+    ("<size>2</size>", "<size>2<extra/></size>"),
+    ("<version>1.1</version>", "<version>1.1<extra/></version>"),
+    ("<mode>annotation</mode>", '<mode bogus="1">annotation</mode>'),
+    ("<annotations>", "<annotations>unreviewed"),
+    ('id="0"', 'id="0" unknown="1"'),
+    (BOX, BOX.replace("/>", ">unreviewed</box>")),
+    (BOX, BOX + "unreviewed"),
+])
+def test_reject_ambiguous_metadata_and_unreviewed_content(old, new):
+    with pytest.raises(ValueError):
+        convert(task(IMAGES).decode().replace(old, new).encode())
+
+
+class ShortRead(io.BytesIO):
+    def read(self, size=-1):
+        return super().read(min(17, size) if size >= 0 else 17)
+
+
+def test_short_reads_validate_entire_stream():
+    raw = task(IMAGES)
+    expected_data, expected_report = convert(raw)
+    output = io.StringIO()
+    options = dict(session_id="test01", frame_count=5,
+                   class_map={"person": 0}, reviewed=True)
+    assert convert_images(ShortRead(raw), output, **options) == expected_report
+    assert output.getvalue().encode() == expected_data
+    with pytest.raises(ValueError):
+        convert_images(ShortRead(raw + b"<extra/>"), io.StringIO(), **options)
+
+
+def test_short_reads_enforce_total_budget(monkeypatch):
+    raw = task(IMAGES)
+    monkeypatch.setattr("sanvic.cvat_import.MAX_XML_BYTES", len(raw) - 1)
+    with pytest.raises(ValueError):
+        convert_images(ShortRead(raw), io.StringIO(), session_id="test01",
+                       frame_count=5, class_map={"person": 0}, reviewed=True)
