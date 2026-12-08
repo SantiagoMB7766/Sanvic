@@ -15,3 +15,5 @@ python -m sanvic.cvat_import --xml local/annotations.xml \
 Comprobar el resultado con `FrameReader` y `sanvic.corpus_audit`; aplicar además preflight y verificación de medios de #61 cuando se integren. Una exportación válida no acredita alineación real, derechos, independencia, representatividad ni calidad neuronal. Falta prueba con CVAT desplegado y corpus autorizado; no cerrar #50 ni sumar criterios por este puente.
 
 La validación exige que `version`, `mode`, `flipped` y `size` sean valores escalares únicos. Se rechazan atributos de imagen fuera de `id/name/width/height` y texto inesperado en imágenes, cajas y raíz. Un stream binario con lecturas cortas se consume hasta EOF dentro del mismo presupuesto, sin aceptar un prefijo válido e ignorar contenido posterior. El límite es de bytes de entrada, no de RSS.
+
+La [extracción exploratoria y el catálogo de clases](FRAME_EXTRACTION.md) ofrecen comandos locales para preparar nombres canónicos y consultar IDs existentes; no garantizan EOF limpio ni alineación entre decodificadores.
