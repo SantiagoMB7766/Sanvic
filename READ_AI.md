@@ -61,6 +61,8 @@ La migración conserva los acuerdos y evidencias de la [memoria anterior en main
 - #155 integrada en main `357879e`, los cuatro archivos del diff son Markdown. #154 cerrada como relevo documental sustituido: no integrar su READMEAI antiguo.
 - La conectividad API funciona; terminal de esta sesión falla DNS para GitHub (git ls-remote); Python 3.13.5 y Node 22.16.0. No se afirma suite completa, reproducción B, mejora de precisión/CPU/RSS/energía ni validación física nueva. La publicación conjunta CAS en `177ceca` quedó comprobada en remoto; aceptación técnica registrada en #155. Acuerdo técnico explícito de Miguel en `afc3e08`: #150 → #153 se preparan sin esperar #141, conservando el requisito de autorización de integración y nueva CI.
 
+- #150 sincronizada con main `357879e` en [`1d007bef`](https://github.com/SantiagoMB7766/Sanvic/commit/1d007bef09af1a492359b4a502b20f74b5421d36). Árbol verificado: diez blobs originales de la PR idénticos, CHANGELOG conserva adiciones de ambas líneas, sin rutas ajenas al diff. Nueva CI en ejecución, aún no integrada.
+
 ## 4. Límites y documentación de referencia
 
 - [TEAM](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/TEAM.md), [ROADMAP](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/ROADMAP.md), [INTERFACES](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/INTERFACES.md), [AGENTS](https://github.com/SantiagoMB7766/Sanvic/blob/main/AGENTS.md), [COLABORACION](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/COLABORACION.md), [DEVELOPMENT_WORKFLOW](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/DEVELOPMENT_WORKFLOW.md).
