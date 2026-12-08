@@ -219,13 +219,18 @@ def test_start_stop_restart_and_persistent_limits(instance):
 
 
 def test_durable_admission_after_controller_exit_and_watchdog(instance):
+    from concurrent.futures import ThreadPoolExecutor
     from dataclasses import replace
+    from threading import Event
 
+    from sanvic.alerts import decode_event
     from sanvic.backend.maintenance import Admission
+    from sanvic.backend.storage import Repository
+    from sanvic.synthetic_alerts import synthetic_events
 
     state, config, _ = instance
     config = replace(config, synthetic_maintenance=True, health_interval_seconds=1,
-                     health_grace_seconds=0, health_failures=1)
+                     health_grace_seconds=0, health_failures=1, max_events=3)
     write_json(state / "config.json", asdict(config))
     gate = Admission(state / config.database)
     gate.initialize()
@@ -243,9 +248,27 @@ def test_durable_admission_after_controller_exit_and_watchdog(instance):
         controller(action)
     initial = start_or_report(state)
     assert services.seed(state, config.backend_port, 1) == 1
-    with gate.write():
-        controller("pause")
-        controller("drain", expected=1)
+    writing, release = Event(), Event()
+
+    def clock():
+        writing.set()
+        assert release.wait(10)
+        return time.time_ns()
+
+    settings = replace(config.backend_settings(state / config.database, state / "unused"),
+                       synthetic_maintenance=True)
+    repository = Repository(settings, clock_ns=clock)
+    payload = next(synthetic_events(1, session_id="synthetic-drain"))
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(repository.submit, decode_event(payload))
+        try:
+            assert writing.wait(5)
+            controller("pause")
+            controller("drain", expected=1)
+        finally:
+            release.set()
+        accepted, created = pending.result(timeout=5)
+        assert created
     for phase in ("paused", "drained", "verified"):
         assert Admission(state / config.database).read()["phase"] == phase
         with pytest.raises(OperationError, match="HTTP 503"):
@@ -257,6 +280,9 @@ def test_durable_admission_after_controller_exit_and_watchdog(instance):
                               and services.status(state)["restart_count"] == 1), state)
             with pytest.raises(OperationError, match="HTTP 503"):
                 services.seed(state, config.backend_port, 1)
+            code, _ = services.request(config.backend_port, f"/api/v1/alerts/{accepted.alert_id}",
+                                       token=services.token(state, "reader"))
+            assert code == 200
             controller("drain")
         elif phase == "drained":
             controller("verify")
