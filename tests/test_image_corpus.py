@@ -1,8 +1,10 @@
 import hashlib
 import io
 import json
+import os
 import struct
 import sys
+from types import SimpleNamespace
 
 import cv2
 import numpy as np
@@ -12,7 +14,7 @@ from sanvic.corpus_audit import audit_corpus
 from sanvic.corpus_media import verify_media
 from sanvic.cvat_collection import convert_collection, main as import_main
 from sanvic.object_dataset import FrameReader
-from sanvic.prepare_image_corpus import prepare_images, main
+from sanvic.prepare_image_corpus import _payload, prepare_images, main
 
 
 def jsonl(*rows):
@@ -82,6 +84,30 @@ def test_budgets_leave_no_partial_dataset(corpus, options):
     with pytest.raises(ValueError):
         run(corpus, **options)
     assert not corpus[1].exists()
+
+
+def test_maximum_valid_read_budget_does_not_overflow(corpus):
+    report = run(corpus, max_file_bytes=2**63 - 1, max_total_bytes=2**63 - 1)
+    assert report["images"] == 2
+    assert report["source_bytes"] == sum(p.stat().st_size for p in corpus[0].iterdir())
+
+
+@pytest.mark.parametrize("delta", [-1, 1])
+def test_payload_rejects_growth_or_truncation_after_stat(tmp_path, monkeypatch, delta):
+    data = b"1234"
+    (tmp_path / "image").write_bytes(data)
+    original = os.fstat
+
+    def observed_size(fd):
+        st = original(fd)
+        return SimpleNamespace(st_mode=st.st_mode, st_size=st.st_size + delta)
+
+    # Simulate the size observed at open being different from bytes read.
+    # Even a correct hash of the current content must not hide that mismatch.
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "fstat", observed_size)
+        with pytest.raises(ValueError, match="size changed"):
+            _payload(tmp_path.resolve(), "image", hashlib.sha256(data).hexdigest(), 16)
 
 
 def test_hash_mismatch_fails_before_native_decoder(corpus, monkeypatch):

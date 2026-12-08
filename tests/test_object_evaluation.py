@@ -333,3 +333,45 @@ def test_sparse_disjoint_dense_and_skipped_updates_keep_all_error_counts():
     result = evaluator.summary()
     assert result['frames_evaluated'] == 4
     assert result['micro'] == Counts(2 * n, n, 2 * n).as_dict()
+
+
+@pytest.mark.parametrize("scale", [1e-160, 1e-170, 1e-200, 1e-300, math.ulp(0.) * 4])
+def test_anisotropic_boxes_preserve_representable_iou_and_threshold(scale):
+    a, b = Box(0., 0., 1., scale), Box(0., 0., scale, 1.)
+    expected = float(rational_iou(a, b))
+    actual = box_iou(a, b)
+    assert expected > 0
+    assert actual == pytest.approx(expected, rel=2e-15, abs=0)
+    assert actual == box_iou(b, a)
+    for threshold, counts in (
+        (expected, Counts(1, 0, 0)),
+        (math.nextafter(expected, math.inf), Counts(0, 1, 1)),
+        (.5, Counts(0, 1, 1)),
+    ):
+        evaluator = ObjectEvaluator(min_iou=threshold)
+        evaluator.update([obj(box=a)], [pred(box=b)])
+        assert evaluator.summary()["micro"] == counts.as_dict()
+
+
+def test_mixed_axis_exponents_against_exact_rational_oracle():
+    import random
+
+    rng = random.Random(822)
+    exponents = [0, -1, -50, -500, -530, -600, -900, -1060]
+    for _ in range(400):
+        w, h, u, v = [math.ldexp(1., rng.choice(exponents)) for _ in range(4)]
+        a, b = Box(0., 0., w, h), Box(0., 0., u, v)
+        expected = float(rational_iou(a, b))
+        actual = box_iou(a, b)
+        assert 0 <= actual <= 1 and actual == box_iou(b, a)
+        assert abs(actual - expected) <= max(4 * math.ulp(expected), expected * 3e-15)
+
+
+@pytest.mark.parametrize("scale", [1e-160, 1e-170, 1e-200, 1e-300, math.ulp(0.) * 4])
+def test_shifted_anisotropic_boxes_preserve_overlap_and_touching_boundary(scale):
+    a, b = Box(0., scale, 1., 2 * scale), Box(scale, 0., 2 * scale, 1.)
+    expected = float(rational_iou(a, b))
+    assert expected > 0
+    assert box_iou(a, b) == pytest.approx(expected, rel=2e-15, abs=0)
+    assert box_iou(a, b) == box_iou(b, a)
+    assert box_iou(a, Box(scale, 2 * scale, 2 * scale, 1.)) == 0

@@ -1,6 +1,6 @@
-# 0033 · Contrato propuesto del adaptador sintético
+# 0033 · Contrato aprobado del adaptador sintético
 
-**Estado: pendiente de aprobación de Miguel y Santiago en [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48).** Concreta el [ADR 0032](0032-founders-local-infrastructure.md) para una primera prueba local con fixtures. Conserva [`synthetic-mvp/v1`](../MVP_CONTRACT_FREEZE.md), el [contrato HTTP](../BACKEND.md) y SQLite v1. No aprueba [las interfaces generales](../INTERFACES.md) ni un caso de uso del motor real.
+**Estado: aprobado el 8 de diciembre de 2026.** Miguel comunicó expresamente que ambos fundadores adoptan las seis alternativas de la columna «Recomendación» D1–D6 de la [propuesta en `345348f`](https://github.com/SantiagoMB7766/Sanvic/blob/345348f/docs/decisions/0033-synthetic-adapter-contract-proposal.md); consta en [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7522518537). Concreta el [ADR 0032](0032-founders-local-infrastructure.md) solo para el laboratorio de fixtures. Conserva [`synthetic-mvp/v1`](../MVP_CONTRACT_FREEZE.md), el [contrato HTTP](../BACKEND.md) y SQLite v1. Las [interfaces generales](../INTERFACES.md), productor real, cámaras reales, datos personales, piloto y despliegue comercial requieren autorización independiente.
 
 ## Compatibilidad actual
 
@@ -15,9 +15,9 @@
 
 [PR #130](https://github.com/SantiagoMB7766/Sanvic/pull/130) añadió preparación offline de medios/CVAT. [#128](https://github.com/SantiagoMB7766/Sanvic/issues/128) cerró con 16 fotos en un grupo `train`, 16 huecos de anotación y cero negativos completos. Eso no añade un emisor de eventos ni satisface la evaluación reservada de [#50](https://github.com/SantiagoMB7766/Sanvic/issues/50) → [#51](https://github.com/SantiagoMB7766/Sanvic/issues/51) → [#52](https://github.com/SantiagoMB7766/Sanvic/issues/52).
 
-## Entrada propuesta: `synthetic-adapter-fixture/v1`
+## Entrada: `synthetic-adapter-fixture/v1`
 
-Un objeto JSON UTF-8 de hasta **64 KiB** antes del parser, con **1–256** registros de una sesión y un escenario. Límites propuestos para la prueba local. Campos desconocidos, claves repetidas, `null` donde no se admite, `NaN`/inf, decimales y booleanos en campos enteros se rechazan. Sin texto libre, rutas, URL, credenciales, imágenes ni datos de personas.
+Un objeto JSON UTF-8 de hasta **64 KiB** antes del parser, con **1–256** registros de una sesión y un escenario. Campos desconocidos, claves repetidas, `null` donde no se admite, `NaN`/inf, decimales y booleanos en campos enteros se rechazan. Sin texto libre, rutas, URL, credenciales, imágenes ni datos de personas.
 
 | Campo obligatorio del objeto | Tipo y regla |
 |---|---|
@@ -53,7 +53,7 @@ La salida `expected_event` para `sequence: 0` coincide con `synthetic_events` pa
 
 Todos los campos del ejemplo son obligatorios **para este mapeo**. `extensions` sigue siendo opcional en el backend; aquí conserva la correlación sintética. La respuesta HTTP de éxito es la alerta existente (`201` o `200`), con `event_id`, `alert_id`, estado y revisión. Sus nanosegundos, cursores y secuencias se representan como cadenas decimales; no pasan por `Number` en el navegador.
 
-Resultado local propuesto, uno por `sequence` de un fixture validado. No se expone un endpoint ni se retiene como auditoría de revisión:
+Resultado local, uno por `sequence` de un fixture validado. No se expone un endpoint ni se retiene como auditoría de revisión:
 
 | `result` | Campos adicionales obligatorios |
 |---|---|
@@ -92,7 +92,7 @@ Los fixtures no sirven para medir eficacia del motor. Esa puerta exige referenci
 
 ## Decisiones para los dos fundadores
 
-**Ya acordado:** responsabilidades, perfil local de eventos sintéticos y dirección del ADR 0032 (congelar contratos y separar compatibilidad de eficacia). **Pendiente:** ambas personas deben resolver D1–D6 en #48 para el fixture y su adaptador; la revisión de la PR no sustituye el acuerdo explícito.
+**Aprobadas:** las seis recomendaciones de la tabla para el fixture y su adaptador, con el alcance indicado arriba. La revisión de la PR y las puertas A/B se registran por separado del acuerdo.
 
 | Decisión | Situación actual | Alternativas | Recomendación | Justificación | Riesgos | Trabajo que desbloquea | Criterio de aceptación |
 |---|---|---|---|---|---|---|---|
@@ -106,5 +106,5 @@ Los fixtures no sirven para medir eficacia del motor. Esa puerta exige referenci
 ## Hoja de ruta y condiciones del MVP
 
 1. **En paralelo ahora:** Miguel mantiene la prueba de salida en #133; Santiago revisa con él el significado de los seis estados y puede avanzar las anotaciones y grupos en #50 a partir de #128, que ya está cerrada. La evaluación reservada requiere los permisos y criterios de datos acordados.
-2. **Acuerdo en #48 → integración sintética:** ambos resuelven D1–D6. Miguel desarrolla prevalidación, traducción y envío usando los validadores existentes; Santiago revisa los vectores del productor. Se supera A (forma, intervalos, identidad, no envíos y transporte) y B (persistencia, consulta, revisión y auditoría). Registrar resultados y autorización antes de conectar el motor.
+2. **Integración sintética:** con D1–D6 aprobadas, Miguel desarrolla prevalidación, traducción y envío usando los validadores existentes; Santiago revisa los vectores sintéticos. Se exige A (forma, intervalos, identidad, no envíos y transporte) y B (persistencia, consulta, revisión y auditoría). La conexión del motor requiere un acuerdo independiente.
 3. **Vía de eficacia:** #50 (referencias independientes, grupos y cohorte reservada) → #51 (comparación con criterios previos) → #52 (evento observable, falsos avisos, omisiones, cobertura, latencia y abstención). Ambos deben acordar el productor real, su reloj y el caso de uso. El MVP integrado exige evidencia técnica con ese contrato y resultados de #52 dentro de los criterios acordados. El piloto [#56](https://github.com/SantiagoMB7766/Sanvic/issues/56) requiere autorización específica; [#57](https://github.com/SantiagoMB7766/Sanvic/issues/57) depende de la evidencia de #56 para capacidad de despliegue.
