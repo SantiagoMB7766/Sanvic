@@ -1,0 +1,160 @@
+{
+  "python": "3.13.5",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cases": [
+    {
+      "bytes": 65536,
+      "images": 16,
+      "repetitions": 7,
+      "calls_per_repetition": 10,
+      "identical_tree_and_digest": true,
+      "before": {
+        "cpu_ns": [
+          282039.7,
+          267968.1,
+          299326.8,
+          299004.5,
+          255531.3,
+          268932.9,
+          256374.3
+        ],
+        "peak_python_bytes": [
+          286069,
+          286020,
+          285750,
+          285750,
+          285750,
+          285750,
+          285750
+        ],
+        "median_cpu_ns": 268932.9,
+        "median_peak_python_bytes": 285750
+      },
+      "after": {
+        "cpu_ns": [
+          271197.8,
+          267097.5,
+          317154.4,
+          241374.9,
+          263487.7,
+          256353,
+          246443.5
+        ],
+        "peak_python_bytes": [
+          220532,
+          220581,
+          220262,
+          220262,
+          220262,
+          220262,
+          220262
+        ],
+        "median_cpu_ns": 263487.7,
+        "median_peak_python_bytes": 220262
+      }
+    },
+    {
+      "bytes": 1048576,
+      "images": 512,
+      "repetitions": 7,
+      "calls_per_repetition": 10,
+      "identical_tree_and_digest": true,
+      "before": {
+        "cpu_ns": [
+          5458644.8,
+          5725636.5,
+          5819778.2,
+          5665353.3,
+          5986905.2,
+          5645146.1,
+          5526684.6
+        ],
+        "peak_python_bytes": [
+          4761561,
+          4761561,
+          4761561,
+          4761561,
+          4761561,
+          4761561,
+          4761561
+        ],
+        "median_cpu_ns": 5665353.3,
+        "median_peak_python_bytes": 4761561
+      },
+      "after": {
+        "cpu_ns": [
+          5547487.9,
+          5474050.6,
+          5304724.9,
+          5218705.4,
+          5310753,
+          5508921.9,
+          5562477
+        ],
+        "peak_python_bytes": [
+          3655684,
+          3655684,
+          3655684,
+          3655684,
+          3655684,
+          3655684,
+          3655684
+        ],
+        "median_cpu_ns": 5474050.6,
+        "median_peak_python_bytes": 3655684
+      }
+    },
+    {
+      "bytes": 4194304,
+      "images": 4000,
+      "repetitions": 7,
+      "calls_per_repetition": 10,
+      "identical_tree_and_digest": true,
+      "before": {
+        "cpu_ns": [
+          30105717.8,
+          21718866.9,
+          22258232.9,
+          22015235.3,
+          21602293.5,
+          25892352.8,
+          21774780.8
+        ],
+        "peak_python_bytes": [
+          20788656,
+          20788337,
+          20788337,
+          20788337,
+          20788337,
+          20788607,
+          20788607
+        ],
+        "median_cpu_ns": 22015235.3,
+        "median_peak_python_bytes": 20788337
+      },
+      "after": {
+        "cpu_ns": [
+          24155992.7,
+          21702193.1,
+          22056484.6,
+          20829518.4,
+          21261068,
+          21352756,
+          23865525.1
+        ],
+        "peak_python_bytes": [
+          16586154,
+          16586154,
+          16585884,
+          16585884,
+          16585884,
+          16585884,
+          16585884
+        ],
+        "median_cpu_ns": 21702193.1,
+        "median_peak_python_bytes": 16585884
+      }
+    }
+  ]
+}

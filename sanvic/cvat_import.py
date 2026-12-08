@@ -34,13 +34,22 @@ def convert_images(
     frame_count: int,
     class_map: dict[str, int],
     reviewed: bool = False,
+    expected_sizes: tuple[tuple[int, int], ...] | None = None,
 ) -> dict:
-    """One explicitly reviewed image task; never synthesize missing frames."""
+    """One explicitly reviewed task; optionally check declared frame sizes."""
     validate_session(session_id)
     if reviewed is not True:
         raise ValueError("Explicit review confirmation required")
     if type(frame_count) is not int or not 1 <= frame_count < 2**63:
         raise ValueError("Invalid declared decoded frame count")
+    if expected_sizes is not None and (
+        type(expected_sizes) is not tuple
+        or len(expected_sizes) != frame_count
+        or any(type(size) is not tuple or len(size) != 2
+               or any(type(n) is not int or not 1 <= n <= 100000 for n in size)
+               for size in expected_sizes)
+    ):
+        raise ValueError("Invalid expected CVAT image dimensions")
     if (
         not isinstance(class_map, dict)
         or not 1 <= len(class_map) <= 80
@@ -54,22 +63,28 @@ def convert_images(
     # Binary streams may return fewer bytes than requested before EOF.
     # A single read can silently ignore trailing XML or exceed the budget
     # on the following read. Accumulate at most the declared cap plus one.
-    raw_buffer = bytearray()
-    while len(raw_buffer) <= MAX_XML_BYTES:
-        chunk = source.read(min(65536, MAX_XML_BYTES + 1 - len(raw_buffer)))
+    # The owned buffer also supports membership, UTF-8 decoding and SHA-256;
+    # do not allocate another full bytes copy before parsing.
+    raw = bytearray()
+    while len(raw) <= MAX_XML_BYTES:
+        chunk = source.read(min(65536, MAX_XML_BYTES + 1 - len(raw)))
         if not isinstance(chunk, bytes):
             raise ValueError("Expected a blocking binary XML stream")
         if not chunk:
             break
-        raw_buffer.extend(chunk)
-    raw = bytes(raw_buffer)
-    del raw_buffer
+        raw.extend(chunk)
     if len(raw) > MAX_XML_BYTES or b"\0" in raw or b"<!" in raw:
         # Strict UTF-8 only; reject DTD, entity declarations, CDATA and comments
         # before invoking the parser. No ZIP, network, or paths are resolved.
         raise ValueError("Unsupported or oversized CVAT XML")
     try:
-        root = ET.fromstring(raw.decode("utf-8-sig"))
+        text = raw.decode("utf-8-sig")
+        digest = hashlib.sha256(raw).hexdigest()
+        # The XML tree does not need the original bytes. Release the input
+        # buffer before parsing and the decoded text as soon as parsing ends.
+        del raw
+        root = ET.fromstring(text)
+        del text
     except (UnicodeError, ET.ParseError) as exc:
         raise ValueError("Invalid CVAT XML") from exc
     if (
@@ -103,7 +118,6 @@ def convert_images(
     last = -1
     ids: set[int] = set()
     records = boxes = 0
-    digest = hashlib.sha256(raw).hexdigest()
     _write_json(output, {
         "kind": "manifest", "schema_version": 1, "role": "reference",
         "metadata": {
@@ -131,6 +145,8 @@ def convert_images(
         height = _uint(image.get("height"), 100000)
         if not width or not height or len(image) > MAX_BOXES:
             raise ValueError("Invalid dimensions or frame box capacity")
+        if expected_sizes is not None and (width, height) != expected_sizes[index]:
+            raise ValueError("CVAT dimensions disagree with prepared image provenance")
         objects = []
         for shape in image:
             if (

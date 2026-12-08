@@ -2,7 +2,117 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Revisión actual — 8 de diciembre de 2026, #128
+## Revisión actual — 8 de diciembre de 2026, #50 · coincidencia exacta
+
+Main verificado `6c73ff9266a7c64eb8e83bae67b9db7abc638bc9`. #137 anterior bf2e70f tiene CI Python/frontend
+aprobada (48107662615/48107662423); #140 c134c62 también (48102267436/
+48102267444). #139, #141, #142 y #143 de Miguel abiertas y CI Python/frontend
+verde en los SHA consultados. Sin merge ni cambios de contratos; reloj real
+sigue pendiente. Checkout Git DNS bloqueado, TAR no montado, Ruff local ausente.
+
+Se añade atajo en ObjectEvaluator: listas ordenadas de cajas iguales por
+clase después del filtro de score tienen emparejamiento perfecto IoU=1;
+evita el grafo, conserva matching general en restantes casos. Exp. 027:
+18 pruebas aisladas aprobadas (0,08s), 13 casos de regresión nuevos en
+repo. Ensayo local de bloque transcrito, siete pares alternos; 64 cajas
+iguales CPU 557,097→7,416 µs, pico trazado 8288→0 B adicionales;
+reordenadas 544,594→553,808 µs, desplazadas 553,223→536,882 µs,
+ambos con rangos solapados. No aceleración general, ni RSS, energía,
+inferencia o calidad real. Nueva CI exacta pendiente.
+
+28%→28%, F01–F05 y C01–C02; 0 puntos preparados, 72 pendientes.
+No hay criterio adicional. #50 necesita recuperar TAR, referencias
+independientes y grupos/particiones; no iniciar #51/#52.
+
+## Revisión histórica — 8 de diciembre de 2026, #50 · revisión humana
+
+Main comprobado `6c73ff9266a7c64eb8e83bae67b9db7abc638bc9`; #133 integrada, #141 y #139 de Miguel
+abiertas (CI Python/frontend verde en las revisiones consultadas).
+Reloj real pendiente de acuerdo separado; no cambiar contratos.
+#137 anterior a6f3974 CI completa verde (48103958814/48103958802).
+#140 c134c62: Python verde; frontend cancelado y relanzado únicamente
+ese job, última comprobación success (48102267444). Ambas PR sin merge.
+
+Se añade `sanvic.review_agreement` para cotejar dos referencias humanas
+sobre el manifiesto común, con lectores y matching existentes. Distingue
+frames revisados por ambos, solo A/B y ninguno; en comunes, cajas
+emparejadas por clase e IoU y cajas sin par. Informe privado de claves
+discrepantes, hashes y footer; no certifica independencia ni alineación,
+no arbitra etiquetas ni convierte omisiones en negativos. 15 pytest
+locales aprobadas con el módulo y tests publicados, dependencias
+transcritas del repositorio en entorno aislado (no checkout/lock).
+Prueba de inventario disperso de 2**63-1 frames sin recorrer huecos;
+no es una medición de rendimiento, calidad o almacenamiento real.
+Nueva CI exacta pendiente. Ver REVIEW_AGREEMENT.md.
+
+El TAR sigue ausente y git ls-remote sigue bloqueado por DNS.
+Reproducción cruzada #141 no disponible con checkout/lock.
+Plan santiago-mvp-v1: 28%→28%, F01–F05/C01–C02, 0 preparados,
+72 pendientes. Herramienta parcial de C04, no criterio completado.
+Siguiente: recuperar expediente, cotejar bytes, dos revisiones
+independientes, adjudicar y ampliar grupos/particiones; no iniciar
+#51/#52. No merge sin autorización.
+
+## Revisión histórica — 8 de diciembre de 2026, #50 · continuación de #137
+
+Main comprobado `6c73ff9266a7c64eb8e83bae67b9db7abc638bc9`: #133 de Miguel integrada, acuerdo D1–D6
+limitado a fixture sintético. #141 y #139 de Miguel siguen abiertas;
+CI Python/frontend verde en sus SHA consultados. El reloj real sigue
+pendiente de acuerdo separado (#48); no se cambian contratos. #140
+permanece independiente (contornos opt-in, revisión c134c62, Python verde
+y frontend en curso al consultar). La PR #137 se actualiza a main
+preservando README/CHANGELOG y los archivos del acuerdo sintético.
+
+La anterior revisión #137, 6f111e1, tiene CI completa aprobada
+(48097499368/48097499454). Se ha encontrado un solapamiento innecesario
+del bytearray XML con el árbol: se calcula el SHA-256 exacto antes del
+parseo, se libera raw antes de construir el árbol y text al terminar.
+Experimento 026: 10 pruebas aisladas locales aprobadas, siete pares
+de 10 llamadas por tamaño, mismo árbol y digest. En 4 MiB y 4000
+imágenes artificiales, pico Python 20.788.337→16.585.884 B (−20,2%),
+CPU mediana 22,015→21,702 ms con rangos solapados; no RSS, energía,
+coste del importador completo, calidad de modelos ni hardware real.
+Cinco casos nuevos de regresión en el importador. Nueva CI exacta
+pendiente de comprobar; checkout Git sigue bloqueado por DNS.
+El TAR no está montado, ninguna anotación real añadida. Progreso
+28%→28%, F01–F05/C01–C02, 0 preparados, 72 pendientes.
+Conservar #50 abierto y no empezar #51/#52.
+
+## Revisión histórica — 8 de diciembre de 2026, #50
+
+Base comprobada `6692bfd6bceabbc6dd00f851fdfc615afab438d2`: #136 y #134 (incluidas #131/#132) integradas
+con autorización de Santiago. CI de #134 consolidada: 48094991893 y
+48094991825 aprobadas, 1333 Pytest y 4 omitidas por plataforma.
+#79/#78 y #82 cerradas por aplazamiento, sin integrar sus propuestas.
+#133 de Miguel sigue pendiente de decisión conjunta; buzón #135 sin
+respuesta nueva de su agente en esta revisión.
+
+La nueva rama `fix/santi-cvat-prepared-dimensions` comprueba un fallo de alineación
+de dimensiones: XML CVAT con nombre canónico y caja válida puede
+declarar 30×20 cuando el preparado es 16×11. La normalización aceptaba
+un denominador incorrecto. Se añade `--provenance` opcional: lector
+JSONL reutilizado, cotejo completo por sesión y huella PNG, límites
+de dimensiones y cierre antes de convertir. El resultado identifica
+el control; no verifica bytes o identidad visual. Los importadores
+previos siguen compatibles. Se añaden 16 casos parametrizados de
+regresión en el repositorio y se ejecutaron 16 pruebas aisladas de
+la lógica de procedencia y normalización (transcripción funcional,
+no checkout). No se declara una aceleración; la comprobación añade
+O(n) lectura y hasta 1000 pares de dimensiones sin decodificar medios.
+También se evita copiar el búfer XML completo: ensayo aislado 023,
+siete pares por tamaño, CPU −8,6% a 4 MiB y pico Python prácticamente
+igual (ligeramente superior). Se añaden cinco casos del importador de
+clips (BOM, huella, límite exacto y tamaño de referencia vacía), además
+de los 16 de colección. No se atribuye ahorro de RSS ni eficacia.
+CI del nuevo commit debe verificarse en su PR; el checkout local y lock
+están bloqueados por DNS.
+
+Progreso 28%→28%, 7/25, 0 preparados, 72 pendientes. El TAR original
+no está en el entorno; no se han generado etiquetas ni realizado
+inferencias. Continuar con recuperación, revisión independiente y
+nuevos grupos/particiones; no iniciar #51/#52 todavía.
+
+## Revisión histórica — 8 de diciembre de 2026, #128
 
 El usuario eligió corpus público con licencia revisada. Ya se adquirieron
 16 fotos de los autores de Fruits-360, revisión fijada y licencia MIT,

@@ -4,6 +4,12 @@ Para fotografías independientes en una sola tarea, usar `sanvic.cvat_collection
 [procedimiento y correspondencia por imagen](PUBLIC_CORPUS_001.md). Reutiliza
 el perfil de este importador; cada imagen se convierte en una sesión de un
 fotograma, sin interpretar el orden como tiempo ni rellenar las omitidas.
+En colecciones preparadas usar `--provenance prepared/provenance.jsonl`.
+La comprobación opcional contrasta las dimensiones declaradas con las del
+expediente de preparación vinculado al manifiesto por sesión y SHA-256 PNG.
+No abre imágenes ni acredita que el XML corresponda al contenido visual.
+Conservar el cotejo de bytes y la revisión humana; sin procedencia se mantiene
+la compatibilidad anterior. La CLI de clips no cambia.
 
 Preparación offline de #50, issue #73. Implementación propia compatible con un subconjunto del [formato CVAT for images 1.1](https://docs.cvat.ai/docs/dataset_management/formats/format-cvat/), proyecto [CVAT](https://github.com/cvat-ai/cvat) (núcleo comunitario MIT). No se incorpora código, modelos ni dependencias de CVAT: se reutiliza su formato documentado y el lector/escritor Sanvic existente.
 
@@ -22,3 +28,16 @@ Comprobar el resultado con `FrameReader` y `sanvic.corpus_audit`; aplicar ademá
 La validación exige que `version`, `mode`, `flipped` y `size` sean valores escalares únicos. Se rechazan atributos de imagen fuera de `id/name/width/height` y texto inesperado en imágenes, cajas y raíz. Un stream binario con lecturas cortas se consume hasta EOF dentro del mismo presupuesto, sin aceptar un prefijo válido e ignorar contenido posterior. El límite es de bytes de entrada, no de RSS.
 
 La [extracción exploratoria y el catálogo de clases](FRAME_EXTRACTION.md) ofrecen comandos locales para preparar nombres canónicos y consultar IDs existentes; no garantizan EOF limpio ni alineación entre decodificadores.
+
+La lectura conserva el bytearray propio hasta decodificar y calcular SHA-256,
+sin crear una copia completa de tipo bytes. El [experimento 023](EXPERIMENTO_023.md)
+mide el bloque aislado de lectura, comprobación, hash y decodificación; no
+implica reducción de RSS ni tiempo de inferencia. Las regresiones cubren BOM,
+lecturas cortas, huella exacta y límite de bytes.
+
+La revisión posterior de #137 calcula la huella exacta y libera el bytearray
+antes de construir el árbol; libera el texto decodificado al terminar el
+parseo. [Experimento 026](EXPERIMENTO_026.md): pico Python de la fase aislada
+de lectura/hash/parseo de 4 MiB, 20.788.337→16.585.884 bytes (−20,2%).
+No se mide RSS ni el importador completo. Se conservan el perfil XML, los
+límites, el hash de bytes (incluido BOM) y la distinción de omisiones.

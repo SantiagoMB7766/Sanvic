@@ -375,3 +375,56 @@ def test_shifted_anisotropic_boxes_preserve_overlap_and_touching_boundary(scale)
     assert box_iou(a, b) == pytest.approx(expected, rel=2e-15, abs=0)
     assert box_iou(a, b) == box_iou(b, a)
     assert box_iou(a, Box(scale, 2 * scale, 2 * scale, 1.)) == 0
+
+
+
+@pytest.mark.parametrize("scale", [1., 1e-300, math.ulp(0.)])
+@pytest.mark.parametrize("size", [1, 64, 500])
+def test_equal_class_boxes_skip_graph_even_at_unit_iou(monkeypatch, scale, size):
+    def unexpected(*args):
+        raise AssertionError("Equal ordered boxes do not require IoU or matching")
+    monkeypatch.setattr("sanvic.object_evaluation.box_iou", unexpected)
+    monkeypatch.setattr("sanvic.object_evaluation._maximum_matching", unexpected)
+    refs = [obj(0, Box(0., 0., scale, scale)) for _ in range(size)]
+    preds = [pred(0, Box(0., 0., scale, scale), score=.4) for _ in range(size)]
+    evaluator = ObjectEvaluator(min_iou=1., score_threshold=.4)
+    evaluator.update(refs, preds)
+    assert evaluator.summary()["micro"] == Counts(size, 0, 0).as_dict()
+
+
+def test_equal_fast_path_follows_class_and_score_filtering(monkeypatch):
+    def unexpected(*args):
+        raise AssertionError("Filtered equal classes do not require a graph")
+    monkeypatch.setattr("sanvic.object_evaluation.box_iou", unexpected)
+    evaluator = ObjectEvaluator(min_iou=1., score_threshold=.4)
+    evaluator.update([obj(0), obj(1), obj(2)],
+                     [pred(1), pred(0), pred(2, score=.39), pred(3)])
+    assert evaluator.summary()["per_class"] == {
+        "0": Counts(1, 0, 0).as_dict(), "1": Counts(1, 0, 0).as_dict(),
+        "2": Counts(0, 0, 1).as_dict(), "3": Counts(0, 1, 0).as_dict(),
+    }
+
+
+@pytest.mark.parametrize("variant", ["reordered", "shifted", "extra"])
+def test_nonidentical_class_boxes_still_use_general_matching(monkeypatch, variant):
+    import sanvic.object_evaluation as module
+
+    first, second = Box(0, 0, .4, 1), Box(.6, 0, 1, 1)
+    actual = [obj(0, first), obj(0, second)]
+    candidates = {
+        "reordered": [pred(0, second), pred(0, first)],
+        "shifted": [pred(0, Box(.1, 0, .5, 1)), pred(0, second)],
+        "extra": [pred(0, first), pred(0, second), pred(0, first)],
+    }[variant]
+    original = module._maximum_matching
+    calls = []
+
+    def spy(adjacency):
+        calls.append(adjacency)
+        return original(adjacency)
+
+    monkeypatch.setattr(module, "_maximum_matching", spy)
+    evaluator = ObjectEvaluator()
+    evaluator.update(actual, candidates)
+    assert len(calls) == 1
+    assert evaluator.summary()["micro"] == Counts(2, int(variant == "extra"), 0).as_dict()
