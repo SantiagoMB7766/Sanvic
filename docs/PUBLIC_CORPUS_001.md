@@ -103,6 +103,7 @@ negativa. Conservar exactamente el manifiesto que acompañaba esos PNG.
 ```bash
 python -m sanvic.cvat_collection --xml /ruta/privada/reviewed.xml \
   --manifest /ruta/privada/prepared/manifest.jsonl \
+  --provenance /ruta/privada/prepared/provenance.jsonl \
   --output /ruta/privada/reviewed.jsonl --label banana=46 --label apple=47 --reviewed
 ```
 
@@ -118,6 +119,16 @@ No modifica JSONL v1 ni el importador de clips. Conserva imágenes omitidas
 como huecos; el manifiesto utilizado se identifica en la metadata privada.
 `--reviewed` es una declaración del operador, no una revisión automatizada.
 Un cambio de orden exige regenerar las correspondencias y revisar de nuevo.
+
+Usar `--provenance` con el fichero generado por la preparación original.
+Se comprueban cabecera, filas completas ordenadas, sesión, huella PNG,
+dimensiones y cierre; los tamaños declarados en CVAT deben coincidir con
+los PNG declarados, incluso para imágenes vacías revisadas. Si no se aporta
+el fichero, se conserva la importación antigua sin ese control. El informe
+y la metadata privada identifican el control y la huella de la procedencia.
+Esto no vuelve a leer los PNG, no demuestra alineación de contenido ni
+verifica los hashes de fuentes originales: mantener la comprobación de
+bytes y la revisión manual. El importador de clips mantiene su uso previo.
 
 `unreviewed-reference.jsonl` contiene cero filas, no una fila vacía por imagen.
 Después de importar, aplicar `corpus_audit`, `corpus_preflight` y `corpus_media`
@@ -150,8 +161,8 @@ Sobre la carpeta preparada original, que contiene `manifest.jsonl`,
    Si no hay segundo revisor, conservar el resultado como preliminar, sin
    declarar referencias finales ni usar `--reviewed` indebidamente.
 4. Exportar CVAT for images 1.1 en orden/nombre canónico y contrastar
-   dimensiones de cada imagen con el PNG. Importar con el manifiesto original
-   y un mapeo completo de etiquetas, usando el comando de la sección anterior.
+   dimensiones de cada imagen con el PNG. Importar con el manifiesto original,
+   su `provenance.jsonl` y un mapeo completo de etiquetas, usando el comando de la sección anterior.
    Una fila vacía requiere revisión explícita; una foto sin revisión es un hueco.
 5. Conservar XML, mapa, registro de desacuerdos y referencia adjudicada fuera
    de Git. Aplicar los comandos siguientes antes de inferir.
@@ -181,6 +192,17 @@ separación requerida: no iniciar la comparación representativa #51.
 Ampliar con medios autorizados de orígenes y condiciones diferentes,
 conservar variantes relacionadas juntas y fijar grupos/particiones antes de
 evaluar. No dividir el lote actual para aparentar independencia.
+
+## Cotejo de las dos revisiones
+
+Una vez obtenidas ambas exportaciones de referencia por separado, usar
+el [comparador de revisiones](REVIEW_AGREEMENT.md) sobre el mismo
+manifiesto preparado. Fijar IoU de cotejo antes de comparar; los frames
+no revisados no se convierten en negativos. Adjudicar las discrepancias
+sobre los PNG, registrar también la revisión de coincidencias según
+el protocolo y preservar las dos entradas originales. No importar
+el diagnóstico como anotación ni asumir que coincidencia implica verdad.
+Si faltan revisores o datos, no declarar C04 completado.
 
 ## Progreso y siguiente entregable
 
