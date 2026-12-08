@@ -7,7 +7,7 @@ python3.12 tools/local_artifact.py build --ref "$SHA_CODIGO" --output "$ZIP_NUEV
 python3.12 tools/local_artifact.py verify --artifact "$ZIP_NUEVO" --sha256 "$SHA_ZIP_APROBADO"
 ```
 
-Repetir `build` sobre el mismo commit da los mismos bytes. `verify` comprueba la huella aprobada externamente, cada nombre permitido, ausencia de duplicados y la huella de cada miembro. No extrae ni ejecuta contenido. Generar el hash de un archivo de procedencia desconocida no autentica su origen.
+Repetir `build` sobre el mismo commit da los mismos bytes. `verify` comprueba la huella aprobada externamente, nombres permitidos, archivos regulares, ausencia de duplicados y colisiones en volúmenes sensibles o insensibles a mayúsculas, y huella de cada miembro. También regenera el SBOM y comprueba la coherencia de los metadatos. No extrae ni ejecuta contenido. Generar el hash de un archivo de procedencia desconocida no autentica su origen.
 
 El `MANIFEST.json` registra versión, commit, requisitos de Python/Node y cada archivo. `SBOM.cdx.json` (CycloneDX 1.5) enumera **los candidatos de los locks**, incluidos desarrollo, marcadores de Python y plataformas opcionales. En npm, una entrada empaquetada por otra apunta al paquete contenedor si no tiene digest propio. El inventario recoge licencias que constan en el lock npm y conserva los avisos del proyecto; ni certifica una instalación concreta ni resuelve la licencia del código propio o de las ruedas Python.
 
@@ -33,6 +33,6 @@ python3.12 tools/local_artifact.py stage-backend --artifact "$ZIP_CANDIDATO" \
   --openapi-sha256 "$SHA_OPENAPI_APROBADO"
 ```
 
-`stage-backend` crea el venv offline (`--no-index`), comprueba el lock y `pip check` y ejecuta el exportador OpenAPI del candidato ya autorizado por huella. Comprueba además el arranque ASGI y salud sin sockets, integridad y esquema de una SQLite sintética nueva. Requiere espacio para el venv y todas las dependencias del lock. No abre SQLite persistente. Solo un staging correcto escribe `PREPARED.json`; los intentos fallidos no se reutilizan automáticamente.
+`stage-backend` crea el venv desde el wheelhouse local (`--no-index`), comprueba el lock y `pip check` y ejecuta el exportador OpenAPI del candidato ya autorizado por huella. El staging ejecuta código de confianza y no es una frontera de aislamiento de red o del sistema operativo. Comprueba además el arranque ASGI y salud sin sockets, integridad y esquema de una SQLite sintética nueva. Requiere espacio para el venv y todas las dependencias del lock. No abre SQLite persistente. Solo un staging correcto escribe `PREPARED.json`; los intentos fallidos no se reutilizan automáticamente.
 
 El resultado conserva `backend_activation_approved: false`: ni la igualdad del OpenAPI ni un staging correcto demuestran compatibilidad semántica. En [#103](https://github.com/SantiagoMB7766/Sanvic/issues/103) queda pendiente acordar pruebas de lectura/escritura/retención en ambos sentidos sobre copia desechable y el protocolo de activación. Un rollback seguro cambiaría únicamente el entorno ejecutable mientras ambas versiones entiendan los datos escritos; no restauraría una base anterior.
