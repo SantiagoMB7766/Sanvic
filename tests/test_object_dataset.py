@@ -577,3 +577,20 @@ def test_many_sessions_do_not_accumulate_in_memory():
     assert result["sessions_evaluated"] == result["aligned_prediction_frames"] == 10000
     assert sink.rows == 10002
     assert peak < 2_000_000  # Python allocations only, not RSS or native buffers.
+
+
+@pytest.mark.parametrize("score,floor,accepted", [(0., 0., True), (.4, .4, True),
+                                                  (.399, .4, False), (1., 1., True)])
+def test_reader_score_floor_boundary(score, floor, accepted):
+    header = manifest("predictions")
+    header["score_floor"] = floor
+    row = frame(prediction=True)
+    row["objects"][0]["score"] = score
+    reader = FrameReader(BytesIO(encoded([header, row, {"kind": "end", "records": 1}])),
+                         "predictions")
+    if accepted:
+        assert len(list(reader)) == 1
+        assert reader.sha256
+    else:
+        with pytest.raises(ValueError, match="below declared"):
+            list(reader)

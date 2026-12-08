@@ -28,7 +28,7 @@ Observar una sola vez un objeto presente durante 50 frames puede dar cobertura d
 
 Los tramos que empiezan en el primer frame están censurados a la izquierda; los que siguen abiertos al terminar, a la derecha. Se conservan y se contabilizan explícitamente. Su inicio medido sigue siendo el primer positivo disponible, no un inicio físico demostrado fuera del clip. `end_frame_exclusive` es un límite de índices; no extrapola un timestamp futuro.
 
-Un denominador vacío da `null`. La media incremental evita desbordar una suma de retrasos grandes finitos. `merge(other)` solo admite evaluadores distintos y terminados: suma conteos y pondera la media por tramos observados, no por sesiones. Corresponde al llamante garantizar datos disjuntos y la misma semántica. Los contadores son de tamaño fijo; no hay historial de frames o tramos. El límite de memoria probado con tracemalloc no representa RSS.
+Un denominador vacío da `null`. La media incremental evita desbordar una suma de retrasos grandes finitos. `merge(other)` solo admite evaluadores distintos y terminados: suma conteos y pondera la media por tramos observados, no por sesiones. Corresponde al llamante garantizar datos disjuntos y la misma semántica. Para evitar cancelación cuando los pesos son muy desiguales, el merge toma como base el grupo con más tramos observados; si el acumulador está vacío, copia la media. El [experimento 028](EXPERIMENTO_028.md) reproduce el caso extremo y mide el pequeño coste adicional, sin modificar tiempos ni unidades. Los contadores son de tamaño fijo; no hay historial de frames o tramos. El límite de memoria probado con tracemalloc no representa RSS.
 
 ## Barrido reproducible
 

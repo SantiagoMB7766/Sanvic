@@ -197,3 +197,31 @@ def test_gap_splits_unknown_continuity_and_censors_both_sides():
 def test_presence_gap_threshold_is_finite_positive_and_nonboolean(gap):
     with pytest.raises(ValueError):
         PresenceEvaluator(max_gap_seconds=gap)
+
+
+@pytest.mark.parametrize("power", [54, 60, 63])
+@pytest.mark.parametrize("delay", [1., 1e150, 1e308])
+def test_merge_very_unequal_groups_preserves_small_contribution(power, delay):
+    from copy import deepcopy
+    from fractions import Fraction
+
+    slow, _ = evaluate([True, True], [False, True], [0., delay])
+    fast, _ = evaluate([True], [True], [0.])
+    # Construct synthetic summaries for equally sized, disjoint hypothetical
+    # groups by doubling the counts; no claim of actual media or sessions.
+    for _ in range(power):
+        fast.merge(deepcopy(fast))
+    reverse = deepcopy(fast)
+    slow_copy = deepcopy(slow)
+    slow.merge(fast)
+    reverse.merge(slow_copy)
+    expected = float(Fraction(delay) / (2**power + 1))
+    result = slow.summary()
+    assert result["mean_first_observation_delay_seconds"] == pytest.approx(
+        expected, rel=2e-15, abs=0
+    )
+    assert result == reverse.summary()
+    assert result["observed_presence_runs"] == 2**power + 1
+    assert result["max_first_observation_delay_seconds"] == delay
+    assert fast.summary()["mean_first_observation_delay_seconds"] == 0.
+    json.dumps(result, allow_nan=False)
