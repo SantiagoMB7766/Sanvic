@@ -109,6 +109,7 @@ def collect(state: Path, config: Config) -> dict:
     except (OperationError, OSError, ValueError):
         backups = {"status": "unavailable", "metadata_ok": None, "invalid": None}
     disk = shutil.disk_usage(state)
+    watchdog = snapshot.get("watchdog", {})
     return {
         "format": 1,
         "system": {
@@ -124,6 +125,11 @@ def collect(state: Path, config: Config) -> dict:
         "installed_runtime": {name: _version(runtime.get(name)) for name in _RUNTIME_VERSIONS},
         "phase": _choice(snapshot.get("phase"), _PHASES),
         "restart_count": _number(snapshot.get("restart_count")),
+        "watchdog": {
+            "enabled": watchdog.get("enabled") is True,
+            "interval_seconds": _number(watchdog.get("interval_seconds")),
+            "consecutive_failures": _number(watchdog.get("consecutive_failures")),
+        },
         "services": {
             role: {
                 "http_healthy": snapshot["services"][role].get("http_healthy") is True,

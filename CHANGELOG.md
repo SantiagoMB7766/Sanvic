@@ -1,6 +1,8 @@
 # Historial
 ## En desarrollo
 - Diagnóstico exportable (#92): informe JSON local con campos técnicos permitidos, publicación exclusiva y exclusión de secretos, identificadores y datos de eventos.
+- Medición de carga local (#57): `loadtest` sobre instancias sintéticas desechables con concurrencia progresiva, escrituras simultáneas, duplicados/conflictos, saturación y recuperación; p50/p95/p99, CPU/RSS, tamaño e integridad de SQLite y errores de transporte. No sustituye los criterios de capacidad de #57 ni la evaluación del despliegue de #56.
+- Recuperación de servicios no responsivos (#86): vigilancia periódica con gracia, fallos consecutivos, reinicio acotado con espera exponencial, código del lado no sano, comprobación HTTP (no solo PID) y desactivación opcional. La base SQLite se conserva y nunca se envían señales a PID leídos de disco.
 - Copias y restauración de SQLite sintético (#85): snapshot con `Connection.backup()`, SHA-256, `quick_check`, metadatos, retención/cuota, permisos privados y restauración atómica con purga de registros caducados; una validación fallida no sustituye la base existente.
 - Operación de la consola sintética (#83): instalación desde locks, configuración privada, supervisor con recuperación acotada, diagnóstico sin secretos y benchmark de API sobre SQLite desechable. Instalación completa y ciclo de vida verificados en macOS Apple Silicon y Linux ARM64; presupuesto de arranque de las pruebas ampliado para runners fríos.
 - Consola local de alertas sintéticas (#55): consulta paginada, revisión humana con verificación de conflictos, auditoría por rol y pruebas de navegador contra el backend real.

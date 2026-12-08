@@ -81,6 +81,10 @@ class Config:
     sweep_seconds: int = 60
     startup_seconds: int = 12
     restart_attempts: int = 1
+    watchdog: bool = True
+    health_interval_seconds: int = 15
+    health_failures: int = 3
+    health_grace_seconds: int = 30
     backup_keep: int = 10
     backup_max_mib: int = 64
     backup_max_age_days: int = 30
@@ -100,6 +104,14 @@ class Config:
             raise OperationError("startup_seconds debe ser un entero entre 2 y 30.")
         if type(self.restart_attempts) is not int or not 0 <= self.restart_attempts <= 3:
             raise OperationError("restart_attempts debe ser un entero entre 0 y 3.")
+        if type(self.watchdog) is not bool:
+            raise OperationError("watchdog debe ser true o false.")
+        if type(self.health_interval_seconds) is not int or not 1 <= self.health_interval_seconds <= 300:
+            raise OperationError("health_interval_seconds debe ser un entero entre 1 y 300.")
+        if type(self.health_failures) is not int or not 1 <= self.health_failures <= 10:
+            raise OperationError("health_failures debe ser un entero entre 1 y 10.")
+        if type(self.health_grace_seconds) is not int or not 0 <= self.health_grace_seconds <= 300:
+            raise OperationError("health_grace_seconds debe ser un entero entre 0 y 300.")
         if type(self.backup_keep) is not int or not 1 <= self.backup_keep <= 100:
             raise OperationError("backup_keep debe ser un entero entre 1 y 100.")
         if type(self.backup_max_mib) is not int or not 1 <= self.backup_max_mib <= 1024:

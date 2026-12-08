@@ -20,6 +20,8 @@ from sanvic.local_ops.config import Config, OperationError, load_config, lock, p
     {"database": "../foreign.sqlite3"}, {"environment": "production"}, {"max_events": 0},
     {"max_db_mib": 1025}, {"retention_seconds": False}, {"sweep_seconds": 3601},
     {"startup_seconds": 0}, {"restart_attempts": 4}, {"log_level": "debug"},
+    {"watchdog": 1}, {"health_interval_seconds": 0}, {"health_failures": 11},
+    {"health_grace_seconds": -1},
     {"backup_keep": 0}, {"backup_max_mib": 1025}, {"backup_max_age_days": 0},
 ])
 def test_invalid_config(changes):
@@ -105,7 +107,7 @@ class Handler(BaseHTTPRequestHandler):
                 record(f"root {status} {len(body)}")
             else:
                 port = int(os.environ["SANVIC_BACKEND_PORT"])
-                conn = http.client.HTTPConnection("127.0.0.1", port)
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
                 try:
                     conn.request("GET", self.path)
                     response = conn.getresponse()
@@ -166,8 +168,8 @@ def instance(tmp_path):
             os.umask(previous_mask)
 
 
-def wait_for(predicate, state=None):
-    deadline = time.monotonic() + 20
+def wait_for(predicate, state=None, timeout=20):
+    deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if predicate():
             return
@@ -277,3 +279,63 @@ def test_guards_stop_services_if_supervisor_dies(instance):
     wait_for(lambda: not services.running(state))
     assert not services.healthy(config.backend_port)
     assert not services.healthy(config.frontend_port, frontend=True)
+
+
+@pytest.mark.parametrize("role", ["backend", "frontend"])
+def test_watchdog_restarts_a_live_but_unresponsive_service(instance, role):
+    state, config, _ = instance
+    config = replace(config, watchdog=True, health_interval_seconds=1, health_failures=2,
+                     health_grace_seconds=0, restart_attempts=1)
+    write_json(state / "config.json", asdict(config))
+    old = start_or_report(state)["services"][role]
+    os.kill(old, signal.SIGSTOP)
+    def recovered():
+        snapshot = services.status(state)
+        return (snapshot.get("phase") == "running" and snapshot.get("restart_count") == 1
+                and snapshot.get("services", {}).get(role) not in (None, old))
+
+    wait_for(recovered, state, timeout=40)
+    assert services.healthy(config.backend_port)
+    assert services.healthy(config.frontend_port, frontend=True)
+    assert services.diagnose(state, config, detailed=False)["watchdog"]["enabled"] is True
+    codes = {event["code"] for event in services.status(state)["recent_events"]}
+    assert {"watchdog_unhealthy", f"unresponsive_{role}", "ready"} <= codes
+
+
+def test_watchdog_is_opt_out(instance):
+    state, config, _ = instance
+    config = replace(config, watchdog=False, health_interval_seconds=1, health_failures=1,
+                     health_grace_seconds=0, restart_attempts=1)
+    write_json(state / "config.json", asdict(config))
+    database = state / config.database
+    pid = start_or_report(state)["services"]["backend"]
+    os.kill(pid, signal.SIGSTOP)
+    try:
+        time.sleep(3)
+        snapshot = services.status(state)
+        assert snapshot["phase"] == "running"
+        assert snapshot["services"]["backend"] == pid
+        assert snapshot["health_failures"] == 0
+        assert database.read_bytes().startswith(b"SQLite format 3")
+    finally:
+        os.kill(pid, signal.SIGCONT)
+    wait_for(lambda: services.healthy(config.backend_port), state)
+    assert services.diagnose(state, config, detailed=False)["watchdog"] == {
+        "enabled": False, "interval_seconds": 1, "consecutive_failures": 0,
+    }
+
+
+def test_watchdog_stops_after_the_restart_budget(instance):
+    state, config, _ = instance
+    config = replace(config, watchdog=True, health_interval_seconds=1, health_failures=1,
+                     health_grace_seconds=0, restart_attempts=0)
+    write_json(state / "config.json", asdict(config))
+    pid = start_or_report(state)["services"]["backend"]
+    os.kill(pid, signal.SIGSTOP)
+    wait_for(lambda: services.status(state)["phase"] == "failed", state, timeout=30)
+    wait_for(lambda: not services.running(state), state)
+    snapshot = services.status(state)
+    assert snapshot["reason"].startswith("unresponsive_")
+    assert snapshot["restart_count"] == 0
+    assert not services.healthy(config.backend_port)
+    assert (state / config.database).read_bytes().startswith(b"SQLite format 3")

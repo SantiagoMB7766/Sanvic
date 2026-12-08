@@ -37,18 +37,33 @@ def request(port: int, path: str, *, method="GET", body=None, token=None, timeou
         conn.close()
 
 
+def _frontend_ready(port: int) -> bool:
+    status, body = request(port, "/")
+    return status == 200 and b"Sanvic" in body and b'id="root"' in body
+
+
 def healthy(port: int, *, frontend=False) -> bool:
     try:
-        if frontend:
-            status, body = request(port, "/")
-            if status != 200 or b"Sanvic" not in body or b'id="root"' not in body:
-                return False
+        if frontend and not _frontend_ready(port):
+            return False
         status, body = request(port, HEALTH)
         return status == 200 and json.loads(body) == {
             "schema_version": 1, "kind": "health", "status": "ok",
         }
     except (OSError, ValueError, http.client.HTTPException):
         return False
+
+
+def _watchdog_failure(config: Config) -> str | None:
+    if healthy(config.backend_port):
+        return None if healthy(config.frontend_port, frontend=True) else "unresponsive_frontend"
+    # The proxy depends on the backend. Probe just the console when the backend is down.
+    try:
+        if _frontend_ready(config.frontend_port):
+            return "unresponsive_backend"
+    except (OSError, http.client.HTTPException):
+        pass
+    return "unresponsive_pair"
 
 
 def token(state: Path, role: str) -> str:
@@ -172,9 +187,10 @@ def supervise(state: Path, generation: str) -> int:
         guards: dict[str, int] = {}
         started = time.monotonic()
         retries = 0
+        health_failures = 0
 
-        def publish(phase: str, code: str, *, error=False) -> None:
-            if error or config.log_level == "info":
+        def publish(phase: str, code: str, *, error=False, record=True) -> None:
+            if record and (error or config.log_level == "info"):
                 events.append({"at_unix": time.time(), "level": "warning" if error else "info", "code": code})
                 del events[:-20]
             write_json(state / "status.json", {
@@ -182,7 +198,9 @@ def supervise(state: Path, generation: str) -> int:
                 "supervisor": os.getpid(), "guards": guards,
                 "backend_port": config.backend_port, "frontend_port": config.frontend_port,
                 "database": config.database,
-                "since_monotonic": started, "restart_count": retries, "recent_events": events,
+                "since_monotonic": started, "restart_count": retries,
+                "watchdog": config.watchdog, "health_failures": health_failures,
+                "recent_events": events,
             })
 
         while not stop_file.exists():
@@ -222,15 +240,36 @@ def supervise(state: Path, generation: str) -> int:
                     frontend_ready = healthy(config.frontend_port, frontend=True)
                     if backend_ready and frontend_ready:
                         ready = True
+                        health_failures = 0
                         publish("running", "ready")
                         break
                     time.sleep(0.1)
                 if ready:
+                    # Periodic liveness checks catch a live child that stops answering HTTP.
+                    ready_at = time.monotonic()
+                    last_check = ready_at
+                    health_failures = 0
                     while not stop_file.exists():
                         failed = next((name for name, worker in workers.items() if worker.poll() is not None), None)
                         if failed:
                             failure = f"{failed}_exited"
                             break
+                        moment = time.monotonic()
+                        if (config.watchdog and moment - ready_at >= config.health_grace_seconds
+                                and moment - last_check >= config.health_interval_seconds):
+                            last_check = moment
+                            health_failure = _watchdog_failure(config)
+                            if health_failure is None:
+                                if health_failures:
+                                    health_failures = 0
+                                    publish("running", "watchdog_recovered")
+                            else:
+                                health_failures += 1
+                                publish("running", "watchdog_unhealthy", error=True,
+                                        record=health_failures == 1)
+                                if health_failures >= config.health_failures:
+                                    failure = health_failure
+                                    break
                         time.sleep(0.1)
                 elif not stop_file.exists() and failure is None:
                     # Bounded codes identify the unhealthy side without logging raw output.
@@ -257,7 +296,8 @@ def supervise(state: Path, generation: str) -> int:
                 return 1
             retries += 1
             publish("recovering", failure or "service_exited", error=True)
-            time.sleep(0.25)
+            # Exponential backoff with a hard cap; the restart budget still bounds attempts.
+            time.sleep(min(30.0, 0.5 * 2 ** (retries - 1)))
         publish("stopped", "stopped")
         return 0
 
@@ -345,6 +385,8 @@ def diagnose(state: Path, config: Config, *, detailed: bool) -> dict:
         phase = "interrupted"
     result = {
         "phase": phase, "services": services, "restart_count": snapshot.get("restart_count", 0),
+        "watchdog": {"enabled": config.watchdog, "interval_seconds": config.health_interval_seconds,
+                     "consecutive_failures": snapshot.get("health_failures", 0)},
         "recent_events": snapshot["recent_events"],
         "uptime_seconds": round(time.monotonic() - snapshot["since_monotonic"], 2)
         if active and phase == "running" else None,

@@ -22,7 +22,7 @@ Detectar un objeto no permite concluir que se ha producido un hurto, una agresi�
 | Operación local | [Instalación reproducible, gestión de servicios y diagnóstico](docs/LOCAL_OPS.md) de la consola sintética en una instancia aislada. |
 | Presencia anotada | Evaluador temporal incremental con cobertura, primera observación y censura; barrido de fase/duración/fondo y contraste neuronal acotado. |
 | Matemáticas | IoU temporal y espacial; emparejamiento de cardinalidad máxima; métricas por evento y evaluación incremental de objetos por clase y sesión (precisión, recall y F1 micro). |
-| Calidad | Benchmark aislado; instalación con versiones y hashes fijados; pytest, Ruff y pip-audit estricto. CI en Linux 3.11/3.12 y configuración de comprobación macOS 3.12. |
+| Calidad | Benchmark aislado y medición de carga concurrente sobre bases desechables; instalación con versiones y hashes fijados; pytest, Ruff y pip-audit estricto. CI en Linux 3.11/3.12 y configuración de comprobación macOS 3.12. |
 
 ## Instalación y prueba básica
 
