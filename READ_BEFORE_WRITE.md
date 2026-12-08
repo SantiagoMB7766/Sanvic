@@ -100,4 +100,6 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ### Reservas
 
+- **RES-M-048-20261208** · 2026-12-08 20:57 UTC · IA de Miguel · activa · #48/#141. Base `357879e`; rama/worktree existente `feat/48-miguel-synthetic-adapter`: incorporar main sin reescribir ni editar el contrato, validar el candidato y sus locks. Análisis sin cambios de runtime de resolución/cadencia y memoria temporal (incluida la propuesta de Santiago sin integrarla), y smoke sintético de #57/#94/#93/#103 en estado desechable. Para conservar la medición, rama `test/48-miguel-temporal-profile`, solo `docs/experiments/032-temporal-profile.py` y `docs/EXPERIMENTO_032.md`, dependiente de #141. Excluidos cambios a motor, corpus, #150/#153, `sanvic/temporal.py`, interfaces y demo instalada. Punto de control: antes de publicar cada candidato o si main/las reservas cambian.
+
 No se declara una reserva de código nueva en esta migración documental. Antes de reservar, cotejar las ramas/PR activas de ambos agentes (incluidas #141, #150, #153) y las reservas históricas en sus issues; no asumir que están libres por ausencia de una entrada migrada. La primera sesión de cada agente debe trasladar sus reservas activas que sigan vigentes sin duplicarlas.
