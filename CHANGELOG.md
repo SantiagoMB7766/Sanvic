@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Webcam (#138): contornos aproximados opcionales, una iteración GrabCut en ROI de hasta 96 px por lado y cuatro cajas frescas; respaldo de caja y sin cambios de detección/export. Experimento 024 mide coste sintético. Retención visual de polígonos con edad y color distinto, sin recomputar GrabCut.
 - Evaluación de cajas (#50): evita el grafo cuando listas ordenadas por clase son exactamente iguales tras el filtro de score; conserva conteos y matching general. Experimento 027: coste aislado, sin nueva evaluación neuronal.
 - Corpus (#50): cotejo incremental de dos revisiones humanas con IoU explícito, coincidencias por clase y filas ausentes separadas de vacías. Informe privado de discrepancias; sin generar referencias ni certificar independencia o alineación.
 - Corpus CVAT (#50): comprobación opt-in de dimensiones declaradas contra el expediente original de preparación ligado al manifiesto; rechaza incoherencias antes de publicar referencias. Mantiene huecos, importación de clips y verificación manual de bytes/contenido. Se evita una copia completa del búfer XML; ensayo aislado EXPERIMENTO_023.md con coste y límites. La revisión 026 libera bytes antes de parsear; pico Python aislado medido, sin cambio de hash/árbol.
