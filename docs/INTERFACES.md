@@ -4,6 +4,8 @@
 
 El [reparto aprobado](TEAM.md) no altera el estado de los contratos pendientes.
 
+El [perfil congelable del MVP sintético](MVP_CONTRACT_FREEZE.md) registra las referencias ya verificables y los permisos propuestos para diagnóstico web.
+
 ## Reglas comunes
 
 - Todo mensaje serializable lleva `schema_version` entero y un `kind` conocido. En v1, validar campos requeridos, tipos, rangos, enumeraciones, duplicados y referencias antes de procesar. Rechazar desconocidos salvo `extensions` opcional con claves de espacio de nombres; ninguna extensión altera la validez base. Cambios incompatibles requieren nueva versión y ejemplo de migración. Adiciones compatibles van en `extensions` hasta acordar su incorporación al esquema principal.
