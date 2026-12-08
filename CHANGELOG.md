@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Ensayo de estabilidad local (#94): carga constante o variable sobre una instancia nueva, histograma de latencia acotado, serie de recursos y verificación de SQLite y apagado.
 - Recuperación de servicios no responsivos (#86): vigilancia periódica con gracia, fallos consecutivos, reinicio acotado con espera exponencial, código del lado no sano, comprobación HTTP (no solo PID) y desactivación opcional. La base SQLite se conserva y nunca se envían señales a PID leídos de disco.
 - Copias y restauración de SQLite sintético (#85): snapshot con `Connection.backup()`, SHA-256, `quick_check`, metadatos, retención/cuota, permisos privados y restauración atómica con purga de registros caducados; una validación fallida no sustituye la base existente.
 - Operación de la consola sintética (#83): instalación desde locks, configuración privada, supervisor con recuperación acotada, diagnóstico sin secretos y benchmark de API sobre SQLite desechable. Instalación completa y ciclo de vida verificados en macOS Apple Silicon y Linux ARM64; presupuesto de arranque de las pruebas ampliado para runners fríos.
