@@ -12,14 +12,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: f3b25b877c3f7d2223f6a5ee288e096d97148927
+          ref: a006d47ae32abd7597f8a75c709dfb9fafbcb57b
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12'
       - name: Install locked dependencies
         run: |
-          test "$(git rev-parse HEAD)" = "f3b25b877c3f7d2223f6a5ee288e096d97148927"
+          test "$(git rev-parse HEAD)" = "a006d47ae32abd7597f8a75c709dfb9fafbcb57b"
           python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
           python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
           python -m pip check
@@ -28,4 +28,5 @@ jobs:
           python -m pytest -q tests/test_evaluation.py tests/test_object_evaluation.py tests/test_scalar_forecast.py tests/test_presence.py tests/test_cadence.py tests/test_engine.py tests/test_buffer.py tests/test_detection.py tests/test_nanodet.py tests/test_review_agreement.py tests/test_temporal.py
           python -m ruff check sanvic tests tools
           python docs/experiments/036-math-baseline.py
+          python docs/experiments/037-event-sweep.py
           python -m sanvic.cli --seconds 12
