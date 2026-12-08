@@ -1,0 +1,145 @@
+{
+  "scope": "synthetic_scalar_numerics_not_neural_accuracy",
+  "python": "3.12.16",
+  "system": "Linux",
+  "machine": "x86_64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "baseline_sha256": "165d2c6a52080b03126373cce27b4fa8f1b639910d286cb6d3c11cff22980d3b",
+  "candidate_sha256": "f7372a29fd6fbb92d8e00de6f4992fda508d09ed2344dc28258bdc77d74c7298",
+  "quality": {
+    "ordinary_noise": {
+      "baseline": {
+        "queries": 1200,
+        "counts": {
+          "linear_estimate": 1200
+        },
+        "max_abs_value_error": 1.6653345369377348e-16,
+        "max_abs_slope_error": 6.661338147750939e-16,
+        "max_abs_std_error": 1.6085223430994944e-15
+      },
+      "candidate": {
+        "queries": 1200,
+        "counts": {
+          "linear_estimate": 1200
+        },
+        "max_abs_value_error": 2.220446049250313e-16,
+        "max_abs_slope_error": 3.191891195797325e-16,
+        "max_abs_std_error": 5.551115123125783e-17
+      }
+    },
+    "near_line": {
+      "baseline": {
+        "queries": 1200,
+        "counts": {
+          "linear_estimate": 1200,
+          "zero_std_with_nonzero_reference": 701,
+          "accepted_below_reference_uncertainty": 701
+        },
+        "max_abs_value_error": 1.6653345369377348e-16,
+        "max_abs_slope_error": 6.661338147750939e-16,
+        "max_abs_std_error": 2.0840908527736936e-09
+      },
+      "candidate": {
+        "queries": 1200,
+        "counts": {
+          "linear_estimate": 1200
+        },
+        "max_abs_value_error": 2.220446049250313e-16,
+        "max_abs_slope_error": 3.3306690738754696e-16,
+        "max_abs_std_error": 4.0633680885737915e-17
+      }
+    },
+    "tiny_signal": {
+      "baseline": {
+        "queries": 1200,
+        "counts": {
+          "linear_estimate": 1200,
+          "zero_std_with_nonzero_reference": 1200,
+          "accepted_below_reference_uncertainty": 1200
+        },
+        "max_abs_value_error": 2.1756266398946684e-216,
+        "max_abs_slope_error": 8.702506559578674e-216,
+        "max_abs_std_error": 6.957560899974406e-202
+      },
+      "candidate": {
+        "queries": 1200,
+        "counts": {
+          "linear_estimate": 1200
+        },
+        "max_abs_value_error": 2.900835519859558e-216,
+        "max_abs_slope_error": 3.4900677348310305e-216,
+        "max_abs_std_error": 4.9256130470271545e-217
+      }
+    }
+  },
+  "timing": {
+    "scope": "construction_observe_predict_no_history_retained",
+    "queries_per_repeat": 25600,
+    "repetitions": 9,
+    "alternated_order": true,
+    "measurements": {
+      "baseline": {
+        "cpu_ms": [
+          47.44452399999999,
+          46.80056899999996,
+          46.542305999999975,
+          46.764825999999985,
+          46.95858299999989,
+          45.66344200000017,
+          45.599297999999955,
+          45.42624100000015,
+          45.67863500000002
+        ],
+        "wall_ms": [
+          47.38220900003398,
+          46.796815999982755,
+          46.538233999967815,
+          46.769986000072095,
+          46.96216000002096,
+          45.65945800004556,
+          45.59554299999036,
+          45.451180999975804,
+          45.67482000004475
+        ]
+      },
+      "candidate": {
+        "cpu_ms": [
+          48.84578200000001,
+          48.35522400000003,
+          47.496220000000086,
+          48.30587100000005,
+          46.81546099999978,
+          47.018090999999984,
+          46.68688999999993,
+          46.52237599999998,
+          46.89301600000007
+        ],
+        "wall_ms": [
+          48.839991000022565,
+          48.351560000014615,
+          47.49192100007349,
+          48.3074349999697,
+          46.811738000087644,
+          47.01402599994253,
+          46.68362999996134,
+          46.519636000084574,
+          46.888300999967214
+        ]
+      }
+    },
+    "median_cpu_ms": {
+      "baseline": 46.542305999999975,
+      "candidate": 47.018090999999984
+    }
+  },
+  "tracemalloc_peak_bytes": {
+    "baseline": 424,
+    "candidate": 472
+  },
+  "limitations": [
+    "not_RSS",
+    "not_energy",
+    "not_real_world_uncertainty",
+    "single_process_same_hardware_alternated_not_isolated_neural_benchmark"
+  ]
+}
