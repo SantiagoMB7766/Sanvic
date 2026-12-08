@@ -1,0 +1,58 @@
+name: Santiago independent gate B (synthetic only)
+on:
+  push:
+    branches:
+      - test/santi-141-gate-b-20261208
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 0ca82a5e14b82083e93a2f48a66ff9fccd7b50c6
+          persist-credentials: false
+      - name: Verify source tree and exact lock/test blobs
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          test "$(git rev-parse HEAD)" = 0ca82a5e14b82083e93a2f48a66ff9fccd7b50c6
+          test "$(git rev-parse HEAD^{tree})" = 2ebaa33f37e14c5ca8c667f691382508c6ecba25
+          test "$(git hash-object requirements-dev.lock)" = e027b9733562bd3fc94dc86dd0d2f89b17a58365
+          test "$(git hash-object frontend/package-lock.json)" = 666ea0f8910ba4e426e8c25b5bcea7d690525cc1
+          test "$(git hash-object tests/test_backend.py)" = 039b2abc000358c1af9881b766f3c87cbbea721d
+          test "$(git hash-object frontend/tests/console.spec.ts)" = 4fc97470300f277fea373990af9d1befc9ff81b1
+          sha256sum requirements-dev.lock frontend/package-lock.json tests/test_backend.py frontend/tests/console.spec.ts
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: frontend/.nvmrc
+          package-manager-cache: false
+      - name: Install exact Python locks and report environment
+        run: |
+          python -m venv .venv
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+          .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          .venv/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          .venv/bin/python -m pip check
+          .venv/bin/python -c 'import platform, sqlite3; print(platform.platform(), platform.python_version(), sqlite3.sqlite_version)'
+          node --version
+      - name: Reproduce focal Python backend and temporal tests
+        run: python -m pytest -q tests/test_temporal.py tests/test_temporal_contract.py tests/test_synthetic_adapter.py tests/test_alerts.py tests/test_backend.py
+      - name: Install exact frontend lock
+        working-directory: frontend
+        run: npm ci
+      - name: Verify OpenAPI
+        working-directory: frontend
+        run: npm run contract -- --check
+      - name: Install Chromium for independent test
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Reproduce fixture to SQLite and browser after restart
+        working-directory: frontend
+        run: npm run test:e2e -- --grep 'fixture compartido por el adaptador'
