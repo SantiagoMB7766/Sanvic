@@ -210,7 +210,7 @@ class FrameReader(_JSONLReader, Iterator[FrameRecord]):
             )
             if self.role == "predictions":
                 prediction = ObjectPrediction(object_box, _number(item["score"]))
-                if prediction.score < self.score_floor:
+                if self.score_floor is None or prediction.score < self.score_floor:
                     raise ValueError("Prediction score is below declared export floor")
                 predictions.append(prediction)
             else:
