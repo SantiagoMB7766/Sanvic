@@ -185,34 +185,46 @@
   ],
   "last_review": {
     "date": "2026-12-08",
-    "main_checked": "6e408175a60d190c3d8cc3ac346348f8c6d2cb03",
-    "branch": "feat/santi-ai-consolidation-20261208",
-    "issue": 50,
-    "pull_request": 113,
+    "main_checked": "e71dc03",
+    "branch": "fix/santi-temporal-residual-stability",
+    "issue": 123,
     "integrated_before": 24,
     "integrated_after": 24,
     "prepared_points": 0,
     "pending_points": 76,
-    "reason": "Consolidación candidata de #113 y #115 sobre main actualizado. Ningún criterio nuevo: corpus autorizado, evaluación real y acuerdos pendientes.",
-    "checks": "CI histórica exacta: #113 48053424760/48053424741, #115 48053490808/48053490802 aprobadas; nuevo SHA requiere nueva CI. DNS impide clone/lock/suite local y auditoría.",
-    "source_prs": [
-      {
-        "number": 113,
-        "sha": "294c5c31d71cf71ec1dbcf95a6b581fc2be10d18"
-      },
-      {
-        "number": 115,
-        "sha": "a4a95e47b6229a72bc0ddeb9aaa59e3072f4cce9"
-      }
+    "reason": "Corrección numérica de incertidumbre temporal e integración de herramientas de corpus existentes. Sin criterios nuevos, corpus real ni cambios de interfaces de Miguel.",
+    "checks": "1280 passed, 2 skipped en Linux/Python 3.12.16 con lock, ambos ONNX locales explícitos, sobre d4fd5de más esta entrega. Ruff, pip check, CLI 12 s y pip-audit estricto aprobados. Omisiones: age v1.4.0 no provisionado y prueba macOS. Actualización de base y CI del SHA publicado: ver issue #123.",
+    "completed_criteria": [
+      "F01",
+      "F02",
+      "F03",
+      "F04",
+      "F05",
+      "C01"
     ],
     "partial_evidence": {
       "C03": [
-        "Extracción y selección offline; falta corpus real, alineación e independencia"
+        "Prueba extracción/CVAT/bytes/preflight con vídeo artificial; faltan corpus autorizado, alineación y revisión de grupos"
       ],
       "T02": [
-        "Regresión escalar experimental en datos sintéticos; no valida un evento"
+        "Raíz cuadrada incremental con oráculo de 90 dígitos; no valida un evento ni calibra incertidumbre real"
       ]
-    }
+    },
+    "numerical_evidence": {
+      "report": "docs/EXPERIMENTO_019.md",
+      "near_line_zero_uncertainty_before": 701,
+      "near_line_zero_uncertainty_after": 0,
+      "queries_per_condition": 1200,
+      "baseline_cpu_ms": 46.542305999999975,
+      "candidate_cpu_ms": 47.018090999999984,
+      "cpu_queries_per_repeat": 25600,
+      "real_quality_validated": false
+    },
+    "remaining_blockers": [
+      "#50: medios autorizados y anotaciones independientes",
+      "#48/#52: caso, evento y aceptación acordados",
+      "#79: coordinación y validación visual pendientes"
+    ]
   },
   "history": [
     {
@@ -412,6 +424,49 @@
         "comparison": "200 resultados exactamente iguales con 20 actualizaciones",
         "real_quality_validated": false
       }
+    },
+    {
+      "date": "2026-12-08",
+      "main_checked": "e71dc03",
+      "branch": "fix/santi-temporal-residual-stability",
+      "issue": 123,
+      "integrated_before": 24,
+      "integrated_after": 24,
+      "prepared_points": 0,
+      "pending_points": 76,
+      "reason": "Corrección numérica de incertidumbre temporal e integración de herramientas de corpus existentes. Sin criterios nuevos, corpus real ni cambios de interfaces de Miguel.",
+      "checks": "1280 passed, 2 skipped en Linux/Python 3.12.16 con lock, ambos ONNX locales explícitos, sobre d4fd5de más esta entrega. Ruff, pip check, CLI 12 s y pip-audit estricto aprobados. Omisiones: age v1.4.0 no provisionado y prueba macOS. Actualización de base y CI del SHA publicado: ver issue #123.",
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01"
+      ],
+      "partial_evidence": {
+        "C03": [
+          "Prueba extracción/CVAT/bytes/preflight con vídeo artificial; faltan corpus autorizado, alineación y revisión de grupos"
+        ],
+        "T02": [
+          "Raíz cuadrada incremental con oráculo de 90 dígitos; no valida un evento ni calibra incertidumbre real"
+        ]
+      },
+      "numerical_evidence": {
+        "report": "docs/EXPERIMENTO_019.md",
+        "near_line_zero_uncertainty_before": 701,
+        "near_line_zero_uncertainty_after": 0,
+        "queries_per_condition": 1200,
+        "baseline_cpu_ms": 46.542305999999975,
+        "candidate_cpu_ms": 47.018090999999984,
+        "cpu_queries_per_repeat": 25600,
+        "real_quality_validated": false
+      },
+      "remaining_blockers": [
+        "#50: medios autorizados y anotaciones independientes",
+        "#48/#52: caso, evento y aceptación acordados",
+        "#79: coordinación y validación visual pendientes"
+      ]
     }
   ]
 }

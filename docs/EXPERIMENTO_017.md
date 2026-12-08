@@ -1,5 +1,10 @@
 # Experimento 017 — predicción escalar incremental (08/12/2026)
 
+El cálculo de residuos descrito aquí corresponde a la implementación original.
+La [revisión 019](EXPERIMENTO_019.md) conserva este ensayo y corrige su
+cancelación numérica mediante factores de raíz cuadrada, sin cambiar el
+ámbito ni los límites públicos. Consultar esa revisión para el algoritmo vigente.
+
 Refs #114, #52 y #57. Preparación matemática independiente de corpus, eventos
 y contratos pendientes. No inicia la fase de reconocimiento de incidentes.
 
