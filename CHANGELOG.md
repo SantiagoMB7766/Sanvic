@@ -1,5 +1,8 @@
 # Historial
 ## En desarrollo
+- Evaluación de cajas (#50): evita el grafo cuando listas ordenadas por clase son exactamente iguales tras el filtro de score; conserva conteos y matching general. Experimento 027: coste aislado, sin nueva evaluación neuronal.
+- Corpus (#50): cotejo incremental de dos revisiones humanas con IoU explícito, coincidencias por clase y filas ausentes separadas de vacías. Informe privado de discrepancias; sin generar referencias ni certificar independencia o alineación.
+- Corpus CVAT (#50): comprobación opt-in de dimensiones declaradas contra el expediente original de preparación ligado al manifiesto; rechaza incoherencias antes de publicar referencias. Mantiene huecos, importación de clips y verificación manual de bytes/contenido. Se evita una copia completa del búfer XML; ensayo aislado EXPERIMENTO_023.md con coste y límites. La revisión 026 libera bytes antes de parsear; pico Python aislado medido, sin cambio de hash/árbol.
 - #48: contrato v1 aprobado para traducir fixtures locales al perfil sintético existente, con vector de referencia y puertas de aceptación. Sin cambios de ejecución.
 - #48: adaptador CLI para fixtures completos v1, validación previa a la ingesta, reintentos acotados en loopback y viaje completo hasta revisión y auditoría sobre SQLite desechable.
 - Lectura de imágenes (#50): se lee el tamaño observado en vez del presupuesto máximo, con detección de discrepancias de tamaño y SHA-256 previo al decodificador. Regresión de desbordamiento y comparación aislada en EXPERIMENTO_021.md; sin cambios de contratos ni puntuación de progreso.

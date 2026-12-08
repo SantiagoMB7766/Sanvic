@@ -297,3 +297,109 @@ def test_cli_rejects_invalid_threads_before_opening_source(monkeypatch, threads)
     with pytest.raises(SystemExit) as exc:
         main()
     assert exc.value.code == 1
+
+
+
+def prepared_cvat(indices):
+    return cvat(indices).replace(b'width="30" height="20"', b'width="16" height="11"').replace(
+        b'xbr="20" ybr="18"', b'xbr="10" ybr="9"')
+
+
+@pytest.mark.parametrize("indices", [(0, 1), (1,)])
+def test_collection_checks_prepared_dimensions_preserving_omissions(corpus, indices):
+    run(corpus, max_side=16)
+    root = corpus[1]
+    manifest = (root / "manifest.jsonl").read_bytes()
+    provenance = (root / "provenance.jsonl").read_bytes()
+    xml = prepared_cvat(indices)
+    plain, verified = io.StringIO(), io.StringIO()
+    convert_collection(io.BytesIO(xml), plain, io.BytesIO(manifest),
+                       class_map={"apple": 47}, reviewed=True)
+    report = convert_collection(io.BytesIO(xml), verified, io.BytesIO(manifest),
+                                class_map={"apple": 47}, reviewed=True,
+                                provenance=io.BytesIO(provenance))
+    rows = list(FrameReader(io.BytesIO(verified.getvalue().encode()), "reference"))
+    assert rows == list(FrameReader(io.BytesIO(plain.getvalue().encode()), "reference"))
+    assert [r.session_id for r in rows] == [f"image-{i}" for i in indices]
+    assert report["missing_annotation_frames"] == 2 - len(indices)
+    assert report["prepared_dimensions_checked"] is True
+    assert report["media_alignment_verified"] is False
+    assert report["image_provenance_sha256"] == hashlib.sha256(provenance).hexdigest()
+    metadata = json.loads(verified.getvalue().splitlines()[0])["metadata"]
+    assert metadata["image_provenance_sha256"] == report["image_provenance_sha256"]
+
+
+def test_collection_rejects_valid_xml_with_wrong_prepared_resolution(corpus):
+    run(corpus, max_side=16)
+    root = corpus[1]
+    manifest = (root / "manifest.jsonl").read_bytes()
+    provenance = (root / "provenance.jsonl").read_bytes()
+    # Coordinates are inside both 16x11 and 30x20; normalization used to
+    # accept the wrong denominator with the same canonical filename.
+    wrong = prepared_cvat((1,)).replace(b'width="16" height="11"', b'width="30" height="20"')
+    plain = io.StringIO()
+    convert_collection(io.BytesIO(wrong), plain, io.BytesIO(manifest),
+                       class_map={"apple": 47}, reviewed=True)
+    assert len(list(FrameReader(io.BytesIO(plain.getvalue().encode()), "reference"))) == 1
+    checked = io.StringIO()
+    with pytest.raises(ValueError, match="dimensions disagree"):
+        convert_collection(io.BytesIO(wrong), checked, io.BytesIO(manifest),
+                           class_map={"apple": 47}, reviewed=True,
+                           provenance=io.BytesIO(provenance))
+    assert checked.getvalue() == ""
+
+
+@pytest.mark.parametrize("mutation", [
+    "header", "source_hash", "png_hash", "order", "bool_size", "oversize",
+    "negative_size", "wrong_footer", "bool_footer", "missing", "extra", "trailing",
+])
+def test_collection_rejects_invalid_provenance_before_publication(corpus, mutation):
+    run(corpus, max_side=16)
+    root = corpus[1]
+    rows = [json.loads(line) for line in (root / "provenance.jsonl").read_bytes().splitlines()]
+    if mutation == "header":
+        rows[0]["schema_version"] = True
+    elif mutation == "source_hash":
+        rows[1]["source_sha256"] = "invalid"
+    elif mutation == "png_hash":
+        rows[1]["png_sha256"] = "0" * 64
+    elif mutation == "order":
+        rows[1], rows[2] = rows[2], rows[1]
+    elif mutation == "bool_size":
+        rows[1]["png_size"][0] = True
+    elif mutation == "oversize":
+        rows[1]["png_size"] = [31, 20]
+    elif mutation == "negative_size":
+        rows[2]["png_size"][1] = -1
+    elif mutation == "wrong_footer":
+        rows[-1]["sessions"] = 1
+    elif mutation == "bool_footer":
+        rows[-1]["sessions"] = True
+    elif mutation == "missing":
+        rows.pop(2)
+    elif mutation == "extra":
+        rows.insert(2, rows[1])
+    raw = jsonl(*rows) + (b"\n" if mutation == "trailing" else b"")
+    out = io.StringIO()
+    with pytest.raises(ValueError):
+        convert_collection(io.BytesIO(prepared_cvat((0,))), out,
+                           io.BytesIO((root / "manifest.jsonl").read_bytes()),
+                           class_map={"apple": 47}, reviewed=True, provenance=io.BytesIO(raw))
+    assert out.getvalue() == ""
+
+
+def test_collection_cli_rejects_mismatched_sizes_without_output(corpus, monkeypatch, capsys):
+    run(corpus, max_side=16)
+    root = corpus[1]
+    xml, output = root / "task.xml", root / "checked.jsonl"
+    xml.write_bytes(cvat((0,)))
+    monkeypatch.setattr(sys, "argv", ["cvat_collection", "--xml", str(xml),
+        "--manifest", str(root / "manifest.jsonl"), "--provenance", str(root / "provenance.jsonl"),
+        "--output", str(output), "--label", "apple=47", "--reviewed"])
+    with pytest.raises(SystemExit) as exc:
+        import_main()
+    assert exc.value.code == 1 and not output.exists()
+    assert str(xml) not in capsys.readouterr().err
+    xml.write_bytes(prepared_cvat((0,)))
+    import_main()
+    assert output.exists()
