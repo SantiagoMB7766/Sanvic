@@ -56,8 +56,9 @@ def test_loadtest_reports_capacity_saturation(load_state):
     state, config = load_state
     result = loadtest.measure(state, config, [20], [1], 10, 10, 1)
     run = result["scale_runs"][0]
+    assert run["ingest"]["status_counts"] == {"201": 20}, run["ingest"]
     assert run["database"]["events"] == 20
-    assert run["saturation"]["status_counts"] == {"507": 1}
+    assert run["saturation"]["status_counts"] == {"507": 1}, run["saturation"]
     assert run["saturation"]["unexpected_errors"] == 0
 
 

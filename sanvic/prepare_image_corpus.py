@@ -155,6 +155,7 @@ def prepare_images(
             "schema_version": 1, "scope": "offline_image_preparation",
             "images": len(sessions), "source_bytes": read_bytes, "png_bytes": written_bytes,
             "max_side": max_side, "opencv_version": cv2.__version__,
+            "opencv_threads_reported": cv2.getNumThreads(),
             "orientation": "ignore_exif_annotate_prepared_png",
             "temporal_sequence": False, "annotations_reviewed": False,
             "rights_verified": False, "group_independence_verified": False,
@@ -174,6 +175,7 @@ def main() -> None:
     parser.add_argument("--media-index", type=Path, required=True)
     parser.add_argument("--source-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--opencv-threads", type=int, default=1)
     for name, default in (("max-images", 1000), ("max-file-bytes", 16 * 1024**2),
                           ("max-total-bytes", 256 * 1024**2),
                           ("max-output-bytes", 512 * 1024**2),
@@ -181,6 +183,11 @@ def main() -> None:
         parser.add_argument("--" + name, type=int, default=default)
     args = parser.parse_args()
     try:
+        if not 1 <= args.opencv_threads <= 64:
+            raise ValueError("Invalid OpenCV thread request")
+        # This CLI owns its process. The reusable prepare_images API leaves
+        # the caller's global OpenCV setting untouched.
+        cv2.setNumThreads(args.opencv_threads)
         with args.manifest.open("rb") as manifest, args.media_index.open("rb") as index:
             report = prepare_images(manifest, index, args.source_root, args.output,
                 **{name: getattr(args, name) for name in (

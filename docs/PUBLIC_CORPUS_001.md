@@ -77,6 +77,13 @@ sobre los PNG resultantes. No se arrastran metadatos de los JPEG al PNG.
 El orden de la colección no tiene significado temporal. No usarlo para
 medir presencia, trayectorias, cadencia de vídeo o latencia de incidentes.
 
+La CLI solicita un hilo a OpenCV por defecto (`--opencv-threads 1`, admite
+1–64). El informe registra el número reportado por OpenCV. Es una solicitud
+al pool de esa biblioteca, no un límite duro de todos los hilos nativos.
+La función reutilizable no modifica la configuración global de su llamante.
+El ensayo 020 compara esta política con los nueve hilos observados en el
+primer borrador: menos CPU acumulada y RSS, con mayor tiempo de espera.
+
 Límites por defecto: 1.000 imágenes, 16 MiB por archivo fuente, 256 MiB de
 fuentes, 512 MiB de PNG, 20 millones de píxeles decodificados por foto y
 1280 píxeles por lado preparado. Bytes comprobados antes del parser;

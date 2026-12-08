@@ -1,5 +1,12 @@
 # Componentes externos
 
+La preparación del corpus público 001 usa, fuera de este repositorio, 16
+fotografías de Horea Muresan y Mihai Oltean de Fruits-360, revisión
+`ffda2d14eada57a0c5537700190b309cfea2e120`, que publica licencia MIT.
+El paquete externo conserva LICENSE, readme.md y atribución exactos; aquí no
+se redistribuyen fotografías ni código del dataset. No extrapolar la licencia
+a otras versiones. Ver [expediente técnico](docs/PUBLIC_CORPUS_001.md).
+
 ## Contrato de YOLOX-S de OpenCV Zoo
 
 La implementación del adaptador local se basa en el contrato de entrada/salida y la documentación del ejemplo de OpenCV Zoo, con validación explícita de integridad, NMS por clase, límites y métricas de Sanvic. No se incorpora el archivo ONNX al repositorio.

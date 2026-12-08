@@ -27,9 +27,10 @@ def main():
     parser.add_argument("--media-index", type=Path, required=True)
     parser.add_argument("--source-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--worker", choices=("baseline", "candidate"))
+    parser.add_argument("--worker", choices=("baseline", "buffers", "candidate"))
     args = parser.parse_args()
     if args.worker:
+        candidate.cv2.setNumThreads(1 if args.worker == "candidate" else 9)
         prepare = candidate.prepare_images
         if args.worker == "baseline":
             source = Path(candidate.__file__).read_text()
@@ -49,17 +50,17 @@ def main():
                   "opencv_threads": candidate.cv2.getNumThreads()}
         result["fingerprints"] = {
             str(p.relative_to(args.output)): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted(args.output.rglob("*")) if p.is_file()
+            for p in sorted(args.output.rglob("*"))
+            if p.is_file() and p.name != "preparation.json"
         }
         print(json.dumps(result, allow_nan=False))
         return
     args.output.mkdir(exist_ok=False)
-    runs = {"baseline": [], "candidate": []}
+    runs = {"baseline": [], "buffers": [], "candidate": []}
     identical = True
     for repetition in range(3):
-        order = ["baseline", "candidate"]
-        if repetition % 2:
-            order.reverse()
+        order = list(runs)
+        order = order[repetition:] + order[:repetition]
         fingerprints = []
         for variant in order:
             output = args.output / f"{repetition}-{variant}"
@@ -71,16 +72,16 @@ def main():
             fingerprints.append(result.pop("fingerprints"))
             runs[variant].append(result)
             shutil.rmtree(output)
-        identical &= fingerprints[0] == fingerprints[1]
+        identical &= all(value == fingerprints[0] for value in fingerprints[1:])
     cpuinfo = Path("/proc/cpuinfo")
     cpu = next((line.split(":", 1)[1].strip() for line in cpuinfo.read_text().splitlines()
                 if line.startswith("model name")), "unknown") if cpuinfo.is_file() else "unknown"
     print(json.dumps({
-        "scope": "new_image_preparation_draft_vs_release_not_neural_accuracy",
+        "scope": "new_preparation_draft_buffers_and_cli_threads_not_neural_accuracy",
         "python": platform.python_version(), "platform": platform.system(),
         "machine": platform.machine(), "cpu": cpu, "repetitions": 3,
         "candidate_source_sha256": hashlib.sha256(Path(candidate.__file__).read_bytes()).hexdigest(),
-        "alternated_order": True,
+        "rotated_order": True,
         "prepared_files_identical": identical, "runs": runs,
         "medians": {name: {metric: statistics.median(r[metric] for r in results)
                            for metric in ("cpu_seconds", "wall_seconds", "peak_rss_bytes")}

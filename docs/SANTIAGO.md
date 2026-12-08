@@ -2,7 +2,39 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Revisión actual — 8 de diciembre de 2026, #123
+## Revisión actual — 8 de diciembre de 2026, #128
+
+El usuario eligió corpus público con licencia revisada. Ya se adquirieron
+16 fotos de los autores de Fruits-360, revisión fijada y licencia MIT,
+con 18 blobs cotejados. Originales, PNG, atribuciones, selección, manifiestos,
+procedencia y auditorías se conservan fuera de Git en el paquete externo
+`Sanvic_corpus_publico_Fruits360_01.tar`. [Fuente, límites y comandos](PUBLIC_CORPUS_001.md).
+
+Preparación de imágenes con bytes verificados antes del decodificador,
+salidas nuevas y límites explícitos; el importador de una colección CVAT
+reutiliza convert_images y FrameReader sin cambiar JSONL v1 ni módulos de Miguel.
+Una foto produce una sesión de un fotograma, sin secuencia temporal ficticia.
+La referencia inicial tiene cero filas: la auditoría confirma **16 huecos y
+cero negativos**, con todas las fotos en un grupo train. No hay cajas finales,
+segunda revisión, validation/test reservado o inferencias sobre este corpus.
+
+Se reduce el solapamiento de buffers y la nueva CLI solicita un hilo a OpenCV;
+la API deja intacto el ajuste de su llamante. Tres procesos por variante y
+salidas semánticas idénticas: CPU mediana −6,6 %, RSS pico −6,9 % y pared
++33,3 % frente al primer borrador con nueve hilos. Es preparación offline,
+no optimización neuronal o energía; se conserva un ensayo previo con CPU
+desfavorable. [Método y resultados completos](EXPERIMENTO_020.md).
+
+Estado objetivo tras integrar: **24 % → 28 %**, C02 completado por medios y
+expediente reales; F01–F05 y C01–C02 suman siete criterios, 0 preparados y
+72 pendientes. Antes del merge, main sigue en 24 % y hay 4 puntos preparados.
+No se completan C03–C05 ni otros criterios de calidad real. #50 permanece
+abierta: ahora faltan anotaciones revisadas y ampliar/separar fuentes, no la
+adquisición de cualquier medio autorizado. #79 sigue pendiente de coordinación.
+Suite final: **1315 aprobadas, 2 omitidas**, Linux/Python 3.12.16 con lock y ambos ONNX locales; Ruff, pip check, CLI y auditoría estricta aprobados. Se omiten age v1.4.0 no provisionado y un caso exclusivo de macOS; Windows físico pendiente. Los resultados de CI e integración se registran en #128 y su PR;
+los apartados siguientes son el historial de las sesiones anteriores.
+
+## Revisión histórica — 8 de diciembre de 2026, #123
 
 Base inicial `d4fd5de`; #113 y #115 ya integradas y #91/#108/#109/#112
 sustituidas sin perder sus módulos. Último main revisado: `d55af9b`, con

@@ -204,32 +204,33 @@ def test_pre_cancel_does_not_open_worker(case):
     assert not path.with_suffix(".starts").exists()
 
 
-def test_cancel_open_and_close(case):
+def _cancel_after_marker(cancel, marker):
+    for _ in range(500):
+        if marker.exists():
+            break
+        cancel.wait(.01)
+    cancel.set()
+
+
+def test_cancel_open(case):
     cancel = threading.Event()
-    options = CaptureOptions()
     path = Path(case({"open": "block", "frames": []}))
-
-    def cancel_after(marker):
-        for _ in range(500):
-            if marker.exists():
-                break
-            cancel.wait(.01)
-        cancel.set()
-
-    thread = threading.Thread(target=cancel_after, args=(path.with_suffix(".starts"),))
+    thread = threading.Thread(target=_cancel_after_marker, args=(cancel, path.with_suffix(".starts")))
     thread.start()
     try:
         with pytest.raises(CaptureFault, match="cancelled"):
-            with open_supervised(str(path), 10, options, cancel, factory=scripted_source):
+            with open_supervised(str(path), 10, CaptureOptions(), cancel, factory=scripted_source):
                 pytest.fail("blocked opening completed")
     finally:
         thread.join()
     assert path.with_suffix(".starts").exists()
 
-    cancel.clear()
-    case({"frames": []}, {"frames": [1], "close": "block"})
-    thread = threading.Thread(target=cancel_after, args=(path.with_suffix(".closing"),))
-    with open_supervised(str(path), 10, options, cancel, factory=scripted_source) as stream:
+
+def test_cancel_close(case):
+    cancel = threading.Event()
+    path = Path(case({"frames": [1], "close": "block"}))
+    thread = threading.Thread(target=_cancel_after_marker, args=(cancel, path.with_suffix(".closing")))
+    with open_supervised(str(path), 10, CaptureOptions(), cancel, factory=scripted_source) as stream:
         next(stream.frames)
         thread.start()
     thread.join()

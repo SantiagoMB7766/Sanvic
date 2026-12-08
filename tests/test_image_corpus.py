@@ -214,7 +214,43 @@ def test_preparation_cli_does_not_expose_private_paths(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["prepare_image_corpus", "--manifest", "/private/missing",
         "--media-index", "/private/index", "--source-root", "/private/source",
         "--output", "/private/output"])
+    threads = cv2.getNumThreads()
+    try:
+        with pytest.raises(SystemExit) as exc:
+            main()
+    finally:
+        cv2.setNumThreads(threads)
+    assert exc.value.code == 1
+    assert "/private" not in capsys.readouterr().err
+
+
+def test_preparation_cli_thread_budget_and_api_leave_caller_setting(corpus, monkeypatch):
+    source, output, sessions, entries = corpus
+    manifest, index = source / "manifest.jsonl", source / "index.jsonl"
+    manifest.write_bytes(inventory(sessions))
+    index.write_bytes(jsonl({"kind": "media_index", "schema_version": 1}, *entries,
+                            {"kind": "end", "sessions": len(entries)}))
+    argv = ["prepare_image_corpus", "--manifest", str(manifest),
+            "--media-index", str(index), "--source-root", str(source), "--output", str(output)]
+    threads = cv2.getNumThreads()
+    try:
+        run(corpus)
+        assert cv2.getNumThreads() == threads
+        # A separate new destination for the command-line invocation.
+        argv[-1] += "-cli"
+        monkeypatch.setattr(sys, "argv", argv)
+        main()
+        assert cv2.getNumThreads() == 1
+    finally:
+        cv2.setNumThreads(threads)
+
+
+@pytest.mark.parametrize("threads", [0, -1, 65])
+def test_cli_rejects_invalid_threads_before_opening_source(monkeypatch, threads):
+    monkeypatch.setattr(sys, "argv", ["prepare_image_corpus", "--manifest", "/missing",
+        "--media-index", "/missing", "--source-root", "/missing", "--output", "/missing",
+        "--opencv-threads", str(threads)])
+    monkeypatch.setattr(cv2, "setNumThreads", lambda n: pytest.fail("must validate first"))
     with pytest.raises(SystemExit) as exc:
         main()
     assert exc.value.code == 1
-    assert "/private" not in capsys.readouterr().err

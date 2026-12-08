@@ -8,8 +8,11 @@ h11	0.16.0	63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86	MIT
 license-expression	30.4.4	421788fdcadb41f049d2dc934ce666626265aeccefddd25e162a26f23bcbf8a4	Apache-2.0; CC-BY-4.0 data; NOTICE
 markdown-it-py	4.3.0	7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa	MIT; upstream attribution
 mdurl	0.1.2	84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8	MIT
-opencv-python	4.14.0.94	04456937c8f12ca64ff94df8bfd813ca98f5c9767da792948969a759c716ebe2	MIT packaging; native third-party review
-packageurl-python	0.17.6	31a85c2717bc41dd818f3c62908685ff9eebcb68588213745b14a6ee9e7df7c9	MIT declared; text not found in wheel
+opencv-python	4.14.0.94	04456937c8f12ca64ff94df8bfd813ca98f5c9767da792948969a759c716ebe2	MIT packaging; FFmpeg GPL-3.0-or-later; native review open
+opencv-python	4.14.0.94	add600736d0d65a39e797a9ceeb494f3cdc5736d4bd96b4f89d65a8c92451528	MIT packaging; FFmpeg LGPL-2.1-or-later; native review open
+opencv-python	4.14.0.94	726a2b40c1120a0bbd0116394c6a5b2aa0a4dfa4e609a81ee10d12c6a34cd372	MIT packaging; FFmpeg LGPL-2.1-or-later; native review open
+opencv-python	4.14.0.94	ace53616cdffc9643e17e075397b493e607c427d388c7508798ef7ad2ed577cc	MIT packaging; static FFmpeg DLL evidence; native review open
+packageurl-python	0.17.6	31a85c2717bc41dd818f3c62908685ff9eebcb68588213745b14a6ee9e7df7c9	MIT text verified against sdist and upstream tag; missing in wheel
 pip-api	0.0.35	66990d0da25378555cbb538db79384bab92d4617c6350dfd7a2126ba2a3a9894	Apache-2.0
 pip-audit	2.10.1	99ef3f600a317c1945f1e89e227ef26e1c2d618429b8bd3fa6f4f7c440c4611a	Apache-2.0
 pip-requirements-parser	32.0.1	4659bc2a667783e7a15d190f6fccf8b2486685b6dba4c19c3876314769c57526	MIT; pip attribution
@@ -17,5 +20,5 @@ pluggy	1.7.0	7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec	MI
 py-serializable	2.2.0	2cce775abc5aac12115f9ff572a145c7276d04a770090334bd4e51ed9c782415	Apache-2.0
 requests	2.34.2	2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0	Apache-2.0; NOTICE
 rich	15.0.0	33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb	MIT
-sortedcontainers	2.4.0	a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0	Apache-2.0 notice; complete text pending
+sortedcontainers	2.4.0	a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0	Apache-2.0 notice; full license upstream
 tomli-w	1.2.0	188306098d013b691fcadc011abd66727d3c414c571bb01b1a174ba8c983cf90	MIT

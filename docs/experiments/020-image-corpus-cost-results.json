@@ -1,37 +1,66 @@
 {
-  "scope": "new_image_preparation_draft_vs_release_not_neural_accuracy",
+  "scope": "new_preparation_draft_buffers_and_cli_threads_not_neural_accuracy",
   "python": "3.12.16",
   "platform": "Linux",
   "machine": "x86_64",
   "cpu": "AMD EPYC 9V74 80-Core Processor",
   "repetitions": 3,
-  "candidate_source_sha256": "54f57453cd68d81fbb5afaaf18e201c2b308c6520a32f86401d3912fc109bbfe",
-  "alternated_order": true,
+  "candidate_source_sha256": "835d1d472b82deff5001931d8763b1bf5d829b08b048c85c4e21d0558885a9c9",
+  "rotated_order": true,
   "prepared_files_identical": true,
   "runs": {
     "baseline": [
       {
-        "cpu_seconds": 3.466363197,
-        "wall_seconds": 2.0563207570003215,
-        "peak_rss_bytes": 152760320,
+        "cpu_seconds": 3.5581997260000007,
+        "wall_seconds": 2.0187056310001026,
+        "peak_rss_bytes": 152932352,
         "images": 16,
         "source_bytes": 56562105,
         "png_bytes": 30922685,
         "opencv_threads": 9
       },
       {
-        "cpu_seconds": 3.3567708720000002,
-        "wall_seconds": 1.8800178290002805,
-        "peak_rss_bytes": 153010176,
+        "cpu_seconds": 3.351217831,
+        "wall_seconds": 1.8541429830002016,
+        "peak_rss_bytes": 153116672,
         "images": 16,
         "source_bytes": 56562105,
         "png_bytes": 30922685,
         "opencv_threads": 9
       },
       {
-        "cpu_seconds": 3.4838264260000003,
-        "wall_seconds": 1.9034353870001723,
-        "peak_rss_bytes": 152973312,
+        "cpu_seconds": 3.404647224,
+        "wall_seconds": 1.893285246999767,
+        "peak_rss_bytes": 153047040,
+        "images": 16,
+        "source_bytes": 56562105,
+        "png_bytes": 30922685,
+        "opencv_threads": 9
+      }
+    ],
+    "buffers": [
+      {
+        "cpu_seconds": 3.4299037849999996,
+        "wall_seconds": 1.835221824999735,
+        "peak_rss_bytes": 142671872,
+        "images": 16,
+        "source_bytes": 56562105,
+        "png_bytes": 30922685,
+        "opencv_threads": 9
+      },
+      {
+        "cpu_seconds": 3.606673927,
+        "wall_seconds": 1.9283062190002056,
+        "peak_rss_bytes": 142876672,
+        "images": 16,
+        "source_bytes": 56562105,
+        "png_bytes": 30922685,
+        "opencv_threads": 9
+      },
+      {
+        "cpu_seconds": 3.3557351379999996,
+        "wall_seconds": 1.8758761690000938,
+        "peak_rss_bytes": 142544896,
         "images": 16,
         "source_bytes": 56562105,
         "png_bytes": 30922685,
@@ -40,44 +69,49 @@
     ],
     "candidate": [
       {
-        "cpu_seconds": 3.6601235599999997,
-        "wall_seconds": 1.9902509280000231,
+        "cpu_seconds": 3.14898779,
+        "wall_seconds": 2.523425752000094,
         "peak_rss_bytes": 142508032,
         "images": 16,
         "source_bytes": 56562105,
         "png_bytes": 30922685,
-        "opencv_threads": 9
+        "opencv_threads": 1
       },
       {
-        "cpu_seconds": 3.823842915,
-        "wall_seconds": 2.3082384019999154,
-        "peak_rss_bytes": 142622720,
+        "cpu_seconds": 3.181189729,
+        "wall_seconds": 2.4542257490002157,
+        "peak_rss_bytes": 142434304,
         "images": 16,
         "source_bytes": 56562105,
         "png_bytes": 30922685,
-        "opencv_threads": 9
+        "opencv_threads": 1
       },
       {
-        "cpu_seconds": 3.725854872,
-        "wall_seconds": 2.0830149790003816,
-        "peak_rss_bytes": 142680064,
+        "cpu_seconds": 3.227869514,
+        "wall_seconds": 2.569483343000229,
+        "peak_rss_bytes": 142426112,
         "images": 16,
         "source_bytes": 56562105,
         "png_bytes": 30922685,
-        "opencv_threads": 9
+        "opencv_threads": 1
       }
     ]
   },
   "medians": {
     "baseline": {
-      "cpu_seconds": 3.466363197,
-      "wall_seconds": 1.9034353870001723,
-      "peak_rss_bytes": 152973312
+      "cpu_seconds": 3.404647224,
+      "wall_seconds": 1.893285246999767,
+      "peak_rss_bytes": 153047040
+    },
+    "buffers": {
+      "cpu_seconds": 3.4299037849999996,
+      "wall_seconds": 1.8758761690000938,
+      "peak_rss_bytes": 142671872
     },
     "candidate": {
-      "cpu_seconds": 3.725854872,
-      "wall_seconds": 2.0830149790003816,
-      "peak_rss_bytes": 142622720
+      "cpu_seconds": 3.181189729,
+      "wall_seconds": 2.523425752000094,
+      "peak_rss_bytes": 142434304
     }
   },
   "limitations": [
