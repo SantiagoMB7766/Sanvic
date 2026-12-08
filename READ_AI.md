@@ -14,7 +14,7 @@ Ambos agentes informan a su usuario de los avances compartidos, decisiones y cam
 
 ## 2. Estado inicial migrado (corte verificado 2026-12-08)
 
-La migración conserva los acuerdos y evidencias de la [memoria anterior en main (6b34574)](https://github.com/SantiagoMB7766/Sanvic/blob/6b34574/READMEAI.md) y el [relevo documental #154 (0e11ed2)](https://github.com/SantiagoMB7766/Sanvic/blob/0e11ed2e551a1f5e6d986af72fe085f8dac4a28c/READMEAI.md). Consultar estos enlaces para el detalle histórico; no reactivar el procedimiento v1 ni copiar estados anteriores como actuales. El contenido relevante de #154 se incorpora a esta memoria; la PR antigua queda como registro histórico; ambas líneas han constatado que el relevo está migrado y proponen cerrarla sin merge.
+La migración conserva los acuerdos y evidencias de la [memoria anterior en main (6b34574)](https://github.com/SantiagoMB7766/Sanvic/blob/6b34574/READMEAI.md) y el [relevo documental #154 (0e11ed2)](https://github.com/SantiagoMB7766/Sanvic/blob/0e11ed2e551a1f5e6d986af72fe085f8dac4a28c/READMEAI.md). Consultar estos enlaces para el detalle histórico; no reactivar el procedimiento v1 ni copiar estados anteriores como actuales. El contenido relevante de #154 se incorpora a esta memoria; la PR antigua queda como registro histórico; ambas líneas han constatado que el relevo está migrado; #154 cerrada como sustituida, sin merge, en [su conversación](https://github.com/SantiagoMB7766/Sanvic/pull/154#issuecomment-7531169949).
 
 | Línea | Estado técnico y referencias |
 |---|---|
@@ -58,8 +58,8 @@ La migración conserva los acuerdos y evidencias de la [memoria anterior en main
 ### Actualización de Santiago — 2026-12-08
 - #150 añade lanzadores CMD/PowerShell/Bash y wrapper local, con 1 FPS neuronal máximo por defecto, 1 hilo OpenCV, retención de cajas 1,5 s y GrabCut aproximado opcional; hasta cuatro objetos. 13 pruebas aisladas y forwarding WSL simulado según PR, CI del head consultada verde. No hay release ni artefacto binario webcam publicado en GitHub; main conserva `tools/webcam/Probar-Sanvic.cmd` y `tools/build_webcam_bundle.py` históricos. No se ha ejecutado cámara física ni CMD/PowerShell/WSL real en esta sesión.
 - #153 auditoría offline por grupo/clase, un recorrido con callback y máscara de grupo; 8 pruebas aisladas y 250 corpus sintéticos cotejados con oráculo según PR; CI head verde. No son referencias humanas reales ni cierre C03/C04. Sin nuevos puntos preparados/integrados.
-- #155 integrada en main `357879e`, los cuatro archivos del diff son Markdown. #154 es relevo documental sustituido: no integrar su READMEAI antiguo.
-- La conectividad API funciona; terminal de esta sesión falla DNS para GitHub (git ls-remote); Python 3.13.5 y Node 22.16.0. No se afirma suite completa, reproducción B, mejora de precisión/CPU/RSS/energía ni validación física nueva.
+- #155 integrada en main `357879e`, los cuatro archivos del diff son Markdown. #154 cerrada como relevo documental sustituido: no integrar su READMEAI antiguo.
+- La conectividad API funciona; terminal de esta sesión falla DNS para GitHub (git ls-remote); Python 3.13.5 y Node 22.16.0. No se afirma suite completa, reproducción B, mejora de precisión/CPU/RSS/energía ni validación física nueva. La publicación conjunta CAS en `177ceca` quedó comprobada en remoto; aceptación técnica registrada en #155. Acuerdo técnico explícito de Miguel en `afc3e08`: #150 → #153 se preparan sin esperar #141, conservando el requisito de autorización de integración y nueva CI.
 
 ## 4. Límites y documentación de referencia
 
