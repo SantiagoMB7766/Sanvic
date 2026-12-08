@@ -8,6 +8,10 @@ import { formatUtc, interval } from '../ui/components'
 afterEach(() => vi.unstubAllGlobals())
 
 const page = { schema_version: 1, kind: 'alerts', items: [], next_cursor: '9223372036854775807' }
+const pending = { schema_version: 1, kind: 'alert', alert_id: 'requested', state: 'pending_review', revision: 0, review: null }
+const decision = { expected_revision: 0, decision: 'dismissed', reason_code: 'test_discard' } as const
+const reviewed = { ...pending, state: decision.decision, revision: 1,
+  review: { reason_code: decision.reason_code, reviewed_at_ns: '1000000000' } }
 
 describe('cliente de revisión sintética', () => {
   it('conserva cursores exactos y usa la credencial solo en cabecera de una ruta local', async () => {
@@ -51,6 +55,29 @@ describe('cliente de revisión sintética', () => {
     await expect(client.alerts('0', false)).rejects.toMatchObject({ status: 503, code: 'http_error' })
     await expect(client.alerts('0', false)).rejects.toMatchObject({ status: 502, code: 'invalid_response' })
     expect(errorMessage(new ApiError(507, 'storage_full'))).toMatch(/almacenamiento/)
+  })
+
+  it('rechaza el detalle de otra alerta antes de permitir su revisión', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ ...pending, alert_id: 'other' })))
+    await expect(createClient().alert('requested')).rejects.toMatchObject({ status: 502, code: 'invalid_response' })
+  })
+
+  it.each([
+    { ...reviewed, alert_id: 'other' },
+    pending,
+    { ...reviewed, revision: 2 },
+    { ...reviewed, state: 'confirmed_observation' },
+    { ...reviewed, review: { ...reviewed.review, reason_code: 'insufficient_evidence' } },
+  ])('reconcilia en lugar de confirmar una revisión no acreditada: %j', async reply => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(reply)))
+    const failure = await createClient().review('requested', decision).catch((error: unknown) => error)
+    expect(failure).toMatchObject({ status: 502, code: 'invalid_response' })
+    expect(needsReadBack(failure)).toBe(true)
+  })
+
+  it('acepta la confirmación de la revisión solicitada', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(reviewed)))
+    await expect(createClient().review('requested', decision)).resolves.toEqual(reviewed)
   })
 })
 
