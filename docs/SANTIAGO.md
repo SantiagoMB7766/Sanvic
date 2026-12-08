@@ -391,3 +391,26 @@ Main comprobado `6c64a540ed82b9b9b2ad010b865c2bf47e68fca2`. #113 y #115 tenían 
 Se revisan #113 y #115, cuyos heads previos `294c5c3` y `a4a95e4` tienen CI Python y frontend verde (48053424760/48053424741 y 48053490808/48053490802). Se incorporan los cuatro archivos de #115 sin modificaciones y se conservan los cambios de infraestructura de main `6e408175a60d190c3d8cc3ac346348f8c6d2cb03`; se reconcilia CHANGELOG preservando las entradas de Miguel. No se eliminan fuentes de experimentos, licencias, tests ni documentación de Miguel: sirven a trazabilidad y reproducción. La PR #79 queda separada por coordinación de interfaz. No cerrar las PR de origen hasta verificar la integración.
 
 24 % → 24 % (6/25), 0 preparados completos, 76 pendientes. El ensayo 017 es sintético y no completa T02/T03/T04; la preparación de datos y el ranking no completan C02–C05, M01–M03 u O02. Nueva CI del candidato pendiente al publicar; DNS impide clone/lock y auditoría local. No se ha medido nueva precisión, CPU/RSS del motor ni energía en esta revisión.
+
+## Relevo adicional — 8 de diciembre de 2026, #151
+
+Main comprobado `37878aa`; #150 supera ambos workflows exactos
+48133788126/48133788385, no integrada. Cola de Miguel conservada; no
+modificar sus ramas ni activar el productor real. #48 comunica reserva
+para estabilizar la prueba watchdog.
+
+#151: soporte por grupo declarado y clase con máscaras de bits, categorías
+completas positivas/negativas e incompletas positivas/desconocidas, en
+recorrido único del auditor existente. No cambia informe v1, preflight
+ni contratos. 8 pytest aisladas aprobadas (0,16 s), 250 realizaciones
+comparadas con oráculo; blob 1d894d7bacfd7cc7917e5ddbe01e76a4d1d6b388.
+13 casos de repo preparados; CI exacta pendiente. DNS impide checkout/lock,
+no se ejecutaron auditoría, Ruff, suite completa ni CLI reales localmente.
+Ver [CORPUS_GROUP_SUPPORT.md](CORPUS_GROUP_SUPPORT.md).
+
+28% integrado (7/25), 0 preparados completos, 72 pendientes; evidencia
+parcial C03/C04. Sin corpus recuperado, referencias, independencia ni
+nuevo criterio. El registro JSON se actualizará al reconciliar la rama
+con #150, para conservar ambos historiales sin duplicarlos; #151 queda
+detrás de la cola acordada. Próximo: recuperar el TAR privado y preparar
+referencias independientes, acordar caso y objetivos en #48.
