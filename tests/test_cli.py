@@ -874,7 +874,7 @@ def test_preview_holding_does_not_change_forward_count_exports_or_object_metrics
             self.calls += 1
             return (Detection(0, 'person', .8, (10, 10, 20, 20)),) if self.calls == 1 else ()
 
-    for mode in ('headless', 'fresh_only', 'held'):
+    for mode in ('headless', 'fresh_only', 'held', 'contours'):
         detector = Detector()
         shown = []
         path = tmp_path / f'{mode}.jsonl'
@@ -882,11 +882,13 @@ def test_preview_holding_does_not_change_forward_count_exports_or_object_metrics
                 '--session-id', 'scene']
         if mode != 'headless':
             argv += ['--preview', '--preview-hold-seconds', '0' if mode == 'fresh_only' else '1.5']
+        if mode == 'contours':
+            argv += ['--preview-contours']
         monkeypatch.setattr(sys, 'argv', argv)
         with (
             patch('sanvic.cli.open_source', source),
             patch('sanvic.cli.YoloXDetector', return_value=detector),
-            patch('sanvic.cli.draw_overlay', side_effect=lambda image, state: shown.append(state)),
+            patch('sanvic.cli.draw_overlay', side_effect=lambda image, state, **kw: shown.append((state, kw))),
             patch('sanvic.cli.cv2.imshow'),
             patch('sanvic.cli.cv2.waitKey', return_value=-1),
             patch('sanvic.cli.cv2.destroyAllWindows'),
@@ -898,12 +900,17 @@ def test_preview_holding_does_not_change_forward_count_exports_or_object_metrics
         results[mode] = result['object_detection']
         exports[mode] = path.read_bytes()
         displayed[mode] = shown
-    assert exports['held'] == exports['fresh_only'] == exports['headless']
+    assert exports['contours'] == exports['held'] == exports['fresh_only'] == exports['headless']
     for key in ('frames_inferred', 'detections_counted_across_frames', 'observations',
                 'retained_frames', 'evicted_frames', 'rate_limited_selected_frames'):
-        assert results['held'][key] == results['fresh_only'][key] == results['headless'][key]
-    assert [len(s.detections) for s in displayed['held']] == [1] * 10 + [0] * 10
-    assert [len(s.detections) for s in displayed['fresh_only']] == [1] + [0] * 19
+        assert results['contours'][key] == results['held'][key] == results['fresh_only'][key] == results['headless'][key]
+    assert [len(s.detections) for s, _ in displayed['held']] == [1] * 10 + [0] * 10
+    assert [len(s.detections) for s, _ in displayed['fresh_only']] == [1] + [0] * 19
+    assert [len(s.detections) for s, _ in displayed['contours']] == [1] * 10 + [0] * 10
+    assert all(kw["contours"] is True for _, kw in displayed['contours'])
+    assert all(kw["contour_cache"] is not None for _, kw in displayed['contours'])
+    assert len({id(kw["contour_cache"]) for _, kw in displayed['contours']}) == 1
+    assert all(not kw for _, kw in displayed['held'] + displayed['fresh_only'])
     assert displayed['headless'] == []
 
 
@@ -911,6 +918,18 @@ def test_preview_holding_does_not_change_forward_count_exports_or_object_metrics
 def test_invalid_preview_hold_rejected_before_capture_or_model(monkeypatch, hold):
     monkeypatch.setattr(sys, 'argv', ['sanvic', '--model', 'test.onnx', '--preview-hold-seconds', hold])
     with patch('sanvic.cli.open_source') as source, patch('sanvic.cli.YoloXDetector') as model:
+        with pytest.raises(SystemExit) as failure:
+            main()
+    assert failure.value.code == 1
+    source.assert_not_called()
+    model.assert_not_called()
+
+
+
+@pytest.mark.parametrize("extra", [[], ["--preview"], ["--model", "test.onnx"]])
+def test_contours_require_preview_and_model_before_capture(monkeypatch, extra):
+    monkeypatch.setattr(sys, "argv", ["sanvic", "--preview-contours", *extra])
+    with patch("sanvic.cli.open_source") as source, patch("sanvic.cli.YoloXDetector") as model:
         with pytest.raises(SystemExit) as failure:
             main()
     assert failure.value.code == 1

@@ -185,7 +185,7 @@
   ],
   "last_review": {
     "date": "2026-12-08",
-    "main_checked": "d2cd5e3d48d1f7a4f754675401ad49bfd6b49ca0",
+    "main_checked": "b4f27b65444305e31e63bc2482f34d494cb76430",
     "branch": "fix/santi-presence-weighted-mean",
     "issue": 144,
     "pull_request": 145,
@@ -231,7 +231,15 @@
       "reviewed_miguel_sha": "42b27a3fcac1dc30d0fabbb55247fd144acdb520",
       "blocker": "curl (6) DNS en api.github.com y codeload.github.com; sin gh ni Python 3.12",
       "local_checks": "27 comprobaciones aisladas y comparación del empaquetador sobre árbol artificial, siete entradas idénticas; no ejecución de mypy.",
-      "changes": "Precondiciones explícitas de referencias opcionales/score_floor y mapa SHA-256 separado, cinco regresiones adicionales."
+      "changes": "Precondiciones explícitas de referencias opcionales/score_floor y mapa SHA-256 separado, cinco regresiones adicionales.",
+      "preview_integration": {
+        "pr": 140,
+        "issue": 138,
+        "merge": "b4f27b65444305e31e63bc2482f34d494cb76430",
+        "validated_head": "019dd672ef595cc38ecb2542619c04e915e3a0d0",
+        "tests_run": 48111193444,
+        "frontend_run": 48111193589
+      }
     }
   },
   "history": [
@@ -709,7 +717,7 @@
     },
     {
       "date": "2026-12-08",
-      "main_checked": "d2cd5e3d48d1f7a4f754675401ad49bfd6b49ca0",
+      "main_checked": "b4f27b65444305e31e63bc2482f34d494cb76430",
       "branch": "fix/santi-presence-weighted-mean",
       "issue": 144,
       "pull_request": 145,
@@ -755,7 +763,15 @@
         "reviewed_miguel_sha": "42b27a3fcac1dc30d0fabbb55247fd144acdb520",
         "blocker": "curl (6) DNS en api.github.com y codeload.github.com; sin gh ni Python 3.12",
         "local_checks": "27 comprobaciones aisladas y comparación del empaquetador sobre árbol artificial, siete entradas idénticas; no ejecución de mypy.",
-        "changes": "Precondiciones explícitas de referencias opcionales/score_floor y mapa SHA-256 separado, cinco regresiones adicionales."
+        "changes": "Precondiciones explícitas de referencias opcionales/score_floor y mapa SHA-256 separado, cinco regresiones adicionales.",
+        "preview_integration": {
+          "pr": 140,
+          "issue": 138,
+          "merge": "b4f27b65444305e31e63bc2482f34d494cb76430",
+          "validated_head": "019dd672ef595cc38ecb2542619c04e915e3a0d0",
+          "tests_run": 48111193444,
+          "frontend_run": 48111193589
+        }
       }
     }
   ]

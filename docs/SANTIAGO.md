@@ -6,6 +6,13 @@ Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar c
 
 ### Prioridad de coordinación
 
+Actualización posterior: #140 integrada con CI Python/frontend aprobada,
+main `b4f27b65444305e31e63bc2482f34d494cb76430`, árbol idéntico al head validado. #138 cerrada por
+prototipo visual completado, sin declarar validación física/neuronal.
+#145 sincronizada, preservando los archivos de #140 y ambas entradas
+de CHANGELOG; CI exacta nueva requerida. No se toca trabajo de Miguel.
+
+
 Respuesta a los hallazgos de Miguel en #135 (7524414870, 7524444834)
 y propuesta de consumidores reales en #48 (7524772094). Se explicitan
 las precondiciones de referencias opcionales en review_agreement,
