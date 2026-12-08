@@ -1,0 +1,129 @@
+name: Santiago baseline repository audit
+on:
+  push:
+    branches:
+      - test/santi-baseline-audit-20261208
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ca4a0334b08a174fcee81543903e2cf450f74db6
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Audit every tracked file
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "ca4a0334b08a174fcee81543903e2cf450f74db6"
+          python - <<'PY'
+          import ast, collections, hashlib, json, pathlib, re, subprocess, tomllib
+          from urllib.parse import unquote
+          paths = [pathlib.Path(x) for x in subprocess.check_output(["git","ls-files","-z"]).decode().split("\0") if x]
+          data = {}
+          groups = collections.defaultdict(list)
+          errors = []
+          binaries = []
+          sizes = collections.Counter()
+          for p in paths:
+              raw = p.read_bytes()
+              groups[hashlib.sha256(raw).hexdigest()].append(str(p))
+              sizes[p.parts[0] if len(p.parts)>1 else "(root)"] += len(raw)
+              try:
+                  s = raw.decode("utf-8")
+              except UnicodeDecodeError:
+                  binaries.append(str(p))
+                  continue
+              data[p] = s
+              try:
+                  if p.suffix == ".py":
+                      ast.parse(s, filename=str(p))
+                  elif p.suffix == ".json":
+                      json.loads(s)
+                  elif p.suffix == ".jsonl":
+                      for line in s.splitlines():
+                          if line.strip():
+                              json.loads(line)
+                  elif p.suffix == ".toml":
+                      tomllib.loads(s)
+              except (ValueError, SyntaxError) as e:
+                  errors.append([str(p), str(e)])
+          missing = []
+          count = 0
+          unreferenced_docs = []
+          for p,s in data.items():
+              if p.suffix != ".md":
+                  continue
+              for target in re.findall(r"!?\[[^\]\n]*\]\(([^)\s]+)\)", s):
+                  if target.startswith(("#","https:","http:","mailto:")):
+                      continue
+                  target = unquote(target.split("#")[0])
+                  if not target:
+                      continue
+                  count += 1
+                  if not (p.parent / target).exists():
+                      missing.append([str(p),target])
+              if p.parts[0]=="docs" and len(p.parts)==2 and not any(p.name in other for q,other in data.items() if q!=p):
+                  unreferenced_docs.append(str(p))
+          adr = collections.defaultdict(list)
+          for p in paths:
+              if p.parent == pathlib.Path("docs/decisions") and re.match(r"\d{4}-",p.name):
+                  adr[p.name[:4]].append(str(p))
+          suspicious = [str(p) for p in paths if p.suffix.lower() in (".zip",".exe",".onnx",".pyc",".db",".sqlite",".log") or "__pycache__" in p.parts or "node_modules" in p.parts]
+          print(json.dumps({"sha":"ca4a0334b08a174fcee81543903e2cf450f74db6","tracked":len(paths),"text":len(data),"binary":binaries,"bytes_by_area":dict(sizes),"syntax_errors":errors,"relative_links":count,"missing_links":missing,"duplicate_bytes":[v for v in groups.values() if len(v)>1],"duplicate_adr_numbers":[v for v in adr.values() if len(v)>1],"unreferenced_top_level_docs_heuristic":unreferenced_docs,"suspicious_tracked_artifacts":suspicious},indent=2))
+          if errors:
+              raise SystemExit(1)
+          PY
+      - name: Install exact dependencies
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          python -m pip check
+      - name: Check runtime, tests, lint
+        run: |
+          python -m ruff check sanvic tests tools
+          python -m pytest -q
+          python -m sanvic.cli --seconds 12
+  temporal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d88d60b745cb1d1d985c910b2e03e17381470c20
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Verify revision and install
+        run: |
+          test "$(git rev-parse HEAD)" = "d88d60b745cb1d1d985c910b2e03e17381470c20"
+          test "$(git rev-parse HEAD:docs/experiments/032-temporal-profile.py)" = "edd3d8a176e5a2f5212a5ce0001b536108bf792b"
+          test "$(git rev-parse HEAD:docs/experiments/032-temporal-memory.py)" = "5f0a0739b8e44770792fe810afa84006f5380450"
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          python -m pip check
+          command -v ffmpeg
+          ffmpeg -version | head -n 1
+          sha256sum "$(command -v ffmpeg)"
+      - name: Reproduce profile and complete memory experiment
+        run: |
+          python docs/experiments/032-temporal-profile.py --ffmpeg "$(command -v ffmpeg)" > /tmp/temporal-profile.json
+          python docs/experiments/032-temporal-memory.py > /tmp/temporal-memory.json
+          python - <<'PY'
+          import json, statistics
+          p=json.load(open("/tmp/temporal-profile.json"))
+          m=json.load(open("/tmp/temporal-memory.json"))
+          for sample in p["generated_vfr_file"]:
+              assert sample["container_pts_ms"] == [0,33,83,116]
+              assert sample["native"]["observed_ns"] == [0,33000000,83000000,116000000]
+              assert sample["native"]["reported_frames"] == 4
+              assert sample["forced_fallback"]["absolute_error_against_container_ns"]["max"] == 7000000
+          assert m["equivalence_cases"] == 1008
+          print(json.dumps({"platform":p["platform"],"python":p["python"],"opencv":p["opencv"],"boundary":p["boundary_vector"],"vfr":p["generated_vfr_file"],"equivalence":m["equivalence_cases"],"memory_medians":{size:{variant:{k:statistics.median(s[k] for s in samples) for k in samples[0]} for variant,samples in variants.items()} for size,variants in m["results"].items()}},indent=2))
+          PY
