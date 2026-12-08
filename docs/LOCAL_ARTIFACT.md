@@ -11,6 +11,8 @@ Repetir `build` sobre el mismo commit da los mismos bytes. `verify` comprueba la
 
 El `MANIFEST.json` registra versión, commit, requisitos de Python/Node y cada archivo. `SBOM.cdx.json` (CycloneDX 1.5) enumera **los candidatos de los locks**, incluidos desarrollo, marcadores de Python y plataformas opcionales. En npm, una entrada empaquetada por otra apunta al paquete contenedor si no tiene digest propio. El inventario recoge licencias que constan en el lock npm y conserva los avisos del proyecto; ni certifica una instalación concreta ni resuelve la licencia del código propio o de las ruedas Python.
 
+El [inventario complementario y propuesta de firma](DISTRIBUTION_INVENTORY.md) documentan componentes observados y revisiones pendientes para distribuir.
+
 La instalación operativa sigue [la guía local](LOCAL_OPS.md) con Python 3.12 y la versión de Node declarada, ruedas y paquetes instalados desde sus respectivos locks. El ZIP no incorpora sus dependencias binarias ni garantiza instalación offline por sí solo. Usa una carpeta de código separada de `--state-dir`. Para desinstalar el código, detén los servicios y retira el checkout/ZIP que hayas creado; el estado (configuración, claves locales y SQLite) se conserva por separado. Los tamaños recomendados para despliegue y la redistribución continúan pendientes de validación.
 
 Para evaluar una futura actualización de backend:
