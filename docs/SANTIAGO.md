@@ -114,3 +114,7 @@ Cada ejecución recalcula desde evidencia vigente. Un criterio solo pasa a integ
 4. Aplicar auditoría, preflight, verificación explícita de bytes y revisión manual; preparar expediente de anotaciones/grupos antes de #51. Con corpus válido, adaptar la comparación fija al corpus autorizado manteniendo lectores/evaluadores y omisiones existentes.
 
 El PDF de contexto es una referencia para las fuentes del proyecto; GitHub y este registro vivo prevalecen para el estado actual. No se presupone memoria perfecta entre conversaciones ni se prometen avances fuera de una sesión iniciada por Santiago.
+
+## Consolidación — 8 de diciembre de 2026
+
+Base main `59e13ecf89d462aff7f7cf32a852bd2c3d033d63`. PR #91/#108/#109/#112 no integrables al revisar; CI histórica verde de #91/#108/#112, sin runs visibles en #109. Rama `feat/santi-ai-consolidation-20261208` conserva sus módulos, tests y experimentos, reconcilia documentación sobre main y mejora la consulta de prototipos con cache de normas. Control aislado exacto de blobs: CPU mediana 0.647→0.429 ms/consulta, 128×384, 7×100 consultas, 100 comparaciones iguales con actualizaciones; no mide inferencia neuronal ni energía. Las ramas originales se mantienen; no se cierran hasta verificar el candidato integrado. DNS impide checkout/lock y suite local. 24% integrado, sin criterios nuevos: siguen pendientes corpus autorizado, extractor, comparación real y acuerdos #48/#52.
