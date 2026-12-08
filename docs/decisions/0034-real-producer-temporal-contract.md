@@ -226,6 +226,14 @@ La cifra de Mypy es preexistente y no crece con este cambio; el proyecto no
 fija Mypy como puerta obligatoria en CI. El frontend no se ejecutó en este
 entorno por ausencia de Node; su CI se consulta por separado.
 
+**Reproducción independiente (Santiago, Linux x86_64/CPython 3.13.5):**
+216/216 pruebas focales sobre archivos completos y hashes exactos
+(`test_temporal.py` 60 + 13 nuevas, `test_temporal_contract.py` 5,
+`test_synthetic_adapter.py` 66 y `test_alerts.py` 72) en 0,85 s, sin stubs.
+Cubre los vectores temporales y las correcciones de cobertura. **No cubre**
+`tests/test_backend.py`, OpenAPI/puerta B con SQLite, navegador ni lock
+completo; esas partes siguen pendientes.
+
 ### Revisión de la integración de #145
 
 `main` `f102183` (#145) se revisó antes de fusionarlo en esta rama: media

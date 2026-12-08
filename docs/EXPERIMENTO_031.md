@@ -48,9 +48,16 @@ La memoria de las listas de sesión permanece O(n+m).
 
 13 regresiones añadidas a tests/test_temporal.py para intervalos exactos,
 contiguos, huecos, límites, múltiples inferencias y 1000 tramos.
-No se ejecutaron localmente los tests originales completos de temporal.py
-ni la suite del repositorio con lock; CI de esta rama debe verificarse.
-No se activan cámaras ni se completa I01, O02 ni otro criterio del MVP.
+La reproducción independiente posterior a la publicación ejecutó, sobre
+archivos completos y hashes exactos, `tests/test_temporal.py`,
+`tests/test_temporal_contract.py`, `tests/test_synthetic_adapter.py` y
+`tests/test_alerts.py`: **216 aprobadas en 0,85 s** (Linux x86_64/CPython
+3.13.5/pytest 9.0.2/Pydantic 2.13.5 del anfitrión, sin stubs). Incluye los 65
+casos temporales originales/frontera, las 13 regresiones nuevas y las pruebas
+del adaptador/alertas. La CI de #148 también fue verde. No se reprodujeron
+`tests/test_backend.py`, OpenAPI/puerta B con SQLite, navegador ni el lock
+completo; este experimento no los declara cubiertos. No se activan cámaras ni
+se completa I01, O02 ni otro criterio del MVP.
 
 Reproducir: `python docs/experiments/031-temporal-linear-coverage.py`.
 [Datos crudos](experiments/031-temporal-linear-coverage-results.json).
