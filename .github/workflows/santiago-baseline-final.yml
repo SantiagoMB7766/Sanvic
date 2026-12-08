@@ -1,0 +1,82 @@
+name: Santiago consolidated tree audit and engine benchmark
+on:
+  push:
+    branches:
+      - test/santi-baseline-final-20261208
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 66a7f099a0cb93f93e119c35bc64f2346b812077
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Audit tracked content
+        run: |
+          test "$(git rev-parse HEAD)" = "66a7f099a0cb93f93e119c35bc64f2346b812077"
+          python - <<'PY'
+          import ast, collections, hashlib, json, pathlib, re, subprocess, tomllib
+          from urllib.parse import unquote
+          paths = [pathlib.Path(x) for x in subprocess.check_output(["git","ls-files","-z"]).decode().split("\0") if x]
+          data = {}
+          groups = collections.defaultdict(list)
+          errors, binaries, missing = [], [], []
+          sizes = collections.Counter()
+          for p in paths:
+              raw = p.read_bytes()
+              groups[hashlib.sha256(raw).hexdigest()].append(str(p))
+              sizes[p.parts[0] if len(p.parts)>1 else "(root)"] += len(raw)
+              try:
+                  s = raw.decode("utf-8")
+              except UnicodeDecodeError:
+                  binaries.append(str(p))
+                  continue
+              data[p] = s
+              try:
+                  if p.suffix == ".py":
+                      ast.parse(s, filename=str(p))
+                  elif p.suffix == ".json":
+                      json.loads(s)
+                  elif p.suffix == ".jsonl":
+                      for line in s.splitlines():
+                          if line.strip():
+                              json.loads(line)
+                  elif p.suffix == ".toml":
+                      tomllib.loads(s)
+              except (ValueError, SyntaxError) as e:
+                  errors.append([str(p), str(e)])
+          count = 0
+          for p,s in data.items():
+              if p.suffix != ".md":
+                  continue
+              for target in re.findall(r"!?\[[^\]\n]*\]\(([^)\s]+)\)", s):
+                  if target.startswith(("#","https:","http:","mailto:")):
+                      continue
+                  target = unquote(target.split("#")[0])
+                  if not target:
+                      continue
+                  count += 1
+                  if not (p.parent / target).exists():
+                      missing.append([str(p),target])
+          suspicious = [str(p) for p in paths if p.suffix.lower() in (".zip",".exe",".onnx",".pyc",".db",".sqlite",".log") or "__pycache__" in p.parts or "node_modules" in p.parts]
+          print(json.dumps({"sha":"66a7f099a0cb93f93e119c35bc64f2346b812077","tracked":len(paths),"text":len(data),"binary":binaries,"bytes_by_area":dict(sizes),"syntax_errors":errors,"relative_links":count,"missing_links":missing,"duplicate_bytes":[v for v in groups.values() if len(v)>1],"suspicious_tracked_artifacts":suspicious},indent=2))
+          if errors or missing or suspicious:
+              raise SystemExit(1)
+          PY
+      - name: Install locked dependencies
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          python -m pip check
+      - name: Focused regression tests and equivalence benchmark
+        run: |
+          python -m pytest -q tests/test_engine.py tests/test_buffer.py
+          python -m ruff check sanvic tests tools
+          python docs/experiments/035-engine-copy.py
+          python -m sanvic.cli --seconds 12
