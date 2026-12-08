@@ -1,6 +1,6 @@
 # 0031 · Cifrado autenticado de copias locales (propuesta)
 
-**Estado:** pendiente de aprobación de Miguel y Santiago en [#93](https://github.com/SantiagoMB7766/Sanvic/issues/93). El formato vigente no cambia con esta decisión propuesta.
+**Estado:** alternativa `age` v1 aprobada por Miguel y Santiago el 8 de diciembre de 2026, según comunicación expresa de Miguel ([#93](https://github.com/SantiagoMB7766/Sanvic/issues/93)). Se autoriza la implementación y validación sintética local. Esta ADR no entrega cifrado ni autoriza su activación definitiva.
 
 ## Alternativas y recomendación
 
@@ -26,4 +26,4 @@ Generar identidades con `age-keygen` en un entorno autorizado. Mantener la opera
 
 La rotación modifica los dos destinatarios de copias nuevas y conserva las identidades antiguas offline hasta abandonar o migrar sus copias. Un compromiso exige rotación y revisión de copias históricas: volver a cifrar no revoca archivos anteriores que ya se copiaron. Si se pierden las dos identidades válidas, la copia es irrecuperable.
 
-**Acuerdo requerido:** confirmar custodios, ubicaciones de recuperación, rotación y retirada, metadatos externos aceptables y política al llegar a cuota. Tras el acuerdo, exigir pruebas de clave errónea, recuperación offline, rotación con copias antiguas, truncado/manipulación, sobrecuota e interrupción, además de restauración y limpieza en macOS y Linux. No activar ni migrar datos sin esas evidencias.
+**Antes de la activación definitiva:** concretar responsables de custodia, ubicaciones, inventario de claves y copias, rotación y retirada, metadatos externos aceptables y política de cuota. Simular pérdida de la identidad operativa, recuperación alternativa y lectura de copias vigentes. Validar clave errónea, truncado/manipulación, sobrecuota e interrupción, restauración y limpieza en las plataformas aprobadas. SQLite activa y temporales de trabajo no quedan cifrados por esta decisión.
