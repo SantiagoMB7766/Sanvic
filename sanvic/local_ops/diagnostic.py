@@ -26,6 +26,7 @@ _EVENT_CODES = {
     "startup_not_ready_backend", "startup_not_ready_frontend", "startup_not_ready_backendfrontend",
     "startup_not_ready_unknown", "watchdog_unhealthy", "watchdog_recovered",
     "unresponsive_backend", "unresponsive_frontend", "unresponsive_pair",
+    "guard_exited_by_signal", "guard_lost_ports_occupied",
 }
 _RUNTIME_VERSIONS = ("sanvic-edge", "python", "sqlite", "fastapi", "uvicorn", "node", "npm", "vite")
 _PYTHON_PACKAGES = ("sanvic-edge", "fastapi", "uvicorn", "pydantic", "numpy", "opencv-python")
@@ -96,7 +97,7 @@ def collect(state: Path, config: Config) -> dict:
             installed[name] = _version(version(name))
         except PackageNotFoundError:
             installed[name] = None
-    errors = Counter()
+    errors: Counter[str] = Counter()
     for item in snapshot["recent_events"][-20:]:
         if isinstance(item, dict) and item.get("level") == "warning":
             code = _choice(item.get("code"), _EVENT_CODES)

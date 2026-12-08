@@ -167,6 +167,8 @@ class Repository:
                 "INSERT INTO events(event_id, alert_id, event_json, admitted_at_ns) VALUES (?, ?, ?, ?)",
                 (event.event_id, alert_id, json.dumps(asdict(event), separators=(",", ":")), admitted_at_ns),
             ).lastrowid
+            if seq is None:
+                raise StorageError()
             return StoredAlert(alert_id, seq, admitted_at_ns, Alert(event)), True
 
     def _find(self, db: sqlite3.Connection, alert_id: str) -> StoredAlert:
