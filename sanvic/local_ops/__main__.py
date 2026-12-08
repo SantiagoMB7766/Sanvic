@@ -8,6 +8,7 @@ import sys
 
 from . import backup, install, services
 from .config import DEFAULT_STATE, ROLES, OperationError, load_config, lock, private_directory
+from .frontend_release import selection
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -69,6 +70,12 @@ def main(argv: list[str] | None = None) -> int:
                 print("Servicios detenidos; se conserva SQLite.")
                 return 0
             config = load_config(state, create=action in ("init", "install"))
+            if action in ("install", "start", "restart"):
+                selected = selection(state)
+                if selected["pending"] is not None:
+                    raise OperationError("Hay una actualización interrumpida; usa local_ops.update recover.")
+                if action == "install" and selected["active"] is not None:
+                    raise OperationError("Vuelve a la versión instalada antes de reinstalar el runtime.")
             if action == "init":
                 print(f"Configuración: {state / 'config.json'}")
             elif action == "install":
