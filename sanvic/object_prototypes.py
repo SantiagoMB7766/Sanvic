@@ -32,6 +32,7 @@ class ObjectPrototypes:
         self.max_examples = max_examples
         self._sums: dict[str, np.ndarray] = {}
         self._counts: dict[str, int] = {}
+        self._norms: dict[str, float] = {}
 
     def _unit(self, features: np.ndarray) -> np.ndarray:
         if (not isinstance(features, np.ndarray)
@@ -62,6 +63,7 @@ class ObjectPrototypes:
         else:
             self._sums[label] = unit
         self._counts[label] = count + 1
+        self._norms[label] = float(np.linalg.norm(self._sums[label]))
 
     def predict(self, features: np.ndarray, *, min_similarity: float = 0.8,
                 min_margin: float = 0.1) -> PrototypeResult:
@@ -73,7 +75,7 @@ class ObjectPrototypes:
         best = second = -math.inf
         for label in sorted(self._sums):
             total = self._sums[label]
-            norm = np.linalg.norm(total)
+            norm = self._norms[label]
             if norm <= 1e-12 * self._counts[label]:
                 continue  # Incoherent/cancelled prototype.
             score = float(np.clip(np.dot(query, total) / norm, -1.0, 1.0))
