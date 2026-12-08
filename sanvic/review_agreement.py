@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import BinaryIO, TextIO
 
 from .corpus_audit import CorpusManifest
-from .object_dataset import FrameReader, _write_json, new_output
+from .object_dataset import FrameReader, FrameRecord, _write_json, new_output
 from .object_evaluation import ObjectEvaluator, ObjectPrediction
 
 
@@ -42,7 +42,7 @@ def compare_reviews(
         _write_json(report, {"kind": "manifest", "schema_version": 1,
                              "role": "annotation_review_comparison", "min_iou": min_iou})
 
-    def flag(frame, status, **details):
+    def flag(frame: FrameRecord, status: str, **details: object) -> None:
         if report is not None:
             _write_json(report, {"kind": "disagreement", "session_id": frame.session_id,
                                  "frame_index": frame.frame_index, "status": status, **details})
@@ -60,28 +60,37 @@ def compare_reviews(
             for frame in (l, r):
                 if frame is not None and frame.frame_index >= session.frame_count:
                     raise ValueError("Review index exceeds declared frame count")
-            if r is None or (l is not None and l.key < r.key):
+            if l is not None and (r is None or l.key < r.key):
                 totals["reviewed_a_only"] += 1
                 flag(l, "review_b_missing", boxes_a=len(l.reference))
                 left = next(a, None)
-            elif l is None or r.key < l.key:
+            elif r is not None and (l is None or r.key < l.key):
                 totals["reviewed_b_only"] += 1
                 flag(r, "review_a_missing", boxes_b=len(r.reference))
                 right = next(b, None)
             else:
+                # The two one-sided cases and the empty pair are excluded.
+                assert l is not None and r is not None
                 totals["reviewed_both"] += 1
-                totals["both_empty"] += int(not l.reference and not r.reference)
-                current = ObjectEvaluator(min_iou=min_iou, score_threshold=1)
-                current.update(l.reference, tuple(ObjectPrediction(obj, 1.) for obj in r.reference))
-                result = current.summary()
-                counts = _neutral(result["micro"])
-                aggregate.merge(current)
-                if counts["unmatched_a"] or counts["unmatched_b"]:
-                    totals["box_disagreement_frames"] += 1
-                    flag(l, "box_disagreement", **counts,
-                         per_class={key: _neutral(value) for key, value in result["per_class"].items()})
-                else:
+                if not l.reference and not r.reference:
+                    # Explicitly empty on both sides: no class can disagree.
+                    # Preserve the aggregate's frame count without a temporary
+                    # evaluator, per-frame summary or merge.
+                    totals["both_empty"] += 1
+                    aggregate.update((), ())
                     totals["all_boxes_matched_frames"] += 1
+                else:
+                    current = ObjectEvaluator(min_iou=min_iou, score_threshold=1)
+                    current.update(l.reference, tuple(ObjectPrediction(obj, 1.) for obj in r.reference))
+                    result = current.summary()
+                    counts = _neutral(result["micro"])
+                    aggregate.merge(current)
+                    if counts["unmatched_a"] or counts["unmatched_b"]:
+                        totals["box_disagreement_frames"] += 1
+                        flag(l, "box_disagreement", **counts,
+                             per_class={key: _neutral(value) for key, value in result["per_class"].items()})
+                    else:
+                        totals["all_boxes_matched_frames"] += 1
                 left, right = next(a, None), next(b, None)
     if left is not None or right is not None:
         raise ValueError("Review session absent from corpus manifest")

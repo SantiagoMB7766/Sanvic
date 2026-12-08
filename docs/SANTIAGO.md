@@ -2,7 +2,58 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Revisión actual — 8 de diciembre de 2026, #50 · coincidencia exacta
+## Revisión actual — 8 de diciembre de 2026, mantenimiento #144
+
+### Prioridad de coordinación
+
+Actualización posterior: #140 integrada con CI Python/frontend aprobada,
+main `b4f27b65444305e31e63bc2482f34d494cb76430`, árbol idéntico al head validado. #138 cerrada por
+prototipo visual completado, sin declarar validación física/neuronal.
+#145 sincronizada, preservando los archivos de #140 y ambas entradas
+de CHANGELOG; CI exacta nueva requerida. No se toca trabajo de Miguel.
+
+
+Respuesta a los hallazgos de Miguel en #135 (7524414870, 7524444834)
+y propuesta de consumidores reales en #48 (7524772094). Se explicitan
+las precondiciones de referencias opcionales en review_agreement,
+score_floor en FrameReader y el mapa de hashes del empaquetador.
+27 comprobaciones locales de bloques aislados (16 rutas, 5 límites,
+6 conversiones racionales) y dos ejecuciones del empaquetador sobre
+un árbol artificial: siete entradas y hashes idénticos. Cinco casos
+adicionales del repositorio. No se afirma ejecutar mypy ni reducir el
+total de diagnósticos; falta el checkout/lock. El tarball alternativo
+también falla por DNS de api.github.com/codeload.github.com, no hay gh
+ni Python 3.12 local. #141, SHA 42b27a3: CI exacta revisada, 1456
+aprobadas y 4 omitidas por plataforma, frontend 6 Vitest/8 Playwright;
+no equivale a reproducción A/B independiente. No cambiar módulos
+compartidos ni CI sin acuerdo; priorizar peticiones cruzadas.
+
+
+Main comprobado `d2cd5e3d48d1f7a4f754675401ad49bfd6b49ca0`; #137 integrada con autorización, CI
+48109714515/48109714717 success (1387 passed, 4 skipped por plataforma),
+postmerge 48110927766/48110927747 también success. #140 actualizada
+con su integración aún pendiente: Python success, frontend cancelado
+durante instalación de Playwright y relanzado sin alterar protecciones.
+#50/#51/#52 cerradas administrativamente a petición de Santiago,
+no completadas; no se levantan sus requisitos. #135 compartido abierto.
+
+Pasada de corrección: #145, rama fix/santi-presence-weighted-mean.
+Experimento 028: media de PresenceEvaluator.merge estable ante pesos
+muy desiguales; 15 pruebas locales aisladas, 2000 comparaciones
+contra Fraction, nueve regresiones en API real. CPU de bloque ordinario
+77,38→101,82 ns; se prioriza corrección numérica. Experimento 029:
+atajo para dos revisiones explícitamente vacías, cinco pruebas locales
+aisladas, dos regresiones nuevas, CPU por frame en lote de 10000
+3,368→0,786 µs, pico trazado 1448→856 B; mismos contadores y resumen.
+Los ensayos usan transcripciones funcionales, checkout/lock bloqueados
+por DNS. No se afirma CPU/RSS del flujo completo, energía o calidad real.
+CI nueva pendiente. No contratos, dependencias o unidades modificados.
+
+Plan 28%→28%, F01–F05 y C01–C02; 0 preparados, 72 pendientes.
+No reabrir el corpus por esta pasada; reanudar con requisitos satisfechos.
+No merge de la nueva entrega sin autorización.
+
+## Revisión histórica — 8 de diciembre de 2026, #50 · coincidencia exacta
 
 Main verificado `6c73ff9266a7c64eb8e83bae67b9db7abc638bc9`. #137 anterior bf2e70f tiene CI Python/frontend
 aprobada (48107662615/48107662423); #140 c134c62 también (48102267436/

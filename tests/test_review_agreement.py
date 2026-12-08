@@ -111,3 +111,52 @@ def test_cli_exclusive_publication_and_cleanup(tmp_path, monkeypatch):
     with pytest.raises(SystemExit):
         main()
     assert out.read_bytes() == original
+
+
+@pytest.mark.parametrize("report_enabled", [False, True])
+def test_explicit_empty_common_frames_need_no_temporary_evaluator(monkeypatch, report_enabled):
+    import sanvic.review_agreement as module
+
+    original = module.ObjectEvaluator
+    evaluators = []
+
+    def spy(*args, **kwargs):
+        evaluator = original(*args, **kwargs)
+        evaluators.append(evaluator)
+        return evaluator
+
+    monkeypatch.setattr(module, "ObjectEvaluator", spy)
+    a = reference(*(frame(i) for i in range(20)), frame(20))
+    b = reference(*(frame(i) for i in range(20)), frame(21))
+    report = io.StringIO() if report_enabled else None
+    result = run(a, b, count=23, report=report)
+    assert len(evaluators) == 1
+    assert evaluators[0].frames == 20
+    assert result["reviewed_both"] == result["both_empty"] == result["all_boxes_matched_frames"] == 20
+    assert result["reviewed_a_only"] == result["reviewed_b_only"] == result["reviewed_neither"] == 1
+    assert result["box_disagreement_frames"] == 0
+    assert result["boxes"] == {"matched_boxes": 0, "unmatched_a": 0, "unmatched_b": 0}
+    assert result["per_class"] == {}
+    if report is not None:
+        rows = [json.loads(row) for row in report.getvalue().splitlines()]
+        assert [row["status"] for row in rows[1:-1]] == ["review_b_missing", "review_a_missing"]
+        assert rows[-1]["summary"] == result
+
+
+def test_cotejo_does_not_match_rows_across_sessions():
+    inventory = lines({"kind": "corpus_manifest", "schema_version": 1},
+                      {"kind": "session", "session_id": "s1", "group_id": "g1",
+                       "partition": "train", "video_sha256": "a" * 64, "frame_count": 1},
+                      {"kind": "session", "session_id": "s2", "group_id": "g2",
+                       "partition": "train", "video_sha256": "b" * 64, "frame_count": 1},
+                      {"kind": "end", "sessions": 2})
+    a = reference(frame(0, BOX, session="s1"))
+    b = reference(frame(0, BOX, session="s2"))
+    output = io.StringIO()
+    result = compare_reviews(io.BytesIO(inventory), io.BytesIO(a), io.BytesIO(b),
+                             min_iou=.5, report=output)
+    assert result["reviewed_a_only"] == result["reviewed_b_only"] == 1
+    assert result["reviewed_both"] == result["reviewed_neither"] == 0
+    assert result["boxes"] == {"matched_boxes": 0, "unmatched_a": 0, "unmatched_b": 0}
+    assert [row["session_id"] for row in
+            [json.loads(line) for line in output.getvalue().splitlines()][1:-1]] == ["s1", "s2"]
