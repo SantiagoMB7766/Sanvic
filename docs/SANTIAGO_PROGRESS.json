@@ -203,21 +203,32 @@
       "C01",
       "C02"
     ],
-    "reason": "Cotejo offline de dos referencias humanas con IoU y clase, omisiones diferenciadas y reporte privado para adjudicación. No completa C04.",
-    "checks": "15 pytest aisladas aprobadas (0,07 s); módulo y tests locales con dependencias transcritas de los lectores/evaluadores del repositorio. Prueba de inventario disperso, matching y CLI exclusiva. CI anterior #137 48103958814/48103958802 verde; #140 48102267436/48102267444 verde tras relanzar frontend cancelado. Nueva CI exacta pendiente. Checkout/lock DNS bloqueado.",
+    "reason": "Atajo de emparejamiento perfecto para listas ordenadas de cajas idénticas por clase tras filtro de score. Mantiene conteos y algoritmo general. No completa C04/O02.",
+    "checks": "18 pruebas aisladas aprobadas (0,08 s) con bloque transcrito, 13 casos nuevos de repo. CI previa #137 bf2e70f 48107662615/48107662423 y #140 c134c62 48102267436/48102267444 success; nueva CI exacta pendiente. Checkout/lock DNS bloqueado; Ruff local ausente.",
+    "performance_evidence": {
+      "report": "docs/EXPERIMENTO_027.md",
+      "scope": "isolated per-class matching, inputs prebuilt",
+      "case": "64_equal",
+      "cpu_ns_before": 557097.3,
+      "cpu_ns_after": 7415.533333333334,
+      "peak_python_before": 8288,
+      "peak_python_after": 0
+    },
     "partial_evidence": {
       "C03": [
-        "control de dimensiones CVAT frente al expediente preparado; faltan revisión visual y particiones"
+        "control de dimensiones, sin revisión visual ni particiones"
       ],
       "C04": [
-        "16 huecos previos; no negativos completos",
-        "herramienta de cotejo humano y localización de desacuerdos; no aplicada a referencias reales"
+        "comparador humano disponible en PR; 16 huecos previos, cero negativos completos"
+      ],
+      "O02": [
+        "optimización aislada del evaluador, no inferencia representativa"
       ]
     },
     "remaining_blockers": [
       "#50: recuperar TAR exacto, anotaciones independientes, adjudicación y grupos/particiones",
       "#48: contrato real de reloj pendiente",
-      "#52: evento/caso y objetivos de aceptación pendientes"
+      "#52: evento/caso y aceptación pendientes"
     ]
   },
   "history": [
@@ -643,6 +654,54 @@
         "#50: recuperar TAR exacto, anotaciones independientes, adjudicación y grupos/particiones",
         "#48: contrato real de reloj pendiente",
         "#52: evento/caso y objetivos de aceptación pendientes"
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "main_checked": "6c73ff9266a7c64eb8e83bae67b9db7abc638bc9",
+      "branch": "fix/santi-cvat-prepared-dimensions",
+      "issue": 50,
+      "pull_request": 137,
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "reason": "Atajo de emparejamiento perfecto para listas ordenadas de cajas idénticas por clase tras filtro de score. Mantiene conteos y algoritmo general. No completa C04/O02.",
+      "checks": "18 pruebas aisladas aprobadas (0,08 s) con bloque transcrito, 13 casos nuevos de repo. CI previa #137 bf2e70f 48107662615/48107662423 y #140 c134c62 48102267436/48102267444 success; nueva CI exacta pendiente. Checkout/lock DNS bloqueado; Ruff local ausente.",
+      "performance_evidence": {
+        "report": "docs/EXPERIMENTO_027.md",
+        "scope": "isolated per-class matching, inputs prebuilt",
+        "case": "64_equal",
+        "cpu_ns_before": 557097.3,
+        "cpu_ns_after": 7415.533333333334,
+        "peak_python_before": 8288,
+        "peak_python_after": 0
+      },
+      "partial_evidence": {
+        "C03": [
+          "control de dimensiones, sin revisión visual ni particiones"
+        ],
+        "C04": [
+          "comparador humano disponible en PR; 16 huecos previos, cero negativos completos"
+        ],
+        "O02": [
+          "optimización aislada del evaluador, no inferencia representativa"
+        ]
+      },
+      "remaining_blockers": [
+        "#50: recuperar TAR exacto, anotaciones independientes, adjudicación y grupos/particiones",
+        "#48: contrato real de reloj pendiente",
+        "#52: evento/caso y aceptación pendientes"
       ]
     }
   ]

@@ -75,3 +75,10 @@ declarado 2**63-1 sin enumeración de huecos, umbrales, orden, rango,
 cierres y publicación exclusiva/limpieza en CLI. No se afirma CI
 completa local, anotación real, calidad neuronal ni nueva puntuación.
 La CI de la PR verifica integración con los módulos originales.
+
+La revisión posterior de #137 evita construir un grafo de emparejamiento
+cuando las listas de cajas por clase coinciden exactamente en el mismo
+orden (incluidos duplicados). El umbral IoU y filtro de score se mantienen;
+los casos restantes siguen el algoritmo general. Véase [Experimento 027](EXPERIMENTO_027.md).
+No es una garantía de mejora para todas las anotaciones, ni de calidad
+neuronal o ahorro de recursos del flujo completo.

@@ -2,7 +2,29 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Revisión actual — 8 de diciembre de 2026, #50 · revisión humana
+## Revisión actual — 8 de diciembre de 2026, #50 · coincidencia exacta
+
+Main verificado `6c73ff9266a7c64eb8e83bae67b9db7abc638bc9`. #137 anterior bf2e70f tiene CI Python/frontend
+aprobada (48107662615/48107662423); #140 c134c62 también (48102267436/
+48102267444). #139, #141, #142 y #143 de Miguel abiertas y CI Python/frontend
+verde en los SHA consultados. Sin merge ni cambios de contratos; reloj real
+sigue pendiente. Checkout Git DNS bloqueado, TAR no montado, Ruff local ausente.
+
+Se añade atajo en ObjectEvaluator: listas ordenadas de cajas iguales por
+clase después del filtro de score tienen emparejamiento perfecto IoU=1;
+evita el grafo, conserva matching general en restantes casos. Exp. 027:
+18 pruebas aisladas aprobadas (0,08s), 13 casos de regresión nuevos en
+repo. Ensayo local de bloque transcrito, siete pares alternos; 64 cajas
+iguales CPU 557,097→7,416 µs, pico trazado 8288→0 B adicionales;
+reordenadas 544,594→553,808 µs, desplazadas 553,223→536,882 µs,
+ambos con rangos solapados. No aceleración general, ni RSS, energía,
+inferencia o calidad real. Nueva CI exacta pendiente.
+
+28%→28%, F01–F05 y C01–C02; 0 puntos preparados, 72 pendientes.
+No hay criterio adicional. #50 necesita recuperar TAR, referencias
+independientes y grupos/particiones; no iniciar #51/#52.
+
+## Revisión histórica — 8 de diciembre de 2026, #50 · revisión humana
 
 Main comprobado `6c73ff9266a7c64eb8e83bae67b9db7abc638bc9`; #133 integrada, #141 y #139 de Miguel
 abiertas (CI Python/frontend verde en las revisiones consultadas).
