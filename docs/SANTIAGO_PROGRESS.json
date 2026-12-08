@@ -202,8 +202,8 @@
       "C01",
       "C02"
     ],
-    "reason": "Integración autorizada de #134 (incluye #131/#132) y #136. Nueva preparación de control de dimensiones CVAT con expediente vinculado a manifiesto; no completa C03 ni C04.",
-    "checks": "CI de #134 consolidada 48094991893/48094991825 aprobada, 1333 passed y 4 skipped por plataforma. 16 pruebas aisladas locales de lógica de procedencia/normalización aprobadas; no checkout ni lock. Nueva CI exacta pendiente de comprobar en PR.",
+    "reason": "Integración autorizada de #134 (incluye #131/#132) y #136. Nueva preparación de control de dimensiones CVAT con expediente vinculado a manifiesto; no completa C03 ni C04. Se elimina además una copia completa del XML, con benchmark aislado 023.",
+    "checks": "CI de #134 consolidada 48094991893/48094991825 aprobada, 1333 passed y 4 skipped por plataforma. 16 pruebas aisladas locales de lógica de procedencia/normalización aprobadas; no checkout ni lock. Nueva CI exacta pendiente de comprobar en PR. Ensayo 023 ejecutado localmente (7 pares por tamaño); 21 casos nuevos en los tests del repositorio, CI exacta pendiente.",
     "partial_evidence": {
       "C03": [
         "Control opt-in de dimensiones declaradas CVAT frente al expediente preparado; faltan revisión visual y particiones reservadas"
@@ -222,7 +222,17 @@
       132,
       134,
       136
-    ]
+    ],
+    "performance_evidence": {
+      "report": "docs/EXPERIMENTO_023.md",
+      "scope": "read/hash/decode, no XML tree or pipeline",
+      "xml_bytes": 4194304,
+      "cpu_ns_before": 6881178.366666666,
+      "cpu_ns_after": 6291886.566666666,
+      "peak_python_before": 8396975,
+      "peak_python_after": 8397344
+    },
+    "pull_request": 137
   },
   "history": [
     {
@@ -534,8 +544,8 @@
         "C01",
         "C02"
       ],
-      "reason": "Integración autorizada de #134 (incluye #131/#132) y #136. Nueva preparación de control de dimensiones CVAT con expediente vinculado a manifiesto; no completa C03 ni C04.",
-      "checks": "CI de #134 consolidada 48094991893/48094991825 aprobada, 1333 passed y 4 skipped por plataforma. 16 pruebas aisladas locales de lógica de procedencia/normalización aprobadas; no checkout ni lock. Nueva CI exacta pendiente de comprobar en PR.",
+      "reason": "Integración autorizada de #134 (incluye #131/#132) y #136. Nueva preparación de control de dimensiones CVAT con expediente vinculado a manifiesto; no completa C03 ni C04. Se elimina además una copia completa del XML, con benchmark aislado 023.",
+      "checks": "CI de #134 consolidada 48094991893/48094991825 aprobada, 1333 passed y 4 skipped por plataforma. 16 pruebas aisladas locales de lógica de procedencia/normalización aprobadas; no checkout ni lock. Nueva CI exacta pendiente de comprobar en PR. Ensayo 023 ejecutado localmente (7 pares por tamaño); 21 casos nuevos en los tests del repositorio, CI exacta pendiente.",
       "partial_evidence": {
         "C03": [
           "Control opt-in de dimensiones declaradas CVAT frente al expediente preparado; faltan revisión visual y particiones reservadas"
@@ -554,7 +564,17 @@
         132,
         134,
         136
-      ]
+      ],
+      "performance_evidence": {
+        "report": "docs/EXPERIMENTO_023.md",
+        "scope": "read/hash/decode, no XML tree or pipeline",
+        "xml_bytes": 4194304,
+        "cpu_ns_before": 6881178.366666666,
+        "cpu_ns_after": 6291886.566666666,
+        "peak_python_before": 8396975,
+        "peak_python_after": 8397344
+      },
+      "pull_request": 137
     }
   ]
 }

@@ -23,6 +23,11 @@ regresión en el repositorio y se ejecutaron 16 pruebas aisladas de
 la lógica de procedencia y normalización (transcripción funcional,
 no checkout). No se declara una aceleración; la comprobación añade
 O(n) lectura y hasta 1000 pares de dimensiones sin decodificar medios.
+También se evita copiar el búfer XML completo: ensayo aislado 023,
+siete pares por tamaño, CPU −8,6% a 4 MiB y pico Python prácticamente
+igual (ligeramente superior). Se añaden cinco casos del importador de
+clips (BOM, huella, límite exacto y tamaño de referencia vacía), además
+de los 16 de colección. No se atribuye ahorro de RSS ni eficacia.
 CI del nuevo commit debe verificarse en su PR; el checkout local y lock
 están bloqueados por DNS.
 

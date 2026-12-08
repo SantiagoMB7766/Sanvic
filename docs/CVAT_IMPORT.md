@@ -28,3 +28,9 @@ Comprobar el resultado con `FrameReader` y `sanvic.corpus_audit`; aplicar ademá
 La validación exige que `version`, `mode`, `flipped` y `size` sean valores escalares únicos. Se rechazan atributos de imagen fuera de `id/name/width/height` y texto inesperado en imágenes, cajas y raíz. Un stream binario con lecturas cortas se consume hasta EOF dentro del mismo presupuesto, sin aceptar un prefijo válido e ignorar contenido posterior. El límite es de bytes de entrada, no de RSS.
 
 La [extracción exploratoria y el catálogo de clases](FRAME_EXTRACTION.md) ofrecen comandos locales para preparar nombres canónicos y consultar IDs existentes; no garantizan EOF limpio ni alineación entre decodificadores.
+
+La lectura conserva el bytearray propio hasta decodificar y calcular SHA-256,
+sin crear una copia completa de tipo bytes. El [experimento 023](EXPERIMENTO_023.md)
+mide el bloque aislado de lectura, comprobación, hash y decodificación; no
+implica reducción de RSS ni tiempo de inferencia. Las regresiones cubren BOM,
+lecturas cortas, huella exacta y límite de bytes.

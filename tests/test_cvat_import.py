@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 import sys
@@ -179,3 +180,37 @@ def test_short_reads_enforce_total_budget(monkeypatch):
     with pytest.raises(ValueError):
         convert_images(ShortRead(raw), io.StringIO(), session_id="test01",
                        frame_count=5, class_map={"person": 0}, reviewed=True)
+
+
+
+@pytest.mark.parametrize("bom", [b"", b"\xef\xbb\xbf"])
+def test_buffer_preserves_exact_source_hash_and_short_reads(bom):
+    raw = bom + task(IMAGES)
+    data, report = convert(raw)
+    assert report["source_sha256"] == hashlib.sha256(raw).hexdigest()
+    output = io.StringIO()
+    assert convert_images(ShortRead(raw), output, session_id="test01",
+                          frame_count=5, class_map={"person": 0}, reviewed=True) == report
+    assert output.getvalue().encode() == data
+
+
+@pytest.mark.parametrize("suffix", [b"", b" "])
+def test_exact_xml_byte_budget_not_changed(monkeypatch, suffix):
+    raw = task(IMAGES)
+    monkeypatch.setattr("sanvic.cvat_import.MAX_XML_BYTES", len(raw))
+    if suffix:
+        with pytest.raises(ValueError):
+            convert(raw + suffix)
+    else:
+        _, report = convert(raw)
+        assert report["source_sha256"] == hashlib.sha256(raw).hexdigest()
+
+
+def test_expected_dimensions_applies_to_explicit_empty_review():
+    sizes = ((100, 100),) * 5
+    normal, normal_report = convert(task(IMAGES))
+    checked, checked_report = convert(task(IMAGES), expected_sizes=sizes)
+    assert checked == normal and checked_report == normal_report
+    wrong = sizes[:3] + ((101, 100),) + sizes[4:]
+    with pytest.raises(ValueError, match="dimensions disagree"):
+        convert(task(IMAGES), expected_sizes=wrong)

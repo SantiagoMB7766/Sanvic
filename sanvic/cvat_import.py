@@ -63,16 +63,16 @@ def convert_images(
     # Binary streams may return fewer bytes than requested before EOF.
     # A single read can silently ignore trailing XML or exceed the budget
     # on the following read. Accumulate at most the declared cap plus one.
-    raw_buffer = bytearray()
-    while len(raw_buffer) <= MAX_XML_BYTES:
-        chunk = source.read(min(65536, MAX_XML_BYTES + 1 - len(raw_buffer)))
+    # The owned buffer also supports membership, UTF-8 decoding and SHA-256;
+    # do not allocate another full bytes copy before parsing.
+    raw = bytearray()
+    while len(raw) <= MAX_XML_BYTES:
+        chunk = source.read(min(65536, MAX_XML_BYTES + 1 - len(raw)))
         if not isinstance(chunk, bytes):
             raise ValueError("Expected a blocking binary XML stream")
         if not chunk:
             break
-        raw_buffer.extend(chunk)
-    raw = bytes(raw_buffer)
-    del raw_buffer
+        raw.extend(chunk)
     if len(raw) > MAX_XML_BYTES or b"\0" in raw or b"<!" in raw:
         # Strict UTF-8 only; reject DTD, entity declarations, CDATA and comments
         # before invoking the parser. No ZIP, network, or paths are resolved.
