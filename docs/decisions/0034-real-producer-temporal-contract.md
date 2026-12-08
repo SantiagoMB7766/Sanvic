@@ -204,6 +204,9 @@ cobertura de captura. La cobertura de inferencia se declara explícitamente con
 captura conocida. Así, usar `observe` para `skipped`, `error` o `abstain` no
 implica que se haya inferido nada. El presupuesto/streaming de listas en
 sesiones largas sigue siendo un límite declarado, no resuelto por este ADR.
+La inclusión de cobertura de inferencia se recorre con índice monotónico
+O(n+m) desde [#148](https://github.com/SantiagoMB7766/Sanvic/pull/148), sin
+cambiar el contrato ni el almacenamiento O(n+m).
 
 ### Resultados locales verificables
 
@@ -212,12 +215,12 @@ Ejecutados en macOS ARM64 con el entorno `[test,quality]` del proyecto:
 | Comprobación | SHA / base | Resultado |
 |---|---|---|
 | Pytest completo | `b721f69` | 1.513 aprobadas, 4 omitidas |
-| Pytest completo tras integrar `main` `f102183` (#145) | `be718b2` | 1.559 aprobadas, 4 omitidas |
-| Pytest dirigido temporal + contrato | `be718b2` | 65 aprobadas |
-| Ruff `sanvic tests` | `be718b2` | sin diagnósticos |
-| CLI `python -m sanvic.cli --seconds 12` | `be718b2` | salida válida, sin error |
-| Mypy 1.19.0 sobre `sanvic` | `main` `f102183` frente a `be718b2` | 97 frente a 97 errores; `sanvic/temporal.py` limpio |
-| CI Linux/macOS/CodeQL de #141 | `be718b2` | se comprueba en el head final |
+| Pytest completo tras integrar `main` `37878aa` (#147) y #148 | `0a03055` | 1.602 aprobadas, 4 omitidas |
+| Pytest dirigido temporal + contrato | `0a03055` | 78 aprobadas |
+| Ruff `sanvic tests` | `0a03055` | sin diagnósticos |
+| CLI `python -m sanvic.cli --seconds 12` | `0a03055` | salida válida, sin error |
+| Mypy 1.19.0 sobre `sanvic` | `main` `37878aa` frente a `0a03055` | 97 frente a 97 errores; `sanvic/temporal.py` limpio |
+| CI Linux/macOS/CodeQL de #141 | `0a03055` | se comprueba en el head final |
 
 La cifra de Mypy es preexistente y no crece con este cambio; el proyecto no
 fija Mypy como puerta obligatoria en CI. El frontend no se ejecutó en este
