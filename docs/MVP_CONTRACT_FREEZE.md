@@ -1,5 +1,7 @@
 # Perfil congelable del MVP sintético (#48)
 
+Referencia de ensayo **`synthetic-mvp/v1`**: OpenAPI v1 canónico (JSON con claves ordenadas, sangría 2, sin `NaN` y con LF final), SHA-256 `411cf3873b3e4b9924352c99e275c7ace3a5c847619afe928938ec4da6818793`. `tests/test_backend.py -k synthetic_mvp_v1` fija la referencia y el perfil de permisos en ejecución. Se propone revisar explícitamente cualquier cambio a ese ejemplo antes de actualizar la referencia. Para el estado de aceptación y dependencias, véase [preparación técnica](INFRASTRUCTURE_READINESS.md).
+
 Los fundadores aprobaron congelar versiones, entradas, salidas y permisos. Esta ficha propone el perímetro concreto de verificación. Usa los contratos existentes; no publica un esquema nuevo ni convierte las interfaces de Santiago en contratos aprobados.
 
 | Frontera | Referencia y comportamiento | Responsable |
