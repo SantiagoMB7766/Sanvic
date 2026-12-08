@@ -179,6 +179,33 @@ en el [ADR 0033](0033-synthetic-adapter-contract-proposal.md). La ejecución
 independiente de Santiago sigue pendiente; las pruebas de Miguel no la
 sustituyen.
 
+### Resultados locales verificables
+
+Ejecutados en macOS ARM64 con el entorno `[test,quality]` del proyecto:
+
+| Comprobación | SHA / base | Resultado |
+|---|---|---|
+| Pytest completo | `b721f69` | 1.513 aprobadas, 4 omitidas |
+| Pytest completo tras integrar `main` `f102183` (#145) | `84856e7` | 1.551 aprobadas, 4 omitidas |
+| Pytest dirigido temporal + contrato | `84856e7` | 57 aprobadas |
+| Ruff `sanvic tests` | `84856e7` | sin diagnósticos |
+| CLI `python -m sanvic.cli --seconds 12` | `84856e7` | salida válida, sin error |
+| Mypy 1.19.0 sobre `sanvic` | `main` `f102183` frente a `84856e7` | 97 frente a 97 errores; `sanvic/temporal.py` limpio |
+| CI Linux/macOS/CodeQL de #141 | `84856e7` | verde |
+
+La cifra de Mypy es preexistente y no crece con este cambio; el proyecto no
+fija Mypy como puerta obligatoria en CI. El frontend no se ejecutó en este
+entorno por ausencia de Node; su CI se consulta por separado.
+
+### Revisión de la integración de #145
+
+`main` `f102183` (#145) se revisó antes de fusionarlo en esta rama: media
+ponderada estable de presencia, atajo de revisión vacía, precondiciones de
+referencias/`score_floor` y mapa `sha256` del empaquetador. No toca
+`sanvic/temporal.py` ni los blobs del adaptador/vector, y la suite completa y
+Mypy 97→97 lo confirman. Esta revisión no sustituye la revisión de Santiago
+sobre su propia PR.
+
 ## Parámetros operativos que siguen sin decidir
 
 - `max_gap_ns` por fuente y por caso de uso.
