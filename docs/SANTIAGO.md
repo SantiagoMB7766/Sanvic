@@ -2,7 +2,39 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Revisión actual — 8 de diciembre de 2026, #146
+## Revisión actual — 8 de diciembre de 2026, #149
+
+Base comprobada `37878aaf6795269f8d46c5d08aeef79d36886b7e`: #147
+integrada y #146 cerrada. Exp.030 optimiza selección NanoDet, no inferencia
+completa. #148 integrada en la rama de Miguel para #141, no en main:
+Exp.031 reduce inclusión de intervalos de O(n*m) a O(n+m); se registraron
+216 pruebas focales independientes fuera del lock en el relevo anterior.
+Último relevo de Miguel [7526596344](https://github.com/SantiagoMB7766/Sanvic/issues/135#issuecomment-7526596344):
+#139/#142/#143/#141 preparadas, CI verde comunicada, pendientes de su
+autorización y revalidación secuencial. No tocar sus ramas.
+
+Reserva #149: lanzadores independientes para webcam Windows CMD/PowerShell
+y Ubuntu, con modo WSL que invoca explícitamente el Python Windows si la
+cámara no está expuesta en Linux. Reutilizan la CLI, contornos aproximados
+por defecto, 1 FPS y 1 hilo; permiten solo cajas, modelo local y duración
+acotada. No cambian detección, contratos, captura, CI ni defaults. Guía
+[WEBCAM_DEMO.md](WEBCAM_DEMO.md).
+
+Validado: 13 pruebas aisladas (Python 3.13.5, 0,06 s), sintaxis Bash,
+ayuda, ausencia de cámara y simulación de interoperabilidad con dobles
+de prueba (argumentos con espacios y código de salida). Blobs de Python,
+Bash y tests cotejados con GitHub. DNS impide checkout/lock completo;
+sin validación física de cámara, Windows, WSL real, energía, calidad,
+Ruff/auditoría/CLI completa local. CI de la nueva PR pendiente.
+
+28%→28%, F01–F05 y C01–C02; 0 preparados, 72 pendientes. No completa
+O03 ni ningún criterio adicional. Siguiente: CI y cola acordada; recuperar
+TAR autorizado y anotaciones independientes, particiones reservadas,
+evento/aceptación y evaluación representativa. #50–#52 siguen pendientes
+aunque cerradas administrativamente. #48 mantiene parámetros y decisiones
+de activación pendientes; falta puerta B independiente.
+
+## Revisión histórica — 8 de diciembre de 2026, #146
 
 Main comprobado `f102183847be4aae6098fba99f7a3e90cac595ae`: #145 integrada, #144 cerrada; CI
 48117404125/48117404179 success tras integrar. No PR propias pendientes
