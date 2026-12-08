@@ -22,6 +22,9 @@ def require(condition: bool, message: str) -> None:
 
 
 def prepare(state: Path, *, verify: bool) -> Config:
+    parent = state.parent.stat()
+    require(parent.st_uid == os.getuid() and not parent.st_mode & 0o022,
+            "El directorio padre debe ser propio y no escribible por terceros.")
     state.mkdir(mode=0o700)
     with socket.socket() as backend, socket.socket() as frontend:
         backend.bind((services.LOOPBACK, 0))

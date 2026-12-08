@@ -1,6 +1,6 @@
-# Decisiones conjuntas pendientes
+# Recomendaciones aceptadas y detalles pendientes
 
-Propuestas de Miguel para revisión con Santiago. El desarrollo sintético permite recoger evidencia; este documento no aprueba los contratos ni las fases.
+Miguel y Santiago aceptaron estas nueve recomendaciones el **8 de diciembre de 2026**, según comunicación expresa de Miguel. El [acuerdo conjunto](0032-founders-local-infrastructure.md) registra el alcance y las decisiones operativas pendientes. Se mantienen las alternativas como contexto; no se dan por implementados los cambios ni se autoriza el piloto o la distribución.
 
 | Problema | Alternativas | Recomendación | Riesgo | Desbloquea |
 |---|---|---|---|---|
