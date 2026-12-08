@@ -185,7 +185,7 @@
   ],
   "last_review": {
     "date": "2026-12-08",
-    "main_checked": "6c64a540ed82b9b9b2ad010b865c2bf47e68fca2",
+    "main_checked": "6e408175a60d190c3d8cc3ac346348f8c6d2cb03",
     "branch": "feat/santi-ai-consolidation-20261208",
     "issue": 50,
     "pull_request": 113,
@@ -193,19 +193,25 @@
     "integrated_after": 24,
     "prepared_points": 0,
     "pending_points": 76,
-    "reason": "Actualización de la rama #113 con base actual y optimización escalar. Sin nuevos criterios ni corpus real.",
-    "checks": "CI histórica #113 48047028584/48047028636 y #115 48048469098/48048469142 verde. 15 pruebas aisladas y comparación exacta de 200 consultas locales del candidato. Nuevo CI pendiente; DNS impide checkout/lock, CLI y auditoría local; Ruff no instalado.",
+    "reason": "Consolidación candidata de #113 y #115 sobre main actualizado. Ningún criterio nuevo: corpus autorizado, evaluación real y acuerdos pendientes.",
+    "checks": "CI histórica exacta: #113 48053424760/48053424741, #115 48053490808/48053490802 aprobadas; nuevo SHA requiere nueva CI. DNS impide clone/lock/suite local y auditoría.",
+    "source_prs": [
+      {
+        "number": 113,
+        "sha": "294c5c31d71cf71ec1dbcf95a6b581fc2be10d18"
+      },
+      {
+        "number": 115,
+        "sha": "a4a95e47b6229a72bc0ddeb9aaa59e3072f4cce9"
+      }
+    ],
     "partial_evidence": {
       "C03": [
-        "Herramientas de extracción/candidatos en #113; falta corpus real, alineación y revisión independiente"
+        "Extracción y selección offline; falta corpus real, alineación e independencia"
+      ],
+      "T02": [
+        "Regresión escalar experimental en datos sintéticos; no valida un evento"
       ]
-    },
-    "optimization_evidence": {
-      "scope": "Clasificador aislado, 128x384, 7x100",
-      "baseline_cpu_ms": 0.42245124,
-      "candidate_cpu_ms": 0.12958624,
-      "comparison": "200 resultados exactamente iguales con 20 actualizaciones",
-      "real_quality_validated": false
     }
   },
   "history": [
@@ -379,6 +385,31 @@
         "baseline_cpu_ms": 0.64700559,
         "candidate_cpu_ms": 0.42888999,
         "comparison": "100 consultas con actualizaciones, resultados idénticos",
+        "real_quality_validated": false
+      }
+    },
+    {
+      "date": "2026-12-08",
+      "main_checked": "6c64a540ed82b9b9b2ad010b865c2bf47e68fca2",
+      "branch": "feat/santi-ai-consolidation-20261208",
+      "issue": 50,
+      "pull_request": 113,
+      "integrated_before": 24,
+      "integrated_after": 24,
+      "prepared_points": 0,
+      "pending_points": 76,
+      "reason": "Actualización de la rama #113 con base actual y optimización escalar. Sin nuevos criterios ni corpus real.",
+      "checks": "CI histórica #113 48047028584/48047028636 y #115 48048469098/48048469142 verde. 15 pruebas aisladas y comparación exacta de 200 consultas locales del candidato. Nuevo CI pendiente; DNS impide checkout/lock, CLI y auditoría local; Ruff no instalado.",
+      "partial_evidence": {
+        "C03": [
+          "Herramientas de extracción/candidatos en #113; falta corpus real, alineación y revisión independiente"
+        ]
+      },
+      "optimization_evidence": {
+        "scope": "Clasificador aislado, 128x384, 7x100",
+        "baseline_cpu_ms": 0.42245124,
+        "candidate_cpu_ms": 0.12958624,
+        "comparison": "200 resultados exactamente iguales con 20 actualizaciones",
         "real_quality_validated": false
       }
     }
