@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "santiago-mvp-v1",
-  "updated_date": "2026-12-07",
+  "updated_date": "2026-12-08",
   "owner": "SantiagoMB7766",
   "scope": "Contribución de IA/visión al primer MVP: un contexto, un evento observable, una cámara, revisión humana; excluye infraestructura de Miguel e investigación futura abierta. El evento/contexto y objetivos siguen pendientes de acuerdo.",
   "baseline_commit": "dfa1d2d",
@@ -184,22 +184,46 @@
     }
   ],
   "last_review": {
-    "date": "2026-12-07",
-    "main_checked": "b6601623dd6c8c612aca37b32e9d04bf6bbcd515",
-    "branch": "fix/santi-corpus-validation-cost",
-    "issue": 80,
+    "date": "2026-12-08",
+    "main_checked": "59e13ecf89d462aff7f7cf32a852bd2c3d033d63",
+    "branch": "feat/santi-ai-consolidation-20261208",
+    "issue": 50,
     "integrated_before": 24,
     "integrated_after": 24,
     "prepared_points": 0,
     "pending_points": 76,
-    "reason": "C01 integrado mediante #77; nuevas correcciones de integridad y coste de auditoría mantienen criterios existentes. No corpus real, no nuevos criterios.",
-    "checks": "CI anterior de head 66b181a 47897561358 verde; CI de actualización 6f043bc: frontend 47900348699 startup_failure, 0 jobs. Nueva CI pendiente, sin suite local.",
+    "reason": "Consolidación candidata de #91/#108/#109/#112; mantenimiento de criterios existentes, sin corpus real ni nuevos criterios.",
+    "checks": "CI histórica verde #91/#108/#112, #109 sin runs visibles. Comparación local aislada de prototipos: 100 consultas iguales y 7x100 tiempos por variante; suite conjunta, CLI, Ruff y auditoría pendientes de CI. DNS impide checkout/lock local.",
+    "source_prs": [
+      {
+        "number": 91,
+        "sha": "5a0d3255fcc5a56a62740eb0ecb71111ccda9af4"
+      },
+      {
+        "number": 108,
+        "sha": "cfcda7b38c0d300317f6caade64d13fec5a593a7"
+      },
+      {
+        "number": 109,
+        "sha": "8b35988d45d8089ce8d4e53562a052d35c8fb6cf"
+      },
+      {
+        "number": 112,
+        "sha": "a46f827bb337a93169731476ed5a46f7a55a4d13"
+      }
+    ],
     "partial_evidence": {
       "C03": [
-        "Verificación acotada de bytes y controles de anotaciones; alineación y revisión real pendientes"
+        "Herramientas de extracción/candidatos; falta corpus real, alineación y revisión independiente"
       ]
     },
-    "pull_request": 81
+    "optimization_evidence": {
+      "scope": "Clasificador aislado sobre vectores sintéticos, 128x384",
+      "baseline_cpu_ms": 0.64700559,
+      "candidate_cpu_ms": 0.42888999,
+      "comparison": "100 consultas con actualizaciones, resultados idénticos",
+      "real_quality_validated": false
+    }
   },
   "history": [
     {
@@ -314,6 +338,24 @@
         ]
       },
       "pull_request": 77
+    },
+    {
+      "date": "2026-12-07",
+      "main_checked": "b6601623dd6c8c612aca37b32e9d04bf6bbcd515",
+      "branch": "fix/santi-corpus-validation-cost",
+      "issue": 80,
+      "integrated_before": 24,
+      "integrated_after": 24,
+      "prepared_points": 0,
+      "pending_points": 76,
+      "reason": "C01 integrado mediante #77; nuevas correcciones de integridad y coste de auditoría mantienen criterios existentes. No corpus real, no nuevos criterios.",
+      "checks": "CI anterior de head 66b181a 47897561358 verde; CI de actualización 6f043bc: frontend 47900348699 startup_failure, 0 jobs. Nueva CI pendiente, sin suite local.",
+      "partial_evidence": {
+        "C03": [
+          "Verificación acotada de bytes y controles de anotaciones; alineación y revisión real pendientes"
+        ]
+      },
+      "pull_request": 81
     }
   ]
 }
