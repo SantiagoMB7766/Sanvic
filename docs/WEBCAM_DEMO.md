@@ -14,9 +14,32 @@ sin descartar modificaciones locales. Para probar una rama no integrada,
 usar un checkout separado. Los lanzadores requieren el entorno Python
 3.12 y el modelo local; no reutilices una .venv creada para otro SO.
 
-Windows, desde PowerShell en la carpeta Sanvic:
+### Windows: preparación en una sola acción
+
+Descarga el ZIP **completo** del checkout que quieras probar y extráelo.
+No abras el CMD desde el ZIP ni descargues solo el archivo individual de GitHub.
+Desde el Explorador, abre `tools/webcam/Prepare-Webcam.cmd` con doble clic,
+o ejecútalo desde PowerShell (en la raíz del repositorio):
 
 ```powershell
+.\tools\webcam\Prepare-Webcam.cmd
+```
+
+El preparador localiza la raíz desde su propia ruta, comprueba los archivos,
+crea o reutiliza el entorno Python 3.12, instala los locks, verifica el modelo
+YOLOX-S y comprueba imports. Requiere red y permiso para escribir en esa carpeta.
+No abre la cámara ni descarga nada al usar posteriormente Run-Webcam.cmd.
+Si ya existe un modelo con hash incorrecto, se detiene sin sobrescribirlo.
+El parámetro `--no-pause` sirve para ejecución no interactiva.
+
+### Windows: preparación manual (alternativa)
+
+Abre PowerShell **en la carpeta extraída que contiene** `requirements-dev.lock`
+y `pyproject.toml`. Comprueba ambos antes de crear el entorno; si estás en
+`C:\Users\TU_USUARIO`, usa `Set-Location` hacia la carpeta Sanvic real.
+
+```powershell
+if (!(Test-Path -LiteralPath requirements-dev.lock) -or !(Test-Path -LiteralPath pyproject.toml)) { throw 'Abre PowerShell en la raiz del repositorio Sanvic' }
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
 .\.venv\Scripts\python.exe -m pip install --no-build-isolation --no-deps -e ".[test,quality,backend]"
@@ -31,8 +54,8 @@ python3.12 -m venv .venv
 ```
 
 La instalación necesita red. Si ya tienes un entorno de este checkout,
-no hace falta repetirla salvo que cambien las dependencias. Obtén el
-modelo de forma explícita con los comandos y hash de [DETECTORES.md](DETECTORES.md)
+no hace falta repetirla salvo que cambien las dependencias. Si usaste la
+preparación manual, obtén el modelo de forma explícita con los comandos y hash de [DETECTORES.md](DETECTORES.md)
 o [NANODET.md](NANODET.md). La CLI vuelve a verificar tamaño y SHA-256
 antes de cargar el modelo, aunque exista en la ruta indicada.
 
@@ -116,7 +139,10 @@ el código para admitir pesos desconocidos.
 
 El ZIP histórico `build_webcam_bundle.py` y `Probar-Sanvic.cmd` siguen
 siendo un artefacto separado de cajas, basado en una instalación anterior.
-Los lanzadores nuevos no lo modifican ni necesitan su caché.
+No ejecutar Probar-Sanvic.cmd directamente desde el árbol Git: requiere la
+carpeta `runtime/` generada por el empaquetador. Los lanzadores nuevos no
+necesitan su caché. Para una instalación actual usa Prepare-Webcam.cmd y
+Run-Webcam.cmd.
 
 Validación inicial: 13 pruebas unitarias aisladas del wrapper (Linux
 CPython 3.13.5, sin lock); sintaxis Bash comprobada. No se ha probado aún
