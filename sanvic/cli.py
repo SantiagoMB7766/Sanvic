@@ -20,7 +20,7 @@ from .object_dataset import PredictionWriter, new_output, validate_session
 from .object_evaluation import Box, ObjectBox, ObjectPrediction
 from .cadence import BurstCadence, BurstSettings
 from .resources import peak_rss_bytes
-from .preview import PreviewCache, draw_overlay
+from .preview import ContourCache, PreviewCache, draw_overlay
 
 
 def run(args: argparse.Namespace) -> None:
@@ -63,7 +63,11 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
         raise ValueError("--detection-burst requires --model")
     if args.detector != "yolox-s" and args.model is None:
         raise ValueError("--detector requires an explicit --model file")
+    preview_contours = getattr(args, "preview_contours", False)
+    if preview_contours and (not args.preview or args.model is None):
+        raise ValueError("--preview-contours requires --preview and an explicit --model")
     preview = PreviewCache(args.preview_hold_seconds, args.max_detections)
+    contour_cache = ContourCache() if preview_contours else None
     engine = Engine(
         Settings(
             idle_fps=args.idle_fps,
@@ -196,7 +200,10 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
                         detections, frame.shape[:2], t, time.monotonic(),
                         reset=status["observation_gap"],
                     )
-                    draw_overlay(view, overlay)
+                    if preview_contours:
+                        draw_overlay(view, overlay, contours=True, contour_cache=contour_cache)
+                    else:
+                        draw_overlay(view, overlay)
                     cv2.putText(
                         view,
                         f"SANVIC | {'ACTIVE' if status['active'] else 'IDLE'} | {status['buffer_bytes'] / 1024:.0f} KiB",
@@ -381,6 +388,10 @@ def main():
         "--session-id", help="Pseudonymous recording ID required for JSONL export"
     )
     p.add_argument("--preview", action="store_true")
+    p.add_argument(
+        "--preview-contours", action="store_true",
+        help="Experimental visual-only approximate foreground contours; requires preview and model",
+    )
     p.add_argument(
         "--preview-hold-seconds", type=float, default=1.5,
         help="Hold last inference boxes for preview only (0-5 s); 0 disables holding",
