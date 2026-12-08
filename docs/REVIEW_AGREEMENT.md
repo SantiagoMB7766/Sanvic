@@ -82,3 +82,10 @@ orden (incluidos duplicados). El umbral IoU y filtro de score se mantienen;
 los casos restantes siguen el algoritmo general. Véase [Experimento 027](EXPERIMENTO_027.md).
 No es una garantía de mejora para todas las anotaciones, ni de calidad
 neuronal o ahorro de recursos del flujo completo.
+
+La corrección de mantenimiento #144 evita crear un evaluador temporal y
+resumen cuando ambas filas están explícitamente vacías. Se incrementan
+los mismos contadores y el agregado recibe un frame vacío; no se cambia
+el tratamiento de omisiones ni se omite una fila con cajas.
+[Experimento 029](EXPERIMENTO_029.md): comparación aislada de ese bloque,
+no del importador/lector completo ni del rendimiento neuronal.

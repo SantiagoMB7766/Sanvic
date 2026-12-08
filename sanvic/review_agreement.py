@@ -70,18 +70,25 @@ def compare_reviews(
                 right = next(b, None)
             else:
                 totals["reviewed_both"] += 1
-                totals["both_empty"] += int(not l.reference and not r.reference)
-                current = ObjectEvaluator(min_iou=min_iou, score_threshold=1)
-                current.update(l.reference, tuple(ObjectPrediction(obj, 1.) for obj in r.reference))
-                result = current.summary()
-                counts = _neutral(result["micro"])
-                aggregate.merge(current)
-                if counts["unmatched_a"] or counts["unmatched_b"]:
-                    totals["box_disagreement_frames"] += 1
-                    flag(l, "box_disagreement", **counts,
-                         per_class={key: _neutral(value) for key, value in result["per_class"].items()})
-                else:
+                if not l.reference and not r.reference:
+                    # Explicitly empty on both sides: no class can disagree.
+                    # Preserve the aggregate's frame count without a temporary
+                    # evaluator, per-frame summary or merge.
+                    totals["both_empty"] += 1
+                    aggregate.update((), ())
                     totals["all_boxes_matched_frames"] += 1
+                else:
+                    current = ObjectEvaluator(min_iou=min_iou, score_threshold=1)
+                    current.update(l.reference, tuple(ObjectPrediction(obj, 1.) for obj in r.reference))
+                    result = current.summary()
+                    counts = _neutral(result["micro"])
+                    aggregate.merge(current)
+                    if counts["unmatched_a"] or counts["unmatched_b"]:
+                        totals["box_disagreement_frames"] += 1
+                        flag(l, "box_disagreement", **counts,
+                             per_class={key: _neutral(value) for key, value in result["per_class"].items()})
+                    else:
+                        totals["all_boxes_matched_frames"] += 1
                 left, right = next(a, None), next(b, None)
     if left is not None or right is not None:
         raise ValueError("Review session absent from corpus manifest")

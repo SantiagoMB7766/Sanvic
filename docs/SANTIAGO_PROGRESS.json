@@ -185,10 +185,10 @@
   ],
   "last_review": {
     "date": "2026-12-08",
-    "main_checked": "6c73ff9266a7c64eb8e83bae67b9db7abc638bc9",
-    "branch": "fix/santi-cvat-prepared-dimensions",
-    "issue": 50,
-    "pull_request": 137,
+    "main_checked": "d2cd5e3d48d1f7a4f754675401ad49bfd6b49ca0",
+    "branch": "fix/santi-presence-weighted-mean",
+    "issue": 144,
+    "pull_request": 145,
     "integrated_before": 28,
     "integrated_after": 28,
     "prepared_points": 0,
@@ -203,32 +203,27 @@
       "C01",
       "C02"
     ],
-    "reason": "Atajo de emparejamiento perfecto para listas ordenadas de cajas idénticas por clase tras filtro de score. Mantiene conteos y algoritmo general. No completa C04/O02.",
-    "checks": "18 pruebas aisladas aprobadas (0,08 s) con bloque transcrito, 13 casos nuevos de repo. CI previa #137 bf2e70f 48107662615/48107662423 y #140 c134c62 48102267436/48102267444 success; nueva CI exacta pendiente. Checkout/lock DNS bloqueado; Ruff local ausente.",
+    "reason": "Corrección numérica de media ponderada de presencia y optimización de cotejo explícitamente vacío, sin cambios de criterios.",
+    "checks": "15+5 pytest aisladas aprobadas; 11 nuevas regresiones en repo; CI #137 integrada verde, CI de #145 pendiente. Checkout/lock DNS bloqueado.",
     "performance_evidence": {
-      "report": "docs/EXPERIMENTO_027.md",
-      "scope": "isolated per-class matching, inputs prebuilt",
-      "case": "64_equal",
-      "cpu_ns_before": 557097.3,
-      "cpu_ns_after": 7415.533333333334,
-      "peak_python_before": 8288,
-      "peak_python_after": 0
-    },
-    "partial_evidence": {
-      "C03": [
-        "control de dimensiones, sin revisión visual ni particiones"
-      ],
-      "C04": [
-        "comparador humano disponible en PR; 16 huecos previos, cero negativos completos"
-      ],
-      "O02": [
-        "optimización aislada del evaluador, no inferencia representativa"
-      ]
+      "mean": {
+        "report": "docs/EXPERIMENTO_028.md",
+        "scope": "arithmetic block",
+        "ordinary_cpu_ns_before": 77.38058,
+        "ordinary_cpu_ns_after": 101.82186999999999
+      },
+      "empty_review": {
+        "report": "docs/EXPERIMENTO_029.md",
+        "scope": "empty-frame block, 10000 frames",
+        "cpu_ns_before": 3367.9727,
+        "cpu_ns_after": 786.1108,
+        "peak_python_before": 1448,
+        "peak_python_after": 856
+      }
     },
     "remaining_blockers": [
-      "#50: recuperar TAR exacto, anotaciones independientes, adjudicación y grupos/particiones",
-      "#48: contrato real de reloj pendiente",
-      "#52: evento/caso y aceptación pendientes"
+      "#50/#51/#52 cerradas administrativamente, criterios pendientes",
+      "#48: contrato real de reloj pendiente"
     ]
   },
   "history": [
@@ -702,6 +697,49 @@
         "#50: recuperar TAR exacto, anotaciones independientes, adjudicación y grupos/particiones",
         "#48: contrato real de reloj pendiente",
         "#52: evento/caso y aceptación pendientes"
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "main_checked": "d2cd5e3d48d1f7a4f754675401ad49bfd6b49ca0",
+      "branch": "fix/santi-presence-weighted-mean",
+      "issue": 144,
+      "pull_request": 145,
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "reason": "Corrección numérica de media ponderada de presencia y optimización de cotejo explícitamente vacío, sin cambios de criterios.",
+      "checks": "15+5 pytest aisladas aprobadas; 11 nuevas regresiones en repo; CI #137 integrada verde, CI de #145 pendiente. Checkout/lock DNS bloqueado.",
+      "performance_evidence": {
+        "mean": {
+          "report": "docs/EXPERIMENTO_028.md",
+          "scope": "arithmetic block",
+          "ordinary_cpu_ns_before": 77.38058,
+          "ordinary_cpu_ns_after": 101.82186999999999
+        },
+        "empty_review": {
+          "report": "docs/EXPERIMENTO_029.md",
+          "scope": "empty-frame block, 10000 frames",
+          "cpu_ns_before": 3367.9727,
+          "cpu_ns_after": 786.1108,
+          "peak_python_before": 1448,
+          "peak_python_after": 856
+        }
+      },
+      "remaining_blockers": [
+        "#50/#51/#52 cerradas administrativamente, criterios pendientes",
+        "#48: contrato real de reloj pendiente"
       ]
     }
   ]
