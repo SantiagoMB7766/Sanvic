@@ -34,13 +34,14 @@ def tools() -> tuple[str, str, dict]:
     return node, npm, {"node": wanted, "npm": _step([npm, "--version"], "la verificación de npm", capture=True)}
 
 
-def provision(state: Path) -> None:
+def provision(state: Path, *, lifetime_seconds: int = 86_400) -> None:
     path = state / f"access-{secrets.token_hex(8)}"
     path.mkdir(mode=0o700)
     identities = [argument for name, role in ROLES.items() for argument in ("--identity", f"{name}:{role}")]
     result = _step(
         [str(state / "venv/bin/python"), "-m", "sanvic.backend", "provision",
-         "--credentials", str(path / "credentials.json"), *identities],
+         "--credentials", str(path / "credentials.json"), "--lifetime-seconds", str(lifetime_seconds),
+         *identities],
         "la generación de credenciales", capture=True,
     )
     write_json(path / "tokens.json", json.loads(result))
