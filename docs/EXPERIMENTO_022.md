@@ -1,33 +1,33 @@
 # Experimento 022 — evaluación geométrica y comparación de informes
 
 8 de diciembre de 2026 · Santiago · mantenimiento independiente de #50.
-Base: main `266b1f1936cd0386d26bf8c99d9d62bae35ee970`.
-No modifica inferencia, umbrales, matching, esquema JSONL v1 ni módulos de Miguel.
+Base: main `266b1f1936cd0386d26bf8c99d9d62bae35ee970`. Revisión inicial de #134: `f578ad921213d8e8b752fa2e11af5c80d4f5296d`.
+La repetición de esta sesión sustituye las cifras de la revisión inicial, cuya
+ejecución local no se ha podido corroborar. La CI verde de ese SHA no demuestra
+la ejecución del benchmark. No se modifican inferencia, umbrales, matching,
+esquema JSONL v1 ni módulos de Miguel.
 
 ## Causas y cambios
 
-1. Dos rectángulos normalizados, uno de ancho 1 y alto q, otro de ancho q
-   y alto 1, comparten el origen. Su IoU es q/(2−q). El producto q² puede
-   subdesbordar antes de la división, aunque el IoU sea representable.
-   Se conserva la ruta de geometría ordinaria y, cuando el producto es
-   subnormal o cero pese a solapamiento positivo, se descomponen áreas
-   mediante frexp/ldexp. Se escala la unión por el mayor exponente de área
-   y se aplica el exponente relativo al cociente al final. No se promete
-   redondeo exacto para cualquier float ni una mejora de precisión neuronal.
-2. El comparador construía diferencias por clase/sesión aun sin sink.
-   Ahora comprueba frames y TP+FN por clase sobre filas ya validadas por
-   SessionReportReader y crea diferencias solo para el resumen o para
-   sesiones solicitadas. Reutiliza conteos validados sin repetir validación
-   de sus ratios; recalcula ratios desde enteros, preserva null y no elimina
-   comprobaciones de esquema, soporte, capacidad, hashes ni footer.
-   El orden de clases de los resultados permanece estable.
+- Dos rectángulos de ancho 1 y alto q, y ancho q y alto 1, con origen común,
+  tienen IoU q/(2−q). El producto q² puede subdesbordar pese a que el cociente
+  sea representable. Se mantiene la ruta ordinaria; si el producto normalizado
+  es subnormal o cero con solapamiento positivo, las áreas se descomponen
+  con frexp/ldexp y se aplica la escala al cociente final.
+- La revisión de la PR reutiliza iw e ih ya calculados y fija el mínimo normal
+  una vez al importar. Evita repetir cuatro comparaciones y dos restas en
+  la ruta extrema, sin alterar el orden de las operaciones geométricas.
+- El comparador comprueba frames y TP+FN por clase sobre filas validadas por
+  SessionReportReader y crea deltas solo para el resumen o sesiones solicitadas.
+  Conserva schema, soporte, capacidad, hashes, footer, cobertura, orden y
+  ratios null. Los ratios se recalculan desde conteos.
 
 ## Reproducción matemática
 
-En el helper aislado: 1.000 pares ordinarios pseudoaleatorios (semilla
-20261208) dan exactamente los mismos floats. Para rectángulos cruzados:
+1.000 pares ordinarios (semilla 20261208) conservan exactamente los
+floats de main y de la revisión inicial. Para rectángulos cruzados:
 
-| q | IoU esperado (Fraction) | Anterior | Candidato |
+| q | IoU esperado (Fraction) | Main | Candidato |
 | --- | ---: | ---: | ---: |
 | 1e−150 | 5e−151 | 5e−151 | 5e−151 |
 | 1e−160 | 5e−161 | 4.999944335913415e−161 | 5e−161 |
@@ -36,63 +36,64 @@ En el helper aislado: 1.000 pares ordinarios pseudoaleatorios (semilla
 | 1e−300 | 5e−301 | 0 | 5e−301 |
 | 4 ulp(0) | 2 ulp(0) | 0 | 2 ulp(0) |
 
-Pruebas locales aisladas: 15 aprobadas, incluidas 400 combinaciones de
-exponentes con oráculo racional, simetría y rango; igualdad de deltas,
-clase presente solo en predicciones, ratios indefinidos y rechazo de
-soporte discrepante. Las regresiones añadidas al repositorio prueban
-también el matching en el umbral extremo y el siguiente float, y el
-comparador completo con/sin JSONL, soporte intercambiado entre sesiones
-con mismos totales y ratios manipulados.
+400 combinaciones de exponentes con Fraction, igualdad con la revisión
+inicial, simetría y tolerancia de hasta cuatro ulps o 3e−15 relativos.
+Además, pytest local aislado: 9 aprobadas (cinco escalas desplazadas
+del origen y borde tangente, igualdad de 1.000 pares, comparación de
+filas de 1/16/80 clases y rechazo de soporte discrepante); compileall
+de ambos scripts aprobado. Son transcripciones funcionales de los helpers
+en Python 3.13.5, no el checkout completo ni su lock. Se añaden cinco
+casos desplazados al test existente del repositorio. La CI de la revisión
+inicial de #134 aprobó los checks 48087944339 y 48087944104.
 
-## Coste aislado
+## Medición repetida en esta sesión
 
-Linux x86_64/glibc 2.41, Intel Xeon Platinum 8573C, CPython 3.13.5;
-fuera del lock, copias aisladas de los helpers. Siete pares alternos,
+Linux x86_64/glibc 2.41, Intel Xeon Platinum 8573C, CPython 3.13.5.
+Copias funcionales aisladas de los helpers: siete pares alternos,
 calentamiento por variante, CPU de proceso; 100 llamadas a lotes de
 1.000 IoU o 500 comparaciones de una fila por repetición. Pico Python
-medido en una llamada separada. No se mide JSON parsing, I/O, RSS,
+medido en una llamada separada. No se mide parsing JSON, E/S, RSS,
 memoria nativa, energía, inferencia ni hardware del usuario.
 
-| Bloque, mediana CPU por llamada | Anterior | Candidato |
+| Bloque, mediana CPU por llamada | Main | Candidato |
 | --- | ---: | ---: |
-| 1.000 IoU ordinarios | 0.317859 ms | 0.324108 ms |
-| 1.000 IoU extremos q=1e−200 | 0.342121 ms | 1.383003 ms |
-| Solo soporte, 1 clase | 19.294 µs | 0.314 µs |
-| Solo soporte, 16 clases | 111.566 µs | 2.193 µs |
-| Solo soporte, 80 clases | 532.337 µs | 11.555 µs |
-| Deltas con salida, 1 clase | 18.490 µs | 6.399 µs |
-| Deltas con salida, 16 clases | 111.284 µs | 42.925 µs |
-| Deltas con salida, 80 clases | 519.712 µs | 194.855 µs |
+| 1.000 IoU ordinarios | 0.295514 ms | 0.288693 ms |
+| 1.000 IoU extremos q=1e−200 | 0.319140 ms | 1.158906 ms |
+| Solo soporte, 1 clase | 16.871 µs | 0.304 µs |
+| Solo soporte, 16 clases | 104.654 µs | 2.225 µs |
+| Solo soporte, 80 clases | 489.588 µs | 10.638 µs |
+| Deltas con salida, 1 clase | 17.449 µs | 6.053 µs |
+| Deltas con salida, 16 clases | 105.371 µs | 39.041 µs |
+| Deltas con salida, 80 clases | 484.245 µs | 184.083 µs |
 
-IoU ordinario +2.0% en esta medición, con rangos solapados y pico
-Python igual (17.320 bytes). Extremo: +304% de CPU y pico de 8.848 a
-30.864 bytes, incluyendo la lista de 1.000 resultados; el anterior
-devolvía ceros incorrectos en ese lote. Es coste de corregir geometría
-artificial, no aceleración. En 80 clases, comprobación de soporte sin
-deltas: −97.8% CPU y pico de 23.656 a 4.464 bytes. Con deltas:
-−62.5% CPU y 23.656→23.336 bytes. No extrapolar a tiempo total de
-comparación; la validación JSONL completa sigue ejecutándose.
+IoU ordinario: −2,3%, rangos solapados; pico Python 17.320 bytes
+en ambas variantes. IoU extremo: +263,1%, pico 8.848→30.864 bytes,
+incluyendo 1.000 resultados; main devuelve ceros incorrectos en ese lote.
+La corrección no es una aceleración respecto a main en casos extremos.
+Comparación con la revisión anterior de #134, ya correcta, en otros siete
+pares: ordinario 0.301692→0.282535 ms (−6,4%), extremo
+1.309862→1.163947 ms (−11,1%); picos iguales, rangos ordinarios
+sin solapamiento en esta serie. No extrapolar a imágenes reales.
 
-[Datos crudos](experiments/022-evaluation-results.json).
-[Script reproducible](experiments/022-evaluation-cost.py), que carga las
-funciones del commit base y las actuales desde un checkout confiable
-(no descarga ni ejecuta código de terceros). Ejecutar desde la raíz con
+80 clases: soporte sin deltas −97,8% CPU, pico 23.656→4.464 bytes;
+con deltas −62,0% CPU, 23.656→23.336 bytes. Son bloques posteriores a
+la validación, no aceleración de toda la comparación.
+
+[Datos crudos de esta repetición](experiments/022-evaluation-results.json).
+[Script del checkout](experiments/022-evaluation-cost.py) reproduce el
+protocolo con los módulos completos y carga las dos revisiones anteriores
+mediante git show. Desde la raíz:
 `PYTHONPATH=. python docs/experiments/022-evaluation-cost.py`.
-El ensayo local usó las mismas operaciones y fixtures en copias aisladas
-porque Git no resuelve github.com en esta sesión; el script versionado
-repite el ensayo con los módulos completos.
+El script de checkout no se ejecutó localmente: git ls-remote falló por
+DNS. El ensayo ejecutado empleó transcripciones funcionales equivalentes
+sin las dependencias del repositorio; no afirmar comparación del pipeline.
 
 ## Estado y continuidad
 
-No hay corpus privado accesible, evaluación real ni hardware del usuario;
-suite/CLI/Ruff/auditoría local del lock no disponibles por DNS. La CI del
-commit publicado se comprueba aparte. El corpus 001 sigue con 16 huecos,
-un grupo train y sin test reservado. #131 y #132 ya tienen CI aprobada en
-sus commits exactos, sin merge. #133 es una propuesta de Miguel pendiente
-de aprobación conjunta D1–D6, no una autorización de integración real.
-
-Santiago: F01–F05 y C01–C02, 28% integrado, 0 puntos preparados completos,
-72 pendientes, sin nuevos criterios. No se cambia SANTIAGO_PROGRESS.json
-mientras #131 reserva su actualización. Continuidad y resultados de esta
-entrega en #50 y su PR. Siguiente entregable principal: recuperar el
-expediente privado, anotar/revisar, ampliar grupos y reservar particiones.
+Corpus 001: 16 huecos, un grupo train, sin test reservado; expediente
+externo no accesible. #131/#132/#136 CI aprobada en sus SHA comprobados,
+sin merge. #133 de Miguel sigue pendiente de acuerdo D1–D6.
+Santiago: 28% integrado (F01–F05 y C01–C02), 0 puntos preparados completos,
+72 pendientes, sin nuevos criterios. Registro JSON no editado mientras
+#131 reserva su actualización. Continuidad en #50, #134 y buzón #135.
+Recuperar expediente, anotar/revisar, ampliar grupos y reservar particiones.

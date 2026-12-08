@@ -12,6 +12,9 @@ import sys
 from .evaluation import _maximum_matching
 
 
+_MIN_NORMAL = sys.float_info.min
+
+
 @dataclass(frozen=True, slots=True)
 class Box:
     x1: float
@@ -35,10 +38,9 @@ def _area_parts(width: float, height: float) -> tuple[float, int]:
     return w * h, ew + eh
 
 
-def _small_intersection_iou(a: Box, b: Box) -> float:
+def _small_intersection_iou(a: Box, b: Box, iw: float, ih: float) -> float:
     """Scale the union by its area exponent; round tiny ratios only at the end."""
-    i, ei = _area_parts(min(a.x2, b.x2) - max(a.x1, b.x1),
-                        min(a.y2, b.y2) - max(a.y1, b.y1))
+    i, ei = _area_parts(iw, ih)
     aa, ea = _area_parts(a.x2 - a.x1, a.y2 - a.y1)
     ab, eb = _area_parts(b.x2 - b.x1, b.y2 - b.y1)
     exponent = max(ea, eb)
@@ -59,12 +61,10 @@ def box_iou(a: Box, b: Box) -> float:
     # the original scaled operations for positive overlap, including tiny boxes.
     sx = max(a.x2, b.x2) - min(a.x1, b.x1)
     sy = max(a.y2, b.y2) - min(a.y1, b.y1)
-    iw /= sx
-    ih /= sy
-    intersection = iw * ih
-    if intersection < sys.float_info.min:
-        # A tiny area product can round to zero even with a representable IoU.
-        return _small_intersection_iou(a, b)
+    intersection = (iw / sx) * (ih / sy)
+    if intersection < _MIN_NORMAL:
+        # Reuse the original overlap widths, not rounded normalized products.
+        return _small_intersection_iou(a, b, iw, ih)
     area_a = ((a.x2 - a.x1) / sx) * ((a.y2 - a.y1) / sy)
     area_b = ((b.x2 - b.x1) / sx) * ((b.y2 - b.y1) / sy)
     return intersection / (area_a + area_b - intersection)

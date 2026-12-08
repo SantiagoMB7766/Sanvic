@@ -365,3 +365,13 @@ def test_mixed_axis_exponents_against_exact_rational_oracle():
         actual = box_iou(a, b)
         assert 0 <= actual <= 1 and actual == box_iou(b, a)
         assert abs(actual - expected) <= max(4 * math.ulp(expected), expected * 3e-15)
+
+
+@pytest.mark.parametrize("scale", [1e-160, 1e-170, 1e-200, 1e-300, math.ulp(0.) * 4])
+def test_shifted_anisotropic_boxes_preserve_overlap_and_touching_boundary(scale):
+    a, b = Box(0., scale, 1., 2 * scale), Box(scale, 0., 2 * scale, 1.)
+    expected = float(rational_iou(a, b))
+    assert expected > 0
+    assert box_iou(a, b) == pytest.approx(expected, rel=2e-15, abs=0)
+    assert box_iou(a, b) == box_iou(b, a)
+    assert box_iou(a, Box(scale, 2 * scale, 2 * scale, 1.)) == 0

@@ -42,359 +42,27 @@
       "candidate": 1e-323
     }
   ],
-  "validated_row_comparison": {
-    "1": {
-      "summary_only": {
-        "calls_per_repetition": 500,
-        "repetitions": 7,
-        "cpu_ns_per_call": {
-          "baseline": [
-            22395.966,
-            19293.78,
-            18150.19,
-            17647.918,
-            21317.376,
-            17684.75,
-            19352.22
-          ],
-          "candidate": [
-            315.8,
-            309.232,
-            314.418,
-            309.262,
-            313.42,
-            313.916,
-            325.224
-          ]
-        },
-        "tracemalloc_peak_bytes": {
-          "baseline": [
-            2080,
-            2080,
-            2080,
-            2080,
-            2080,
-            2080,
-            2080
-          ],
-          "candidate": [
-            368,
-            368,
-            368,
-            368,
-            368,
-            368,
-            368
-          ]
-        },
-        "medians": {
-          "baseline": {
-            "cpu_ns": 19293.78,
-            "tracemalloc_peak_bytes": 2080
-          },
-          "candidate": {
-            "cpu_ns": 313.916,
-            "tracemalloc_peak_bytes": 368
-          }
-        }
-      },
-      "session_output": {
-        "calls_per_repetition": 500,
-        "repetitions": 7,
-        "cpu_ns_per_call": {
-          "baseline": [
-            17509.714,
-            21526.58,
-            19478.264,
-            18006.344,
-            17107.916,
-            19205.296,
-            18490.208
-          ],
-          "candidate": [
-            6140.848,
-            5996.24,
-            8393.094,
-            7658.784,
-            6342.126,
-            6739.928,
-            6398.512
-          ]
-        },
-        "tracemalloc_peak_bytes": {
-          "baseline": [
-            2080,
-            2080,
-            2080,
-            2080,
-            2080,
-            2080,
-            2080
-          ],
-          "candidate": [
-            1432,
-            1432,
-            1432,
-            1432,
-            1432,
-            1432,
-            1432
-          ]
-        },
-        "medians": {
-          "baseline": {
-            "cpu_ns": 18490.208,
-            "tracemalloc_peak_bytes": 2080
-          },
-          "candidate": {
-            "cpu_ns": 6398.512,
-            "tracemalloc_peak_bytes": 1432
-          }
-        }
-      }
-    },
-    "16": {
-      "summary_only": {
-        "calls_per_repetition": 500,
-        "repetitions": 7,
-        "cpu_ns_per_call": {
-          "baseline": [
-            111139.074,
-            111566.368,
-            112038.594,
-            114959.446,
-            120605.812,
-            109465.862,
-            109115.688
-          ],
-          "candidate": [
-            2127.47,
-            2306.834,
-            2088.834,
-            3895.568,
-            2130.888,
-            2199.908,
-            2193.052
-          ]
-        },
-        "tracemalloc_peak_bytes": {
-          "baseline": [
-            5600,
-            5600,
-            5600,
-            5600,
-            5600,
-            5600,
-            5600
-          ],
-          "candidate": [
-            1392,
-            1392,
-            1392,
-            1392,
-            1392,
-            1392,
-            1392
-          ]
-        },
-        "medians": {
-          "baseline": {
-            "cpu_ns": 111566.368,
-            "tracemalloc_peak_bytes": 5600
-          },
-          "candidate": {
-            "cpu_ns": 2193.052,
-            "tracemalloc_peak_bytes": 1392
-          }
-        }
-      },
-      "session_output": {
-        "calls_per_repetition": 500,
-        "repetitions": 7,
-        "cpu_ns_per_call": {
-          "baseline": [
-            113506.334,
-            110129.002,
-            108130.976,
-            121797.076,
-            118883.38,
-            111283.568,
-            111027.994
-          ],
-          "candidate": [
-            42924.806,
-            44854.584,
-            40192.292,
-            45101,
-            45138.96,
-            39845.206,
-            42596.066
-          ]
-        },
-        "tracemalloc_peak_bytes": {
-          "baseline": [
-            5600,
-            5600,
-            5600,
-            5600,
-            5600,
-            5600,
-            5600
-          ],
-          "candidate": [
-            4984,
-            4984,
-            4984,
-            4984,
-            4984,
-            4984,
-            4984
-          ]
-        },
-        "medians": {
-          "baseline": {
-            "cpu_ns": 111283.568,
-            "tracemalloc_peak_bytes": 5600
-          },
-          "candidate": {
-            "cpu_ns": 42924.806,
-            "tracemalloc_peak_bytes": 4984
-          }
-        }
-      }
-    },
-    "80": {
-      "summary_only": {
-        "calls_per_repetition": 500,
-        "repetitions": 7,
-        "cpu_ns_per_call": {
-          "baseline": [
-            532336.78,
-            529873.814,
-            539708.52,
-            547679.572,
-            542403.418,
-            526705.262,
-            527090.444
-          ],
-          "candidate": [
-            11197.294,
-            10305.984,
-            12336.444,
-            15935.356,
-            11554.84,
-            11051.476,
-            12115.61
-          ]
-        },
-        "tracemalloc_peak_bytes": {
-          "baseline": [
-            23656,
-            23656,
-            23656,
-            23656,
-            23656,
-            23656,
-            23656
-          ],
-          "candidate": [
-            4464,
-            4464,
-            4464,
-            4464,
-            4464,
-            4464,
-            4464
-          ]
-        },
-        "medians": {
-          "baseline": {
-            "cpu_ns": 532336.78,
-            "tracemalloc_peak_bytes": 23656
-          },
-          "candidate": {
-            "cpu_ns": 11554.84,
-            "tracemalloc_peak_bytes": 4464
-          }
-        }
-      },
-      "session_output": {
-        "calls_per_repetition": 500,
-        "repetitions": 7,
-        "cpu_ns_per_call": {
-          "baseline": [
-            519189.94,
-            513368.824,
-            519712.428,
-            521580.312,
-            516610.4,
-            527846.528,
-            532624.36
-          ],
-          "candidate": [
-            194854.942,
-            199793.474,
-            195010.542,
-            191913.646,
-            193733.206,
-            197243.018,
-            191814.756
-          ]
-        },
-        "tracemalloc_peak_bytes": {
-          "baseline": [
-            23656,
-            23656,
-            23656,
-            23656,
-            23656,
-            23656,
-            23656
-          ],
-          "candidate": [
-            23336,
-            23336,
-            23336,
-            23336,
-            23336,
-            23336,
-            23336
-          ]
-        },
-        "medians": {
-          "baseline": {
-            "cpu_ns": 519712.428,
-            "tracemalloc_peak_bytes": 23656
-          },
-          "candidate": {
-            "cpu_ns": 194854.942,
-            "tracemalloc_peak_bytes": 23336
-          }
-        }
-      }
-    }
-  },
   "ordinary_iou_batch": {
     "calls_per_repetition": 100,
     "repetitions": 7,
     "cpu_ns_per_call": {
       "baseline": [
-        323282.46,
-        343014.18,
-        340402.04,
-        292676.33,
-        297124.51,
-        297255.16,
-        317859.39
+        292796.76,
+        295513.9,
+        294581.63,
+        339596.65,
+        298077.21,
+        310226.16,
+        291004.86
       ],
       "candidate": [
-        336516.54,
-        310452.98,
-        359053.97,
-        299537.01,
-        328986.45,
-        324107.97,
-        296292.32
+        288523.91,
+        282066.62,
+        288247.96,
+        295579.89,
+        288693.31,
+        296208.44,
+        312830.77
       ]
     },
     "tracemalloc_peak_bytes": {
@@ -419,11 +87,11 @@
     },
     "medians": {
       "baseline": {
-        "cpu_ns": 317859.39,
+        "cpu_ns": 295513.9,
         "tracemalloc_peak_bytes": 17320
       },
       "candidate": {
-        "cpu_ns": 324107.97,
+        "cpu_ns": 288693.31,
         "tracemalloc_peak_bytes": 17320
       }
     }
@@ -433,22 +101,22 @@
     "repetitions": 7,
     "cpu_ns_per_call": {
       "baseline": [
-        335380.96,
-        358699.51,
-        342120.74,
-        364537.6,
-        338963.57,
-        333376.88,
-        368774.25
+        322461.32,
+        317115.64,
+        316904.02,
+        319416.05,
+        319139.76,
+        312180.99,
+        345013.12
       ],
       "candidate": [
-        1394951.62,
-        1392346.26,
-        1336537.91,
-        1399402.95,
-        1367207.73,
-        1347261.47,
-        1383002.71
+        1145106.93,
+        1158227.2,
+        1158905.53,
+        1176426.43,
+        1165699.37,
+        1184135.63,
+        1145095.96
       ]
     },
     "tracemalloc_peak_bytes": {
@@ -473,13 +141,454 @@
     },
     "medians": {
       "baseline": {
-        "cpu_ns": 342120.74,
+        "cpu_ns": 319139.76,
         "tracemalloc_peak_bytes": 8848
       },
       "candidate": {
-        "cpu_ns": 1383002.71,
+        "cpu_ns": 1158905.53,
         "tracemalloc_peak_bytes": 30864
       }
     }
-  }
+  },
+  "refinement_ordinary": {
+    "calls_per_repetition": 100,
+    "repetitions": 7,
+    "cpu_ns_per_call": {
+      "baseline": [
+        288339.94,
+        315230.85,
+        292617.12,
+        288484.29,
+        306662.69,
+        308888.8,
+        301692.43
+      ],
+      "candidate": [
+        282108.93,
+        282534.98,
+        284540.52,
+        284831.21,
+        281502.45,
+        279659.71,
+        282929.64
+      ]
+    },
+    "tracemalloc_peak_bytes": {
+      "baseline": [
+        17320,
+        17320,
+        17320,
+        17320,
+        17320,
+        17320,
+        17320
+      ],
+      "candidate": [
+        17320,
+        17320,
+        17320,
+        17320,
+        17320,
+        17320,
+        17320
+      ]
+    },
+    "medians": {
+      "baseline": {
+        "cpu_ns": 301692.43,
+        "tracemalloc_peak_bytes": 17320
+      },
+      "candidate": {
+        "cpu_ns": 282534.98,
+        "tracemalloc_peak_bytes": 17320
+      }
+    }
+  },
+  "refinement_extreme": {
+    "calls_per_repetition": 100,
+    "repetitions": 7,
+    "cpu_ns_per_call": {
+      "baseline": [
+        1331156.63,
+        1309861.5,
+        1286240.24,
+        1316682.77,
+        1290828.81,
+        1286167.37,
+        1441178.38
+      ],
+      "candidate": [
+        1163947.01,
+        1170173.82,
+        1159722.41,
+        1144835.66,
+        1163374.48,
+        1178527.67,
+        1193908.07
+      ]
+    },
+    "tracemalloc_peak_bytes": {
+      "baseline": [
+        30864,
+        30864,
+        30864,
+        30864,
+        30864,
+        30864,
+        30864
+      ],
+      "candidate": [
+        30864,
+        30864,
+        30864,
+        30864,
+        30864,
+        30864,
+        30864
+      ]
+    },
+    "medians": {
+      "baseline": {
+        "cpu_ns": 1309861.5,
+        "tracemalloc_peak_bytes": 30864
+      },
+      "candidate": {
+        "cpu_ns": 1163947.01,
+        "tracemalloc_peak_bytes": 30864
+      }
+    }
+  },
+  "validated_row_comparison": {
+    "1": {
+      "summary_only": {
+        "calls_per_repetition": 500,
+        "repetitions": 7,
+        "cpu_ns_per_call": {
+          "baseline": [
+            19097.734,
+            17758.924,
+            18703.118,
+            16544.342,
+            16870.838,
+            16797.148,
+            16682.088
+          ],
+          "candidate": [
+            322.698,
+            301.44,
+            298.13,
+            300.386,
+            370.148,
+            311.846,
+            304.268
+          ]
+        },
+        "tracemalloc_peak_bytes": {
+          "baseline": [
+            2080,
+            2080,
+            2080,
+            2080,
+            2080,
+            2080,
+            2080
+          ],
+          "candidate": [
+            368,
+            368,
+            368,
+            368,
+            368,
+            368,
+            368
+          ]
+        },
+        "medians": {
+          "baseline": {
+            "cpu_ns": 16870.838,
+            "tracemalloc_peak_bytes": 2080
+          },
+          "candidate": {
+            "cpu_ns": 304.268,
+            "tracemalloc_peak_bytes": 368
+          }
+        }
+      },
+      "session_output": {
+        "calls_per_repetition": 500,
+        "repetitions": 7,
+        "cpu_ns_per_call": {
+          "baseline": [
+            17448.706,
+            17050.398,
+            18746.92,
+            16798.394,
+            20074.748,
+            16703.39,
+            17461.726
+          ],
+          "candidate": [
+            5913.322,
+            6886.582,
+            5856.792,
+            5837.47,
+            7624.944,
+            6052.968,
+            6491.788
+          ]
+        },
+        "tracemalloc_peak_bytes": {
+          "baseline": [
+            2080,
+            2080,
+            2080,
+            2080,
+            2080,
+            2080,
+            2080
+          ],
+          "candidate": [
+            1456,
+            1456,
+            1456,
+            1456,
+            1456,
+            1456,
+            1456
+          ]
+        },
+        "medians": {
+          "baseline": {
+            "cpu_ns": 17448.706,
+            "tracemalloc_peak_bytes": 2080
+          },
+          "candidate": {
+            "cpu_ns": 6052.968,
+            "tracemalloc_peak_bytes": 1456
+          }
+        }
+      }
+    },
+    "16": {
+      "summary_only": {
+        "calls_per_repetition": 500,
+        "repetitions": 7,
+        "cpu_ns_per_call": {
+          "baseline": [
+            104654.24,
+            103852.218,
+            106236.548,
+            108564.766,
+            107363.638,
+            103031.248,
+            103428.344
+          ],
+          "candidate": [
+            2224.508,
+            2276.23,
+            2077.966,
+            2075.474,
+            2439.042,
+            2651.852,
+            2214.908
+          ]
+        },
+        "tracemalloc_peak_bytes": {
+          "baseline": [
+            5600,
+            5600,
+            5600,
+            5600,
+            5600,
+            5600,
+            5600
+          ],
+          "candidate": [
+            1392,
+            1392,
+            1392,
+            1392,
+            1392,
+            1392,
+            1392
+          ]
+        },
+        "medians": {
+          "baseline": {
+            "cpu_ns": 104654.24,
+            "tracemalloc_peak_bytes": 5600
+          },
+          "candidate": {
+            "cpu_ns": 2224.508,
+            "tracemalloc_peak_bytes": 1392
+          }
+        }
+      },
+      "session_output": {
+        "calls_per_repetition": 500,
+        "repetitions": 7,
+        "cpu_ns_per_call": {
+          "baseline": [
+            106419.832,
+            102858.856,
+            107178.216,
+            104869.466,
+            112605.464,
+            105371.202,
+            104605.314
+          ],
+          "candidate": [
+            41628.872,
+            43047.178,
+            38783.302,
+            37706.824,
+            37793.61,
+            39041.482,
+            39231.928
+          ]
+        },
+        "tracemalloc_peak_bytes": {
+          "baseline": [
+            5600,
+            5600,
+            5600,
+            5600,
+            5600,
+            5600,
+            5600
+          ],
+          "candidate": [
+            4984,
+            4984,
+            4984,
+            4984,
+            4984,
+            4984,
+            4984
+          ]
+        },
+        "medians": {
+          "baseline": {
+            "cpu_ns": 105371.202,
+            "tracemalloc_peak_bytes": 5600
+          },
+          "candidate": {
+            "cpu_ns": 39041.482,
+            "tracemalloc_peak_bytes": 4984
+          }
+        }
+      }
+    },
+    "80": {
+      "summary_only": {
+        "calls_per_repetition": 500,
+        "repetitions": 7,
+        "cpu_ns_per_call": {
+          "baseline": [
+            497600.534,
+            534307.51,
+            486298.156,
+            482533.54,
+            489587.538,
+            491296.01,
+            481651.336
+          ],
+          "candidate": [
+            10162.074,
+            10673.544,
+            10638.044,
+            10933.834,
+            10005.616,
+            10824.098,
+            10203.402
+          ]
+        },
+        "tracemalloc_peak_bytes": {
+          "baseline": [
+            23656,
+            23656,
+            23656,
+            23656,
+            23656,
+            23656,
+            23656
+          ],
+          "candidate": [
+            4464,
+            4464,
+            4464,
+            4464,
+            4464,
+            4464,
+            4464
+          ]
+        },
+        "medians": {
+          "baseline": {
+            "cpu_ns": 489587.538,
+            "tracemalloc_peak_bytes": 23656
+          },
+          "candidate": {
+            "cpu_ns": 10638.044,
+            "tracemalloc_peak_bytes": 4464
+          }
+        }
+      },
+      "session_output": {
+        "calls_per_repetition": 500,
+        "repetitions": 7,
+        "cpu_ns_per_call": {
+          "baseline": [
+            480647.798,
+            488343.556,
+            491305.226,
+            484244.634,
+            485637.54,
+            480595.258,
+            481664.602
+          ],
+          "candidate": [
+            200430.346,
+            182444.152,
+            182080.426,
+            182736.344,
+            184083.006,
+            190307.746,
+            185485.822
+          ]
+        },
+        "tracemalloc_peak_bytes": {
+          "baseline": [
+            23656,
+            23656,
+            23656,
+            23656,
+            23656,
+            23656,
+            23656
+          ],
+          "candidate": [
+            23336,
+            23336,
+            23336,
+            23336,
+            23336,
+            23336,
+            23336
+          ]
+        },
+        "medians": {
+          "baseline": {
+            "cpu_ns": 484244.634,
+            "tracemalloc_peak_bytes": 23656
+          },
+          "candidate": {
+            "cpu_ns": 184083.006,
+            "tracemalloc_peak_bytes": 23336
+          }
+        }
+      }
+    }
+  },
+  "mixed_exponent_oracle_pairs": 400
 }

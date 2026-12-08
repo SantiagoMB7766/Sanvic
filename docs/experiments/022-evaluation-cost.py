@@ -16,13 +16,14 @@ from sanvic import compare_objects as comparison
 from sanvic import object_evaluation as objects
 
 BASE = "266b1f1936cd0386d26bf8c99d9d62bae35ee970"
+PRIOR = "f578ad921213d8e8b752fa2e11af5c80d4f5296d"
 
 
-def previous_module(path, name):
-    source = subprocess.check_output(["git", "show", f"{BASE}:{path}"], text=True)
+def previous_module(path, name, revision=BASE):
+    source = subprocess.check_output(["git", "show", f"{revision}:{path}"], text=True)
     module = types.ModuleType("sanvic." + name)
     sys.modules[module.__name__] = module
-    exec(compile(source, BASE + ":" + path, "exec"), module.__dict__)
+    exec(compile(source, revision + ":" + path, "exec"), module.__dict__)
     return module
 
 
@@ -63,6 +64,7 @@ def paired(baseline, candidate, calls, repeats=7):
 def main():
     baseline_iou = previous_module("sanvic/object_evaluation.py", "_old_objects").box_iou
     baseline_compare = previous_module("sanvic/compare_objects.py", "_old_compare")._compare_rows
+    prior_iou = previous_module("sanvic/object_evaluation.py", "_prior_objects", PRIOR).box_iou
     candidate_iou = objects.box_iou
     candidate_compare = comparison._compare_rows
     check_reference_support = comparison._check_reference_support
@@ -76,7 +78,7 @@ def main():
         b = Box(max(0., x + dx), max(0., y + dy),
                 min(1., x + .3 + dx), min(1., y + .3 + dy))
         pairs.append((a, b))
-    assert all(baseline_iou(a, b) == candidate_iou(a, b) for a, b in pairs)
+    assert all(baseline_iou(a, b) == prior_iou(a, b) == candidate_iou(a, b) for a, b in pairs)
     extremes = []
     for size in (1e-150, 1e-160, 1e-170, 1e-200, 1e-300, math.ulp(0.0) * 4):
         a, b = Box(0., 0., 1., size), Box(0., 0., size, 1.)
@@ -84,7 +86,7 @@ def main():
         expected = float(q / (2 - q))
         old, new = baseline_iou(a, b), candidate_iou(a, b)
         assert math.isclose(new, expected, rel_tol=2e-15, abs_tol=0.)
-        assert new == candidate_iou(b, a)
+        assert new == candidate_iou(b, a) == prior_iou(a, b)
         extremes.append({"size": size, "expected": expected, "baseline": old, "candidate": new})
     ordinary = paired(lambda: [baseline_iou(*p) for p in pairs],
                       lambda: [candidate_iou(*p) for p in pairs], 100)
@@ -100,6 +102,10 @@ def main():
                                                      lambda: check_reference_support(a, b), 500),
                            "session_output": paired(lambda: baseline_compare(a, b),
                                                       lambda: candidate_compare(a, b), 500)}
+    refined_ordinary = paired(lambda: [prior_iou(*p) for p in pairs],
+                              lambda: [candidate_iou(*p) for p in pairs], 100)
+    refined_extreme = paired(lambda: [prior_iou(*p) for p in extreme_pairs],
+                             lambda: [candidate_iou(*p) for p in extreme_pairs], 100)
     cpuinfo = Path("/proc/cpuinfo")
     cpu = next((x.split(":", 1)[1].strip() for x in cpuinfo.read_text().splitlines()
                 if x.startswith("model name")), "unknown") if cpuinfo.is_file() else "unknown"
@@ -107,6 +113,7 @@ def main():
                       "cpu": cpu, "ordinary_iou_pairs": len(pairs),
                       "ordinary_iou_identical": True, "ordinary_iou_batch": ordinary,
                       "extreme_iou": extremes, "extreme_iou_batch": extreme_cost,
+                      "refinement_ordinary": refined_ordinary, "refinement_extreme": refined_extreme,
                       "validated_row_comparison": results}, indent=2, allow_nan=False))
 
 
