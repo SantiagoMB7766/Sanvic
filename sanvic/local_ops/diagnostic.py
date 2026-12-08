@@ -97,7 +97,7 @@ def collect(state: Path, config: Config) -> dict:
             installed[name] = _version(version(name))
         except PackageNotFoundError:
             installed[name] = None
-    errors = Counter()
+    errors: Counter[str] = Counter()
     for item in snapshot["recent_events"][-20:]:
         if isinstance(item, dict) and item.get("level") == "warning":
             code = _choice(item.get("code"), _EVENT_CODES)

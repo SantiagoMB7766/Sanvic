@@ -99,8 +99,9 @@ def _sample(state: Path, config: Config, start: float) -> dict:
 def _exercise(state: Path, config: Config, child: subprocess.Popen, seconds: int,
               concurrency: int, profile: str, max_bytes: int) -> dict:
     credentials = {role: services.token(state, role) for role in ("reader", "ingest")}
-    reads, writes = Counter(), Counter()
-    latencies = {"read": Counter(), "write": Counter()}
+    reads: Counter[str] = Counter()
+    writes: Counter[str] = Counter()
+    latencies: dict[str, Counter[int]] = {"read": Counter(), "write": Counter()}
     start = time.monotonic()
     samples = [_sample(state, config, start)]
     next_sample = start + _INTERVAL

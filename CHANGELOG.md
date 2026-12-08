@@ -1,6 +1,7 @@
 # Historial
 ## En desarrollo
 - Contención tras muerte del guardián (#101): Linux termina el hijo directo mediante señal del kernel; macOS detecta la ocupación tras perder el guardián sin señalizar PIDs observados.
+- Tipado Python (#99): contratos de backend, captura supervisada y operaciones sin cambiar OpenAPI; referencia reproducible para los módulos compartidos y de evaluación.
 - Diagnóstico exportable (#92): informe JSON local con campos técnicos permitidos, publicación exclusiva y exclusión de secretos, identificadores y datos de eventos.
 - Actualización sintética (#96): preparación local de builds estáticos, comprobaciones de compatibilidad, copia previa y rollback de selección sin revertir SQLite.
 - Ensayo de estabilidad local (#94): carga constante o variable sobre una instancia nueva, histograma de latencia acotado, serie de recursos y verificación de SQLite y apagado.

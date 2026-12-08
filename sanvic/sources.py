@@ -239,10 +239,10 @@ def open_source(
             count = _property(cap, cv2.CAP_PROP_FRAME_COUNT)
             if count is not None and 1 <= count < 2**53 and count == int(count):
                 diagnostics.declared_frames = int(count)
-        stream = _capture_frames(cap, live, seconds, diagnostics)
+        capture_frames = _capture_frames(cap, live, seconds, diagnostics)
         try:
-            yield VideoSource("webcam" if live else "local_file", stream, diagnostics)
+            yield VideoSource("webcam" if live else "local_file", capture_frames, diagnostics)
         finally:
-            stream.close()
+            capture_frames.close()
     finally:
         cap.release()

@@ -233,10 +233,11 @@ def supervise(state: Path, generation: str) -> int:
                     )
                     workers[role] = worker
                     guards[role] = worker.pid
-                    if not select.select([worker.stdout], [], [], max(0, deadline - time.monotonic()))[0]:
+                    output = worker.stdout
+                    if output is None or not select.select([output], [], [], max(0, deadline - time.monotonic()))[0]:
                         raise TimeoutError
-                    pids[role] = int(worker.stdout.readline(32))
-                    worker.stdout.close()
+                    pids[role] = int(output.readline(32))
+                    output.close()
                 backend_ready = False
                 frontend_ready = False
                 while not stop_file.exists() and time.monotonic() < deadline:
@@ -292,7 +293,8 @@ def supervise(state: Path, generation: str) -> int:
                 for worker in workers.values():
                     if worker.stdout and not worker.stdout.closed:
                         worker.stdout.close()
-                    worker.stdin.close()
+                    if worker.stdin is not None:
+                        worker.stdin.close()
                 for worker in workers.values():
                     worker.wait()
                 pids.clear()
@@ -411,7 +413,7 @@ def diagnose(state: Path, config: Config, *, detailed: bool) -> dict:
     if detailed:
         live_config = replace(config, database=snapshot["database"]) if active and "database" in snapshot else config
         db = database_path(state, live_config)
-        db_info = {"status": "missing", "bytes": None}
+        db_info: dict[str, str | int | None] = {"status": "missing", "bytes": None}
         if db.exists():
             db_info = {"status": "unavailable", "bytes": db.stat().st_size}
             try:
