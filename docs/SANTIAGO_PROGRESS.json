@@ -185,10 +185,9 @@
   ],
   "last_review": {
     "date": "2026-12-08",
-    "main_checked": "b4f27b65444305e31e63bc2482f34d494cb76430",
-    "branch": "fix/santi-presence-weighted-mean",
-    "issue": 144,
-    "pull_request": 145,
+    "main_checked": "f102183847be4aae6098fba99f7a3e90cac595ae",
+    "branch": "perf/santi-nanodet-level-selection",
+    "issue": 146,
     "integrated_before": 28,
     "integrated_after": 28,
     "prepared_points": 0,
@@ -203,44 +202,34 @@
       "C01",
       "C02"
     ],
-    "reason": "Corrección numérica de media ponderada de presencia y optimización de cotejo explícitamente vacío, sin cambios de criterios.",
-    "checks": "15+5 pytest aisladas aprobadas; 11 nuevas regresiones en repo; CI #137 integrada verde, CI de #145 pendiente. Checkout/lock DNS bloqueado.",
+    "reason": "Optimización del bloque de selección NanoDet por nivel con equivalencia exacta de entradas sintéticas y revisión cruzada temporal. No completa O02.",
+    "checks": "28 pruebas locales aisladas aprobadas en 0,22 s; 30 casos nuevos de repo. CI postmerge #145 48117404125/48117404179 aprobada; 138 pruebas originales de #141 42b27a3 repetidas localmente en 0,45 s, fuera del lock; nueva CI exacta pendiente.",
     "performance_evidence": {
-      "mean": {
-        "report": "docs/EXPERIMENTO_028.md",
-        "scope": "arithmetic block",
-        "ordinary_cpu_ns_before": 77.38058,
-        "ordinary_cpu_ns_after": 101.82186999999999
+      "report": "docs/EXPERIMENTO_030.md",
+      "scope": "selection block, prebuilt synthetic tensors",
+      "sparse_19": {
+        "cpu_ns_before": 323922.41,
+        "cpu_ns_after": 211198.03,
+        "peak_before": 1638932,
+        "peak_after": 93184
       },
-      "empty_review": {
-        "report": "docs/EXPERIMENTO_029.md",
-        "scope": "empty-frame block, 10000 frames",
-        "cpu_ns_before": 3367.9727,
-        "cpu_ns_after": 786.1108,
-        "peak_python_before": 1448,
-        "peak_python_after": 856
+      "dense_300": {
+        "cpu_ns_before": 606459.32,
+        "cpu_ns_after": 506260.89,
+        "peak_before": 1677148,
+        "peak_after": 186080
       }
+    },
+    "coordination": {
+      "reviewed_temporal_sha": "b721f69224c6e37bb08bb689e3b894436415532d",
+      "review_comment": 7525306583,
+      "notes": "Tres inconsistencias de CoverageReport reproducidas sobre transcripción; no editar temporal.py. Nueva cabecera 84856e7 consultada. Pendiente corroborar confirmación humana en #48 y presupuesto/semántica de cobertura."
     },
     "remaining_blockers": [
       "#50/#51/#52 cerradas administrativamente, criterios pendientes",
-      "#48: contrato real de reloj pendiente"
-    ],
-    "coordination": {
-      "mail_response": 7524709909,
-      "consumer_proposal": 7524772094,
-      "reviewed_miguel_sha": "42b27a3fcac1dc30d0fabbb55247fd144acdb520",
-      "blocker": "curl (6) DNS en api.github.com y codeload.github.com; sin gh ni Python 3.12",
-      "local_checks": "27 comprobaciones aisladas y comparación del empaquetador sobre árbol artificial, siete entradas idénticas; no ejecución de mypy.",
-      "changes": "Precondiciones explícitas de referencias opcionales/score_floor y mapa SHA-256 separado, cinco regresiones adicionales.",
-      "preview_integration": {
-        "pr": 140,
-        "issue": 138,
-        "merge": "b4f27b65444305e31e63bc2482f34d494cb76430",
-        "validated_head": "019dd672ef595cc38ecb2542619c04e915e3a0d0",
-        "tests_run": 48111193444,
-        "frontend_run": 48111193589
-      }
-    }
+      "#48: confirmación y revisión de implementación temporal, migración coordinada y parámetros operativos",
+      "#141: backend focal y puerta B independiente con locks; DNS bloquea checkout"
+    ]
   },
   "history": [
     {
@@ -773,6 +762,54 @@
           "frontend_run": 48111193589
         }
       }
+    },
+    {
+      "date": "2026-12-08",
+      "main_checked": "f102183847be4aae6098fba99f7a3e90cac595ae",
+      "branch": "perf/santi-nanodet-level-selection",
+      "issue": 146,
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "reason": "Optimización del bloque de selección NanoDet por nivel con equivalencia exacta de entradas sintéticas y revisión cruzada temporal. No completa O02.",
+      "checks": "28 pruebas locales aisladas aprobadas en 0,22 s; 30 casos nuevos de repo. CI postmerge #145 48117404125/48117404179 aprobada; 138 pruebas originales de #141 42b27a3 repetidas localmente en 0,45 s, fuera del lock; nueva CI exacta pendiente.",
+      "performance_evidence": {
+        "report": "docs/EXPERIMENTO_030.md",
+        "scope": "selection block, prebuilt synthetic tensors",
+        "sparse_19": {
+          "cpu_ns_before": 323922.41,
+          "cpu_ns_after": 211198.03,
+          "peak_before": 1638932,
+          "peak_after": 93184
+        },
+        "dense_300": {
+          "cpu_ns_before": 606459.32,
+          "cpu_ns_after": 506260.89,
+          "peak_before": 1677148,
+          "peak_after": 186080
+        }
+      },
+      "coordination": {
+        "reviewed_temporal_sha": "b721f69224c6e37bb08bb689e3b894436415532d",
+        "review_comment": 7525306583,
+        "notes": "Tres inconsistencias de CoverageReport reproducidas sobre transcripción; no editar temporal.py. Nueva cabecera 84856e7 consultada. Pendiente corroborar confirmación humana en #48 y presupuesto/semántica de cobertura."
+      },
+      "remaining_blockers": [
+        "#50/#51/#52 cerradas administrativamente, criterios pendientes",
+        "#48: confirmación y revisión de implementación temporal, migración coordinada y parámetros operativos",
+        "#141: backend focal y puerta B independiente con locks; DNS bloquea checkout"
+      ]
     }
   ]
 }
