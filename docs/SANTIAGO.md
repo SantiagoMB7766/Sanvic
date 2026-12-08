@@ -20,7 +20,7 @@ La primera entrega comercial debe acotar contexto, evento, hardware y criterios 
 
 Ambos acuerdan contratos, caso de uso, objetivos, privacidad, derechos, presupuestos y criterios de piloto/lanzamiento. Santiago no crea un backend, frontend, captura o sistema de alertas paralelo. Las contribuciones de IA a #57 y #58 no cambian la responsabilidad principal de infraestructura de Miguel.
 
-## Estado comprobado y límites
+## Estado comprobado y límites — referencia histórica del 7 de diciembre
 
 - Las PR #47 y #59 están integradas en main. No había PR abiertas al comienzo de esta revisión; durante ella Miguel publicó la PR #60, documental, que se revisó para evitar solapamientos. #48 sigue abierta; #50, #51 y #52 también. Los cierres administrativos históricos no cuentan como funcionalidades terminadas.
 - Hay procesamiento sintético/webcam/archivo, JPEG y colas de metadatos acotados, admisión neuronal, episodios de cambio visual y evaluadores matemáticos temporales/espaciales. La captura y sus límites corresponden a Miguel.
@@ -114,3 +114,17 @@ Cada ejecución recalcula desde evidencia vigente. Un criterio solo pasa a integ
 4. Aplicar auditoría, preflight, verificación explícita de bytes y revisión manual; preparar expediente de anotaciones/grupos antes de #51. Con corpus válido, adaptar la comparación fija al corpus autorizado manteniendo lectores/evaluadores y omisiones existentes.
 
 El PDF de contexto es una referencia para las fuentes del proyecto; GitHub y este registro vivo prevalecen para el estado actual. No se presupone memoria perfecta entre conversaciones ni se prometen avances fuera de una sesión iniciada por Santiago.
+
+## Consolidación — 8 de diciembre de 2026
+
+Base main `59e13ecf89d462aff7f7cf32a852bd2c3d033d63`. PR #91/#108/#109/#112 no integrables al revisar; CI histórica verde de #91/#108/#112, sin runs visibles en #109. Rama `feat/santi-ai-consolidation-20261208` conserva sus módulos, tests y experimentos, reconcilia documentación sobre main y mejora la consulta de prototipos con cache de normas. Control aislado exacto de blobs: CPU mediana 0.647→0.429 ms/consulta, 128×384, 7×100 consultas, 100 comparaciones iguales con actualizaciones; no mide inferencia neuronal ni energía. Las ramas originales se mantienen; no se cierran hasta verificar el candidato integrado. DNS impide checkout/lock y suite local. 24% integrado, sin criterios nuevos: siguen pendientes corpus autorizado, extractor, comparación real y acuerdos #48/#52.
+
+## Revisión 08/12 — 12:43
+
+Main comprobado `6c64a540ed82b9b9b2ad010b865c2bf47e68fca2`. #113 y #115 tenían CI verde en los heads 2058e20 y 57d9da3 respectivamente, pero base desactualizada. Se actualiza la rama de #113 conservando la ascendencia y los cambios de main, con reconciliación de README/CHANGELOG. El clasificador aislado sustituye np.clip escalar por min/max; 200 comparaciones iguales, 15/15 pruebas locales, CPU mediana 0.42245→0.12959 ms. No implica precisión real ni consumo energético. #116/#117 pertenecen a Miguel y no se modifican. #48/#50/#51/#52 siguen abiertas; faltan permisos/corpus y decisiones conjuntas. No se fusiona main sin autorización. 6/25 criterios integrados (24%), 0 preparados completos, 76 pendientes. Siguiente: CI/base del candidato y corpus autorizado para auditoría, no ampliar entregas duplicadas.
+
+## Consolidación — 8 de diciembre
+
+Se revisan #113 y #115, cuyos heads previos `294c5c3` y `a4a95e4` tienen CI Python y frontend verde (48053424760/48053424741 y 48053490808/48053490802). Se incorporan los cuatro archivos de #115 sin modificaciones y se conservan los cambios de infraestructura de main `6e408175a60d190c3d8cc3ac346348f8c6d2cb03`; se reconcilia CHANGELOG preservando las entradas de Miguel. No se eliminan fuentes de experimentos, licencias, tests ni documentación de Miguel: sirven a trazabilidad y reproducción. La PR #79 queda separada por coordinación de interfaz. No cerrar las PR de origen hasta verificar la integración.
+
+24 % → 24 % (6/25), 0 preparados completos, 76 pendientes. El ensayo 017 es sintético y no completa T02/T03/T04; la preparación de datos y el ranking no completan C02–C05, M01–M03 u O02. Nueva CI del candidato pendiente al publicar; DNS impide clone/lock y auditoría local. No se ha medido nueva precisión, CPU/RSS del motor ni energía en esta revisión.
