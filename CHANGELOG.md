@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Mantenimiento del motor: validación numérica coherente con la cadencia y eliminación del resize de identidad cuando el frame ya cabe en el presupuesto espacial. Sin cambios en JPEG, estadísticas, cadencia, formatos ni dependencias para entradas válidas; ver experimento 035.
 - Webcam (#160): perfil equilibrado por defecto, prioriza personas a 96 px, otros objetos a 64 px y hasta dos intentos; `--fast`, `--detail` y `--boxes` disponibles. Experimento 034: CPU mediana de contornos 11,458→6,250 ms frente al estándar en la escena sintética; mismas detecciones en smoke YOLOX real. Retest físico pendiente; inferencia síncrona.
 - Corpus (#151): informe offline separado de soporte por grupo y clase, con positivos/negativos completos y grupos incompletos positivos/desconocidos. Reutiliza el recorrido estricto, sin cambios de JSONL o salida v1. Evidencia aislada; sin cierre C03/C04.
 - Fluidez de la demo webcam (#149/#150): perfil rápido (64 px, dos contornos), detalle o cajas; CLI estándar/modelo sin cambios. Preparador Windows con lock y hash. CPU de contornos sintéticos en Windows: -57,1% para una figura, -80,8% para cuatro (dos contornos). Pendiente retest físico.

@@ -37,3 +37,15 @@ def test_expiry_boundary_and_oversized_sample():
     # Oversized samples are not stored, but time still advances and expires data.
     assert not buffer.append(1.1, b'1234')
     assert len(buffer) == buffer.bytes_used == 0
+
+
+@pytest.mark.parametrize("value", [True, "1", None, float("inf"), 10**400])
+def test_invalid_numeric_capacity_or_time(value):
+    with pytest.raises(ValueError):
+        RingBuffer(value, 100)
+    buffer = RingBuffer(1, 100)
+    buffer.append(0, b"valid")
+    with pytest.raises(ValueError):
+        buffer.expire(value)
+    assert buffer.bytes_used == 5 and len(buffer) == 1
+    assert buffer.append(.1, b"next")

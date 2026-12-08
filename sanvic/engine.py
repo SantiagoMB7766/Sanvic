@@ -60,7 +60,7 @@ class Settings:
         integers = (self.width, self.height, self.buffer_bytes, self.jpeg_quality)
         if (
             not all(type(x) is int for x in integers)
-            or not all(math.isfinite(x) for x in values)
+            or not all(_finite_number(x) for x in values)
             or not (
                 0 < self.idle_fps <= self.active_fps <= 60
                 and 0 < self.motion_threshold <= 1
@@ -91,13 +91,14 @@ class Engine:
         self.gap_resets = self.compensated_frames = 0
 
     def process(self, frame: np.ndarray, now: float) -> dict:
-        if not math.isfinite(now) or now < 0 or now < self.last_time:
+        if not _finite_number(now) or now < 0 or now < self.last_time:
             raise ValueError("Time must be finite and monotonic")
         height, width = bgr_frame_size(frame)
         # Bound both axes: width alone leaves portrait inputs unbounded.
         scale = min(1.0, self.cfg.width / width, self.cfg.height / height)
         size = (max(1, round(width * scale)), max(1, round(height * scale)))
-        small = cv2.resize(frame, size, interpolation=cv2.INTER_AREA)
+        small = (frame if size == (width, height) else
+                 cv2.resize(frame, size, interpolation=cv2.INTER_AREA))
         gray = cv2.GaussianBlur(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY), (5, 5), 0)
         gap = (
             self.cfg.max_gap_seconds is not None
