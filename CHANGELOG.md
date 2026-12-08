@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Corpus (#151): informe offline separado de soporte por grupo y clase, con positivos/negativos completos y grupos incompletos positivos/desconocidos. Reutiliza el recorrido estricto, sin cambios de JSONL o salida v1. Evidencia aislada; sin cierre C03/C04.
 - NanoDet (#146): selección de máximos por cabeza y extracción de logits elegidos sin concatenar matrices completas; conserva orden global, umbrales, geometría y NMS. Experimento 030, sin nueva evaluación neuronal.
 - Webcam (#138): contornos aproximados opcionales, una iteración GrabCut en ROI de hasta 96 px por lado y cuatro cajas frescas; respaldo de caja y sin cambios de detección/export. Experimento 024 mide coste sintético. Retención visual de polígonos con edad y color distinto, sin recomputar GrabCut.
 - Mantenimiento coordinado (#144/#48): precondiciones explícitas de referencias opcionales y score_floor, mapa SHA-256 separado del manifiesto heterogéneo de webcam; mismos formatos y comportamiento en entradas válidas.
