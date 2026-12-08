@@ -1,11 +1,14 @@
 from collections import Counter
+import json
+import sys
+import time
 
 import pytest
 
 pytest.importorskip("fastapi")
 
 from sanvic.local_ops import soak
-from sanvic.local_ops.config import OperationError
+from sanvic.local_ops.config import OperationError, access_path
 
 
 def test_percentiles_can_report_an_unbounded_overflow():
@@ -24,3 +27,22 @@ def test_limits_reject_use_of_existing_state(tmp_path):
     with pytest.raises(OperationError, match="vacío"):
         soak.measure(tmp_path, tmp_path, seconds=10, concurrency=2, profile="variable", max_mib=4)
     assert (tmp_path / "existing").read_text() == "keep"
+
+
+@pytest.mark.skipif(sys.platform not in ("darwin", "linux"), reason="POSIX supervisor")
+def test_full_day_credentials_cover_setup(tmp_path, monkeypatch):
+    runtime = tmp_path / "runtime"
+    runtime.mkdir()
+    (runtime / "venv").symlink_to(sys.prefix, target_is_directory=True)
+    state = tmp_path / "trial"
+    state.mkdir()
+    monkeypatch.setattr(soak.services, "installed_runtime", lambda _: {})
+
+    def check_before_start(directory, _config):
+        credentials = json.loads((access_path(directory) / "credentials.json").read_text())
+        assert all(row["expires_at_s"] > time.time() + 86_400 for row in credentials)
+        raise OperationError("stop after credential check")
+
+    monkeypatch.setattr(soak.install, "initialize_db", check_before_start)
+    with pytest.raises(OperationError, match="stop after credential check"):
+        soak.measure(runtime, state, seconds=86_400, concurrency=4, profile="constant", max_mib=24)

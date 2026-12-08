@@ -30,6 +30,7 @@ _MAX_SECONDS = 86_400
 _INTERVAL = 30
 _WRITE_INTERVAL = 10
 _LATENCY_LIMIT_MS = 10_000
+_CREDENTIAL_SETUP_SECONDS = 900
 
 
 def _ports() -> tuple[int, int]:
@@ -184,7 +185,9 @@ def measure(runtime: Path, state: Path, *, seconds: int, concurrency: int, profi
         (state / name).symlink_to(runtime / name, target_is_directory=True)
     write_json(state / "runtime.json", settings)
     write_json(state / "config.json", asdict(config))
-    install.provision(state)
+    # Provisioning precedes initialization and service startup. Include that time
+    # in the lifetime of these disposable credentials, even at 24 hours.
+    install.provision(state, lifetime_seconds=seconds + _CREDENTIAL_SETUP_SECONDS)
     install.initialize_db(state, config)
     generation = uuid4().hex
     with subprocess.Popen(
