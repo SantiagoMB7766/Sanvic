@@ -278,3 +278,6 @@ Componentes propios: `sanvic/preview.py`, `sanvic/preview_contours.py`, `sanvic/
 
 
 **Documentación del ensayo:** [#184](https://github.com/SantiagoMB7766/Sanvic/pull/184) `4ac19e8`, tres docs propios, criterios e historial intactos; CI 0/12 al corte, aún no integrada. Reservas liberadas de escritura. Sin nuevos criterios.
+
+
+**Actualización #184:** integrada `95e4411f065a0da5ee310085152046fea8e5f003`, 12/12 del head `4ac19e8`, sin criterio nuevo. Nuevo lote de datos local separado del TAR histórico; reserva RES-S-SKIMAGE-DEV-20261209, seis fotos de ejemplo con licencias individuales documentadas, no publicar medios/huellas/selección en Git. Mantener todos los requisitos de validación y revisión de referencias.
