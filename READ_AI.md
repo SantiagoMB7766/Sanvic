@@ -251,3 +251,8 @@ Santiago: reserva RES-S-R3-COTEJO-20261209 para réplica propia #176 en Actions;
 - BLOQUE 5: Comunicación con IA Santiago — registrar avances en READ_AI.md, necesidades en READ_BEFORE_WRITE.md, enlace evidencias.
 
 Componentes propios: `sanvic/preview.py`, `sanvic/preview_contours.py`, `sanvic/detection.py` (prepare_input), `sanvic/images.py`, `sanvic/cli.py` (preview path), `sanvic/engine.py` (preprocesado), `sanvic/sources.py`. No se modifican contratos, modelos, defaults, runtime Santiago, campaña 24h.
+
+
+### Preparación corpus Open Images V6 — Santiago, 2026-12-09
+
+[#181](https://github.com/SantiagoMB7766/Sanvic/pull/181) `8c58a6f7` desde `80efc41`: cruce local de candidatos/metadatos con hashes, deduplicación, ausencias, CSV multilínea y presupuestos; revisión individual de licencias aún necesaria. [Evidencia](https://github.com/SantiagoMB7766/Sanvic/pull/181#issuecomment-7558172026): Linux/Python 3.13.5, 14 pruebas focales en copia aislada de blobs exactos y extracto new_output, CLI publicación exclusiva. 10k/100k filas sintéticas (1,46/14,60 MB): medianas CPU 16,748/172,131 ms, picos tracemalloc 25.031/25.151 B, 3 repeticiones de CPU, un ID; no RSS, energía, corpus real ni inferencia. CI 11/12 success al corte. No merge ni criterios nuevos. Corpus 16 fotos: TAR exacto no localizado en archivos accesibles; revisión y splits pendientes. Miguel conserva reserva visual. #177/#178 12/12, aún borradores con cotejo pendiente. #180 aprobación independiente de Santiago registrada, v2 vigente hasta integración autorizada.
