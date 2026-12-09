@@ -287,8 +287,19 @@ def matrix(model, directory, warmup=False):
                 for route in order:
                     work = directory / f"{scene}-{condition}-{rep}-{route}"
                     work.mkdir()
+                    entrypoint = [__file__]
+                    if route == "candidate":
+                        # A file-backed __main__ is replayed by multiprocessing
+                        # spawn. The worker needs its own module, not this CLI
+                        # and its evaluator imports.
+                        entrypoint = [
+                            "-c",
+                            "import sys; sys.path.insert(0, sys.argv.pop(1)); "
+                            "from concurrency_r3_runner import main; sys.exit(main())",
+                            str(Path(__file__).resolve().parent),
+                        ]
                     subprocess.run(
-                        [sys.executable, __file__, str(model), str(work), "--single",
+                        [sys.executable, *entrypoint, str(model), str(work), "--single",
                          scene, condition, route] + (["--warmup"] if warmup else []),
                         check=True, timeout=180,
                     )
@@ -300,7 +311,7 @@ def matrix(model, directory, warmup=False):
     return all(pair.get("passed") for pair in results.values())
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
     parser.add_argument("directory", type=Path)
@@ -309,5 +320,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.single:
         execute(*args.single, args.model.resolve(), args.directory, warmup=args.warmup)
-    else:
-        sys.exit(0 if matrix(args.model.resolve(), args.directory, warmup=args.warmup) else 1)
+        return 0
+    return 0 if matrix(args.model.resolve(), args.directory, warmup=args.warmup) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -32,3 +32,10 @@ los presupuestos originales.
    y se incluye íntegramente en RSS, CPU y pico Python del proceso; no
    cuenta como oferta, publicación ni cobertura. Es una variante de
    laboratorio, no una política de runtime acordada.
+
+Sobre `dd211ff`, la siguiente matriz mantiene la variante caliente.
+La candidata arranca su CLI desde un `__main__` sin archivo, de modo
+que `spawn` importa el módulo del trabajador sin ejecutar también el
+arnés de evaluación del padre. La referencia conserva su invocación.
+El proceso contado sigue siendo completo, incluido el arranque, la
+verificación del modelo y el forward de calentamiento.
