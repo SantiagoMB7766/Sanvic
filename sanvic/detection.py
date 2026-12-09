@@ -18,6 +18,7 @@ import cv2
 import numpy as np
 
 from .images import bgr_frame_size
+from .cadence import _finite_number
 
 
 MODEL_ID = "opencv-zoo-yolox-s-2022nov"
@@ -117,9 +118,9 @@ class DetectionSettings:
 
     def __post_init__(self) -> None:
         if (
-            not math.isfinite(self.score_threshold)
+            not _finite_number(self.score_threshold)
             or not 0 < self.score_threshold <= 1
-            or not math.isfinite(self.nms_iou)
+            or not _finite_number(self.nms_iou)
             or not 0 < self.nms_iou <= 1
             or type(self.max_detections) is not int
             or type(self.pre_nms_top_k) is not int
@@ -380,7 +381,7 @@ class DetectionSession:
             raise ValueError(
                 "Object observation capacity must be an integer in [1,4096]"
             )
-        if not math.isfinite(max_fps) or not 0 < max_fps <= 60:
+        if not _finite_number(max_fps) or not 0 < max_fps <= 60:
             raise ValueError("Object inference FPS must be finite and in (0,60]")
         self.detector = detector
         self.max_fps = max_fps
@@ -394,7 +395,7 @@ class DetectionSession:
         self.rate_limited_frames = 0
 
     def observe(self, frame: np.ndarray, now: float) -> tuple[Detection, ...] | None:
-        if not math.isfinite(now) or now < 0 or now < self._last_time:
+        if not _finite_number(now) or now < 0 or now < self._last_time:
             raise ValueError(
                 "Object observation time must be finite, nonnegative and monotonic"
             )

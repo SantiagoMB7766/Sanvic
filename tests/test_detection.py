@@ -481,3 +481,31 @@ def test_letterbox_direct_roi_matches_previous_path(shape, layout, monkeypatch):
     assert calls == ([] if (rw, rh) == (w, h) else [(rh, rw, 3)])
     np.testing.assert_array_equal(actual, expected)
     np.testing.assert_array_equal(frame, before)
+
+
+@pytest.mark.parametrize("name", ["score_threshold", "nms_iou"])
+@pytest.mark.parametrize("value", [True, False, "0.5", None, 10**400])
+def test_detector_settings_reject_non_numeric_or_unrepresentable(name, value):
+    with pytest.raises(ValueError):
+        DetectionSettings(**{name: value})
+
+
+@pytest.mark.parametrize("value", [True, False, "1", None, 10**400])
+def test_session_rejects_non_numeric_or_unrepresentable_fps(value):
+    with pytest.raises(ValueError):
+        DetectionSession(FakeDetector(), max_fps=value)
+
+
+@pytest.mark.parametrize("value", [True, False, "2", None, 10**400])
+def test_session_rejects_invalid_time_without_mutating_state(value):
+    detector = FakeDetector()
+    session = DetectionSession(detector)
+    frame = np.zeros((10, 10, 3), dtype=np.uint8)
+    session.observe(frame, 0)
+    before = session.summary()
+    with pytest.raises(ValueError):
+        session.observe(frame, value)
+    assert session.summary() == before
+    assert detector.calls == 1
+    assert session.observe(frame, 1) is not None
+    assert detector.calls == 2

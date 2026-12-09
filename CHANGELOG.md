@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Detectores: validación numérica coherente con motor y cadencia para umbrales, FPS y timestamps; rechazo de entradas inválidas sin avanzar la sesión.
 - Motor y preprocesado neuronal: mediana inferior de iluminación con diferencia int16 y partición privada in situ; letterbox evita resize de identidad y escribe resize directamente en la ROI del canvas. Experimento 041.
 - Preprocesado YOLOX/NanoDet: omitir resize y canvas redundantes en imágenes del tamaño exacto; softmax NanoDet reutiliza exclusivamente los logits privados. Sin cambios en pesos, resultados, umbrales o formatos. Experimento 040.
 - Evaluación de objetos offline: barrido exacto de proyecciones para evitar pares disjuntos, con fallback directo en escenas pequeñas o densas; conserva IoU, empates y TP/FP/FN. Experimento 039.
