@@ -1,0 +1,149 @@
+name: Santiago prepared image neural regression
+on:
+  push:
+    branches:
+      - test/santi-image-neural-smoke-20261209
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ae88617f6140821970b541206094174da65330dd
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Install exact source and lock
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "ae88617f6140821970b541206094174da65330dd"
+          python -m venv .venv
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+      - name: Install dependencies
+        run: |
+          set -eu
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          python -m pip check
+          python -m pytest -q tests/test_predict_image_corpus.py tests/test_compare_admissions.py
+      - name: Explicitly provision pinned public development weights
+        run: |
+          set -eu
+          curl --fail --location --retry 2 --max-time 120 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox/object_detection_yolox_2022nov.onnx' -o "$RUNNER_TEMP/smoke-yolox.onnx"
+          curl --fail --location --retry 2 --max-time 120 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_nanodet/object_detection_nanodet_2022nov.onnx' -o "$RUNNER_TEMP/smoke-nanodet.onnx"
+          test "$(wc -c < "$RUNNER_TEMP/smoke-yolox.onnx")" -eq 35858002
+          test "$(wc -c < "$RUNNER_TEMP/smoke-nanodet.onnx")" -eq 3800954
+          echo "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063  $RUNNER_TEMP/smoke-yolox.onnx" | sha256sum --check
+          echo "4b82da9944b88577175ee23a459dce2e26e6e4be573def65b1055dc2d9720186  $RUNNER_TEMP/smoke-nanodet.onnx" | sha256sum --check
+      - name: Run generated-image regression with native detectors
+        run: |
+          set -eu
+          python -VV
+          lscpu
+          python - <<'PY'
+          import hashlib
+          import io
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+          import tempfile
+          
+          import cv2
+          
+          from sanvic.compare_admissions import compare_admissions
+          from sanvic.evaluate_objects import evaluate_streams
+          from sanvic.prepare_image_corpus import prepare_images
+          from sanvic.validation_scenarios import ValidationCase, validation_frames
+          
+          def jsonl(rows):
+              return ("\n".join(json.dumps(row) for row in rows) + "\n").encode()
+          
+          cv2.setNumThreads(1)
+          cv2.ocl.setUseOpenCL(False)
+          with tempfile.TemporaryDirectory(prefix="sanvic-image-smoke-") as directory:
+              root = Path(directory)
+              source = root / "source"
+              source.mkdir()
+              manifest = [{"kind": "corpus_manifest", "schema_version": 1}]
+              index = [{"kind": "media_index", "schema_version": 1}]
+              labels = [{"kind": "manifest", "schema_version": 1, "role": "reference",
+                         "metadata": {"fixture": "generated_STOP_regression_only"}}]
+              for group in range(3):
+                  for pattern in ("negative", "single"):
+                      case = ValidationCase(group, pattern)
+                      frame_index = 0 if pattern == "negative" else case.spans[0][0]
+                      frame = next(image for i, (_, image) in enumerate(validation_frames(case)) if i == frame_index)
+                      ok, png = cv2.imencode(".png", frame)
+                      assert ok
+                      data = png.tobytes()
+                      sid = case.session_id
+                      name = sid + ".png"
+                      (source / name).write_bytes(data)
+                      manifest.append({"kind": "session", "session_id": sid, "group_id": case.group_id,
+                                       "partition": "validation", "frame_count": 1,
+                                       "video_sha256": hashlib.sha256(data).hexdigest()})
+                      index.append({"kind": "media", "session_id": sid, "relative_path": name})
+                      objects = [{"class_id": o.class_id, "box": [o.box.x1, o.box.y1, o.box.x2, o.box.y2]}
+                                 for o in case.reference(frame_index)]
+                      labels.append({"kind": "frame", "session_id": sid, "frame_index": 0, "objects": objects})
+              manifest.append({"kind": "end", "sessions": 6})
+              index.append({"kind": "end", "sessions": 6})
+              labels.append({"kind": "end", "records": 6})
+              prepared = root / "prepared"
+              prep = prepare_images(io.BytesIO(jsonl(manifest)), io.BytesIO(jsonl(index)), source, prepared)
+              ref = root / "reference.jsonl"
+              ref.write_bytes(jsonl(labels))
+              weights = {"yolox-s": Path(os.environ["RUNNER_TEMP"]) / "smoke-yolox.onnx",
+                         "nanodet": Path(os.environ["RUNNER_TEMP"]) / "smoke-nanodet.onnx"}
+              outputs = {}
+              records = {}
+              for model, repeat in (("yolox-s", 0), ("nanodet", 0), ("nanodet", 1), ("yolox-s", 1)):
+                  out = root / f"{model}-{repeat}.jsonl"
+                  args = [sys.executable, "-m", "sanvic.predict_image_corpus", "--model", model,
+                          "--weights", str(weights[model]), "--manifest", str(prepared / "manifest.jsonl"),
+                          "--media-index", str(prepared / "media-index.jsonl"),
+                          "--provenance", str(prepared / "provenance.jsonl"),
+                          "--annotations", str(ref), "--media-root", str(prepared),
+                          "--partition", "validation", "--max-forwards", "6", "--predictions", str(out)]
+                  run = subprocess.run(args, check=True, capture_output=True, text=True, timeout=90)
+                  result = json.loads(run.stdout)
+                  raw = out.read_bytes()
+                  rows = [json.loads(row) for row in raw.splitlines()]
+                  records[model, repeat] = rows[1:]
+                  outputs[model, repeat] = raw
+                  with ref.open("rb") as annotations:
+                      score = evaluate_streams(annotations, io.BytesIO(raw))
+                  assert result["frames_exported"] == score["aligned_prediction_frames"] == 6
+                  assert score["missing_prediction_frames"] == 0
+                  print("NEURAL_SMOKE", json.dumps({
+                      "model": model, "repeat": repeat, "environment": result["environment"],
+                      "model_sha256": result["detector"]["model_sha256"], "settings": result["detector"]["settings"],
+                      "frames": result["frames_exported"], "selected_media_bytes": result["selected_media_bytes"],
+                      "load_cpu_seconds": result["load_cpu_seconds"], "load_wall_seconds": result["load_wall_seconds"],
+                      "detect_cpu_seconds": result["detect_and_normalize_cpu_seconds"],
+                      "detect_wall_seconds": result["detect_and_normalize_wall_seconds"],
+                      "peak_rss_before": result["peak_rss_before_bytes"], "peak_rss_after": result["peak_rss_after_bytes"],
+                      "micro": score["micro"], "reference_sha256": score["reference_sha256"],
+                      "frame_content_sha256": hashlib.sha256(jsonl(rows[1:])).hexdigest(),
+                      "scope": "generated_images_neural_regression_not_representative"}, allow_nan=False), flush=True)
+              for model in weights:
+                  assert records[model, 0] == records[model, 1], "Repeat predictions differ"
+              for repeat in (0, 1):
+                  admission = compare_admissions(io.BytesIO(ref.read_bytes()),
+                                io.BytesIO(outputs["yolox-s", repeat]), io.BytesIO(outputs["nanodet", repeat]))
+                  assert admission["all_reference_frames_present_in_both"] is True
+                  assert admission["identical_exported_frame_keys"] is True
+                  print("ADMISSION_SMOKE", json.dumps({"repeat": repeat, "both": admission["both_present"],
+                         "baseline_only": admission["baseline_only"], "candidate_only": admission["candidate_only"],
+                         "neither": admission["neither_present"], "baseline_empty": admission["baseline_explicit_empty"],
+                         "candidate_empty": admission["candidate_explicit_empty"]}), flush=True)
+              print("SMOKE_COMPLETE", json.dumps({"prepared_images": prep["images"], "real_detector_processes": 4,
+                    "total_inferences": 24, "repeat_frame_rows_equal": True, "representative": False,
+                    "energy_measured": False}), flush=True)
+          PY
