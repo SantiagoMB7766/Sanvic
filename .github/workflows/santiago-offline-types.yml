@@ -1,0 +1,142 @@
+name: Santiago offline validation laboratory
+on:
+  push:
+    branches:
+      - test/santi-offline-types-runner-20261209
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: e190fdd1b3928734349451da92b5e61d5c0c5f2a
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 155def9b88c96e7b68262525eaaa7b57853ce0ee
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Install locked project and separate Mypy
+        run: |
+          set -eu
+          python -m venv "$RUNNER_TEMP/project"
+          python -m venv "$RUNNER_TEMP/typing"
+          "$RUNNER_TEMP/project/bin/python" -m pip install --require-hashes --only-binary=:all: -r baseline/requirements-dev.lock
+          "$RUNNER_TEMP/project/bin/python" -m pip check
+          "$RUNNER_TEMP/typing/bin/python" -m pip install --only-binary=:all: 'mypy==2.4.1'
+          "$RUNNER_TEMP/typing/bin/python" -m pip freeze
+          "$RUNNER_TEMP/project/bin/python" -V
+          "$RUNNER_TEMP/typing/bin/python" -m mypy --version
+          uname -sm
+      - name: Exact source and diagnostic comparison
+        run: |
+          "$RUNNER_TEMP/project/bin/python" - <<'PY'
+          import collections, json, os, pathlib, subprocess
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          targets = ("object_dataset", "session_reports", "evaluate_objects", "corpus_audit", "corpus_group_support")
+          def measure(name, sha):
+              assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=name, text=True).strip() == sha
+              cmd = [str(temp/"typing/bin/python"), "-m", "mypy", "--python-executable", str(temp/"project/bin/python"), "--ignore-missing-imports", "--no-incremental", "--no-error-summary", "--no-color-output", "sanvic"]
+              result = subprocess.run(cmd, cwd=name, text=True, capture_output=True, timeout=180)
+              print(name, result.stdout, result.stderr, flush=True)
+              assert result.returncode in (0, 1) and not result.stderr.strip()
+              return collections.Counter(line for line in result.stdout.splitlines() if ": error:" in line)
+          a = measure("baseline", "e190fdd1b3928734349451da92b5e61d5c0c5f2a")
+          b = measure("candidate", "155def9b88c96e7b68262525eaaa7b57853ce0ee")
+          def counts(rows, target):
+              return collections.Counter({l:n for l,n in rows.items() if l.startswith("sanvic/"+target+".py:")})
+          x, y = sum((counts(a,t) for t in targets), collections.Counter()), sum((counts(b,t) for t in targets), collections.Counter())
+          print("TYPING", json.dumps({"before":sum(a.values()),"after":sum(b.values()),"modules":{t:[sum(counts(a,t).values()),sum(counts(b,t).values())] for t in targets},"others_equal":a-x==b-y}),flush=True)
+          assert a-x == b-y
+          assert sum(y.values()) == 1 and sum(counts(b,"object_dataset").values()) == 1
+          PY
+      - name: Focal regression suites
+        if: always()
+        run: |
+          set -eu
+          for name in baseline candidate; do
+            (
+              cd "$name"
+              "$RUNNER_TEMP/project/bin/python" -c 'import pathlib,sanvic; assert pathlib.Path(sanvic.__file__).resolve().is_relative_to(pathlib.Path.cwd())'
+              "$RUNNER_TEMP/project/bin/python" -m pytest -q tests/test_object_dataset.py tests/test_session_reports.py tests/test_corpus_audit.py tests/test_corpus_group_support.py tests/test_corpus_preflight.py
+              "$RUNNER_TEMP/project/bin/python" -m ruff check sanvic/object_dataset.py sanvic/session_reports.py sanvic/evaluate_objects.py sanvic/corpus_audit.py sanvic/corpus_group_support.py tests/test_object_dataset.py
+            )
+          done
+      - name: Byte-level parity and malformed API input
+        if: always()
+        run: |
+          set -eu
+          cat > "$RUNNER_TEMP/probe.py" <<'PY'
+          import hashlib, io, json, random
+          from sanvic.object_dataset import _number, PredictionWriter
+          from sanvic.evaluate_objects import evaluate_streams
+          from sanvic.session_reports import SessionReportReader
+          from sanvic.corpus_audit import audit_corpus
+          from sanvic.corpus_group_support import audit_group_support
+          from sanvic.compare_objects import compare_reports
+          rng = random.Random(7786)
+          digest = hashlib.sha256()
+          def encode(rows):
+              return b"".join(json.dumps(r,separators=(",",":"),allow_nan=False).encode()+b"\n" for r in rows)
+          def dataset(role, rows):
+              h = {"kind":"manifest","schema_version":1,"role":role}
+              if role=="predictions": h["score_floor"]=0.1
+              return encode([h,*rows,{"kind":"end","records":len(rows)}])
+          def add(value):
+              data=json.dumps(value,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
+              digest.update(len(data).to_bytes(8,"big")+data)
+          for trial in range(200):
+              sessions=[]; refs=[]; pred_a=[]; pred_b=[]
+              for j in range(rng.randrange(1,8)):
+                  sid=f"s{j:03}"
+                  count=rng.randrange(1,12)
+                  part=("train","validation","test")[j%3]
+                  sessions.append({"kind":"session","session_id":sid,"group_id":f"g{j%3}","partition":part,"video_sha256":hashlib.sha256(sid.encode()).hexdigest(),"frame_count":count})
+                  for i in range(count):
+                      if rng.randrange(5)==0: continue
+                      row={"kind":"frame","session_id":sid,"frame_index":i}
+                      objs=[{"class_id":rng.randrange(4),"box":[0.1,0.2,0.5,0.6]} for _ in range(rng.randrange(4))]
+                      refs.append(dict(row,objects=objs))
+                      for pred in (pred_a,pred_b):
+                          if rng.randrange(4)==0: continue
+                          pred.append(dict(row,objects=[dict(o,score=rng.choice([.1,.4,.9])) for o in objs if rng.randrange(3)]))
+              manifest=encode([{"kind":"corpus_manifest","schema_version":1},*sessions,{"kind":"end","sessions":len(sessions)}])
+              labels=dataset("reference",refs)
+              add(audit_corpus(io.BytesIO(manifest),io.BytesIO(labels)))
+              add(audit_group_support(io.BytesIO(manifest),io.BytesIO(labels),(0,1,2,3,79)))
+              reports=[]
+              for preds in (pred_a,pred_b):
+                  report=io.StringIO()
+                  result=evaluate_streams(io.BytesIO(labels),io.BytesIO(dataset("predictions",preds)),session_report=report,partition="test")
+                  raw=report.getvalue().encode()
+                  reader=SessionReportReader(io.BytesIO(raw)); list(reader)
+                  assert reader.summary==result
+                  add(result); add(raw.hex()); reports.append(raw)
+              add(compare_reports(*(io.BytesIO(r) for r in reports)))
+          class Spoof(type):
+              def __eq__(self,other): return other is int
+          class Fake(metaclass=Spoof):
+              def __float__(self): return .5
+          output=io.StringIO()
+          try:
+              PredictionWriter(output,"s01",{},score_floor=Fake())
+          except ValueError:
+              admitted=False
+          else:
+              admitted=True
+          print("PARITY",digest.hexdigest())
+          print("SPOOF",json.dumps({"accepted":admitted,"output_bytes":len(output.getvalue().encode())}))
+          PY
+          for name in baseline candidate; do
+            (cd "$name"; PYTHONPATH="$PWD" "$RUNNER_TEMP/project/bin/python" "$RUNNER_TEMP/probe.py") | tee "$RUNNER_TEMP/$name.result"
+          done
+          test "$(grep '^PARITY ' "$RUNNER_TEMP/baseline.result")" = "$(grep '^PARITY ' "$RUNNER_TEMP/candidate.result")"
+          grep -F '"accepted": true' "$RUNNER_TEMP/baseline.result"
+          grep -F '"accepted": false, "output_bytes": 0' "$RUNNER_TEMP/candidate.result"
