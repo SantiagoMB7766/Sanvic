@@ -21,7 +21,7 @@ jobs:
         run: |
           set -eu
           git merge-base --is-ancestor "2655fc3bccda582f3b7947f1544df428048ceb5f" HEAD
-          test "$(git diff --name-only b27e8fd3ced5f66e191c802ab0e728778fe0515d HEAD | sort)" = "$(printf '%s\n' '.github/workflows/santiago-oid-bottle-rights.yml')"
+          test "$(git diff --name-only 2655fc3bccda582f3b7947f1544df428048ceb5f HEAD | sort)" = "$(printf '%s\n' '.github/workflows/santiago-oid-bottle-rights.yml')"
       - name: Install existing hash-locked dependencies
         run: |
           set -eu
