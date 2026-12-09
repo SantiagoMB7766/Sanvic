@@ -1,0 +1,51 @@
+name: Santiago real-image positive-only development diagnostic
+on:
+  push:
+    branches:
+      - test/santi-beerbb-dev
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Check laboratory base and install lock
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD^)" = "f8780d652e6367e518f29a8acf374e4172a574fd"
+          test "$(git diff --name-only f8780d652e6367e518f29a8acf374e4172a574fd HEAD | sort)" = "$(printf '%s\n' '.github/workflows/santiago-beerbb-dev.yml' 'docs/experiments/beerbb_dev.py')"
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          .venv/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          .venv/bin/python -m pip check
+          .venv/bin/python -m pytest -q tests/test_compare_class_projection.py tests/test_predict_image_corpus.py
+      - name: Provision exact approved development weights
+        run: |
+          set -eu
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 120 --max-filesize 35858002 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox/object_detection_yolox_2022nov.onnx' -o "$RUNNER_TEMP/beerbb-yolox.onnx"
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 120 --max-filesize 3800954 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_nanodet/object_detection_nanodet_2022nov.onnx' -o "$RUNNER_TEMP/beerbb-nanodet.onnx"
+          test "$(wc -c < "$RUNNER_TEMP/beerbb-yolox.onnx")" -eq 35858002
+          test "$(wc -c < "$RUNNER_TEMP/beerbb-nanodet.onnx")" -eq 3800954
+          echo "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063  $RUNNER_TEMP/beerbb-yolox.onnx" | sha256sum --check
+          echo "4b82da9944b88577175ee23a459dce2e26e6e4be573def65b1055dc2d9720186  $RUNNER_TEMP/beerbb-nanodet.onnx" | sha256sum --check
+      - name: Compare detectors on the same four source photographs
+        env:
+          OPENCV_IO_MAX_IMAGE_PIXELS: '20000000'
+          OPENCV_IO_MAX_IMAGE_WIDTH: '10000'
+          OPENCV_IO_MAX_IMAGE_HEIGHT: '10000'
+        run: |
+          set -eu
+          .venv/bin/python -VV
+          lscpu
+          PYTHONPATH=. .venv/bin/python docs/experiments/beerbb_dev.py
+      - name: Remove temporary source and outputs
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/beerbb-dev" "$RUNNER_TEMP/beerbb-yolox.onnx" "$RUNNER_TEMP/beerbb-nanodet.onnx"
