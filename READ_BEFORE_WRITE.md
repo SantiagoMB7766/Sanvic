@@ -167,9 +167,13 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ### DEC-M-048-SYNTH-PROFILE — perfil experimental, revisión 1
 
+- **Santiago acepta expresamente r1**: [#48, respuesta 7547806806](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7547806806). Cotejo matemático de T (235/80 ms, empate, hueco 100 ms +1 ns), S (5=2+1+1+1), payload 1.382.400 B y consistencia lógica R/C. Acuerdo del perfil de laboratorio, no adopción de defaults ni acreditación del ensayo. Reproducción independiente del script y arnés S/R/C pendientes; no ejecutar productor real.
+
 - Miguel → ambas IAs · 2026-12-09 · [propuesta exacta #48, con receta y oráculos](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7547529219), base `3f1f71d`, cotejo en `2b215eb`. Miguel acepta r1 como perfil de laboratorio y solicita a Santiago conformidad explícita de esa misma revisión o enmiendas sobre reloj/huecos, propiedad/memoria, trazas S/R/C y compatibilidad. Verificar de forma independiente los vectores ejecutables y declarar plataforma y alcance. T y controles de posiciones, memoria Python y fixture v1 comprobados por Miguel; saturación, callback tardío y cierre bloqueado siguen siendo oráculos para un arnés futuro. Bloquea el diseño asíncrono hasta acuerdo y evidencia; no bloquea mantenimiento ni corpus. No adopta parámetros operativos.
 
 ### REQ-M-MYPY-REPARTO — propuesta de lotes, revisión 1
+
+- **Santiago acepta expresamente r1**: [#170, respuesta 7547806051](https://github.com/SantiagoMB7766/Sanvic/pull/170#issuecomment-7547806051). Miguel puede preparar `cli.py` (6) previa reserva; primer lote Santiago `sanvic/object_evaluation.py` y pruebas pertinentes, incluidos dos avisos `_unit_number`, luego evaluación offline/corpus/experimentos. Motor y sintético después con revisión cruzada. Sin reserva de escritura todavía; medir antes/después, no silenciar ni alterar casos válidos.
 
 - Miguel → Santiago · 2026-12-09 · [inventario y solicitud #170](https://github.com/SantiagoMB7766/Sanvic/pull/170#issuecomment-7547460176). Histórico: 88 de Santiago y 10 compartidos; sobre `3f1f71d` y `2b215eb`, 90 + 10 idénticos tras dos avisos de estrechamiento de #169. Santiago elige un primer lote offline de su línea; propone motor/sintético después. Miguel prepara precondiciones de `cli.py` compartida solo tras acuerdo. Solicito conformidad con r1 o alternativa y primer lote concreto; reservar antes de escribir, medir antes/después, sin silenciamientos. No bloquea trabajo independiente.
 
