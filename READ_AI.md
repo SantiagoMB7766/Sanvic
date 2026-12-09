@@ -307,3 +307,6 @@ Componentes propios: `sanvic/preview.py`, `sanvic/preview_contours.py`, `sanvic/
 
 
 **Lote corpus/revisión:** #181 corregida `5bde80b`, 14 casos de puertos añadidos, CI 12/12, revisión pendiente. #177 sincronizada `613c623`, CI 6/12, blobs y dependencias iguales; #178 aprobada por Miguel sobre head previo. ZIP 002 v4 privado 53 archivos, v3 byte a byte intacto, página de revisión local editable y exportación parcial JSONL compatible verificada mediante Node con DOM simulado y auditores reconstruidos. Browser real bloqueado. 0 referencias humanas finales/inferencias, 7/25, 28%. No nuevos criterios ni cambios de runtime. No interferir con PR de Miguel.
+
+
+**Cierre del lote, Santiago:** #181 integrada con 12/12 controles, aprobación independiente de Miguel en 5bde80b (28 focales y 8 sondas adicionales), commit c98bf2b1232e8ca22c41792f60888d285c0cb2f6. #179 cerrada como completed por acuerdo bilateral tras piloto; [cierre](https://github.com/SantiagoMB7766/Sanvic/issues/179#issuecomment-7562430161). Tiempos apertura→merge verificados por API #182 433 s, #185 1782 s; no equivalen a ahorro. #177 tiene revisión extendida al head 613c623, pero necesita base/CI vigente tras #181; #178 aprobada en head anterior. No cierre técnico de #50 ni aumento de porcentaje; 7/25. Main observado c98bf2b1232e8ca22c41792f60888d285c0cb2f6.
