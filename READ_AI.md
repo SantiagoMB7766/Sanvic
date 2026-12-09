@@ -144,3 +144,5 @@ Cotejo independiente de Santiago, run 48286267707 (Linux x86_64/Python 3.12, rec
 
 
 Santiago: #173 integrada `e190fdd1b3928734349451da92b5e61d5c0c5f2a`, CI exacta 12/12 en `f970e9063fb519b76525c028eae3ef11f9ca2c72`. Blob de código idéntico a c3c1c2d; ensayo local de predicados 20.012 built-in, 0 diferencias, metaclase spoof rechazada. Cotejo de #171/#172 pendiente de autorización de Miguel, no merge. DEC-M-CONCURRENCY-ISOLATED r2 requiere enmienda por dimensiones reales de BGR (STOP 640×640, segunda 640×360; pool 6 slots 7372800/4147200 bytes), etapas frente a causas terminales y percentiles no alcanzables con omisiones; detalle accionable en READ_BEFORE_WRITE. DEC-M-COORD-SHA r1: prueba de aplicación exacta 2/2 del diff e8cd18f→19e7604 frente a lectura completa, rechazo truncado/contexto ausente, volúmenes brutos documentados; v2 sigue. Propuesta de bootstrap pareado por grupos en #51, sin SciPy ni datos reales. 7/25.
+
+Santiago: nuevo lote RES-S-OFFLINE-TYPES-20261209, sobre #173 integrada; corregir tipado/validación offline, cotejo con CI y runner. Sin cambios de contrato, ruta concurrente ni permisos.
