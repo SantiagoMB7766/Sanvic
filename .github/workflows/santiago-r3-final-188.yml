@@ -1,0 +1,94 @@
+name: Santiago independent final R3 188
+on:
+  push:
+    branches:
+      - test/santi-r3-final-188-20261209
+permissions:
+  contents: read
+jobs:
+  replicate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: b90021592da3f2617e9841a418269d5290fc9a83
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Confirm exact source and prepare environment
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "b90021592da3f2617e9841a418269d5290fc9a83"
+          python -m venv .venv
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+      - name: Install hash-locked dependencies
+        run: |
+          set -eu
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          python -m pip check
+          python -m ruff check docs/experiments/concurrency_r3*.py tests/test_concurrency_r3.py
+      - name: Record environment
+        run: |
+          mkdir -p reports/r3
+          { git rev-parse HEAD; uname -a; lscpu; python -VV; python -m pip freeze --all; } | tee reports/r3/environment.txt
+      - name: Independent process probes
+        env:
+          SANVIC_CONCURRENCY_R3: '1'
+          SANVIC_R3_REPORTS: reports/r3
+        run: |
+          set -o pipefail
+          python -m pytest -q tests/test_synthetic_acceptance_experiment.py tests/test_concurrency_r3.py | tee reports/r3/pytest.txt
+      - name: Explicit development model provisioning
+        run: |
+          set -eu
+          curl --fail --location --retry 2 --max-time 120 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox/object_detection_yolox_2022nov.onnx' -o "$RUNNER_TEMP/r3-yolox.onnx"
+          test "$(wc -c < "$RUNNER_TEMP/r3-yolox.onnx")" -eq 35858002
+          echo "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063  $RUNNER_TEMP/r3-yolox.onnx" | sha256sum --check
+      - name: Repeat original warm matrix with unchanged thresholds
+        run: |
+          set -o pipefail
+          python docs/experiments/concurrency_r3_runner.py "$RUNNER_TEMP/r3-yolox.onnx" reports/r3 --warmup | tee reports/r3/matrix.txt
+      - name: Independently recalculate raw trace metrics
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, pathlib, math
+          p=pathlib.Path("reports/r3")
+          pairs=json.loads((p/"pairs.json").read_text())
+          assert len(pairs)==12
+          results=[]
+          mib=2**20
+          for key,pair in sorted(pairs.items()):
+              r,c=(json.loads((p/(key+"-"+route)/"trace.json").read_text()) for route in ("reference","candidate"))
+              maps=[{(x["session"],x["index"]):x for x in t["rows"]} for t in (r,c)]
+              assert all(len(m)==t["offered"]==sum(t["causes"].values()) for m,t in zip(maps,(r,c)))
+              assert maps[0].keys()==maps[1].keys()
+              shared=[k for k in maps[0] if maps[0][k]["result"] and maps[1][k]["result"]]
+              assert shared and all(maps[0][k]["result"][f]==maps[1][k]["result"][f] for k in shared for f in ("frame_hash","objects"))
+              assert c["warmup_forwards"]==1 and c["warmup_cpu_ns"]>0 and c["cpu_sec"]>=c["warmup_cpu_ns"]/1e9
+              assert r["warmup_forwards"]==0
+              growth=(max(c["rss_quartiles"])-c["rss_quartiles"][0])/mib
+              delta=(c["rss_peak_sum"]-r["rss_peak_sum"])/mib
+              ratio=c["cpu_sec"]/r["cpu_sec"]
+              assert math.isclose(growth,c["rss_growth"]/mib)
+              assert pair["checks"]["rss"]==(delta<=64 and growth<=8)
+              assert pair["checks"]["cpu"]==(ratio<=1.30 and c["cpu_sec"]<=r["cpu_sec"]+3)
+              assert pair["passed"]==all(pair["checks"].values())
+              results.append(dict(key=key,passed=pair["passed"],rss_delta_mib=delta,growth_mib=growth,cpu_ratio=ratio,warmup_cpu_ms=c["warmup_cpu_ns"]/1e6,common=len(shared),published=c["published"],offered=c["offered"],failed=[k for k,v in pair["checks"].items() if not v]))
+          closes=[(f.name,x) for f in sorted(p.glob("close-*.json")) for x in json.loads(f.read_text())]
+          assert len(closes)==30
+          for name,x in closes:
+              assert x["exitcode"] in (0,-15,-9) and not x["alive"] and x["channel_closed"] and x["reaped"] and x["pid_absent"] and x["probe_gate_closed"] and not x["descendants"]
+          summary=dict(pairs=len(results),passed=sum(x["passed"] for x in results),max_rss_delta_mib=max(x["rss_delta_mib"] for x in results),max_growth_mib=max(x["growth_mib"] for x in results),max_quiet_cpu_ratio=max(x["cpu_ratio"] for x in results if "-quiet-" in x["key"]),common=sum(x["common"] for x in results),closes=len(closes),max_close_ms=max(x["elapsed_ns"]/1e6 for _,x in closes),results=results)
+          print("INDEPENDENT_SUMMARY",json.dumps(summary,sort_keys=True))
+          (p/"independent-summary.json").write_text(json.dumps(summary,indent=2))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: santiago-r3-final-188-evidence
+          path: reports/r3/
+          retention-days: 30
