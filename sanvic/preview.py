@@ -76,6 +76,7 @@ class PreviewCache:
         self._shape, self._previous_time = frame_size, (timestamp, wall_time)
         fresh = detections is not None
         if fresh:
+            assert detections is not None
             self._detections = detections
             self._inference_time = (timestamp, wall_time)
         if self._inference_time is None:
@@ -102,19 +103,28 @@ class ContourCache:
         self._source: tuple[Detection, ...] = ()
         self._shape: tuple[int, int] | None = None
         self._polygons: tuple[np.ndarray | None, ...] = ()
+        self._fallback_cached: bool = False
 
     def clear(self) -> None:
-        self._source, self._shape, self._polygons = (), None, ()
+        self._source, self._shape, self._polygons, self._fallback_cached = (), None, (), False
 
     def resolve(self, view: np.ndarray, state: PreviewState) -> tuple[np.ndarray | None, ...]:
         if not state.detections or state.age_seconds is None:
             self.clear()
             return ()
         shape = view.shape[:2]
+        
         if state.held:
+            # For held detections, reuse cached polygons if same source object and shape
             if self._source is not state.detections or self._shape != shape:
                 self.clear()
             return self._polygons
+        
+        # Fresh detections - always recompute (even if same tuple)
+        # But cache fallback (None) results to avoid retrying on held frames
+        if self._fallback_cached and self._source is state.detections and self._shape == shape:
+            return self._polygons
+        
         self.clear()
         if self._profile == "balanced":
             # Prefer people, preserving detector order inside each priority.
@@ -140,6 +150,8 @@ class ContourCache:
             self._polygons = tuple(
                 approximate_contour(view, d.box_xyxy) for d in state.detections[:MAX_CONTOURS]
             )
+        # Cache fallback result to avoid retrying on held frames
+        self._fallback_cached = all(p is None for p in self._polygons)
         self._source, self._shape = state.detections, shape
         return self._polygons
 
@@ -151,38 +163,103 @@ def draw_overlay(
     """Draw on the preview copy; held geometry is explicitly historical."""
     h, w = view.shape[:2]
     # Compute before drawing any labels or boxes, so graphics cannot seed a mask.
+    polygons: tuple[np.ndarray | None, ...] = ()
     if not contours:
         if contour_cache is not None:
             contour_cache.clear()
-        polygons = ()
     elif contour_cache is not None:
         polygons = contour_cache.resolve(view, state)
     else:
         polygons = tuple(
             approximate_contour(view, d.box_xyxy) for d in state.detections[:MAX_CONTOURS]
         ) if not state.held else ()
+    
+    # Color scheme: fresh detections = cyan, held/retained = gray
+    FRESH_COLOR = (0, 220, 255)      # Bright cyan for fresh
+    FRESH_BG = (0, 120, 140)         # Darker cyan for label bg
+    HELD_COLOR = (160, 160, 160)     # Medium gray for held
+    HELD_BG = (80, 80, 80)           # Dark gray for held label bg
+    TEXT_COLOR = (255, 255, 255)     # White text
+    CONTOUR_FRESH = (0, 255, 200)    # Greenish cyan for fresh contours
+    CONTOUR_HELD = (120, 120, 120)   # Darker gray for held contours
+    
     for i, d in enumerate(state.detections):
         x1, y1, x2, y2 = (round(v) for v in d.box_xyxy)
         polygon = polygons[i] if i < len(polygons) else None
+        is_held = state.held
+        
         if polygon is None:
-            cv2.rectangle(view, (x1, y1), (x2, y2), (0, 200, 255), 2)
+            # Draw rectangle with anti-aliasing
+            color = HELD_COLOR if is_held else FRESH_COLOR
+            thickness = 2 if is_held else 2
+            cv2.rectangle(view, (x1, y1), (x2, y2), color, thickness, cv2.LINE_AA)
         else:
-            color = (160, 160, 160) if state.held else (0, 200, 255)
-            cv2.polylines(view, [polygon], True, color, 2)
-        text = f"{d.label} score={d.score:.2f}"
+            # Draw contour with anti-aliasing
+            color = CONTOUR_HELD if is_held else CONTOUR_FRESH
+            cv2.polylines(view, [polygon], True, color, 2, cv2.LINE_AA)
+            # Also draw a thin bounding box for reference
+            box_color = HELD_COLOR if is_held else FRESH_COLOR
+            cv2.rectangle(view, (x1, y1), (x2, y2), box_color, 1, cv2.LINE_AA)
+        
+        # Build label text
+        status_tag = " RETENIDO" if is_held else " NUEVO"
         if polygon is not None:
-            text += " contorno previo" if state.held else " contorno aprox."
-        (tw, th), baseline = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, .55, 1)
-        left = min(max(0, x1), max(0, w - tw - 8))
-        bottom = min(h - 1, max(th + 6, y1 - 5))
-        cv2.rectangle(view, (left, max(0, bottom - th - 6)),
-                      (min(w - 1, left + tw + 8), min(h - 1, bottom + baseline)), (20, 20, 20), -1)
-        cv2.putText(view, text, (left + 4, bottom - 2), cv2.FONT_HERSHEY_SIMPLEX,
-                    .55, (0, 220, 255), 1, cv2.LINE_AA)
-    age = (f"Analisis hace {state.age_seconds:.1f}s" if state.age_seconds is not None
-           else "Esperando analisis")
-    message = f"{age} | score sin calibrar"
-    if state.held and state.detections:
-        message += " | retenido"
-    cv2.putText(view, message, (8, min(52, h - 1)), cv2.FONT_HERSHEY_SIMPLEX,
-                .45, (255, 255, 255), 1, cv2.LINE_AA)
+            text = f"{d.label} {d.score:.2f}{status_tag} [contorno]"
+        else:
+            text = f"{d.label} {d.score:.2f}{status_tag} [caja]"
+        
+        # Calculate text position with better placement
+        font_scale = 0.5
+        font_thickness = 1
+        (tw, th), baseline = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, font_scale, font_thickness)
+        
+        # Position label above the box, centered horizontally if possible
+        label_w = tw + 10
+        label_h = th + baseline + 6
+        
+        # Try to place above the box
+        left = x1
+        bottom = y1 - 4
+        
+        # Adjust horizontally to keep within frame
+        if left + label_w > w:
+            left = w - label_w - 2
+        if left < 0:
+            left = 2
+        
+        # Adjust vertically - if not enough space above, place below
+        if bottom - label_h < 0:
+            bottom = y2 + label_h + 4
+            if bottom > h:
+                bottom = h - 2
+        
+        # Draw label background with rounded corners effect
+        bg_color = HELD_BG if is_held else FRESH_BG
+        cv2.rectangle(view, 
+                     (left, bottom - label_h),
+                     (left + label_w, bottom + 2),
+                     bg_color, -1, cv2.LINE_AA)
+        # Draw subtle border on label
+        cv2.rectangle(view,
+                     (left, bottom - label_h),
+                     (left + label_w, bottom + 2),
+                     (40, 40, 40) if is_held else (0, 180, 200), 1, cv2.LINE_AA)
+        
+        # Draw text
+        cv2.putText(view, text, (left + 5, bottom - baseline - 2),
+                    cv2.FONT_HERSHEY_SIMPLEX, font_scale, TEXT_COLOR,
+                    font_thickness, cv2.LINE_AA)
+    
+    # Draw status bar at top with better styling
+    status_bar_h = 36
+    # Dark semi-transparent background - draw solid dark then overlay
+    cv2.rectangle(view, (0, 0), (w, status_bar_h), (20, 20, 20), -1)
+    cv2.rectangle(view, (0, 0), (w, status_bar_h), (60, 60, 60), 1, cv2.LINE_AA)
+    
+    age_text = (f"Analisis hace {state.age_seconds:.1f}s" if state.age_seconds is not None
+               else "Esperando analisis")
+    status_text = "RETENIDO" if (state.held and state.detections) else "EN VIVO"
+    message = f"{age_text} | score sin calibrar | {status_text}"
+    
+    cv2.putText(view, message, (10, 24), cv2.FONT_HERSHEY_SIMPLEX,
+                0.55, (255, 255, 255), 1, cv2.LINE_AA)

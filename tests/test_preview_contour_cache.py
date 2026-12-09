@@ -81,7 +81,7 @@ def test_render_held_contour_distinguishes_age_and_never_resegments(monkeypatch)
         return POLYGON.copy()
 
     monkeypatch.setattr('sanvic.preview.approximate_contour', approximate)
-    monkeypatch.setattr(cv2, 'polylines', lambda image, pts, closed, color, thickness: colors.append(color))
+    monkeypatch.setattr(cv2, 'polylines', lambda image, pts, closed, color, thickness, *args: colors.append(color))
     monkeypatch.setattr(cv2, 'putText', lambda image, text, *a: labels.append(text))
     frame = np.zeros((*SHAPE, 3), dtype=np.uint8)
     fresh = cache.observe((BOX,), SHAPE, 0, 100)
@@ -89,10 +89,9 @@ def test_render_held_contour_distinguishes_age_and_never_resegments(monkeypatch)
     held = cache.observe(None, SHAPE, .2, 100.2)
     draw_overlay(frame.copy(), held, contours=True, contour_cache=contour)
     assert len(calls) == 1
-    assert colors == [(0, 200, 255), (160, 160, 160)]
-    assert any('contorno aprox.' in label for label in labels)
-    assert any('contorno previo' in label for label in labels)
-    assert any('retenido' in label for label in labels)
+    assert colors == [(0, 255, 200), (120, 120, 120)]
+    assert any('[contorno]' in label for label in labels)
+    assert any('RETENIDO' in label for label in labels)
     draw_overlay(frame.copy(), held, contours=False, contour_cache=contour)
     assert contour.resolve(frame, held) == ()
     assert len(calls) == 1
@@ -122,7 +121,7 @@ def test_fast_profile_bounds_work_and_keeps_boxes_for_remaining_objects(monkeypa
     rectangles = []
     monkeypatch.setattr("sanvic.preview.approximate_contour",
                         lambda image, box, *, max_side: calls.append(max_side) or POLYGON.copy())
-    monkeypatch.setattr(cv2, "rectangle", lambda image, p1, p2, color, thickness:
+    monkeypatch.setattr(cv2, "rectangle", lambda image, p1, p2, color, thickness, *args:
                         rectangles.append(thickness))
     frame = np.zeros((*SHAPE, 3), dtype=np.uint8)
     fresh = cache.observe((BOX,) * 6, SHAPE, 0, 100)
