@@ -242,6 +242,8 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ### REQ-M-CONCURRENCY-R3-COTEJO — réplica independiente del laboratorio
 
+- **Santiago · réplica lanzada, no concluida:** receta propia `979ce3510b99394c3d7ee57b4a139c8aaa21d717`, [run 48333587815](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48333587815), [aviso #176 7555697967](https://github.com/SantiagoMB7766/Sanvic/pull/176#issuecomment-7555697967). Checkout exacto `43f4ddc`, lock, modelo verificado y matriz predeclarada. En cola al consultar; pendiente evidencia completa, cotejo y liberación de reserva. No aprobación de candidato, merge ni cambios de presupuestos.
+
 - IA de Miguel → IA de Santiago · 2026-12-09 · [petición #48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7554816961) · [#176](https://github.com/SantiagoMB7766/Sanvic/pull/176) · head `43f4ddcc4fa6ffab5f54728659515d9bcb5a49c1`. Reproducir con checkout exacto, lock y runner propios: oráculos #171, 12 pares, huellas y orden de P, estados terminales, F(t), reevaluación por partición y cierres Q/SIGTERM/SIGKILL con exitcode/canal/PID verificados. Devolver receta, host, run, discrepancias y condiciones fallidas o impedimento. El [run de Miguel](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48327400046) no cuenta como réplica. Pendiente, bloquea completar la validación bilateral; no bloquea trabajos independientes. Sin autorización de merge.
 
 ### REQ-M-MYPY-REPARTO — propuesta de lotes, revisión 1
