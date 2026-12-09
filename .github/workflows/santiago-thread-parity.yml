@@ -1,0 +1,89 @@
+name: Santiago thread parity laboratory
+on:
+  push:
+    branches:
+      - test/santi-thread-parity-runner-20261209
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 7702addd923da2cdb0adf49baf97ade6cfda75d4
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Install locked environment
+        run: |
+          python -m venv .venv
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+      - run: |
+          test "$(git rev-parse HEAD)" = 7702addd923da2cdb0adf49baf97ade6cfda75d4
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+      - run: python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+      - run: python -m pip check
+      - run: python -m ruff check docs/experiments/042-preview-latency.py tests/test_preview_latency_experiment.py
+      - run: python -m pytest -q tests/test_preview_latency_experiment.py
+      - run: python -m sanvic.cli --seconds 12
+      - name: Explicit development model acquisition and verification
+        run: |
+          mkdir -p models/public
+          curl --fail --location --retry 2 --max-time 120 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox/object_detection_yolox_2022nov.onnx' -o models/public/yolox_s.onnx
+          echo 'c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063  models/public/yolox_s.onnx' | sha256sum --check
+      - name: Compare complete prediction streams
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, platform, subprocess, sys, tempfile
+          from pathlib import Path
+          import cv2, numpy
+          print(json.dumps({"platform": platform.platform(), "cpu_count": os.cpu_count(), "affinity": len(os.sched_getaffinity(0)), "opencv": cv2.__version__, "numpy": numpy.__version__}))
+          def reject_constant(value):
+              raise ValueError(f"Nonfinite JSON token: {value}")
+          def read_export(path):
+              raw = path.read_text(encoding="utf-8").splitlines()
+              rows = [json.loads(line, parse_constant=reject_constant) for line in raw]
+              manifest, *frames, end = rows
+              assert manifest["kind"] == "manifest" and manifest["role"] == "predictions"
+              assert all(f["kind"] == "frame" for f in frames)
+              assert end == {"kind": "end", "records": len(frames)}
+              indices = [f["frame_index"] for f in frames]
+              assert indices == sorted(set(indices))
+              assert all(f["session_id"] == "thread-parity" for f in frames)
+              digest = hashlib.sha256(("\n".join(raw[1:]) + "\n").encode()).hexdigest()
+              return manifest, frames, end, digest
+          with tempfile.TemporaryDirectory() as tmp:
+              for source in ("synthetic_stop_sign", "synthetic"):
+                  baseline = None
+                  for rep, order in enumerate(((1, 2, 4), (2, 4, 1), (4, 1, 2)), 1):
+                      for n in order:
+                          output = Path(tmp) / f"{source}-{rep}-{n}.jsonl"
+                          args = [sys.executable, "-m", "sanvic.cli", "--source", source, "--seconds", "4", "--model", "models/public/yolox_s.onnx", "--opencv-threads", str(n), "--objects-jsonl", str(output), "--session-id", "thread-parity"]
+                          report = json.loads(subprocess.check_output(args, text=True, timeout=120), parse_constant=reject_constant)
+                          manifest, frames, end, digest = read_export(output)
+                          assert len(frames) == report["object_detection"]["frames_inferred"]
+                          assert report["environment"]["opencv_threads_reported"] == n
+                          assert report["input_frames"] == 100
+                          assert sum(len(f["objects"]) for f in frames) == report["object_detection"]["detections_counted_across_frames"]
+                          if baseline is None:
+                              baseline = (manifest, frames, end, digest)
+                          b_manifest, b_frames, b_end, b_digest = baseline
+                          by_index = {f["frame_index"]: f["objects"] for f in frames}
+                          b_by_index = {f["frame_index"]: f["objects"] for f in b_frames}
+                          common = by_index.keys() & b_by_index.keys()
+                          different = len(by_index.keys() ^ b_by_index.keys()) + sum(by_index[i] != b_by_index[i] for i in common)
+                          score_delta = box_delta = 0.0
+                          comparable = True
+                          for i in common:
+                              lhs, rhs = by_index[i], b_by_index[i]
+                              if [o["class_id"] for o in lhs] != [o["class_id"] for o in rhs]:
+                                  comparable = False
+                                  continue
+                              for left, right in zip(lhs, rhs):
+                                  score_delta = max(score_delta, abs(left["score"] - right["score"]))
+                                  box_delta = max(box_delta, *(abs(x-y) for x,y in zip(left["box"], right["box"])))
+                          print(json.dumps({"source": source, "rep": rep, "threads": n, "input_frames": report["input_frames"], "inferred_indices": [f["frame_index"] for f in frames], "detections": sum(len(f["objects"]) for f in frames), "digest": digest, "byte_equal": digest == b_digest, "manifest_equal": manifest == b_manifest, "end_equal": end == b_end, "different_frames": different, "ordered_classes_comparable": comparable, "max_score_delta": score_delta if comparable else None, "max_box_delta": box_delta if comparable else None}, allow_nan=False), flush=True)
+          PY
