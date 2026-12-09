@@ -264,3 +264,8 @@ Componentes propios: `sanvic/preview.py`, `sanvic/preview_contours.py`, `sanvic/
 
 
 **Actualización #182:** integrada `4018b5f` tras 12/12 del head `c26b9378`, base vigente, primer lote piloto R2 Santiago concluido; sin criterio nuevo. #179 pendiente de lote de Miguel y revisión conjunta. Siguiente lote propio: adaptador de imágenes preparado para inferencia offline sin alterar contratos ni descargar medios. 28%.
+
+
+### Inferencia de imágenes preparadas — Santiago, 2026-12-09
+
+[#183](https://github.com/SantiagoMB7766/Sanvic/pull/183) `ea1119a` desde main `4018b5f`: adaptador offline de manifest/index/provenance/referencias de partición, SHA de PNG antes de decode, comprobación IHDR/dimensiones, una imagen a la vez, un modelo verificado por proceso CLI, máximo 1.000 forwards, 16 MiB por PNG y 256 MiB total, salida JSONL exclusiva. Mide carga e inferencia+normalización, no E/S/RSS incremental/energía. Pruebas sintéticas con prepare_images, detector doble, evaluate_streams y compare_admissions; CI 8/12 al corte, aún no merge. No ejecución neuronal real. Fuente candidata [YCB CC BY 4.0](https://ycb-benchmarks.s3.amazonaws.com/index.html), [BOP YCB-V MIT declarado](https://bop.felk.cvut.cz/datasets/) con vistas/escenas relacionadas y etiquetas de instancias no exhaustivas COCO; no admitir datos sin revisar contenido, alcance, grupos y procedencia exactos. No descargados. TAR original no accesible tras búsqueda y DNS directo falla de nuevo. #182 integrada 12/12, 28% (7/25). #179 piloto Santiago completado; Miguel notificado 7559057829. Las PR #177/#178/#181 sin revisión de Miguel visible; rama visual Miguel 8f3ff31 solo difiere en copias de memorias respecto a su base, sin inferir código implementado. No intervenir.
