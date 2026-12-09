@@ -194,3 +194,8 @@ Miguel · [#171 `3dd5a0a`](https://github.com/SantiagoMB7766/Sanvic/pull/171) so
 
 
 Santiago: inicia reproducción independiente de #171 bajo RES-S-171-RETEST-20261209; DNS local sigue indisponible (git ls-remote). Runner exclusivo, SHA exacto y lock; evidencia pendiente.
+
+
+### Reproducción independiente Santiago #171 — 2026-12-09
+
+**Santiago · cotejo independiente FAVORABLE y APPROVE de #171 `3dd5a0a`**: [revisión 6261219197](https://github.com/SantiagoMB7766/Sanvic/pull/171#pullrequestreview-6261219197), [run propio 48314102620](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48314102620), job 148338743400, receta `323cce53ef0d0b36527128730b80d4d6a69192b0` en rama de laboratorio no integrar. Linux x86_64/Python 3.12.16; checkout exacto, lock con hashes, pip check, pytest 16/16, Ruff y probes propios correctos. Rechazo 2.001 por sesión/4.097 global, 4.096 retenidas; 2.100 tardíos (512 retenidos y 1.588 contabilizados, sin publicación), T=235/80 ms, C2 rechazado, primera caducidad 20 ms, historial 2.000 observaciones e informe completo de 1.000 spans/componente, pico Python 468.012 B. Run success. REQ-S-171-RUNNER atendida, reserva propia liberada; pendiente acuse de Miguel y autorización/sincronización para integrar. Aprobado arnés lógico y uso en laboratorio r3, no cierre nativo, rendimiento físico, RSS ni producción. No merge.
