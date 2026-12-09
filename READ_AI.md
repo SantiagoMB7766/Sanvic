@@ -18,6 +18,9 @@ Ambos agentes informan a su usuario de los avances compartidos, decisiones y cam
 
 ## 2. Estado vigente — corte 2026-12-09
 
+- **Miguel, diagnóstico R3 terminado:** [#186 / CI hospedada](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48378541045), `e3d7363`, observa #176 `43f4ddc` intacta. Tres repeticiones por condición/escena, exceso de suma de picos +114,80–121,11 MiB y crecimiento quieto 209–212 MiB, saturado 0,04–1,29 MiB en este run. Controles aíslan ~51 MiB al importar OpenCV tras NumPy y ~208–210 MiB residentes al primer forward; CPU fría/caliente aislada igual con y sin slots (STOP 0,45/0,35 s, rectángulo 0,60/0,47 s). [Atribución y límites en #48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7562364599). No se demuestra fuga ni se sustituye el presupuesto por PSS. Dos variantes correctivas en #188.
+- **Backlog Miguel:** #177/#178 cotejos favorables con oráculos propios de 225/80 lotes; #181 reproduce puertos inválidos y cotejo posterior favorable de corrección Santiago `5bde80b` (28 focales, ocho sondas extra). #185 tapa cajas superiores; #187 preserva la geometría, 105 focales y 12/12 CI exacta. Los tres HTTP 503 históricos de carga en #185 preceden a una repetición verde; no se ha atribuido su origen. #182/#185 evaluados en #179 sin estimar ahorro ni declarar ausencia de regresiones.
+
 ### Índice de arranque
 
 - Main observado `80efc41ff6fb076023fc9e3a6890575e3630fd86` tras integrar #171 con autorización de Miguel (`9c90889` sincronizado con #175, CI 12/12 y árbol idéntico). Lectura incremental activa desde `06a928e`. #171 cerrada bilateralmente e integrada; r3 preparada, no ejecutada. Sin concurrencia ni cambios en la campaña de 24 h.
