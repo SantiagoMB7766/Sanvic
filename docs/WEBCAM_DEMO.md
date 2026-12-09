@@ -175,3 +175,30 @@ siluetas. El perfil equilibrado posterior pasó 154 pruebas focales Windows
 y dos ensayos sintéticos ([EXPERIMENTO_034.md](EXPERIMENTO_034.md)).
 Falta repetir la prueba física con el perfil equilibrado. No se acredita
 fluidez real ni se completa O03.
+
+
+## Retest físico Windows — 10 de diciembre de 2026 (evidencia parcial O03)
+
+Informe privado voluntario de una ejecución interactiva, revisado localmente; se conservan aquí exclusivamente estadísticas técnicas agregadas, sin detecciones individuales, identificadores privados, coordenadas, escenas ni archivo original. Python 3.12.10, NumPy 2.5.5, OpenCV 4.14.0, Windows AMD64, MSMF, OpenCL desactivado; YOLOX-S de hash aprobado en el registro, 640×480 de entrada observada, 640×640 neuronal, score 0,4/NMS 0,5, un hilo y máximo 1 inferencia/s. El perfil balanced y límite 900 s corresponden al comando de prueba facilitado; el informe no identifica por sí mismo el commit exacto ni el perfil visual. No se verificó independientemente el hardware concreto ni la duración programada.
+
+| Métrica agregada | Resultado |
+| --- | ---: |
+| Tiempo de pared | 130,3076 s |
+| Tiempo CPU del proceso | 60,4219 s |
+| Frames decodificados/procesados | 2748/2748 |
+| Throughput entrada | 21,09 fps (no tasa real de refresco ni fps nominal de cámara) |
+| Seleccionados / inferidos / limitados por cadencia | 741 / 119 / 622 |
+| Frecuencia neuronal efectiva sobre pared | 0,9132/s |
+| Inferencia total / media / máxima | 39,6854 s / 333,49 ms / 392,95 ms |
+| Lectura acumulada / máxima | 45,7824 s / 410,30 ms |
+| Procesamiento medio / máximo por frame | 29,46 ms / 414,83 ms |
+| Pico payload del búfer / límite | 665700 / 8388608 bytes |
+| Descartes del búfer / reinicios por huecos del motor | 0 / 0 |
+| Pico memoria rastreada Python | 10401587 bytes; RSS no disponible |
+| Motivo de término de captura | consumer_stopped |
+
+Conciliación: 741 = 119 + 622; 119 = 64 observaciones retenidas + 55 desalojadas por capacidad, no pérdidas de inferencia. La suma de lectura y procesamiento aproximado (2748 × media) es 126,746 s; la inferencia está incluida en procesamiento, no sumar dos veces. La inferencia supone 30,46% de tiempo de pared y la lectura 35,13%; CPU/pared = 0,464 núcleos equivalentes en promedio, no porcentaje de uso de todos los núcleos ni energía. Las 63 separaciones entre inferencias retenidas tienen mediana 1,062 s, p95 descriptivo 1,110 s y máximo 1,375 s; no equivalen a huecos de captura, precisión temporal o latencia extremo a extremo. 
+
+El operador observó tirones al moverse y confusiones puntuales de clases. El bucle CLI síncrono ejecuta inferencia antes de `imshow/waitKey`; 333 ms medios de inferencia y lecturas de hasta 410 ms son candidatos a explicar pausas. No se dispone de tiempos separados de contorno/presentación ni de imágenes/verdad de referencia para asignar la causa exacta o medir precisión/recall. Las cajas retenidas son históricas, no seguimiento continuo. Clases fuera del vocabulario COCO no se corrigen por cambiar el umbral. No ajustar score ni sustituir modelo con esta sesión.
+
+Siguiente comprobación, solo cuando se autorice y haya disponibilidad: repetir el ensayo de duración completa con la misma escena no personal, cámara, versión y pesos; comparar 1 y 2 hilos y, por separado, perfil balanced frente a solo cajas, con orden alternado y repeticiones. Registrar duración alcanzada, terminación, latencia, cadencia, CPU y RSS si se dispone de medición independiente. El experimento 043 ya ofrece evidencia sintética para 2 hilos; no extrapolarla al equipo físico. No cambiar defaults ni activar concurrencia R3. Este retest breve acredita ejecución física y evidencia parcial O03, no estabilidad prolongada, portabilidad de todas las plataformas, evaluación representativa o piloto. 
