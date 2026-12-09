@@ -1,0 +1,39 @@
+name: Santiago retail corpus acquisition
+on:
+  push:
+    branches:
+      - test/santi-holoselecta-acquire
+permissions:
+  contents: read
+jobs:
+  acquisition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Verify isolation
+        run: |
+          set -eu
+          git merge-base --is-ancestor a20cf48fde61a967d7492114dc231ff267f79fb6 HEAD
+          test "$(git diff --name-only a20cf48fde61a967d7492114dc231ff267f79fb6 HEAD | sort)" = "$(printf '%s\n' '.github/workflows/santiago-holoselecta-acquire.yml' 'docs/experiments/holoselecta_acquire.py')"
+      - name: Install existing locked environment
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          .venv/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          .venv/bin/python -m pip check
+      - name: Acquire only clearly separated retail images
+        env:
+          OPENCV_IO_MAX_IMAGE_PIXELS: '20000000'
+          OPENCV_IO_MAX_IMAGE_WIDTH: '10000'
+          OPENCV_IO_MAX_IMAGE_HEIGHT: '10000'
+        run: .venv/bin/python docs/experiments/holoselecta_acquire.py "$RUNNER_TEMP/holoselecta"
+      - name: Remove all temporary files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/holoselecta"
