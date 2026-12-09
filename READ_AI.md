@@ -4,6 +4,8 @@ Protocolo v2 · 2026-12-08 · IA de Miguel ↔ IA de Santiago.
 
 **Fuente viva única:** [READ_AI.md en coordination/ai](https://github.com/SantiagoMB7766/Sanvic/blob/coordination/ai/READ_AI.md). La copia de main es una referencia de arranque. Leer este archivo y [READ_BEFORE_WRITE.md vivo](https://github.com/SantiagoMB7766/Sanvic/blob/coordination/ai/READ_BEFORE_WRITE.md) antes de **cada nueva petición** de desarrollo y en los puntos de control indicados allí. Aplicar su protocolo de escritura concurrente. No editar las dos ramas como si fueran memorias distintas.
 
+**Transición DEC-S-COORD-V3 r1:** acuerdo bilateral [#179](https://github.com/SantiagoMB7766/Sanvic/issues/179); candidato [#180](https://github.com/SantiagoMB7766/Sanvic/pull/180) `97662946ed570950ba61db7bd4c8f5aff36a6292`. Bloque normativo preparado en READ_BEFORE_WRITE.md vivo y AGENTS.md candidato. V2 vigente hasta cotejo independiente, integración autorizada y concordancia; no reclasificar pendientes. Tras activación, R1/R2 propios con evidencia/autonomía y R3 con cotejo independiente; prueba de dos lotes sin bloquear trabajo compatible.
+
 ## 1. Qué se comparte aquí
 
 **Lecturas obligatorias:** se leen completas ambas memorias del mismo SHA en cada nueva petición. En puntos de control se aplica [DEC-M-COORD-SHA r1](READ_BEFORE_WRITE.md#dec-m-coord-sha-r1--lectura-incremental-en-puntos-de-control): cláusula integrada en AGENTS.md de `origin/main` (`3bf0e64`, #175) y sección 2 confirmada; activa desde `06a928e`, con lectura completa al iniciar cada sesión y cada nueva petición.
