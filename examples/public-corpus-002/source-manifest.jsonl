@@ -1,0 +1,8 @@
+{"kind":"corpus_manifest","schema_version":1}
+{"kind":"session","session_id":"s001","group_id":"g-textures","partition":"train","frame_count":1,"video_sha256":"7966caf324f6ba843118d98f7a07746d22f6a343430add0233eca5f6eaaa8fcf"}
+{"kind":"session","session_id":"s002","group_id":"g-stefan","partition":"train","frame_count":1,"video_sha256":"596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb"}
+{"kind":"session","session_id":"s003","group_id":"g-stefan","partition":"train","frame_count":1,"video_sha256":"f029226b28b642e80113d86622e9b215ee067a0966feaf5e60604a1e05733955"}
+{"kind":"session","session_id":"s004","group_id":"g-rachel","partition":"train","frame_count":1,"video_sha256":"cc02f8ca188b167c775a7101b5d767d1e71792cf762c33d6fa15a4599b5a8de7"}
+{"kind":"session","session_id":"s005","group_id":"g-grass","partition":"train","frame_count":1,"video_sha256":"b6b6022426b38936c43a4ac09635cd78af074e90f42ffa8227ac8b7452d39f89"}
+{"kind":"session","session_id":"s006","group_id":"g-textures","partition":"train","frame_count":1,"video_sha256":"c48615b451bf1e606fbd72c0aa9f8cc0f068ab7111ef7d93bb9b0f2586440c12"}
+{"kind":"end","sessions":6}

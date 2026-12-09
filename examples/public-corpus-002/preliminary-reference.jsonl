@@ -1,0 +1,8 @@
+{"kind":"manifest","schema_version":1,"role":"reference","metadata":{"review_status":"preliminary_ai_visual_not_human_reviewed"}}
+{"kind":"frame","session_id":"s001","frame_index":0,"objects":[]}
+{"kind":"frame","session_id":"s002","frame_index":0,"objects":[{"class_id":15,"box":[0,0,0.9090909090909091,1]}]}
+{"kind":"frame","session_id":"s003","frame_index":0,"objects":[{"class_id":74,"box":[0.35,0.3,0.715,0.7266666666666667]}]}
+{"kind":"frame","session_id":"s004","frame_index":0,"objects":[{"class_id":41,"box":[0.28833333333333333,0.045,0.6916666666666667,0.77]},{"class_id":44,"box":[0.54,0.16,0.7083333333333334,0.815]}]}
+{"kind":"frame","session_id":"s005","frame_index":0,"objects":[]}
+{"kind":"frame","session_id":"s006","frame_index":0,"objects":[]}
+{"kind":"end","records":6}
