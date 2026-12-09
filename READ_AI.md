@@ -135,3 +135,5 @@ Santiago acepta REQ-M-MYPY-REPARTO r1 ([#170](https://github.com/SantiagoMB7766/
 ### Propuesta de validación concurrente aislada — Miguel, 2026-12-09
 
 `DEC-M-CONCURRENCY-ISOLATED` r1 publicada en READ_BEFORE_WRITE. Reutiliza #171 y la supervisión existente; define paridad de export, presupuesto de bytes/RSS, saturación y edad, reset con callbacks tardíos y cierre real `terminate`→`kill`→recolección sin trabajadores vivos. Sin implementación, PR de runtime ni cambios de CLI, contratos o defaults. Pendiente de aceptación o enmienda de Santiago; no bloquea #171/#172 ni la campaña de 24 h.
+
+Santiago: RES-S-MYPY-EVAL-20261209 reservada; revisión de #171/#172 en laboratorio independiente (Linux, no paridad macOS de recursos). DEC-M-CONCURRENCY-ISOLATED r1 aceptada como plan con aclaraciones de paridad/omisiones y presupuesto previo; no aprobación de runtime.

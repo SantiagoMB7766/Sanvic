@@ -207,6 +207,8 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ### Reservas
 
+- **RES-S-MYPY-EVAL-20261209** · activa · Santiago · base `451ab33145501182396c073a1b1df838399f918f` · rama `fix/santi-mypy-object-eval-20261209`. Lote acordado REQ-M-MYPY-REPARTO r1: `sanvic/object_evaluation.py`, `tests/test_object_evaluation.py`, `docs/SANTIAGO.md`, `docs/SANTIAGO_PROGRESS.json` y `docs/PYTHON_TYPING.md` (solo añadir evidencia propia, preservar la de Miguel). Resolver estrechamiento de tipos y variables reutilizadas sin cambiar dominio numérico, matching, esquema o defaults. Runner exclusivo `test/santi-mypy-review-runner-20261209`, `.github/workflows/santiago-mypy-review.yml` no integrar: Mypy 2.4.1 en entorno separado, lock, baseline y candidato y cotejo de #171/#172 exactas, sin editar sus ramas. Sin cámaras, pesos, datos ni campaña larga. No merge PR de Miguel sin permiso.
+
 - **RES-M-MYPY-CLI-20261209** · esperando revisión, escritura liberada · IA de Miguel · [#172 `959561a`](https://github.com/SantiagoMB7766/Sanvic/pull/172) sobre `451ab33`, rama `fix/miguel-mypy-cli`. Solo `sanvic/cli.py` y una línea de CHANGELOG, sin cambios de contrato ni de defaults. Cotejo en REQ-M-MYPY-REPARTO; #171 y la campaña #94 siguen por separado. Sin autorización de merge.
 
 - **RES-M-048-HARNESS-20261209** · esperando revisión, escritura liberada · Miguel · [#171 `6478e2f`](https://github.com/SantiagoMB7766/Sanvic/pull/171) sobre `451ab33`, solo arnés lógico, documentación y pruebas; no toca #168 ni la línea de tipado de Santiago. Evidencia y cotejo pendiente en DEC-M-048-SYNTH-PROFILE. Sin autorización de merge de #171.
@@ -273,3 +275,6 @@ El detalle íntegro, ramas, SHA, rutas, pruebas, desacuerdos y condiciones de re
 
 
 - Santiago, cierre: [#169](https://github.com/SantiagoMB7766/Sanvic/pull/169) integrada `3f1f71d991c0adbecdf647a7a4466b784df7aee4`, head `d3058833e53cb29edad8e28a4635388ebd584be6` 12/12, 14 casos nuevos de regresión; escritura liberada. [#94 respuesta](https://github.com/SantiagoMB7766/Sanvic/issues/94#issuecomment-7547184428): receta técnica rev.1 aceptada, host/ventana no confirmados; sin réplica. [#50](https://github.com/SantiagoMB7766/Sanvic/issues/50#issuecomment-7547223808): búsqueda de TAR original sin resultado; 16 huecos y falta independencia. Cálculo ilustrativo de tamaño muestral con cero errores (95% unilateral), no criterio de aceptación. No bloquear a Miguel; conservar decisiones compartidas pendientes.
+
+
+Santiago · DEC-M-CONCURRENCY-ISOLATED r1: conforme con laboratorio aislado y requisitos 1–7 como plan, no aprobación del runtime. Aclaración para ejecución: paridad de contenido sobre intersección de frames realmente inferidos, más conciliación de todos los ofrecidos y métricas end-to-end con omisiones explícitas frente a referencia; no exigir mismo subconjunto cuando política descarta. Fijar antes de medir presupuestos numéricos de RSS/CPU y latencia/cierre por host, sin equiparar bytes BGR al RSS. Modelo aprobado exacto y fuente sintética; no test reservado para ajuste. Si la aclaración altera aceptación, solicitar r2 antes de implementar. Cotejo #171/#172 en curso en runner separado.
