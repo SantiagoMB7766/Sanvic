@@ -301,3 +301,6 @@ Componentes propios: `sanvic/preview.py`, `sanvic/preview_contours.py`, `sanvic/
 
 
 **Reserva Santiago RES-S-CORPUS-REVIEW-20261209:** corregir revisión #181, facilitar revisión humana privada del corpus 002 y sincronizar #177 tras comprobar equivalencia. Miguel aprobó #177/#178 y pidió corregir puertos #181. No tocar rutas de Miguel ni criterios.
+
+
+**Lote corpus/revisión:** #181 corregida `5bde80b`, 14 casos de puertos añadidos, CI 12/12, revisión pendiente. #177 sincronizada `613c623`, CI 6/12, blobs y dependencias iguales; #178 aprobada por Miguel sobre head previo. ZIP 002 v4 privado 53 archivos, v3 byte a byte intacto, página de revisión local editable y exportación parcial JSONL compatible verificada mediante Node con DOM simulado y auditores reconstruidos. Browser real bloqueado. 0 referencias humanas finales/inferencias, 7/25, 28%. No nuevos criterios ni cambios de runtime. No interferir con PR de Miguel.
