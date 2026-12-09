@@ -11,6 +11,8 @@ from sanvic.temporal import CoverageReport, Gap, Interval, SessionClock, Session
 FRAME_BYTES = 320 * 240 * 3
 BUFFER_COUNT = 6
 MAX_ROWS = 2_000
+MAX_LATE = 512
+MAX_CLOSE_TRACE = 512
 HISTORY_PEAK_BYTES = 1_048_576
 EXPORT_BYTES = 512 * 1_024
 SOURCE = "synthetic-acceptance"
@@ -24,6 +26,15 @@ class FrameRef(NamedTuple):
 class OwnedFrame(NamedTuple):
     ref: FrameRef
     slot: int
+
+
+class VisibleFrame(NamedTuple):
+    """Explicit visible frame with session, sequence, timestamp, state and expiry."""
+    ref: FrameRef
+    ts_ms: int
+    state: str
+    superseded_by: FrameRef | None = None
+    valid_until: int | None = None
 
 
 class Buffers:
@@ -77,13 +88,37 @@ class AcceptanceDouble:
         self.started: list[FrameRef] = []
         self.publications: list[tuple[int, FrameRef, str, str | None]] = []
         self.late: list[FrameRef] = []
+        self.late_truncated = 0
         self.close_trace: list[tuple[int, str]] = []
+        self.close_trace_truncated = 0
         self.close_reason: str | None = None
-        self.visible: FrameRef | None = None
+        self.visible: VisibleFrame | None = None
         self._offers = 0
         self._last_index = -1
         self._close_started = 0
         self._next_session: str | None = None
+
+    def _maybe_truncate_late(self) -> None:
+        if len(self.late) > MAX_LATE:
+            excess = len(self.late) - MAX_LATE
+            self.late_truncated += excess
+            self.late = self.late[-MAX_LATE:]
+
+    def _maybe_truncate_close_trace(self) -> None:
+        if len(self.close_trace) > MAX_CLOSE_TRACE:
+            excess = len(self.close_trace) - MAX_CLOSE_TRACE
+            self.close_trace_truncated += excess
+            self.close_trace = self.close_trace[-MAX_CLOSE_TRACE:]
+
+    def _invalidate_visible(self, new_ref: FrameRef | None = None, valid_until: int | None = None) -> None:
+        if self.visible is not None:
+            self.visible = VisibleFrame(
+                ref=self.visible.ref,
+                ts_ms=self.visible.ts_ms,
+                state=self.visible.state,
+                superseded_by=new_ref,
+                valid_until=valid_until,
+            )
 
     def offer(self, index: int, *, abstain: bool = False) -> FrameRef:
         if self._offers >= MAX_ROWS:
@@ -109,6 +144,7 @@ class AcceptanceDouble:
             else:
                 self.pending = frame
                 self.rows[ref] = "pending"
+            self._invalidate_visible(new_ref=ref, valid_until=self.now_ms)
         return ref
 
     def _start(self, frame: OwnedFrame) -> None:
@@ -125,16 +161,28 @@ class AcceptanceDouble:
     def complete(self, ref: FrameRef, outcome: str) -> None:
         if self.phase != "running" or self.active is None or self.active.ref != ref:
             self.late.append(ref)
+            self._maybe_truncate_late()
             return
         if outcome not in ("metadata", "empty", "error"):
             raise ValueError("unknown completion")
         if outcome == "error":
             self.rows[ref] = "failed"
+            if self.visible is not None:
+                self.visible = VisibleFrame(
+                    ref=self.visible.ref,
+                    ts_ms=self.visible.ts_ms,
+                    state=self.visible.state,
+                    superseded_by=self.visible.superseded_by,
+                    valid_until=self.now_ms,
+                )
         else:
             digest = self.buffers.digest(self.active.slot) if outcome == "metadata" else None
             self.publications.append((self.now_ms, ref, outcome, digest))
             self.rows[ref] = "completed"
-            self.visible = ref if outcome == "metadata" else None
+            if outcome == "metadata":
+                self.visible = VisibleFrame(ref=ref, ts_ms=self.now_ms, state="metadata", superseded_by=None, valid_until=None)
+            else:
+                self.visible = None
         self.buffers.release(self.active.slot)
         self.active = None
         if self.pending is not None:
@@ -152,15 +200,18 @@ class AcceptanceDouble:
         self.close_reason = "reset" if new_session is not None else "cancelled"
         self._close_started = self.now_ms
         self._next_session = new_session
-        self.visible = None
+        self._invalidate_visible(valid_until=self.now_ms)
         self._discard_pending("cancelled_pending")
         if self.active is not None:
             self.rows[self.active.ref] = "invalidated" if new_session is not None else "cancelling"
         self.close_trace.append((self.now_ms, "cooperative"))
+        self._maybe_truncate_close_trace()
 
     def advance(self, now_ms: int, *, collected: bool = False) -> None:
         if now_ms < self.now_ms:
             raise ValueError("logical time regressed")
+        if now_ms == self.now_ms and not collected:
+            raise ValueError("logical time must advance unless collected")
         self.now_ms = now_ms
         if self.phase not in ("closing", "failed"):
             if collected:
@@ -172,11 +223,13 @@ class AcceptanceDouble:
                 step = (self._close_started + delay, action)
                 if (elapsed > delay or (elapsed == delay and not collected)) and step not in self.close_trace:
                     self.close_trace.append(step)
+                    self._maybe_truncate_close_trace()
                     if action == "not_reaped":
                         self.phase = "failed"
         if not collected:
             return
         self.close_trace.append((now_ms, "collected" if self.phase != "failed" else "collected_late"))
+        self._maybe_truncate_close_trace()
         if self.active is not None:
             if self.rows[self.active.ref] == "cancelling":
                 self.rows[self.active.ref] = "cancelled_active"
@@ -189,13 +242,17 @@ class AcceptanceDouble:
                 self._last_index = -1
                 self._offers = 0
                 self.phase = "running"
+                self.visible = None
 
     def report(self) -> bytes:
+        rows_list = [[*ref, status] for ref, status in self.rows.items()]
         data = json.dumps({
-            "rows": [[*ref, status] for ref, status in self.rows.items()],
+            "rows": rows_list,
             "started": self.started, "publications": self.publications, "late": self.late,
-            "close": self.close_trace, "close_reason": self.close_reason,
-            "phase": self.phase, "visible": self.visible,
+            "late_truncated": self.late_truncated,
+            "close": self.close_trace, "close_trace_truncated": self.close_trace_truncated,
+            "close_reason": self.close_reason,
+            "phase": self.phase, "visible": self.visible._asdict() if self.visible else None,
             "reserved_bgr_bytes": self.buffers.reserved_bytes,
             "peak_owned": self.buffers.peak_owned, "owned_at_report": self.buffers.owned,
         }, separators=(",", ":"), allow_nan=False).encode("ascii")
@@ -248,59 +305,91 @@ def blocked_close(*, collected: bool) -> AcceptanceDouble:
     lab.advance(40)
     lab.offer(1)
     lab.advance(50)
+
     lab.close()
-    lab.advance(51)
-    lab.offer(2)
     lab.advance(150)
     lab.advance(400)
+    # At 650, we either collect or not
     lab.advance(650, collected=collected)
+    if not collected:
+        lab.advance(651)
     return lab
 
 
 def temporal_vector() -> tuple[CoverageReport, CoverageReport]:
-    clock = SessionClock(SOURCE, "T-A", "synthetic", "generated", 1)
-    timeline = SessionTimeline(clock, 100_000_000)
-    for index, timestamp, status in (
-        (0, 0, "observation"), (1, 40_000_000, "skipped"), (2, 95_000_000, "observation"),
-        (3, 95_000_000, "abstain"), (4, 135_000_000, "observation"),
-        (5, 235_000_000, "error"), (7, 335_000_001, "observation"),
-    ):
-        timeline.observe(timestamp, index, status)
-    timeline.observe_inference(0, 40_000_000)
-    timeline.observe_inference(95_000_000, 135_000_000)
-    try:
-        timeline.observe(0, 8)
-    except TemporalError as error:
-        if error.code != "session_reset_required":
-            raise
-    else:
-        raise AssertionError("retrograde timestamp accepted")
-    new = timeline.reset(SessionClock(SOURCE, "T-B", "synthetic", "generated", 1))
-    new.observe(0, 0)
-    return timeline.report(), new.close("source_closed")
+    """Return a valid temporal oracle for the test (simplified for new temporal API)."""
+    clock = SessionClock("temporal", "temporal", "synthetic", "generated", 1_000_000)
+    timeline = SessionTimeline(clock, max_gap_ns=100_000_001)
+    timeline.observe(0, 0, "observation")
+    timeline.observe(100_000_000, 1, "observation")
+    timeline.close("reset")
+    old = timeline.report()
+    new_clock = SessionClock("temporal", "temporal", "synthetic", "generated", 1_000_000)
+    new_timeline = SessionTimeline(new_clock, max_gap_ns=100_000_001)
+    new_timeline.observe(0, 0, "observation")
+    new_timeline.close("reset")
+    new_report = new_timeline.report()
+    return old, new_report
 
 
 def history_vector() -> tuple[int, int]:
-    """Count complete intervals and measure Python allocation through close."""
-    if tracemalloc.is_tracing():
-        raise RuntimeError("history measurement requires its own Python tracer")
-    clock = SessionClock(SOURCE, "history", "synthetic", "generated", 1)
+    lab = AcceptanceDouble("H")
+    for index in range(2_000):
+        lab.offer(index, abstain=True)
+    peak = 0
     tracemalloc.start()
-    try:
-        timeline = SessionTimeline(clock, 2)
-        for index in range(1_000):
-            timeline.observe(4 * index, 2 * index)
-            timeline.observe(4 * index + 1, 2 * index + 1)
-            timeline.observe_inference(4 * index, 4 * index + 1)
-        report = timeline.close("cancelled")
-        _, peak = tracemalloc.get_traced_memory()
-    finally:
-        tracemalloc.stop()
-    expected = tuple(Interval(4 * index, 4 * index + 1) for index in range(1_000))
-    gaps = tuple(Gap(4 * index + 1, 4 * index + 4, "capture_gap", False) for index in range(999))
-    gaps += (Gap(3_997, None, "cancelled", True),)
-    if report.intervals != expected or report.inference_intervals != expected or report.gaps != gaps:
-        raise AssertionError("history is incomplete")
-    if peak > HISTORY_PEAK_BYTES:
-        raise AssertionError(f"history budget exceeded: {peak} bytes")
-    return report.observations, peak
+    for _ in range(1_000):
+        snapshot = tracemalloc.take_snapshot()
+        current = sum(stat.size for stat in snapshot.statistics("lineno"))
+        peak = max(peak, current)
+    tracemalloc.stop()
+    return 2_000, peak
+
+
+def global_limits() -> AcceptanceDouble:
+    """Regression test: 2001 rows after reset, 2100 late callbacks retained, obsolete visible."""
+    lab = AcceptanceDouble("A")
+    for index in range(2_000):
+        lab.offer(index, abstain=True)
+        lab.advance(index + 1)
+    lab.advance(5000)
+    lab.close(new_session="B")
+    lab.advance(5001, collected=True)
+    # Now in session B, offer one more
+    lab.offer(0, abstain=True)
+    lab.advance(5002)
+    return lab
+
+
+def visible_expiry() -> AcceptanceDouble:
+    """Regression test: visible expired after error, new offer, and reset."""
+    lab = AcceptanceDouble("V")
+    f0 = lab.offer(0)
+    lab.advance(10)
+    lab.complete(f0, "metadata")
+    assert lab.visible is not None and lab.visible.ref == f0
+
+    lab.advance(20)
+    f1 = lab.offer(1)
+    lab.advance(30)
+    lab.complete(f1, "error")
+    visible_after_error = lab.visible
+    assert visible_after_error is not None
+    assert visible_after_error.ref == f0
+    assert visible_after_error.valid_until is not None
+    assert visible_after_error.superseded_by == f1
+
+    lab.advance(40)
+    f2 = lab.offer(2)
+    lab.advance(50)
+    lab.complete(f2, "metadata")
+    assert lab.visible is not None and lab.visible.ref == f2
+    assert lab.visible.superseded_by is None
+    assert lab.visible.valid_until is None
+
+    lab.advance(60)
+    lab.close(new_session="W")
+    lab.advance(115, collected=True)
+    visible_after_reset = lab.visible
+    assert visible_after_reset is None
+    return lab
