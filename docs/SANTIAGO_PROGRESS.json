@@ -185,8 +185,8 @@
   ],
   "last_review": {
     "date": "2026-12-09",
-    "main_checked": "ae88617f6140821970b541206094174da65330dd",
-    "branch": "docs/santi-image-neural-regression-20261209",
+    "main_checked": "55b2de016d0ab1ba7c27ab2f63466ce31291b98a",
+    "branch": "feat/santi-grouped-object-comparison-20261209",
     "issue": 51,
     "integrated_before": 28,
     "integrated_after": 28,
@@ -202,10 +202,10 @@
       "C01",
       "C02"
     ],
-    "reason": "#183 integrada y regresión neuronal de imágenes generadas completada, sin nuevo criterio ni cambio de modelo.",
-    "checks": "#183 head ea1119a 12/12, 1979 passed/4 skipped Linux. Run 48363644312 job 148516638438, receta 862ba88c: 32 focales, pesos verificados, 4 procesos, 24 forwards, 6/6 admisiones comunes, filas frame/end iguales por repetición. YOLOX TP3/FP0/FN0, NanoDet TP1/FP0/FN2. Medias CPU 320,76/76,48 ms/imagen; pared 320,81/53,87 ms/imagen; RSS pico 360,59/134,95 MiB. No corpus real, energía ni rendimiento físico.",
+    "reason": "#189 integrada; comparación agrupada candidata conecta #177/#178/#182 y evaluador sin datos reales ni criterios nuevos.",
+    "checks": "#189 ec0f161 12/12, árbol igual a 55b2de0; réplica R3 #188 12/12 pares y 30/30 cierres (laboratorio, run 48394951687). Candidato agrupado: sintaxis local Python 3.13.5 y handoff temporal UTF-8, suite pendiente de CI por DNS.",
     "coordination": {
-      "notes": "v3 activa; #182 y #183 integradas, laboratorio no integrar. #177/#178/#181 cotejo v2 pendiente; #179 pendiente de lote de Miguel. RES-S-IMAGE-NEURAL-DOC-20261209, R1 propio, sin runtime/contratos/defaults."
+      "notes": "RES-S-GROUP-COMPARE-20261209 R2 propia; sin runtime, contratos, dependencias, defaults ni criterios. Cotejo R3 comunicado a Miguel, sin promoción."
     },
     "remaining_blockers": [
       "#50: recuperar o ampliar corpus autorizado, referencias revisadas y particiones independientes",
@@ -1102,6 +1102,37 @@
       "checks": "#182 head c26b9378: 12/12 controles, Linux 3.12 1967 passed/4 skipped; adaptador nuevo CI pendiente, sin inferencia representativa.",
       "coordination": {
         "notes": "v3 activa; primer lote R2 Santiago integrado, segundo reservado RES-S-IMAGE-INFERENCE-20261209. #177/#178/#181 conservan cotejo v2; Miguel trabaja pipeline visual."
+      },
+      "remaining_blockers": [
+        "#50: recuperar o ampliar corpus autorizado, referencias revisadas y particiones independientes",
+        "#51/#52: comparación neuronal representativa y evento observable acordado",
+        "#149: retest físico y estabilidad prolongada",
+        "#48/#56/#57/#58: contratos, integración y piloto autorizado pendientes"
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "main_checked": "ae88617f6140821970b541206094174da65330dd",
+      "branch": "docs/santi-image-neural-regression-20261209",
+      "issue": 51,
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "reason": "#183 integrada y regresión neuronal de imágenes generadas completada, sin nuevo criterio ni cambio de modelo.",
+      "checks": "#183 head ea1119a 12/12, 1979 passed/4 skipped Linux. Run 48363644312 job 148516638438, receta 862ba88c: 32 focales, pesos verificados, 4 procesos, 24 forwards, 6/6 admisiones comunes, filas frame/end iguales por repetición. YOLOX TP3/FP0/FN0, NanoDet TP1/FP0/FN2. Medias CPU 320,76/76,48 ms/imagen; pared 320,81/53,87 ms/imagen; RSS pico 360,59/134,95 MiB. No corpus real, energía ni rendimiento físico.",
+      "coordination": {
+        "notes": "v3 activa; #182 y #183 integradas, laboratorio no integrar. #177/#178/#181 cotejo v2 pendiente; #179 pendiente de lote de Miguel. RES-S-IMAGE-NEURAL-DOC-20261209, R1 propio, sin runtime/contratos/defaults."
       },
       "remaining_blockers": [
         "#50: recuperar o ampliar corpus autorizado, referencias revisadas y particiones independientes",
