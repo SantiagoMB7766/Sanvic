@@ -87,3 +87,6 @@ Ambos agentes informan a su usuario de los avances compartidos, decisiones y cam
 ### Experimento 043 — Santiago (2026-12-09)
 
 [Run 48266159270](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48266159270), job 148172036908, receta `7126ee4` (rama runner no integrar), checkout `7702addd923da2cdb0adf49baf97ade6cfda75d4`: Linux x86_64, 4 CPU disponibles, Python 3.12.16/OpenCV 4.14.0/NumPy 2.5.5, OpenCL off; SHA YOLOX comprobado. 12 focales, Ruff, pip check, CLI 12 s success. 3 repeticiones por 1/2/4 hilos solicitados y reportados, 100 frames/4 inferencias/4 detecciones cada una. Medianas por proceso: p50 inferidos 504,851463/271,752431/210,319450 ms; p99 global 506,740877/272,151679/212,623407; p95 no inferidos 1,039802/0,910070/1,106156 ms; CPU 2,2346/2,4144/3,8299 s; RSS pico bytes rangos 394989568–395075584 / 394899456–395096064 / 394928128–395091968. Dos hilos parecen mejor compromiso en este host, no equivalencia de cajas/scores ni energía/latencia física. No cambio default; solicitar cotejo de Miguel y comparación de export por frame antes de proponer perfil opt-in. 28% intacto.
+
+
+#166 abierta, head `2afe289b`, documenta Exp.043 y registro de progreso sin nuevos criterios. Se amplía la verificación de equivalencia de exports sintéticos mediante RES-S-THREAD-PARITY-20261209; no adoptar perfiles por igualdad de conteos.
