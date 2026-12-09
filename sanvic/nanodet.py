@@ -51,9 +51,15 @@ def prepare_input(frame: np.ndarray) -> tuple[np.ndarray, tuple[int, int, int, i
         canvas = frame
     else:
         canvas = np.zeros((INPUT_SIZE, INPUT_SIZE, 3), dtype=np.uint8)
-        canvas[top : top + rh, left : left + rw] = cv2.resize(
-            frame, (rw, rh), interpolation=cv2.INTER_AREA
-        )
+        roi = canvas[top : top + rh, left : left + rw]
+        if (rw, rh) == (width, height):
+            roi[:] = frame
+        else:
+            resized = cv2.resize(
+                frame, (rw, rh), dst=roi, interpolation=cv2.INTER_AREA
+            )
+            if resized is not roi:
+                roi[:] = resized
     blob = cv2.dnn.blobFromImage(canvas, swapRB=True, ddepth=cv2.CV_32F)
     blob -= np.asarray(MEAN, dtype=np.float32).reshape(1, 3, 1, 1)
     blob /= np.asarray(STD, dtype=np.float32).reshape(1, 3, 1, 1)

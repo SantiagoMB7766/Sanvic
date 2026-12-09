@@ -14,11 +14,14 @@ def _compensated_motion(gray: np.ndarray, previous: np.ndarray) -> tuple[float, 
     spatial grid is deterministic and is not an estimate of semantic activity.
     """
     sy, sx = ((n + 31) // 32 for n in gray.shape)
-    sample = (
-        gray[::sy, ::sx].astype(np.int16) - previous[::sy, ::sx].astype(np.int16)
+    sample = np.subtract(
+        gray[::sy, ::sx], previous[::sy, ::sx], dtype=np.int16
     ).ravel()
     middle = (sample.size - 1) // 2
-    offset = int(np.partition(sample, middle)[middle])
+    # The signed difference is private; selecting in place keeps the same
+    # lower median, including even sample counts, without a second partition array.
+    sample.partition(middle)
+    offset = int(sample[middle])
     if offset:
         delta = cv2.subtract(gray, previous, dtype=cv2.CV_16S)
         difference = cv2.absdiff(delta, offset)

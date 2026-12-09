@@ -445,3 +445,39 @@ def test_exact_canvas_avoids_resize_and_preserves_input(layout, monkeypatch):
     np.testing.assert_array_equal(actual, expected)
     np.testing.assert_array_equal(frame, before)
     assert geometry == (1.0, 1.0)
+
+
+@pytest.mark.parametrize("shape", [(640, 320), (480, 640), (720, 1280), (1280, 720), (1, 5000)])
+@pytest.mark.parametrize("layout", ["normal", "reversed", "fortran"])
+def test_letterbox_direct_roi_matches_previous_path(shape, layout, monkeypatch):
+    import cv2
+
+    h, w = shape
+    frame = np.random.default_rng(41).integers(0, 256, (h, w, 3), dtype=np.uint8)
+    if layout == "reversed":
+        frame = frame[:, ::-1]
+    elif layout == "fortran":
+        frame = np.asfortranarray(frame)
+    before = frame.copy()
+    ratio = min(640 / w, 640 / h)
+    rw, rh = max(1, int(w * ratio)), max(1, int(h * ratio))
+    top = left = 0
+    geometry = (rw / w, rh / h)
+    resize = cv2.resize
+    canvas = np.full((640, 640, 3), 114, dtype=np.uint8)
+    canvas[top:top + rh, left:left + rw] = resize(
+        frame, (rw, rh), interpolation=cv2.INTER_LINEAR
+    )
+    expected = cv2.dnn.blobFromImage(canvas, swapRB=True, ddepth=cv2.CV_32F)
+    calls = []
+
+    def spy(src, size, **kwargs):
+        calls.append(kwargs["dst"].shape)
+        return resize(src, size, **kwargs)
+
+    monkeypatch.setattr(cv2, "resize", spy)
+    actual, transform = prepare_input(frame)
+    assert transform == geometry
+    assert calls == ([] if (rw, rh) == (w, h) else [(rh, rw, 3)])
+    np.testing.assert_array_equal(actual, expected)
+    np.testing.assert_array_equal(frame, before)

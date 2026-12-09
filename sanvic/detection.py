@@ -167,9 +167,16 @@ def prepare_input(frame: np.ndarray) -> tuple[np.ndarray, tuple[float, float]]:
         canvas = frame
     else:
         canvas = np.full((INPUT_SIZE, INPUT_SIZE, 3), 114, dtype=np.uint8)
-        canvas[:resized_height, :resized_width] = cv2.resize(
-            frame, (resized_width, resized_height), interpolation=cv2.INTER_LINEAR
-        )
+        roi = canvas[:resized_height, :resized_width]
+        if (resized_width, resized_height) == (width, height):
+            roi[:] = frame
+        else:
+            resized = cv2.resize(
+                frame, (resized_width, resized_height), dst=roi,
+                interpolation=cv2.INTER_LINEAR,
+            )
+            if resized is not roi:
+                roi[:] = resized
     blob = cv2.dnn.blobFromImage(canvas, swapRB=True, ddepth=cv2.CV_32F)
     return blob, (resized_width / width, resized_height / height)
 
