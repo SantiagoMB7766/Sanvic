@@ -554,3 +554,48 @@ def test_valid_unit_number_boundaries(value):
     else:
         with pytest.raises(ValueError):
             ObjectEvaluator(min_iou=value)
+
+
+@pytest.mark.parametrize("base", [int, float])
+def test_numeric_subclasses_rejected_without_invoking_comparison(base):
+    class NonNative(base):
+        def __le__(self, other):
+            raise AssertionError("non-native comparison invoked")
+
+        def __ge__(self, other):
+            raise AssertionError("non-native comparison invoked")
+
+    value = NonNative(1)
+    with pytest.raises(ValueError):
+        pred(score=value)
+    with pytest.raises(ValueError):
+        Box(0, 0, value, 1)
+    with pytest.raises(ValueError):
+        ObjectEvaluator(min_iou=value)
+    with pytest.raises(ValueError):
+        ObjectEvaluator(score_threshold=value)
+
+
+def test_spoofed_type_equality_does_not_admit_a_non_native_scalar():
+    class Spoof(type):
+        def __eq__(self, other):
+            return other is int
+
+    class Fake(metaclass=Spoof):
+        def __le__(self, other):
+            return True
+
+        def __ge__(self, other):
+            return True
+
+    value = Fake()
+    # Equality-based membership would admit this non-native value.
+    assert type(value) in (int, float)
+    with pytest.raises(ValueError):
+        pred(score=value)
+    with pytest.raises(ValueError):
+        Box(0, 0, value, 1)
+    with pytest.raises(ValueError):
+        ObjectEvaluator(min_iou=value)
+    with pytest.raises(ValueError):
+        ObjectEvaluator(score_threshold=value)
