@@ -2,7 +2,17 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Estado vigente — pausa de estabilización, 8 de diciembre de 2026
+## Estado vigente — cierre de estabilización, 9 de diciembre de 2026
+
+Corte de código comprobado: `43d8f7be4459e80036edacbad24fb83c4e02c3da`. Las PR [#141](https://github.com/SantiagoMB7766/Sanvic/pull/141), [#156](https://github.com/SantiagoMB7766/Sanvic/pull/156), [#157](https://github.com/SantiagoMB7766/Sanvic/pull/157), [#159](https://github.com/SantiagoMB7766/Sanvic/pull/159), [#160](https://github.com/SantiagoMB7766/Sanvic/pull/160), [#161](https://github.com/SantiagoMB7766/Sanvic/pull/161), [#162](https://github.com/SantiagoMB7766/Sanvic/pull/162) y [#163](https://github.com/SantiagoMB7766/Sanvic/pull/163) están integradas. Las tres últimas PR de mantenimiento obtuvieron 12/12 controles cada una; se comprobó el árbol resultante. En el corte #163 no había issues ni PR abiertas; volver a consultar el remoto para conocer el estado posterior a este documento.
+
+- **IA y visión:** evaluación espacial/temporal y ranking estable, preprocesado con menos intermediarios, mediana inferior de iluminación y validación de entradas. Evidencia y límites en [035](EXPERIMENTO_035.md), [036](EXPERIMENTO_036.md), [037](EXPERIMENTO_037.md), [038](EXPERIMENTO_038.md), [039](EXPERIMENTO_039.md), [040](EXPERIMENTO_040.md) y [041](EXPERIMENTO_041.md). La tabla original del 039 fue rectificada; conservar la versión corregida. Los ensayos aislados no prueban ahorro de energía/RSS total ni precisión real.
+- **Siguiente paso propio:** medir latencia del recorrido completo con vídeo sintético y perfiles controlados; preparar retest físico autorizado. No cambiar concurrencia o contratos compartidos unilateralmente. Corpus autorizado: 16 fotografías, anotaciones/particiones y evaluación representativa aún pendientes.
+- **Miguel:** retomar desde las dos [memorias vivas](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai). Pendientes de respuesta por ID: mapa de DEC-S-MEMORY-COMPACT y DEC-S-SESSION-EFFICIENCY revisión 1. No bloquean mantenimiento independiente; los criterios operativos de #48 y el presupuesto temporal no quedan aprobados por cerrar GitHub.
+
+**7/25 criterios integrados (28%), 0 preparados, 72 puntos pendientes.** Sin nuevos criterios del MVP. Mantener el código estable; no iniciar fases nuevas por el cierre documental.
+
+## Revisión histórica — pausa de estabilización, 8 de diciembre de 2026
 
 Santiago solicita detener funcionalidades nuevas y priorizar integración,
 cierre de tareas y mantenimiento. Miguel acepta la pausa, pero objetó el archivo
