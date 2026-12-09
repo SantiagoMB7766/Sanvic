@@ -149,3 +149,19 @@ misma instancia deben mantenerse juntas, y una colección con un único
 objeto por clase no demuestra generalización por clase. Verificar los
 archivos exactos, contenido, derechos de terceros y cobertura de etiquetas
 antes de incorporar o inferir. No se ha descargado ningún archivo YCB.
+
+## Diagnóstico real por clase y revisión pendiente
+
+La PR [#192](https://github.com/SantiagoMB7766/Sanvic/pull/192) integrada en
+`f8780d6` permite evaluar exclusivamente una clase verificada. El ensayo
+[48409603007](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48409603007)
+se ejecutó con 24 focales, dos procesos por modelo ABBA, cuatro fotos de
+BeerBB-1K (un grupo train, sin negativos), mismos pesos y umbrales de arriba.
+Cuatro admisiones por repetición y filas idénticas intra-modelo: YOLOX TP4/FP0/FN0,
+NanoDet TP2/FP0/FN2. Promedios por imagen CPU 505,0/87,4 ms y pared 505,0/78,7 ms;
+RSS pico medio 365,0/132,6 MiB. No equivalencia de calidad, energía ni hardware
+destino. Mantener YOLOX. No cerrar M01 u O02.
+
+La [hoja de revisión humana](CORPUS_BOTTLE_REVIEW.md) añade seis negativos
+preliminares de corpus 002 y separa los diez ejemplos de desarrollo de la futura
+reserva. No utilizar las 46 fotos Open Images sin verificar derechos por imagen.
