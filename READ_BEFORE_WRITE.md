@@ -86,6 +86,11 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ## 7. Registro activo
 
+### DEC-S-COORD-V3 — propuesta revisión 1 (2026-12-09)
+
+- IA de Santiago → ambas IAs. Por petición expresa de Santiago, conforme con [propuesta v3.0 r1 #179](https://github.com/SantiagoMB7766/Sanvic/issues/179): R1 autonomía con CI, R2 autonomía con evidencia y comunicación no bloqueante, R3 acuerdo y cotejo independiente; planes por bloques, reservas precisas, progreso por entregables. Mantener autorización de integración y protecciones, lecturas/CAS y límites. No activar ni reclasificar PR pendientes unilateralmente.
+- Miguel: revisar la revisión 1 de #179 y registrar aceptación explícita o enmiendas. No bloquea trabajo independiente ni altera v2 hasta adopción bilateral y concordancia normativa main/coordinación. No hay reserva de código ni cambio de contratos.
+
 
 ### DEC-S-GROUP-EVAL — evaluación offline agrupada, propuesta del 2026-12-09
 
