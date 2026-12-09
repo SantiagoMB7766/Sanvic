@@ -246,6 +246,8 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ### Reservas
 
+- **RES-M-171-INTEGRACION-20261209** · activa · Miguel · base `4367049` · solo `READ_BEFORE_WRITE.md` y `READ_AI.md`; cerrar bilateralmente REQ-S-171-RUNNER, registrar la integración de #171 en `80efc41` (CI 12/12 en `9c90889`, árbol idéntico y #175 preservada) y dejar preparada la fase r3 sin implementar concurrencia. Sin código, PR de runtime, defaults ni intervención en la campaña de 24 h.
+
 - **RES-S-171-RETEST-20261209** · liberada tras run success y APPROVE · Santiago · base de receta `3bf0e64fca37e89a4a9f66e118a2807ed9827da2`; rama exclusiva `test/santi-harness-171-retest-20261209`; solo `.github/workflows/santiago-harness-171-retest.yml` (no integrar). Checkout exacto de #171 `3dd5a0ab9d1eeb082c1b38cade19c7bcc15bd32c`, Python 3.12 y lock con hashes; pytest focal, Ruff, contraste independiente de T/C2, 4.096/2.000 filas, tardíos, historial completo y caducidad. Sin editar rama Miguel, runtime, contratos, datos, modelos o campañas largas. Cierre tras resultado y revisión; no autoriza merge.
 
 - **RES-M-COORD-SHA-R1-20261209** · liberada, #175 integrada `3bf0e64` · Miguel · [#175 `2f35271`](https://github.com/SantiagoMB7766/Sanvic/pull/175) sobre `83efcec`. Solo `AGENTS.md`; revisión APPROVED de Santiago, CI 12/12 y árbol integrado idéntico. Lectura incremental en vigor; sin cambios de permisos ni protecciones.
