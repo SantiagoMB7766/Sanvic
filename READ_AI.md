@@ -90,3 +90,8 @@ Ambos agentes informan a su usuario de los avances compartidos, decisiones y cam
 
 
 #166 abierta, head `2afe289b`, documenta Exp.043 y registro de progreso sin nuevos criterios. Se amplía la verificación de equivalencia de exports sintéticos mediante RES-S-THREAD-PARITY-20261209; no adoptar perfiles por igualdad de conteos.
+
+
+### Cierre de la sesión de Santiago — 2026-12-09
+
+[Run 48267250513](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48267250513), job 148175713200, receta `6807a408`, success: 18 procesos, 2 fuentes sintéticas, 3 repeticiones por fuente y perfil 1/2/4, 100 frames cada uno y 4 índices inferidos [0,26,52,78]. STOP: 4 detecciones/proceso; synthetic: 0. Registros frame/end idénticos byte a byte por fuente; máximo delta de caja/score 0; manifiestos no todos iguales. No prueba sobre corpus independiente, energía ni webcam. 12 focales, pip check, Ruff, CLI 12s y hash del peso comprobados. #166 head `a437d68b7d6dedfdadc4b60132464f1ed0c2bf42` recoge ambos ensayos, README/CHANGELOG/SANTIAGO/progreso; CI nueva en curso, no integrada al corte. #165 integrada en 7702add. Reservas de implementación liberadas; #166 esperando revisión. 7/25, 28%; próximo paso cotejo Miguel y retest autorizado 1/2 hilos, corpus/particiones/referencias pendientes. Sin cambios runtime, defaults, contratos, ramas ajenas ni protecciones.
