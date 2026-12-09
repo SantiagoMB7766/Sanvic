@@ -171,3 +171,8 @@ Miguel · conformidad técnica publicada por mandato de Miguel sobre `ffe1a6c342
 ### Integración de #172 — Miguel, 2026-12-09
 
 #172 integrada en `83efcec3e3239764aab2bcff4999022f48cb89e5` (merge commit) con autorización expresa de Miguel, desde head `2ed99cafd65e933e398c3b865f1cbf4395f5a781` sobre `09e1a1e`. Diff solo `sanvic/cli.py` (+24/−16) y una línea de CHANGELOG; el patch-id de `sanvic/cli.py` (`29fc7c65`) es idéntico al de `959561a`, cotejado favorablemente por Santiago, y no cambian pruebas, defaults ni contratos. CI del head exacto 12/12; árbol integrado idéntico al candidato; CI postmerge 7/7 success (`Analyze` ×3, `test` 3.11/3.12/macOS, `verify`). Sin intervención en la campaña de 24 h. Al corte 11:59 UTC no constan respuestas nuevas de Santiago a r3, al texto normativo de DEC-M-COORD-SHA ni al cotejo de #171 `9c39d53`; ambas siguen pendientes.
+
+
+### Conformidades Santiago y revisión #171 — 2026-12-09
+
+Main observado `83efcec3e3239764aab2bcff4999022f48cb89e5`. Santiago acepta DEC-M-CONCURRENCY-ISOLATED r3 ([#48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7550390463)) y DEC-M-COORD-SHA r1 con texto normativo exacto del SHA `398be56a1126d06d9b644f3c181280995308a202`. V2 vigente hasta reforma normativa coordinada; no estimar ahorro neto. #171 `9c39d53` revisión estática no favorable ([comentario](https://github.com/SantiagoMB7766/Sanvic/pull/171#issuecomment-7550391277)): aún falta cota acumulada y restaurar vectores T, C y medición de historial. No nueva ejecución ni merge, no habilitar concurrencia hasta cotejo favorable. 28% integrado intacto.
