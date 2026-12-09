@@ -326,9 +326,12 @@ def supervise(state: Path, generation: str) -> int:
 
 def status(state: Path) -> dict:
     try:
-        return read_json(state / "status.json")
+        snapshot = read_json(state / "status.json")
     except FileNotFoundError:
         return {"phase": "stopped", "recent_events": [], "services": {}}
+    if not isinstance(snapshot, dict):
+        raise OperationError("Estado de instancia inválido.")
+    return snapshot
 
 
 def start(state: Path) -> dict:
@@ -429,9 +432,10 @@ def diagnose(state: Path, config: Config, *, detailed: bool) -> dict:
             except sqlite3.Error:
                 pass
         try:
-            versions = read_json(state / "runtime.json")["versions"]
-        except (FileNotFoundError, KeyError, TypeError):
-            versions = None
+            runtime = read_json(state / "runtime.json")
+        except FileNotFoundError:
+            runtime = None
+        versions = runtime.get("versions") if isinstance(runtime, dict) else None
         management = {}
         if active and snapshot.get("supervisor"):
             management["supervisor"] = _process_stats(snapshot["supervisor"])

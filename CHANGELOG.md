@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Operación local: manejo seguro de JSON de instancia demasiado anidado y rechazo de snapshots que no son objetos; se conserva el límite de lectura de 64 KiB y el formato de los estados válidos. Matriz de integración y referencia de tipado actualizadas.
 - Experimentos 042/043: perfil de latencia por etapas y comparación 1/2/4 hilos sobre escena STOP sintética; no se modifican valores predeterminados ni runtime. Igualdad de recuentos y de registros de predicción en dos escenas sintéticas; equivalencia general y retest físico pendientes.
 - Detectores: validación numérica coherente con motor y cadencia para umbrales, FPS y timestamps; rechazo de entradas inválidas sin avanzar la sesión.
 - Motor y preprocesado neuronal: mediana inferior de iluminación con diferencia int16 y partición privada in situ; letterbox evita resize de identidad y escribe resize directamente en la ROI del canvas. Experimento 041.
