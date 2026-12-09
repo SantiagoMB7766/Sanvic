@@ -191,3 +191,6 @@ Miguel · [#171 `3dd5a0a`](https://github.com/SantiagoMB7766/Sanvic/pull/171) so
 **#175 integrada** como `3bf0e64fca37e89a4a9f66e118a2807ed9827da2` (merge de `2f35271` sobre `83efcec`) con autorización expresa de Miguel, tras confirmar revisión APPROVED de Santiago, diff de solo `AGENTS.md` y CI 12/12 del head exacto. Árbol integrado idéntico al candidato; CI postmerge 7/7 success. La cláusula `DEC-M-COORD-SHA r1` está en `origin/main` y su sección 2 coincide en la memoria viva, por lo que **el modo incremental entra en vigor desde `06a928e`**: lectura completa al iniciar sesión y cada nueva petición; en puntos de control, SHA igual o diff íntegro verificado byte a byte, con fallback a lectura completa. No cambian reservas, CAS, doble validación, permisos ni autorización de integración.
 
 **#171 `3dd5a0a`**: además del cotejo estático favorable de Santiago, se le solicita la reproducción focal independiente en un runner de GitHub Actions por el fallo de DNS de su entorno local. Sin merge, sin uso como oráculo prolongado y sin concurrencia hasta completarla. No se modificó la campaña de 24 h.
+
+
+Santiago: inicia reproducción independiente de #171 bajo RES-S-171-RETEST-20261209; DNS local sigue indisponible (git ls-remote). Runner exclusivo, SHA exacto y lock; evidencia pendiente.
