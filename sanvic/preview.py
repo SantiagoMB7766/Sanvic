@@ -181,6 +181,19 @@ def draw_overlay(
     CONTOUR_FRESH = (255, 255, 0)    # Cyan (BGR) for fresh contours
     CONTOUR_HELD = (120, 120, 120)   # Darker gray for held contours
     
+    # Paint the status underneath detections so it cannot hide evidence.
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    age_text = (f"Analisis hace {state.age_seconds:.1f}s" if state.age_seconds is not None
+                else "Esperando analisis")
+    status_text = "RETENIDO" if (state.held and state.detections) else "EN VIVO"
+    message = f"{age_text} | score sin calibrar | {status_text}"
+    (status_width, status_height), status_base = cv2.getTextSize(message, font, 0.55, 1)
+    if status_width + 12 <= w and status_height + status_base + 8 <= h:
+        cv2.rectangle(view, (0, 0), (status_width + 11, status_height + status_base + 7),
+                      (20, 20, 20), -1)
+        cv2.putText(view, message, (6, status_height + 4), font, 0.55,
+                    TEXT_COLOR, 1, cv2.LINE_AA)
+
     for i, d in enumerate(state.detections):
         x1, y1, x2, y2 = (round(v) for v in d.box_xyxy)
         polygon = polygons[i] if i < len(polygons) else None
@@ -233,7 +246,7 @@ def draw_overlay(
         
         # Draw label background with rounded corners effect
         bg_color = HELD_BG if is_held else FRESH_BG
-        cv2.rectangle(view, 
+        cv2.rectangle(view,
                      (left, bottom - label_h),
                      (left + label_w, bottom + 2),
                      bg_color, -1, cv2.LINE_AA)
@@ -247,16 +260,3 @@ def draw_overlay(
         cv2.putText(view, text, (left + 5, bottom - baseline - 2),
                     cv2.FONT_HERSHEY_SIMPLEX, font_scale, TEXT_COLOR,
                     font_thickness, cv2.LINE_AA)
-    
-    # Draw status bar at top with solid dark background (no alpha channel in BGR24)
-    status_bar_h = 36
-    cv2.rectangle(view, (0, 0), (w, status_bar_h), (20, 20, 20), -1)
-    cv2.rectangle(view, (0, 0), (w, status_bar_h), (60, 60, 60), 1, cv2.LINE_AA)
-    
-    age_text = (f"Analisis hace {state.age_seconds:.1f}s" if state.age_seconds is not None
-               else "Esperando analisis")
-    status_text = "RETENIDO" if (state.held and state.detections) else "EN VIVO"
-    message = f"{age_text} | score sin calibrar | {status_text}"
-    
-    cv2.putText(view, message, (10, 24), cv2.FONT_HERSHEY_SIMPLEX,
-                0.55, (255, 255, 255), 1, cv2.LINE_AA)
