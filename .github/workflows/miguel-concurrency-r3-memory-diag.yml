@@ -1,0 +1,77 @@
+name: Miguel isolated concurrency r3 memory diagnosis
+
+on:
+  push:
+    branches: [test/48-miguel-r3-memory-diag]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  laboratory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.16"
+      - run: |
+          python -m venv .venv
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> $GITHUB_PATH
+      - run: |
+          pip install --no-cache-dir --only-binary=:all: -r requirements-dev.lock
+      - run: pip check
+      - name: Record environment
+        run: |
+          mkdir -p reports/r3-mem
+          {
+            git rev-parse HEAD
+            uname -a
+            lsb_release -a 2>/dev/null || cat /etc/os-release
+            python -VV
+            python -c "import cv2; print('OpenCV', cv2.__version__); print('threads', cv2.getNumThreads()); print('OpenCL', cv2.ocl.useOpenCL())"
+            python -c "import numpy; print('NumPy', numpy.__version__)"
+            pip freeze --all
+            env | grep -E '^SANVIC_' || true
+          } > reports/r3-mem/environment.txt
+      - name: Verify model hash
+        run: |
+          test -f /tmp/r3-yolox.onnx || true
+          python -c "
+import hashlib
+with open('/tmp/r3-yolox.onnx', 'rb') as f:
+    data = f.read(35858002 + 1)
+print(len(data), hashlib.sha256(data).hexdigest())
+" 2>/dev/null || echo "model not pre-staged"
+      - name: Run memory diagnosis
+        env:
+          SANVIC_CONCURRENCY_R3_MEM: "1"
+        run: |
+          set -o pipefail
+          python -m docs.experiments.concurrency_r3_memory_diag 2>&1 | tee reports/r3-mem/diagnosis.log
+      - name: Verify output
+        run: |
+          test -f docs/experiments/concurrency_r3_memory_diag.json
+          python -c "
+import json
+with open('docs/experiments/concurrency_r3_memory_diag.json') as f:
+    data = json.load(f)
+print('Scenes:', list(data['measurements'].keys()))
+for scene in data['measurements']:
+    print(f'  {scene}: variants={list(data[\"measurements\"][scene].keys())}')
+    for variant in data['measurements'][scene]:
+        phases = data['measurements'][scene][variant].get('phases', [])
+        print(f'    {variant}: {len(phases)} reps x {len(phases[0]) if phases else 0} phases')
+"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r3-memory-diagnosis
+          path: |
+            docs/experiments/concurrency_r3_memory_diag.json
+            reports/r3-mem/
+          retention-days: 30
