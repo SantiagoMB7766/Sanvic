@@ -1,8 +1,12 @@
 # Roadmap
 
+## Corte de mantenimiento — 9 de diciembre de 2026
+
+Las PR [#161](https://github.com/SantiagoMB7766/Sanvic/pull/161), [#162](https://github.com/SantiagoMB7766/Sanvic/pull/162) y [#163](https://github.com/SantiagoMB7766/Sanvic/pull/163) están integradas (base de código `43d8f7be4459e80036edacbad24fb83c4e02c3da`). Mejoran algoritmos y validación, sin nuevos criterios del MVP de Santiago (7/25, 28%). Prioridades al reanudar: perfil completo de latencia, corpus anotado con particiones independientes, contrato restante y validación física autorizada. Consultar [continuidad](SANTIAGO.md) y coordinación viva; no interpretar el cierre de issues como finalización de fases.
+
 ## Plan de ejecución por fases
 
-Las versiones 0.x describen la evolución técnica existente. Las fases de GitHub agrupan entregables y no son números de versión. No hay fechas comprometidas. La fase 1 está completada; **la fase 1.5 solo organiza y propone acuerdos**. Las fases siguientes son backlog y no se inician con esta PR.
+Las versiones 0.x describen la evolución técnica existente. Las fases de GitHub agrupan entregables y no son números de versión. No hay fechas comprometidas. La fase 1 está completada. La fase 1.5 organiza el reparto y los contratos: el adaptador sintético y el contrato temporal ya se integraron, pero los criterios operativos restantes no están acreditados. Las fases siguientes conservan sus dependencias y no se activan por el mantenimiento o el cierre administrativo.
 
 | Fase / milestone | Entregable y dependencias principales |
 |---|---|

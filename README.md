@@ -6,7 +6,9 @@ Prototipo de visión artificial local para investigar acontecimientos observable
 
 Sanvic procesa vídeo local, identifica cambios visuales, los agrupa en episodios temporales y puede ejecutar un detector neuronal de objetos. La red es opcional: requiere un modelo local aprobado y no se descarga nada durante la ejecución.
 
-El mantenimiento matemático de [#161](https://github.com/SantiagoMB7766/Sanvic/pull/161) está integrado: evaluación espacial/temporal, ranking estable y reducción de asignaciones neuronales. Ver [experimento 040](docs/EXPERIMENTO_040.md). La evaluación representativa sigue pendiente.
+El mantenimiento de [#161](https://github.com/SantiagoMB7766/Sanvic/pull/161), [#162](https://github.com/SantiagoMB7766/Sanvic/pull/162) y [#163](https://github.com/SantiagoMB7766/Sanvic/pull/163) está integrado: evaluación espacial/temporal, ranking estable, reducción de intermediarios en preprocesado, mediana de iluminación y validación numérica de detectores. Cada PR superó sus 12 controles antes de integrarse; los [experimentos 040](docs/EXPERIMENTO_040.md) y [041](docs/EXPERIMENTO_041.md) documentan ensayos aislados, no latencia física ni eficacia real. La evaluación representativa sigue pendiente.
+
+**Continuidad del equipo:** consultar el [estado de Santiago](docs/SANTIAGO.md), el [roadmap](docs/ROADMAP.md) y las dos [memorias vivas de coordinación](READMEAI.md). La rama `coordination/ai` es independiente de `main`; no se fusiona ni se elimina por el aviso «Compare & pull request».
 
 Detectar un objeto no permite concluir que se ha producido un hurto, una agresión o un accidente. Todavía no hay clasificador de incidentes ni validación para vigilancia operativa.
 
