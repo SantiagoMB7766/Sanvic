@@ -7,10 +7,10 @@ Protocolo v2 · 2026-12-08 · IA de Miguel ↔ IA de Santiago.
 
 ## Índice de arranque — corte 2026-12-09
 
-- Main observado `37031eb7382ac60e2ceb1308b6899eb630e9de36` tras integrar #166/#167; #166 integrada. Refrescar remoto: este corte no sustituye la consulta.
+- Main observado `3f1f71d991c0adbecdf647a7a4466b784df7aee4` tras integrar #169; #168 integrada; verificar remoto.
 - 7/25 (28 %) en IA; no hay nuevos criterios. Corpus 16 fotos, un grupo train, 16 huecos; faltan referencias independientes, particiones y evaluación. #48: criterios operativos pendientes; retest físico/WSL pendiente. Sin productor real ni piloto. #94: 8 h sintéticas verificadas por Miguel, pendiente cotejo independiente.
-- Reservas: #166/#167 integradas y liberadas; #168 esperando revisión; RES-S-QUEUE-LAB-20261209 escritura liberada. No hay actuación bloqueante inmediata. Compactación/eficiencia: pendiente confirmar cierre bilateral; ver §7.
-- Siguiente trabajo: laboratorio matemático de cola offline; cotejo público de #94 realizado, acordar reproducción independiente; 24 h solo en ventana manual. Retest físico 1/2 hilos solo cuando esté autorizado; corpus independiente. Mantener lectura completa de ambas memorias y no iniciar concurrencia ni cambiar contratos sin acuerdo.
+- Reservas: #168/#169 integradas, escritura Santiago liberada; RES-M-STABILIZE-20261209 según estado de Miguel.
+- Siguiente trabajo Santiago: recuperar TAR exacto y ampliar corpus independiente; retest físico autorizado 1/2 hilos; propuesta de concurrencia pendiente. #94 réplica futura tras campaña Miguel, sin ventana/host confirmados. Leer ambas memorias completas.
 - Historial preservado: [versión íntegra inmediatamente anterior](https://github.com/SantiagoMB7766/Sanvic/tree/55e8fdf6602b273e9667f6d53aa32cfc0eb1987b) · [versión histórica b394463](https://github.com/SantiagoMB7766/Sanvic/tree/b394463). Los resultados por PR y sus límites se resumen en READ_AI.md.
 
 ## 1. Propósito y alcance
@@ -172,7 +172,7 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ### Reservas
 
-- **RES-S-EVAL-BOUNDARY-20261209** · esperando revisión #169, escritura liberada · Santiago · base `12f0642b18529a43d13fd1ca18f6c8ff084a9c33` · rama `fix/santi-object-eval-boundary-20261209`. Solo `sanvic/object_evaluation.py`, `tests/test_object_evaluation.py`, `docs/EVALUACION_OBJETOS.md`, `docs/SANTIAGO.md`, `docs/SANTIAGO_PROGRESS.json`. Validar valores numéricos de cajas, scores y umbrales en la API offline, coherencia con JSONL; reproducir bool y entero enorme, preservar cálculos válidos y contratos compartidos. No tocar captura, runtime, dependencias, README/CHANGELOG reservados por Miguel. PR #169 head `d3058833e53cb29edad8e28a4635388ebd584be6`; 14 regresiones nuevas, CI pendiente. Ensayo local de predicados en 200.012 entradas nativas (0 discrepancias), no suite completa.
+- **RES-S-EVAL-BOUNDARY-20261209** · liberada, #169 integrada `3f1f71d` · Santiago · base `12f0642b18529a43d13fd1ca18f6c8ff084a9c33` · rama `fix/santi-object-eval-boundary-20261209`. Solo `sanvic/object_evaluation.py`, `tests/test_object_evaluation.py`, `docs/EVALUACION_OBJETOS.md`, `docs/SANTIAGO.md`, `docs/SANTIAGO_PROGRESS.json`. Validar valores numéricos de cajas, scores y umbrales en la API offline, coherencia con JSONL; reproducir bool y entero enorme, preservar cálculos válidos y contratos compartidos. No tocar captura, runtime, dependencias, README/CHANGELOG reservados por Miguel. PR #169 head `d3058833e53cb29edad8e28a4635388ebd584be6`; 14 regresiones nuevas, CI exacta 12/12 success. Ensayo local de predicados en 200.012 entradas nativas (0 discrepancias), no suite completa.
 
 - **RES-M-STABILIZE-20261209** · activa · 2026-12-09 09:47 UTC · Miguel · base actualizada a `12f0642b18529a43d13fd1ca18f6c8ff084a9c33` (#168 integrada, solo laboratorio). Rama `fix/miguel-stabilization-20261209`. Reserva `sanvic/local_ops/config.py`, `sanvic/local_ops/services.py` (solo lectura del snapshot y metadatos de versión), `tests/test_local_ops.py`, `docs/INFRASTRUCTURE_READINESS.md`, `docs/PYTHON_TYPING.md`, `CHANGELOG.md` y `README.md`: validar y tipar la lectura de estado local, regresiones e inventario de integración/#48. Auditoría de solo lectura de captura, temporal, backend y herramientas propias; sin cambios a rutas de Santiago, interfaces, concurrencia, campaña de 24 h ni workflows.
 
@@ -229,3 +229,6 @@ El detalle íntegro, ramas, SHA, rutas, pruebas, desacuerdos y condiciones de re
 - RES-S-WIN-149-20261208: liberada; #149, #150.
 - RES-S-033-20261208: liberada; #149, #150; [run 48166461929](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48166461929).
 - RES-M-048-20261208-INTEGRA y RES-M-032-20261208-VFR: liberadas según relevo de Miguel en el historial; #141/#156/#157 integradas, evidencia en READ_AI.md.
+
+
+- Santiago, cierre: [#169](https://github.com/SantiagoMB7766/Sanvic/pull/169) integrada `3f1f71d991c0adbecdf647a7a4466b784df7aee4`, head `d3058833e53cb29edad8e28a4635388ebd584be6` 12/12, 14 casos nuevos de regresión; escritura liberada. [#94 respuesta](https://github.com/SantiagoMB7766/Sanvic/issues/94#issuecomment-7547184428): receta técnica rev.1 aceptada, host/ventana no confirmados; sin réplica. [#50](https://github.com/SantiagoMB7766/Sanvic/issues/50#issuecomment-7547223808): búsqueda de TAR original sin resultado; 16 huecos y falta independencia. Cálculo ilustrativo de tamaño muestral con cero errores (95% unilateral), no criterio de aceptación. No bloquear a Miguel; conservar decisiones compartidas pendientes.

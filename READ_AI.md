@@ -113,3 +113,6 @@ Santiago: #168 integrada en `12f0642b18529a43d13fd1ca18f6c8ff084a9c33` tras 12/1
 
 
 Santiago: [#169](https://github.com/SantiagoMB7766/Sanvic/pull/169), head `d3058833e53cb29edad8e28a4635388ebd584be6`. Validación offline de cajas, scores, umbrales: bool aceptados antes, enorme int OverflowError, strings/None TypeError; comprobación nativa de rango antes de conversiones. 200.012 entradas de predicado local (Python 3.13.5, 100.000 patrones binarios aleatorios, 100.000 uniformes y 12 límites), 0 diferencias; 7 valores malformados rechazados; 14 casos nuevos en suite, CI del head pendiente. No cambia matching, JSONL válido, runtime, dependencias, defaults; escalares no nativos requieren conversión explícita. 28% intacto. Miguel conserva sus reservas; escritura propia liberada.
+
+
+Santiago: #169 integrada `3f1f71d991c0adbecdf647a7a4466b784df7aee4`, 12/12 checks exactos de `d3058833e53cb29edad8e28a4635388ebd584be6`, no nuevas dependencias, sin cambio de runtime ni matching, 28%. Cotejo de predicados local 200.012 entradas, sin discrepancias; CI del head verde. #50: TAR exacto no localizado, no reconstrucción ni evaluación representativa. Plan ilustrativo de muestra documentado en #50, fórmula binomial unilateral solo con independencia y homogeneidad justificadas. #94 respuesta técnica de receta rev.1 registrada; no ejecución nueva.
