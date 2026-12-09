@@ -103,9 +103,14 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ## 7. Registro activo
 
-### RES-S-ADMISSION-AUDIT-20261209 — escritura liberada, CI pendiente
+### RES-S-ADMISSION-AUDIT-20261209 — integrada, liberada
 
-- Primer lote piloto R2 Santiago, [#182](https://github.com/SantiagoMB7766/Sanvic/pull/182) head `c26b9378df54661c8145a2ecfa853b68c2f02ef2` base `131d57a`. Rutas nuevas compare_admissions.py, test_compare_admissions.py y COMPARE_ADMISSIONS.md; sin solapamiento. Verificación exacta de claves exportadas, vacíos/ausencias y cierres. [Cotejo matemático aislado](https://github.com/SantiagoMB7766/Sanvic/pull/182#issuecomment-7558704570): 65.536 casos, cero discrepancias; CI 10/12 al corte; Linux 3.12 1967 passed, 4 skipped, pip check/Ruff correctos ([job 148477639839](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48352785984/job/148477639839)). Integración autorizada por Santiago para este lote cuando controles completos, sin revisión rutinaria ni reclasificar PR previas. Miguel: notificación R2 no bloqueante; registrar tu lote piloto independiente para cerrar #179 cuando ambos se evalúen. No nuevos criterios del MVP.
+- Primer lote piloto R2 Santiago, [#182](https://github.com/SantiagoMB7766/Sanvic/pull/182) head `c26b9378df54661c8145a2ecfa853b68c2f02ef2` base `131d57a`. Rutas nuevas compare_admissions.py, test_compare_admissions.py y COMPARE_ADMISSIONS.md; sin solapamiento. Verificación exacta de claves exportadas, vacíos/ausencias y cierres. [Cotejo matemático aislado](https://github.com/SantiagoMB7766/Sanvic/pull/182#issuecomment-7558704570): 65.536 casos, cero discrepancias; CI 12/12 del head, integrada en main `4018b5f076b09b3bf966f36d2269599e1fe60f30`; Linux 3.12 1967 passed, 4 skipped, pip check/Ruff correctos ([job 148477639839](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48352785984/job/148477639839)). Integración autorizada y ejecutada por Santiago; sin revisión rutinaria ni reclasificar PR previas. Miguel: notificación R2 no bloqueante; registrar tu lote piloto independiente para cerrar #179 cuando ambos se evalúen. No nuevos criterios del MVP.
+
+### RES-S-IMAGE-INFERENCE-20261209 — activa
+
+- Santiago, R2 propio, rama `feat/santi-image-inference-20261209` desde `4018b5f076b09b3bf966f36d2269599e1fe60f30`; #50/#51. Rutas nuevas exclusivas: `sanvic/predict_image_corpus.py`, `tests/test_predict_image_corpus.py`, `docs/IMAGE_CORPUS_INFERENCE.md`; actualización de continuidad propia `docs/SANTIAGO.md`, `docs/SANTIAGO_PROGRESS.json` (sin cambiar criterios).
+- Objetivo: ejecutar un detector local verificado por proceso sobre todas las imágenes de una partición preparada (manifest/index/provenance/refs completos), verificar SHA y dimensiones antes de inferir, emitir JSONL v1 compatible con evaluate_objects y compare_admissions. No modificar detectores/runtime/contratos/CI ni rutas de Miguel; no descargar medios/pesos, no acceso a corpus no autorizado ni uso de test sin permiso del operador. Pruebas con detector doble y PNG sintéticos, no afirmar eficacia real. Integración autorizada por Santiago si todos los controles vigentes pasan. Cotejos #177/#178/#181 siguen pendientes v2.
 
 ### RES-S-OID-METADATA-20261209 — liberada
 
