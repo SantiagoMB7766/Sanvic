@@ -103,6 +103,11 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ## 7. Registro activo
 
+### RES-S-ADMISSION-AUDIT-20261209 — activa
+
+- Lote piloto v3 Santiago R2, rama `feat/santi-admission-audit-20261209` desde `131d57a49b078ccf7fddd285c890e61fdb65cd3e`. Rutas exclusivas nuevas: `sanvic/compare_admissions.py`, `tests/test_compare_admissions.py`, `docs/COMPARE_ADMISSIONS.md`.
+- Objetivo: diagnóstico offline de igualdad exacta de claves de predicción exportadas sobre referencias comunes: ambas/solo A/solo B/ninguna, vacíos explícitos frente a omisiones, EOF y hashes. Reutiliza FrameReader y new_output; no modifica contratos ni criterios de #51, no asegura inferencia real ni identidad de píxeles. Sin runtime, pipeline Miguel ni dependencias de #177/#178/#181. Aceptación: igualdad/desigualdad con recuentos marginales idénticos, casos negativos/vacíos, errores al final y oráculo de conjuntos; CI exigida. Autoriza integración de este lote R2 propio tras controles, por instrucción de Santiago en esta petición; sin reclasificar PR anteriores.
+
 ### RES-S-OID-METADATA-20261209 — liberada
 
 - Santiago: [#181](https://github.com/SantiagoMB7766/Sanvic/pull/181) head `8c58a6f7e39b5bb83bd5c81ecf48805648bf6e6c`, base `80efc41`. Tres rutas nuevas reservadas; escritura finalizada, no merge. Nueva cola local de revisión de metadatos/atribución Open Images V6, sin descarga ni derechos verificados. [Evidencia focal y perfil sintético](https://github.com/SantiagoMB7766/Sanvic/pull/181#issuecomment-7558172026): 14 passed, CLI publicación exclusiva, CI 11/12 success al corte. Cotejo de Miguel pendiente según v2, no bloquea trabajos independientes. Sin nuevos criterios del MVP.
