@@ -1,6 +1,8 @@
 import cv2
 import numpy as np
 import pytest
+from sanvic.detection import Detection
+from sanvic.preview import PreviewState, draw_overlay
 from sanvic.preview_contours import approximate_contour
 
 
@@ -83,3 +85,12 @@ def test_unsupported_visual_budget(value):
     frame, box = scene()
     with pytest.raises(ValueError, match="resolution"):
         approximate_contour(frame, box, max_side=value)
+
+
+@pytest.mark.parametrize("size", [(96, 640), (32, 64)])
+@pytest.mark.parametrize("held, color", [(False, (255, 220, 0)), (True, (160, 160, 160))])
+def test_status_preserves_top_detection(size, held, color):
+    frame = np.zeros((*size, 3), dtype=np.uint8)
+    detection = Detection(0, "person", 0.8, (18.0, 3.0, 38.0, 10.0))
+    draw_overlay(frame, PreviewState((detection,), 0.0, held))
+    assert tuple(frame[3, 25]) == color
