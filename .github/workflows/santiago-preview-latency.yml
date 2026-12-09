@@ -1,0 +1,64 @@
+name: Santiago preview latency laboratory
+on:
+  push:
+    branches:
+      - test/santi-preview-latency-runner-20261209
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 6de6a2fef758cc16870520c2bfedec1f4483e9d8
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Install locked environment
+        run: |
+          python -m venv .venv
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+      - run: python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+      - run: python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+      - run: python -m pip check
+      - run: python -m ruff check docs/experiments/042-preview-latency.py tests/test_preview_latency_experiment.py
+      - run: python -m pytest -q tests/test_preview_latency_experiment.py
+      - run: python -m sanvic.cli --seconds 12
+      - name: Explicit development model acquisition and verification
+        run: |
+          mkdir -p models/public
+          curl --fail --location --retry 2 --max-time 120 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox/object_detection_yolox_2022nov.onnx' -o models/public/yolox_s.onnx
+          curl --fail --location --retry 2 --max-time 120 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_nanodet/object_detection_nanodet_2022nov.onnx' -o models/public/nanodet_m.onnx
+          echo 'c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063  models/public/yolox_s.onnx' | sha256sum --check
+          echo '4b82da9944b88577175ee23a459dce2e26e6e4be573def65b1055dc2d9720186  models/public/nanodet_m.onnx' | sha256sum --check
+      - name: Repeat isolated synthetic profiles in alternating order
+        run: |
+          python - <<'PY'
+          import json, platform, statistics, subprocess, sys
+          cases = {
+              "no_model": [],
+              "yolox_boxes": ["--model", "models/public/yolox_s.onnx", "--profile", "boxes"],
+              "yolox_balanced": ["--model", "models/public/yolox_s.onnx", "--profile", "balanced"],
+              "nanodet_balanced": ["--model", "models/public/nanodet_m.onnx", "--detector", "nanodet", "--profile", "balanced"],
+          }
+          results = {case: [] for case in cases}
+          for rep in range(3):
+              order = list(cases) if rep % 2 == 0 else list(reversed(cases))
+              for case in order:
+                  raw = subprocess.check_output([sys.executable, "docs/experiments/042-preview-latency.py", "--seconds", "4", *cases[case]], text=True, timeout=120)
+                  report = json.loads(raw)
+                  assert report["input_frames"] == 100
+                  assert report["gui"] == "simulated_no_physical_display"
+                  assert (report["inferred_frames"] > 0) == (case != "no_model")
+                  results[case].append(report)
+                  print(json.dumps({"rep": rep + 1, "case": case, **report}, allow_nan=False), flush=True)
+          print("SUMMARY")
+          for case, reports in results.items():
+              def median(group, stage, key):
+                  values = [r["groups"][group]["stages"][stage][key] for r in reports if stage in r["groups"][group]["stages"]]
+                  return statistics.median(values) if values else None
+              print(json.dumps({"case": case, "input": [r["input_frames"] for r in reports], "inferred": [r["inferred_frames"] for r in reports], "detections": [r["detections_counted_across_frames"] for r in reports], "all_frame_p95_ms": median("all", "frame_total", "p95_ms"), "all_frame_p99_ms": median("all", "frame_total", "p99_ms"), "inferred_frame_p50_ms": median("inferred", "frame_total", "p50_ms"), "noninferred_frame_p95_ms": median("not_inferred", "frame_total", "p95_ms"), "prepare_p50_ms": median("inferred", "prepare", "p50_ms"), "decode_p50_ms": median("inferred", "decode", "p50_ms"), "detector_other_p50_ms": median("inferred", "detector_other", "p50_ms"), "detector_p50_ms": median("inferred", "detector", "p50_ms"), "overlay_p50_ms": median("inferred", "overlay", "p50_ms"), "cpu_seconds": statistics.median(r["cli_cpu_seconds"] for r in reports), "peak_rss_bytes": [r["resources"]["process_peak_rss_bytes"] for r in reports], "python": platform.python_version()}), flush=True)
+          PY
