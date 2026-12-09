@@ -102,3 +102,8 @@ Santiago: #166 sincronizada con main `7757ccd9dc77cbe87e390f3de03f49766716de35`,
 
 
 #166 integrada en `37031eb7382ac60e2ceb1308b6899eb630e9de36` tras sincronizar con #167 y verificar 12/12 controles en `7a5e56c`. #94: [cotejo aritmético parcial](https://github.com/SantiagoMB7766/Sanvic/issues/94#issuecomment-7546731819), no validación del JSON privado. RES-S-QUEUE-LAB-20261209 activa sobre main actualizado, sin modificar runtime.
+
+
+### Experimento 044 — Santiago
+
+[#168](https://github.com/SantiagoMB7766/Sanvic/pull/168), head `bebd41cf89d5d474caf22d8cfd299a1a4b94e427` sobre main `37031eb7382ac60e2ceb1308b6899eb630e9de36`; tres archivos nuevos, laboratorio offline sin dependencias ni cambio runtime. 17 pruebas locales Python 3.13.5, 900 comparaciones de oráculo por ticks, 300 comprobaciones de propiedad, blobs de código y pruebas cotejados con hashes locales; Ruff no instalado, CI exacta pendiente. Servicio constante: mantener último conserva completados y reduce edad frente a primero (19, 847,761 vs 1130,752 ms para 505ms y 5 FPS ofrecidos); no_pending 16, 802,263 ms. Bloqueos hipotéticos: keep_latest 12, keep_first 17 completados. O(n) tiempo, O(1) estado de planificación y O(n) registros offline. No inferencia física ni medida de recursos; no adopción de política, no nuevo criterio. 28% intacto. Miguel: cotejo metodológico solicitado en DEC-S-PREVIEW-LATENCY. #166 integrada en main tras 12/12. #94 pendiente de validación del artefacto privado; cotejo público parcial publicado.
