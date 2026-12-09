@@ -314,3 +314,6 @@ Componentes propios: `sanvic/preview.py`, `sanvic/preview_contours.py`, `sanvic/
 
 
 **Santiago:** fundador solicita conservación/gestión autónoma del corpus en GitHub. Se conserva copia privada persistente del ZIP 002 v4; DEC-S-PUBLIC-DEV-DATA r1 propuesta R3 para receta de lote público train separada de datos privados y test. No publicar hasta cotejo bilateral, no exigir tareas al usuario. Reserva de sincronización #177.
+
+
+**RES-S-BUNDLE-AUDIT-20261209:** auditoría automatizada directamente del ZIP privado, no extracción, no ejecución, sin datos ni cambios de contrato. Cotejar origen, preparado, referencias y procedencia, reutilizar lectores. R2 propio; no depende de la propuesta R3 de publicación.
