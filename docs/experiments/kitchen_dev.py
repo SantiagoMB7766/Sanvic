@@ -2,7 +2,8 @@
 
 Source: Younes & Asfour, KITchen (CC BY-SA 4.0), published viewer export.
 The annotations are source product instances, not exhaustive COCO Bottle.
-The partial reference is never used for inference or final evaluation.
+Visual inspection found that the oil SKU is a metal tin, not a bottle.
+No COCO reference is fabricated from product IDs; missing references are kept.
 """
 import hashlib
 import io
@@ -48,11 +49,10 @@ source.mkdir()
 cv2.setNumThreads(1)
 cv2.ocl.setUseOpenCL(False)
 entries=[]
-refs=[]
 all_boxes=0
 all_classes=set()
-positive=0
-boxes_count=0
+oil_frames=0
+oil_boxes=0
 seen=set()
 def jl(rows):
     return ("\n".join(json.dumps(x,separators=(",",":"),allow_nan=False) for x in rows)+"\n").encode()
@@ -81,19 +81,16 @@ for i,(stem,(blob,size)) in enumerate(sorted(FILES.items())):
         all_classes.add(o["c"])
         all_boxes+=1
         if o["c"]==108:
-            objs.append({"class_id":39,"box":[max(0,x1),max(0,y1),min(1,x2),min(1,y2)]})
+            objs.append(o["b"])
     if objs:
-        positive+=1
-        boxes_count+=len(objs)
-        # Partial oil-product candidate only. Missing reference for frames
-        # without this SKU is intentional: no asserted Bottle negatives.
-        refs.append({"kind":"frame","session_id":sid,"frame_index":0,"objects":objs})
+        oil_frames+=1
+        oil_boxes+=len(objs)
 manifest=jl([{"kind":"corpus_manifest","schema_version":1}]+[
  {"kind":"session","session_id":s,"group_id":"kitchen-lab","partition":"train","frame_count":1,"video_sha256":d}
  for s,n,d in entries]+[{"kind":"end","sessions":len(entries)}])
 index=jl([{"kind":"media_index","schema_version":1}]+[
  {"kind":"media","session_id":s,"relative_path":n} for s,n,d in entries]+[{"kind":"end","sessions":len(entries)}])
-labels=jl([{"kind":"manifest","schema_version":1,"role":"reference","metadata":{"scope":"source_oil_product_only_provisional_not_exhaustive_bottle"}}]+refs+[{"kind":"end","records":len(refs)}])
+labels=jl([{"kind":"manifest","schema_version":1,"role":"reference","metadata":{"scope":"no_exhaustive_coco_reference"}} , {"kind":"end","records":0}])
 verified=verify_media(io.BytesIO(manifest),io.BytesIO(index),source)
 prep=prepare_images(io.BytesIO(manifest),io.BytesIO(index),source,root/"prepared",max_images=6)
 out=root/"prepared"
@@ -108,12 +105,12 @@ for i,(_,name,_) in enumerate(entries):
     b=cv2.imdecode(np.frombuffer((out/"images"/f"frame_{i:012d}.png").read_bytes(),np.uint8),cv2.IMREAD_COLOR)
     assert np.array_equal(cv2.resize(a,(b.shape[1],b.shape[0]),interpolation=cv2.INTER_AREA),b)
 p=audit["partitions"]["train"]
-assert p["declared_frames"]==6 and p["annotated_frames"]==positive and p["negative_sessions"]==0
+assert p["declared_frames"]==6 and p["annotated_frames"]==0 and p["negative_sessions"]==0
 print("KITCHEN_DEV_RESULT",json.dumps({"source_revision":"2f635dbb74e95ff9c5e3e06eec01e6fd013923e6",
  "source_images":6,"source_labels":all_boxes,"source_product_classes":len(all_classes),
  "source_flags_confirmed":all_boxes,"upstream_test_images_excluded":3,"source_bytes":prep["source_bytes"],
  "png_bytes":prep["png_bytes"],"pixel_parity":6,"source_sequences":len({f["seq"] for f in frames.values()}),
- "conservative_groups":1,"oil_positive_candidates":positive,"oil_boxes":boxes_count,
- "unannotated_bottle_frames":6-positive,"verified_bottle_negatives":0,
+ "conservative_groups":1,"oil_tin_distractor_frames":oil_frames,"oil_tin_source_boxes":oil_boxes,
+ "unannotated_bottle_frames":6,"verified_bottle_negatives":0,
  "manifest_sha256":audit["manifest_sha256"],"reference_sha256":audit["annotation_sha256"],
  "human_review_sanvic":False,"test_opened":False,"inference":0,"media_published":0},sort_keys=True),flush=True)
