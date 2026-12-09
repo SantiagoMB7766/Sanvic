@@ -20,7 +20,7 @@ import cv2
 import numpy as np
 
 BASE = "https://data.mendeley.com/public-files/datasets/gz39ggf35n"
-ALLOWED = {"data.mendeley.com","api.data.mendeley.com","prod-dcd-datasets-public-files-eu-west-1.s3.eu-west-1.amazonaws.com","prod-dcd-datasets-public-files-eu-west-1.s3.amazonaws.com","prod-dcd-datasets-public-files-eu-west-1.s3-eu-west-1.amazonaws.com"}
+ALLOWED = {"data.mendeley.com","api.data.mendeley.com","drive.google.com","drive.usercontent.google.com","prod-dcd-datasets-public-files-eu-west-1.s3.eu-west-1.amazonaws.com","prod-dcd-datasets-public-files-eu-west-1.s3.amazonaws.com","prod-dcd-datasets-public-files-eu-west-1.s3-eu-west-1.amazonaws.com"}
 ROOT = Path(sys.argv[1])
 ROOT.mkdir(exist_ok=False)
 MAX_ARCHIVE = 512*1024**2
@@ -102,27 +102,56 @@ for folder in folders[:100]:
 archives=[e for e in eligible if name(e).lower().endswith(".zip") and 0<entry_size(e)<=MAX_ARCHIVE]
 result={"eligible_archives":len(archives),"acquired":False,"images":0,"boxes":0,
         "human_review_sanvic":False,"coco_mapping":False,"representative":False,"test_opened":False,"inference":0}
-if len(archives)!=1:
-    result["blocker"]="no_unique_separated_image_annotation_zip"
-    print("HOLOSELECTA_RESULT",json.dumps(result,sort_keys=True),flush=True)
-    sys.exit(0)
-
-e=archives[0]
-details=e.get("content_details") or {}
-url=details.get("download_url")
-expected=details.get("sha256_hash")
-if not isinstance(url,str) or not isinstance(expected,str) or not re.fullmatch(r"[a-fA-F0-9]{64}",expected):
-    result["blocker"]="missing_verifiable_download_or_digest"
-    print("HOLOSELECTA_RESULT",json.dumps(result,sort_keys=True),flush=True)
-    sys.exit(0)
-try:
-    raw=get(url,entry_size(e))
-except (OSError,ValueError) as exc:
-    result["blocker"]="download_failed_"+type(exc).__name__
-    print("HOLOSELECTA_RESULT",json.dumps(result,sort_keys=True),flush=True)
-    sys.exit(0)
-assert len(raw)==entry_size(e) and hashlib.sha256(raw).hexdigest()==expected.lower()
-result.update(acquired=True,archive_bytes=len(raw),archive_sha256=expected.lower())
+if len(archives)==1:
+    e=archives[0]
+    details=e.get("content_details") or {}
+    url=details.get("download_url")
+    expected=details.get("sha256_hash")
+    if not isinstance(url,str) or not isinstance(expected,str) or not re.fullmatch(r"[a-fA-F0-9]{64}",expected):
+        result["blocker"]="missing_verifiable_download_or_digest"
+        print("HOLOSELECTA_RESULT",json.dumps(result,sort_keys=True),flush=True)
+        sys.exit(0)
+    try:
+        raw=get(url,entry_size(e))
+    except (OSError,ValueError) as exc:
+        result["blocker"]="download_failed_"+type(exc).__name__
+        print("HOLOSELECTA_RESULT",json.dumps(result,sort_keys=True),flush=True)
+        sys.exit(0)
+    assert len(raw)==entry_size(e) and hashlib.sha256(raw).hexdigest()==expected.lower()
+    result.update(acquired=True,archive_bytes=len(raw),archive_sha256=expected.lower(),source="mendeley_v1",provider_digest_verified=True)
+else:
+    # Original authors' separate product-detection release, linked in the
+    # README of tobiagru/ObjectDetectionGroceryProducts at a7761f1.
+    # Do not download the combined Mendeley record. Require attachment
+    # metadata identifying the specific product-image release before reading.
+    url="https://drive.usercontent.google.com/download?id=1OofnsREqF1QNfUqZPZgcXu2VkWr2JUMA&export=download&confirm=t"
+    try:
+        with opener.open(urllib.request.Request(url,headers={"User-Agent":"Sanvic public corpus research"}),timeout=30) as f:
+            if not safe(f.geturl()):
+                raise ValueError("unapproved_final_host")
+            from email.message import Message
+            headers=Message()
+            headers["Content-Disposition"]=f.headers.get("Content-Disposition","")
+            attachment=headers.get_filename() or ""
+            ct=f.headers.get_content_type()
+            print("AUTHOR_ATTACHMENT",json.dumps({"name":attachment[:160],"type":ct,"content_length":f.headers.get("Content-Length")}),flush=True)
+            if not attachment.lower().endswith(".zip") or sensitive_name(attachment) or not ("holoselecta" in attachment.lower() or detection_name(attachment)):
+                raise ValueError("not_explicit_detection_attachment")
+            if ct not in ("application/zip","application/x-zip-compressed","application/octet-stream"):
+                raise ValueError("unexpected_attachment_type")
+            size=f.headers.get("Content-Length")
+            if size and int(size)>MAX_ARCHIVE:
+                raise ValueError("size_budget")
+            raw=f.read(MAX_ARCHIVE+1)
+            if len(raw)>MAX_ARCHIVE or (size and len(raw)!=int(size)) or not raw.startswith(b"PK"):
+                raise ValueError("incomplete_or_non_zip")
+        result.update(acquired=True,archive_bytes=len(raw),archive_sha256=hashlib.sha256(raw).hexdigest(),
+                      source="author_detection_link",provider_digest_verified=False)
+    except (OSError,ValueError) as exc:
+        result["blocker"]="author_attachment_failed_"+type(exc).__name__
+        result["http_status"]=getattr(exc,"code",None)
+        print("HOLOSELECTA_RESULT",json.dumps(result,sort_keys=True),flush=True)
+        sys.exit(0)
 with zipfile.ZipFile(io.BytesIO(raw)) as z:
     info=z.infolist()
     assert len(info)<=4000 and sum(i.file_size for i in info)<=MAX_EXPANDED
