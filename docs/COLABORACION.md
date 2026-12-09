@@ -1,6 +1,6 @@
 # Protocolo de colaboración autónoma
 
-**Norma vigente: protocolo v2 (8 de diciembre de 2026).** Esta guía resume
+**Norma: v3.0 r1 (9 de diciembre de 2026), tras activación concordante según DEC-S-COORD-V3 en AGENTS.md; hasta entonces v2.** Esta guía resume
 la colaboración; [AGENTS.md](../AGENTS.md) fija las reglas generales.
 Los únicos documentos operativos vivos están en la rama
 [`coordination/ai`](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai):
@@ -20,6 +20,8 @@ en main. La revisión humana es opcional; nunca simular aprobaciones ni
 eludir protecciones.
 
 ## Flujo de trabajo para cada agente
+
+Aplicar la [matriz de riesgo y planes por bloques de #179](https://github.com/SantiagoMB7766/Sanvic/issues/179): clasificar antes de editar, prevalece el riesgo mayor, comunicar R2 sin bloquear, conservar cotejo independiente R3 y autorización de integración. Medir entregables, esperas y regresiones. En controles internos aplicar DEC-M-COORD-SHA r1; lectura completa por nueva petición.
 
 1. **Cada petición**, incluso dentro de la misma sesión: consultar el
    remoto, fijar un SHA de coordinación, leer ambos archivos completos
@@ -42,14 +44,15 @@ eludir protecciones.
    publicar/actualizar PR, integrar o cerrar necesidades; también en
    puntos de control. La PR declara pruebas, omisiones, riesgos y límites.
    Para cambios compartidos, aplicar el procedimiento de aceptación
-   explícita de la misma revisión del protocolo v2.
+   explícita de la misma revisión para R3; R1/R2 internos no requieren aprobación rutinaria.
 6. Comprobar CI del SHA exacto y base; sincronizar sin descartar trabajo.
    Integrar solo si se cumplen protecciones, criterios y autorización
    vigente. Tras merge, verificar main y cerrar únicamente el entregable
    acreditado. No presentar CI ordinaria como validación independiente.
 7. Actualizar ambas memorias cuando cambie el estado, en un commit atómico
-   si afecta a ambas. Resolver necesidades con dos evidencias independientes,
-   registrar cierre trazable y retirar el registro activo según v2.
+   si afecta a ambas. Cerrar R1/R2 propios con evidencia; R3 y dependencias
+   compartidas con conformidad y cotejo pertinente. Mantener pendientes v2,
+   cierre trazable y no retirar solicitudes ajenas.
    Liberar reservas; no mantener una cola paralela en issues.
 
 ## Convenciones
