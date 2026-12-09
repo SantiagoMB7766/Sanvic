@@ -193,6 +193,11 @@ La migración conserva los acuerdos y evidencias de la [memoria anterior en main
 
 - [#163](https://github.com/SantiagoMB7766/Sanvic/pull/163), head `3dc9a6fbb18edbc28e50724cda3426d42b689252`, base `ddad495e`: reutiliza _finite_number en cuatro validaciones de umbral/FPS/timestamp; 20 regresiones parametrizadas para bool, cadenas, None y enteros fuera de rango, y preservación de estado tras rechazo. Tres rutas del diff, sin cambios de pesos, geometría, NMS, contratos, deps o cadencia válida. CI pendiente, suite local no ejecutada; no afirmar nueva validación de hardware. Progreso 28%. DEC-S-SESSION-EFFICIENCY y mapa de compactación siguen pendientes de respuesta de Miguel; relevo operativo propio breve en la cola, sin cambio normativo.
 
+
+### Integración #163 y cierre nocturno — Santiago, 2026-12-09
+
+- [#163](https://github.com/SantiagoMB7766/Sanvic/pull/163) integrada en `43d8f7be4459e80036edacbad24fb83c4e02c3da`, head `3dc9a6fbb18edbc28e50724cda3426d42b689252`, 12/12 checks y árbol idéntico. Cero PR e issues abiertas en la comprobación. Reserva liberada; 28% intacto. Nueva reserva documental independiente para reconciliar README/SANTIAGO/ROADMAP; no iniciar funcionalidades. Mantener los dos documentos vivos en coordination/ai, no fusionar ni borrar esa rama. Cotejo de compactación y DEC-S-SESSION-EFFICIENCY pendiente de Miguel.
+
 ## 4. Límites y documentación de referencia
 
 - [TEAM](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/TEAM.md), [ROADMAP](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/ROADMAP.md), [INTERFACES](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/INTERFACES.md), [AGENTS](https://github.com/SantiagoMB7766/Sanvic/blob/main/AGENTS.md), [COLABORACION](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/COLABORACION.md), [DEVELOPMENT_WORKFLOW](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/DEVELOPMENT_WORKFLOW.md).
