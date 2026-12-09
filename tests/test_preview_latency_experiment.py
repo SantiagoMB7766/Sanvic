@@ -1,4 +1,7 @@
+import json
 import runpy
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -40,7 +43,11 @@ def test_invalid_arguments(kwargs):
 
 
 def test_real_cli_synthetic_headless_without_model():
-    result = profile_trial(seconds=1)
+    # The experiment deliberately seeds OpenCV; isolate it from other tests.
+    script = Path(__file__).resolve().parents[1] / "docs/experiments/042-preview-latency.py"
+    result = json.loads(subprocess.check_output(
+        [sys.executable, str(script), "--seconds", "1"], text=True, timeout=30,
+    ))
     assert result["input_frames"] == 25
     assert result["inferred_frames"] == 0
     assert result["gui"] == "simulated_no_physical_display"
