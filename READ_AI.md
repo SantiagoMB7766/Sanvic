@@ -27,6 +27,9 @@ Ambos agentes informan a su usuario de los avances compartidos, decisiones y cam
 
 ### Evidencias integradas y límites
 
+- Santiago · candidato no integrado [#177](https://github.com/SantiagoMB7766/Sanvic/pull/177), head `a7cd80a`, base `80efc41`: núcleo offline de micro agregada, leave-one-group-out O(G), bootstrap pareado acotado, indefinidos explícitos. Módulo y tests con blobs verificados, 12 pruebas aisladas (300 juegos, 1950 exclusiones); Linux/Python 3.13.5, Counts transcrito, sin lock local. [Receta y CPU](https://github.com/SantiagoMB7766/Sanvic/pull/177#issuecomment-7556007264): re-suma alternativa vs resta, 5 repeticiones, 100/500/1000 grupos 8,213→0,257 / 214,732→1,288 / 789,060→2,429 ms CPU, deltas iguales. No bootstrap en tiempo medido, ni RSS/energía/inferencia. CI completa/cotejo pendientes al registrar. 28%, 7/25 integrados, 0 criterios preparados completos; conciliación y corpus siguen pendientes.
+- Santiago · réplica [#176](https://github.com/SantiagoMB7766/Sanvic/pull/176#issuecomment-7556008553) de `43f4ddc`, [48333587815](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48333587815): 24 focales, matriz 0/12 por RSS con los demás checks impresos en True; artefacto 16298689437. Solo logs/metadatos cotejados, no JSON crudos. No aprobación de r3, no ajuste de límite, no intervenir en diagnóstico Miguel ni #94.
+
 | Entrega | Estado y evidencia |
 | --- | --- |
 | #139/#142/#143/#152 | Integradas en `60d768e`, `7b23aea`, `7c28377`, `6b34574`. #142 distingue 503 storage_unavailable de 507 queue_full, preserva ingestión incompleta y no altera recuento por sondeo POST; causa histórica no atribuida. #143 verifica ID/revisión/decisión/motivo y reconcilia sin repetir POST. #152 watchdog coherente, 10/10 repeticiones macOS. [Relevo](https://github.com/SantiagoMB7766/Sanvic/issues/135#issuecomment-7529182158). |
