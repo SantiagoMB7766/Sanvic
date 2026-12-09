@@ -5,10 +5,11 @@ from pathlib import Path
 
 import pytest
 
+from sanvic.temporal import Gap, Interval
+
 MODULE = runpy.run_path(str(Path(__file__).resolve().parents[1] / "docs/experiments/048-synthetic-acceptance.py"))
 AcceptanceDouble = MODULE["AcceptanceDouble"]
 FrameRef = MODULE["FrameRef"]
-VisibleFrame = MODULE["VisibleFrame"]
 
 
 def test_saturation_conserves_offers_and_owns_copied_bgr():
@@ -86,10 +87,11 @@ def test_blocked_close_only_releases_active_after_confirmed_collection(
     assert lab.close_trace == [
         (50, "cooperative"), (150, "terminate"), (400, "kill"), (650, last_step),
     ]
-    # Only indices 0 and 1 are offered; no rejected_closing for index 2
     assert lab.rows == {
         FrameRef("C", 0): active_status, FrameRef("C", 1): "cancelled_pending",
+        FrameRef("C", 2): "rejected_closing",
     }
+    assert lab.started == [FrameRef("C", 0)]
     assert not lab.publications
     assert lab.buffers.owned == owned
     if not collected:
@@ -128,12 +130,16 @@ def test_history_limit_refuses_an_extra_row_without_evicting_any():
 
 def test_temporal_oracle_preserves_gap_and_only_explicit_inference():
     old, new = MODULE["temporal_vector"]()
-    # Basic validation that temporal oracle works with new API
-    assert old.observations >= 2
-    assert old.intervals  # has capture coverage intervals
-    assert old.first_ns is not None
-    assert old.last_ns is not None
-    assert new.observations == 1
+    assert (old.session_id, new.session_id) == ("T-A", "T-B")
+    assert (old.observations, old.ties, old.covered_ns) == (7, 1, 235_000_000)
+    assert old.intervals == (Interval(0, 235_000_000),)
+    assert old.inference_intervals == (Interval(0, 40_000_000), Interval(95_000_000, 135_000_000))
+    assert old.gaps == (
+        Gap(235_000_000, 335_000_001, "capture_gap", False),
+        Gap(335_000_001, None, "reset", True),
+    )
+    assert dict(old.status_counts) == {"observation": 4, "skipped": 1, "abstain": 1, "error": 1}
+    assert (new.observations, new.covered_ns, new.inference_intervals) == (1, 0, ())
 
 
 def test_full_history_stays_within_python_budget():
@@ -142,25 +148,69 @@ def test_full_history_stays_within_python_budget():
     assert 0 < peak <= 1_048_576
 
 
-def test_global_limits_rows_late_close_trace():
-    """Regression: 2001 rows after reset (2000 from A + 1 from B), late truncation declared."""
-    lab = MODULE["global_limits"]()
-    assert len(lab.rows) == 2_001  # 2000 from session A + 1 from session B
-    # All 2000 offers from session A were abstained, so no late callbacks
-    assert len(lab.late) == 0
-    assert lab.late_truncated == 0
-    assert lab.close_trace == [(5000, "cooperative"), (5001, "collected")]
-    assert lab.close_trace_truncated == 0
-    # No visible frame since all were abstained
+@pytest.mark.parametrize("outcome", ["empty", "metadata"])
+def test_global_budget_stops_offers_across_resets_and_bounds_stage_logs(outcome):
+    prefix = "session-00000000000000000000000" if outcome == "metadata" else ""
+    sessions = [prefix + name for name in "ABCD"]
+    lab = AcceptanceDouble(sessions[0])
+    expected = []
+    for session, count in zip(sessions[:3], (2_000, 2_000, 96), strict=True):
+        if lab.session != session:
+            lab.close(new_session=session)
+            lab.advance(lab.now_ms, collected=True)
+        for index in range(count):
+            ref = lab.offer(index)
+            lab.complete(ref, outcome)
+            expected.append(FrameRef(session, index))
+    with pytest.raises(RuntimeError, match="trace_budget: global row budget exhausted"):
+        lab.offer(96)
+    assert lab.phase == "closing" and lab.close_reason == "trace_budget"
+    with pytest.raises(RuntimeError, match="cannot replace"):
+        lab.close(new_session=sessions[3])
+    lab.advance(lab.now_ms, collected=True)
+    lab.complete(expected[-1], outcome)
+    with pytest.raises(RuntimeError, match="trace_budget: global row budget exhausted"):
+        lab.offer(97)
+    assert len(lab.rows) == len(lab.started) == len(lab.publications) == 4_096
+    assert list(lab.rows) == lab.started == [ref for _, ref, _, _ in lab.publications] == expected
+    assert set(lab.rows.values()) == {"completed"}
+    assert lab.late == [expected[-1]]
+    assert lab.phase == "closed" and lab.buffers.owned == 0
+    if outcome == "metadata":
+        with pytest.raises(RuntimeError, match="trace_budget: trace export budget exhausted"):
+            lab.report()
+    else:
+        assert json.loads(lab.report())["trace_budget"] is True
+
+
+def test_visible_expiry_keeps_first_deadline_through_later_errors_offers_and_reset():
+    lab = AcceptanceDouble("V")
+    first = lab.offer(0)
+    lab.advance(10)
+    lab.complete(first, "metadata")
+    lab.advance(20)
+    second = lab.offer(1)
+    expired = lab.visible
+    assert expired == MODULE["VisibleFrame"](first, 10, "metadata", second, 20)
+    lab.advance(30)
+    lab.complete(second, "error")
+    assert lab.visible == expired
+    lab.advance(40)
+    third = lab.offer(2)
+    lab.advance(50)
+    lab.complete(third, "error")
+    assert lab.visible == expired
+    lab.advance(60)
+    fourth = lab.offer(3)
+    lab.advance(70)
+    lab.complete(fourth, "metadata")
+    assert lab.visible == MODULE["VisibleFrame"](fourth, 70, "metadata")
+    lab.advance(80)
+    lab.close(new_session="W")
+    assert lab.visible == MODULE["VisibleFrame"](fourth, 70, "metadata", None, 80)
+    lab.advance(115, collected=True)
     assert lab.visible is None
-
-
-def test_visible_expiry_after_error_new_offer_and_reset():
-    """Regression: visible expired after error, new offer, and reset with metadata."""
-    lab = MODULE["visible_expiry"]()
-    report = json.loads(lab.report())
-    visible = report["visible"]
-    assert visible is None
+    assert json.loads(lab.report())["visible"] is None
 
 
 def test_late_truncation_counter_exact():
@@ -182,27 +232,26 @@ def test_late_truncation_counter_exact():
     assert len(lab.late) == 512
     # 598 late frames generated, 512 kept, 86 truncated
     assert lab.late_truncated == 86
+    assert json.loads(lab.report())["trace_budget"] is True
 
 
 def test_close_trace_truncation_counter_exact():
-    """Close trace truncates at MAX_CLOSE_TRACE with exact counter."""
-    # Use the close_trace directly by advancing time during closing phase
     lab = AcceptanceDouble("T")
-    lab.offer(0)
-    lab.advance(10)
-    lab.close()
-    # Advance through close steps many times to trigger truncation
-    for i in range(600):
-        lab.advance(100 + i * 10, collected=(i == 599))
-    # The close_trace should have cooperative, terminate, kill, not_reaped, and many collected steps
-    # But we only get 5 entries per close cycle, so we need a different approach
-    # Actually, let's just test that truncation works by directly manipulating
-    lab2 = AcceptanceDouble("T2")
-    for i in range(600):
-        lab2.close_trace.append((i, f"step_{i}"))
-        lab2._maybe_truncate_close_trace()
-    assert len(lab2.close_trace) == 512
-    assert lab2.close_trace_truncated == 88
+    expected = []
+    for index in range(130):
+        start = lab.now_ms
+        lab.close(new_session=f"T-{index}")
+        lab.advance(start + 350)
+        lab.advance(start + 400)
+        lab.advance(start + 600, collected=True)
+        expected.extend((
+            (start, "cooperative"), (start + 100, "terminate"),
+            (start + 350, "kill"), (start + 600, "collected"),
+        ))
+    assert lab.close_trace == expected[-512:]
+    assert lab.close_trace_truncated == 8
+    assert lab.phase == "running" and lab.session == "T-129"
+    assert json.loads(lab.report())["trace_budget"] is True
 
 
 def test_report_declares_truncation_and_visible_metadata():

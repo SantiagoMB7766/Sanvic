@@ -21,11 +21,14 @@ python -m pytest -q tests/test_synthetic_acceptance_experiment.py
 | S | Cinco ofertas: dos completadas (una vacía), una fallida, una reemplazada y una abstención. Solo se inician `S0`, `S2`, `S4`. Una prueba separada verifica que un resultado vacío limpia el visible. El hash de `S4` sigue correspondiendo a la captura tras mutar el origen y no se conserva BGR en las publicaciones. |
 | R | A queda invalidada y se cancela su espera antes de que B se admita. El callback tardío se descarta; solo se publica `B0`. Si la recolección llega tarde al reset, no se abre B. |
 | C | Se cancela el pendiente y se rechazan nuevas ofertas; confirmación en el límite lógico de 600 ms libera el activo sin publicar. Una confirmación ausente o tardía no habilita reemplazo ni convierte el fallo en éxito. El doble conserva el préstamo activo hasta la confirmación. |
-| Presupuestos | Seis `bytearray` BGR reales de 230.400 B, incluido el origen; 1.382.400 B de payload reservado, como máximo dos copias propias en las trazas S/R/C. El pool rechaza una séptima reserva. El exceso de 2.000 filas dispara el cierre del arnés sin borrar el historial. El adverso de 1.000 intervalos por componente comprueba el informe exacto, incluida la cola, y ≤1 MiB de pico Python durante el cierre. La salida de cada traza predeclarada se acota a 512 KiB. |
+| Presupuestos | Seis `bytearray` BGR reales de 230.400 B, incluido el origen; 1.382.400 B de payload reservado, como máximo dos copias propias en S/R/C. El pool rechaza una séptima reserva. Se conservan las 2.000 filas por sesión y se rechaza la oferta 4.097 de la ejecución: una fila, como máximo un inicio y una publicación por oferta admitida al registro. `trace_budget` declara exceso global o recorte de callbacks tardíos y pasos de cierre (512 de cada uno, con contadores exactos); un export mayor de 512 KiB se rechaza sin devolver JSON parcial. El adverso de 1.000 intervalos por componente comprueba el informe exacto, incluida la cola censurada, y ≤1 MiB de pico Python desde la construcción de `SessionTimeline` hasta su cierre. |
 
-Verificación focal en CPython 3.12.15/macOS ARM64: un pase del adverso
-midió 467.484 B de pico Python (incluido el cierre). Los bytes BGR son
-capacidad de las asignaciones del pool, no RSS. No se repiten aquí la
+El registro `visible` conserva el instante de la primera invalidación y
+la oferta que lo sustituyó, si la hubo; errores y ofertas posteriores
+no extienden su vigencia. Un resultado nuevo inicia su propio registro,
+uno vacío lo limpia y un reset confirmado retira el de la sesión anterior.
+
+Los bytes BGR son capacidad de las asignaciones del pool, no RSS. No se repiten aquí la
 decodificación VFR ni la puerta B, pues no cambian sus componentes.
 
 ## Evidencia pendiente para la siguiente fase
