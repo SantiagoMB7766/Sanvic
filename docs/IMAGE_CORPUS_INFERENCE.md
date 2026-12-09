@@ -25,7 +25,8 @@ explícita de apertura, después de congelar el protocolo.
 
 Ejemplo en Bash; en PowerShell usar una línea o la continuación propia.
 Los pesos son los dos exports exactos aprobados en DETECTORES.md y NANODET.md;
-no se descargan ni se incorporan al repositorio.
+la CLI no los descarga ni se incorporan al repositorio. La provisión explícita
+para desarrollo se describe en sus fichas.
 
 ```bash
 python -m sanvic.predict_image_corpus \
@@ -79,8 +80,62 @@ adecuado, soporte, incertidumbre y test independiente.
 
 No se valida automáticamente que las anotaciones sean correctas, que
 los grupos sean independientes o que el material sea representativo.
-El ensayo de tests usa imágenes generadas y un detector doble, nunca
-predicciones neuronales reales. No completar M01 ni C03–C05 por este cambio.
+Las pruebas unitarias usan imágenes generadas y un detector doble. El
+ensayo de regresión neuronal separado se documenta a continuación. No
+completar M01 ni C03–C05 por estos resultados.
+
+## Regresión con los dos modelos reales — 9 de diciembre de 2026
+
+La PR [#183](https://github.com/SantiagoMB7766/Sanvic/pull/183) se integró
+en `ae88617f6140821970b541206094174da65330dd` con 12/12 controles del head `ea1119a`.
+El [ensayo 48363644312, job 148516638438](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48363644312/job/148516638438)
+se ejecutó con el checkout exacto anterior y la receta de laboratorio
+[`862ba88c`](https://github.com/SantiagoMB7766/Sanvic/blob/862ba88c6a4b367c4e761a806a882ec90362d8d9/.github/workflows/santiago-image-neural-smoke.yml),
+no integrada en main. El lock, 32 pruebas focales, tamaños y SHA-256 de
+ambos pesos aprobados se verificaron antes de ejecutar.
+
+Ubuntu 24.04, AMD EPYC 9V45, cuatro CPU visibles, Python 3.12.16,
+NumPy 2.5.5, OpenCV 4.14.0, un hilo OpenCV y OpenCL desactivado.
+Se generaron seis PNG de 640×640 con los grupos 0–2 de la escena STOP:
+tres positivos con caja geométrica y tres fondos negativos. Los seis se
+declararon validation exclusivamente para este ensayo de regresión; son
+escenas conocidas de desarrollo, no un conjunto independiente. No se
+utilizó el corpus público ni se abrió test. Se ejecutó cada CLI dos veces
+en procesos nuevos (orden YOLOX, NanoDet, NanoDet, YOLOX), sin
+calentamiento, con score 0,4, IoU de matching 0,5, NMS 0,5, top-k 300,
+máximo 50 detecciones. Los mismos 158.212 bytes de PNG preparados y
+referencias se suministraron en cada ejecución.
+
+| Modelo | Repetición | CPU detect+normalización (s) | Pared detect+normalización (s) | RSS pico (B) | TP/FP/FN |
+|---|---:|---:|---:|---:|---:|
+| YOLOX-S | 0 | 1,962884 | 1,963272 | 378.130.432 | 3/0/0 |
+| YOLOX-S | 1 | 1,886266 | 1,886469 | 378.081.280 | 3/0/0 |
+| NanoDet | 0 | 0,455147 | 0,324214 | 141.574.144 | 1/0/2 |
+| NanoDet | 1 | 0,462672 | 0,322205 | 141.438.976 | 1/0/2 |
+
+Ambos exportaron las seis filas en cada repetición (24 forwards totales),
+con cero omisiones de admisión. Los registros frame/end de las dos
+repeticiones de cada modelo son exactamente iguales; no se exige igualdad
+del manifiesto, que contiene tiempos de carga. El número de filas vacías
+es 3 para YOLOX y 5 para NanoDet. Las dos referencias positivas omitidas por
+NanoDet son falsos negativos de detección, no frames omitidos.
+
+Media aritmética de los dos procesos y división por seis para el tiempo
+por imagen: YOLOX-S 320,76 ms CPU/320,81 ms pared y 360,59 MiB de pico
+RSS; NanoDet 76,48 ms CPU/53,87 ms pared y 134,95 MiB.
+Reducción descriptiva respecto a YOLOX-S: 76,16% CPU, 83,21% pared y
+62,57% RSS pico. No es una optimización equivalente: recall 1 frente a
+1/3 y F1 1 frente a 0,5, con precisión 1 en ambos y soporte positivo 3.
+No elegir modelo ni cambiar defaults a partir de este resultado.
+
+Las mediciones excluyen E/S, decodificación y carga; la primera inferencia
+está incluida. RSS es el pico de todo el proceso, no memoria incremental
+del modelo. Dos repeticiones no permiten estimar incertidumbre robusta,
+ni generalizar a otros hosts, escenas, condiciones físicas o energía.
+La referencia metodológica [MLPerf Inference Edge](https://mlcommons.org/benchmarks/inference-edge/)
+separa calidad, rendimiento y potencia; este ensayo no declara conformidad
+MLPerf. Conservar el protocolo de evaluación por grupos y el corpus
+independiente para #51. Sin nuevos criterios del MVP.
 
 ## Fuente adicional candidata (no adquirida)
 
