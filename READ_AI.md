@@ -311,3 +311,6 @@ Componentes propios: `sanvic/preview.py`, `sanvic/preview_contours.py`, `sanvic/
 
 
 **Cierre del lote, Santiago:** #181 integrada con 12/12 controles, aprobación independiente de Miguel en 5bde80b (28 focales y 8 sondas adicionales), commit c98bf2b1232e8ca22c41792f60888d285c0cb2f6. #179 cerrada como completed por acuerdo bilateral tras piloto; [cierre](https://github.com/SantiagoMB7766/Sanvic/issues/179#issuecomment-7562430161). Tiempos apertura→merge verificados por API #182 433 s, #185 1782 s; no equivalen a ahorro. #177 tiene revisión extendida al head 613c623, pero necesita base/CI vigente tras #181; #178 aprobada en head anterior. No cierre técnico de #50 ni aumento de porcentaje; 7/25. Main observado c98bf2b1232e8ca22c41792f60888d285c0cb2f6.
+
+
+**Santiago:** fundador solicita conservación/gestión autónoma del corpus en GitHub. Se conserva copia privada persistente del ZIP 002 v4; DEC-S-PUBLIC-DEV-DATA r1 propuesta R3 para receta de lote público train separada de datos privados y test. No publicar hasta cotejo bilateral, no exigir tareas al usuario. Reserva de sincronización #177.
