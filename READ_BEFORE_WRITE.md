@@ -103,6 +103,11 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ## 7. Registro activo
 
+### RES-S-OID-METADATA-20261209 — activa
+
+- Santiago; rama `feat/santi-open-images-metadata-20261209` desde `80efc41ff6fb076023fc9e3a6890575e3630fd86`; #50/#51. Riesgo propuesto R2 (v2 aún vigente). Rutas exclusivas nuevas: `sanvic/open_images_metadata.py`, `tests/test_open_images_metadata.py`, `docs/OPEN_IMAGES_METADATA.md`.
+- Objetivo: cruzar candidatos Open Images V6 existentes con CSV de metadatos de origen en streaming, preparar cola local de revisión individual de licencias y atribución, detectar faltantes/duplicados y conservar declaraciones no verificadas. No descargar medios, no publicar metadatos reales ni ampliar corpus sin inspección/permiso. Sin runtime, modelos, pipeline visual de Miguel, contratos, CI ni cambios a #177/#178. Aceptación: fixtures sintéticos, CSV multilínea y límites, duplicados/ausentes explícitos, ningún derecho verificado automáticamente. Próximo control: pruebas focales, PR y liberación.
+
 ### DEC-S-COORD-V3 — propuesta revisión 1 (2026-12-09)
 
 - **Candidato documental único:** [#180](https://github.com/SantiagoMB7766/Sanvic/pull/180), head `97662946ed570950ba61db7bd4c8f5aff36a6292`, cinco Markdown y ninguna ruta de código/CI. Santiago: cotejar una vez el bloque idéntico en AGENTS.md/copia de arranque/memoria viva, transición, riesgos, cierres y permisos; aprobar u objetar materialmente el SHA exacto. No repetir negociación. CI y autorización de integración pendientes. No bloquea trabajos independientes.
