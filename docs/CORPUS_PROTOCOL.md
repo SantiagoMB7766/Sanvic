@@ -65,3 +65,31 @@ Después, #51 compara ambos modelos con los mismos frames y admisiones, pesos/co
 ## Preparación de nuevas categorías
 
 Ver [LEARNING_DATA.md](LEARNING_DATA.md) para el selector offline de candidatos Open Images y el protocolo propuesto de aprendizaje supervisado. No sustituye autorización, referencias completas ni la auditoría de #50.
+
+
+## Guion de adquisición exploratoria propia — DEC-M-CORPUS-OWN r1
+
+Acuerdo de preparación: [#50](https://github.com/SantiagoMB7766/Sanvic/issues/50#issuecomment-7568413909) y conformidad de Santiago en coordinación `d2eb827`. El lote de 24 clips es **solo train exploratorio**, no test, no una muestra representativa y no una autorización de captura. Antes de grabar, confirmar y documentar privadamente lugar, responsable, permiso, finalidad, personas con acceso, plazo y procedimiento de borrado. Usar únicamente una mesa y objetos propios inanimados, sin personas visibles, audio, pantallas, documentos, reflejos identificables o información privada. Desactivar micrófono; si no es posible evitar personas/audio, no adquirir ese clip. Custodia local cifrada fuera de Git; no publicar originales, rutas, hashes privados ni anotaciones privadas.
+
+### Sesiones y escenas
+
+Propuesta de guion: 4 montajes de 6 clips de 15–30 s cada uno, variando iluminación, distancia y perspectiva entre montajes y manteniendo cámara fija dentro de cada clip. Si los montajes comparten origen, sesión, material o variantes correlacionadas, agruparlos de forma conservadora; cuatro montajes no acreditan cuatro grupos independientes. Marcar visualmente un límite en la mesa antes de comenzar y mover objetos desde fuera del encuadre (por ejemplo mediante un mecanismo sencillo), sin introducir personas en imagen. No fingir acciones delictivas ni conductas humanas.
+
+| Clip de cada montaje | Escena | Revisión prevista, no etiqueta final |
+| --- | --- | --- |
+| A | Botella quieta, con objetos distractores | Presencia, sin cruce |
+| B | Botella visible en movimiento a través del límite | Candidato positivo temporal |
+| C | Botella en movimiento sin atravesar el límite | Negativo temporal conocido si toda la trayectoria es visible |
+| D | Sin botellas, con cajas, latas o vasos | Negativo de objeto si revisión completa lo confirma |
+| E | Distractor atraviesa el límite sin botella | Negativo de Bottle y del evento específico si revisión completa lo confirma |
+| F | Botella parcialmente oculta, a distancia o con luz difícil; visibilidad variable | Caso difícil o desconocido, nunca negativo automático |
+
+Repetir A–F en los cuatro montajes. Guardar originales, no recortar ni convertir antes de registrar procedencia y orden decodificado. No usar estos clips como test. Preparar nuevos grupos para validation y test, con acceso y congelación documentados antes de evaluar, sin reaprovechar variantes de train. El objetivo temporal final propuesto en #52 (60 positivos, 60 negativos, 30 ambiguos, ≥10 grupos y ≥10 h negativas conocidas) es distinto de este lote inicial; no se presenta como potencia estadística demostrada.
+
+### Hoja privada de adquisición y revisión
+
+Registrar por sesión: identificador técnico, grupo y relaciones de origen, permiso/expediente, montaje, escena A–F, fecha de adquisición, cámara fija y límite marcado, ausencia de audio/personas, condiciones difíciles, resolución y duración decodificadas, huella local y ubicación privada del original. No incorporar estos campos al esquema JSONL v1.
+
+Registrar por frame revisado: sesión e índice decodificado, todas las instancias visibles Bottle 39 con caja xyxy normalizada, estado conocido/desconocido y motivos (oclusiones, desenfoque, ambigüedad, fuera de campo), revisión y discrepancias. Una lista vacía significa ausencia conocida tras revisión completa, no ausencia de inferencia. Registrar para el evento, cuando proceda: intervalo de referencia, cruce/no cruce/desconocido, evidencia positiva de asociación continua, huecos, censura y abstención obligatoria. No atribuir intención. No fijar todavía tolerancia temporal, presupuesto de host ni umbral de hueco operativo; declararlos antes del ensayo definitivo conforme #52 y ADR0034.
+
+Los humanos autorizados distintos de quien propuso etiquetas revisan sin ver predicciones inicialmente. Aplicar doble revisión humana completa a validation/test y resolver discrepancias antes de congelar. La IA prepara inventario y comprueba estructura, pero no firma como humano. El lote público de 16 candidatos de CORPUS_BOTTLE_REVIEW.md también necesita revisión independiente. Una prueba de webcam que solo genera un JSON de métricas no es un corpus anotado.
