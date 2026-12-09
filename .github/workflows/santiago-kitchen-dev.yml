@@ -1,0 +1,37 @@
+name: Santiago KITchen licensed indoor samples
+on:
+  push:
+    branches:
+      - test/santi-kitchen-dev
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Verify isolation
+        run: |
+          set -eu
+          git merge-base --is-ancestor a20cf48fde61a967d7492114dc231ff267f79fb6 HEAD
+          test "$(git diff --name-only a20cf48fde61a967d7492114dc231ff267f79fb6 HEAD | sort)" = "$(printf '%s\n' '.github/workflows/santiago-kitchen-dev.yml' 'docs/experiments/kitchen_dev.py')"
+      - name: Install existing locked environment
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          .venv/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          .venv/bin/python -m pip check
+      - name: Verify, prepare and audit six development samples
+        env:
+          OPENCV_IO_MAX_IMAGE_PIXELS: '20000000'
+        run: .venv/bin/python docs/experiments/kitchen_dev.py "$RUNNER_TEMP/kitchen-dev"
+      - name: Remove temporary media
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/kitchen-dev"
