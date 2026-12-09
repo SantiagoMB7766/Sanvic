@@ -158,7 +158,7 @@ def test_unconditional_quantiles_preserve_omissions(lab):
 def test_export_normalizes_pixel_boxes_on_rectangular_source(lab, tmp_path):
     rows = [{"index": 0, "published": 1,
              "result": {"objects": [[11, [64, 36, 320, 180], 0.75, True]]}}]
-    lab.evaluate("rectangle", rows, tmp_path)
+    lab.evaluate("rectangle", rows, tmp_path, boxes=[])
     _, frame, _ = (tmp_path / "predictions.jsonl").read_text().splitlines()
     assert json.loads(frame)["objects"] == [{"class_id": 11, "box": [0.1, 0.1, 0.5, 0.5],
                                              "score": 0.75}]
