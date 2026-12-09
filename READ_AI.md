@@ -294,4 +294,4 @@ Componentes propios: `sanvic/preview.py`, `sanvic/preview_contours.py`, `sanvic/
 - **Perfil balanced**: no altera defaults ni comportamiento acordado. Prioriza personas (class_id=0) manteniendo orden detector dentro de cada prioridad; no inventa siluetas si segmentación se absteniene.
 - **Caché invalida correctamente** al cambiar fuente, forma, TTL source/wall, o recibir detecciones fresh.
 - Limitaciones: no FPS aislados como rendimiento cámara; validación visual manual pendiente; sin funcionalidades fuera de scope visual. test_temporal_contract.py fuera scope (backend deps); CI hospedada lo valida en job correspondiente.
-- Riesgo: R2 (funcionalidad interna compatible, tests adicionales no debilitados). Cierre propio con evidencia; notificación sin permiso rutinario.
+- Riesgo: R2 (funcionalidad interna compatible, tests adicionales no debilitados). Cierre propio con evidencia; notificación sin permiso rutinario. **Mergeado** squash a main; lote piloto R2 Miguel para #179 completado.
