@@ -165,3 +165,9 @@ destino. Mantener YOLOX. No cerrar M01 u O02.
 La [hoja de revisión humana](CORPUS_BOTTLE_REVIEW.md) añade seis negativos
 preliminares de corpus 002 y separa los diez ejemplos de desarrollo de la futura
 reserva. No utilizar las 46 fotos Open Images sin verificar derechos por imagen.
+
+El [diagnóstico mixto](CORPUS_BOTTLE_REVIEW.md#diagnóstico-de-desarrollo) completó
+40 forwards y 10/10 admisiones comunes, con 4/0/0 frente a 2/0/2 y 0 detecciones
+Bottle en los seis negativos preliminares de ambos modelos. Cinco grupos
+declarados, 334/1.000 remuestreos indefinidos; no intervalo ni validación final.
+[Run exacto](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48411099644).

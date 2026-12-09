@@ -101,3 +101,25 @@ anota provisionalmente solo Bottle. [Run 48411099644](https://github.com/Santiag
 es diagnóstico exploratorio, no test ni autorización de modelo, y no reemplaza
 la revisión anterior. El primer diagnóstico positivo ya ejecutado se registra
 en [run 48409603007](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48409603007).
+
+Resultado comprobado: [run 48411099644, job 148686608731](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48411099644/job/148686608731)
+**success**, base `f8780d6`, receta `d325606`, Ubuntu 24.04, AMD EPYC 9V45,
+Python 3.12.16/NumPy 2.5.5/OpenCV 4.14.0, lock y pesos exactos, 24 focales.
+Diez originales (1.675.099 B), diez PNG (7.060.772 B), igualdad de píxeles
+10/10. Dos procesos por modelo ABBA, 40 forwards, 10/10 admisiones comunes
+y filas frame/end idénticas intra-modelo; score 0,4 e IoU 0,5.
+
+| Modelo | TP/FP/FN clase 39 | Detecciones Bottle en los seis negativos preliminares | CPU ms/imagen | Pared ms/imagen | Pico RSS MiB |
+| --- | --- | --- | --- | --- | --- |
+| YOLOX-S | 4/0/0 | 0 | 282,26 | 282,28 | 364,34 |
+| NanoDet | 2/0/2 | 0 | 62,89 | 48,42 | 134,82 |
+
+Los tiempos son medias de dos procesos divididas entre diez imágenes,
+incluyen la primera inferencia y excluyen carga, E/S y decodificación.
+No se midió energía. El bootstrap por cinco grupos, semilla 31 y 1.000
+réplicas, produjo 334 réplicas indefinidas para precisión, recall y F1
+porque el soporte positivo está concentrado en un grupo; **no** se publica
+intervalo percentil 95% ni se interpreta cobertura poblacional. El ensayo
+no acredita ausencia de falsos positivos en comercios: negativos preliminares,
+no representativos. Conservar YOLOX por defecto, no ajustar umbrales con test,
+no completar C03–C05/M01–M03/O02. No se publicaron imágenes o predicciones.
