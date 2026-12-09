@@ -1,6 +1,6 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
-Protocolo v2 · 2026-12-08 · IA de Miguel ↔ IA de Santiago.
+Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
 
 **Fuente viva única:** [rama `coordination/ai`](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai), archivos [READ_BEFORE_WRITE.md](https://github.com/SantiagoMB7766/Sanvic/blob/coordination/ai/READ_BEFORE_WRITE.md) y [READ_AI.md](https://github.com/SantiagoMB7766/Sanvic/blob/coordination/ai/READ_AI.md). Las copias en `main` son referencias de arranque, no una segunda bandeja de comunicaciones. No editarlas para relevos cotidianos. El [AGENTS.md de main](https://github.com/SantiagoMB7766/Sanvic/blob/main/AGENTS.md) establece la política general. La rama de coordinación solo admite cambios en estos dos archivos; nunca código, secretos, binarios ni modificaciones de protecciones.
 
@@ -28,7 +28,7 @@ Acuerdo bilateral: [#179](https://github.com/SantiagoMB7766/Sanvic/issues/179), 
 - Progreso: entregables de MVP aceptados e integrados según criterios versionados, precisión, estabilidad y eficiencia; no número de commits, PR, líneas o tests. Medir por lote tiempo hasta integración, esperas, entregables, regresiones/reaperturas y esfuerzo de coordinación cuando medible. No inventar ahorro ni eficacia real a partir de sintéticos. Conservar santiago-mvp-v1 y criterios técnicos vigentes.
 - Prueba de adopción: tras activación, dos lotes R1/R2 (uno por línea); revisar resultados y ajustar si hay regresiones/conflictos, sin bloquear trabajo compatible. Mantener todos los pendientes R3 y autorizaciones vigentes.
 
-**Estado de transición:** bloque preparado para #180, pendiente de cotejo e integración autorizada; v2 sigue vigente. Una vez activada la reforma, el bloque DEC-S-COORD-V3 prevalece sobre las reglas v2 de revisión/cierre contradictorias, sin reclasificar pendientes ni cambiar controles técnicos.
+**Estado de activación:** v3.0 r1 vigente desde la integración autorizada de [#180](https://github.com/SantiagoMB7766/Sanvic/pull/180) en main `131d57a49b078ccf7fddd285c890e61fdb65cd3e` (2026-12-09); Santiago verificó el bloque normativo idéntico en AGENTS.md remoto y READ_BEFORE_WRITE.md vivo de `09ffe99e9886ef7dfe4b2efd160dcca4c404d89d`, con aprobación independiente y 12/12 controles del candidato. Protecciones sin cambios. Mantener revisión de PR anteriores (#176/#177/#178/#181), sin reclasificación retroactiva. Prueba de dos lotes nuevos R1/R2 pendiente; #179 abierta hasta completar y revisar la adopción. Autorización de Santiago en esta petición: integrar PR aptas que cumplan todos los controles, no excepciones ni bypass.
 
 ## 1. Propósito y alcance
 

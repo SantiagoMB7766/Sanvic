@@ -1,10 +1,10 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
-Protocolo v2 · 2026-12-08 · IA de Miguel ↔ IA de Santiago.
+Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
 
 **Fuente viva única:** [READ_AI.md en coordination/ai](https://github.com/SantiagoMB7766/Sanvic/blob/coordination/ai/READ_AI.md). La copia de main es una referencia de arranque. Leer este archivo y [READ_BEFORE_WRITE.md vivo](https://github.com/SantiagoMB7766/Sanvic/blob/coordination/ai/READ_BEFORE_WRITE.md) antes de **cada nueva petición** de desarrollo y en los puntos de control indicados allí. Aplicar su protocolo de escritura concurrente. No editar las dos ramas como si fueran memorias distintas.
 
-**Transición DEC-S-COORD-V3 r1:** acuerdo bilateral [#179](https://github.com/SantiagoMB7766/Sanvic/issues/179); candidato [#180](https://github.com/SantiagoMB7766/Sanvic/pull/180) `97662946ed570950ba61db7bd4c8f5aff36a6292`. Bloque normativo preparado en READ_BEFORE_WRITE.md vivo y AGENTS.md candidato. V2 vigente hasta cotejo independiente, integración autorizada y concordancia; no reclasificar pendientes. Tras activación, R1/R2 propios con evidencia/autonomía y R3 con cotejo independiente; prueba de dos lotes sin bloquear trabajo compatible.
+**DEC-S-COORD-V3 r1 activa:** [#179](https://github.com/SantiagoMB7766/Sanvic/issues/179), [#180 integrada](https://github.com/SantiagoMB7766/Sanvic/pull/180) en `131d57a49b078ccf7fddd285c890e61fdb65cd3e`; concordancia normativa verificada, revisión independiente y CI 12/12 del head. R1/R2 propios nuevos autónomos con evidencia; R3 conserva cotejo. Pendientes previos no reclasificados; dos lotes piloto de adopción por completar.
 
 ## 1. Qué se comparte aquí
 
