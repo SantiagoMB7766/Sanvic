@@ -116,9 +116,9 @@ Para cada escritura en cualquiera de los dos archivos:
 - Santiago, laboratorio propio R2 no integrar. [Run 48363644312](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48363644312/job/148516638438) success, receta `862ba88c6a4b367c4e761a806a882ec90362d8d9`, checkout `ae88617f6140821970b541206094174da65330dd`. Lock, 32 focales, tamaños/SHA de ambos pesos verificados. Seis imágenes generadas, cuatro procesos reales, 24 forwards, 6/6 admisiones comunes en dos repeticiones, filas frame/end exactamente iguales por modelo. YOLOX-S TP3/FP0/FN0; NanoDet TP1/FP0/FN2. Promedios de dos procesos: detect+normalización CPU 320,76→76,48 ms/frame y pared 320,81→53,87 ms/frame; RSS pico 360,59→134,95 MiB. No equivalencia de calidad, energía, latencia física ni corpus real. No modificar defaults ni completar criterios. Siguiente: documentar resultados y recuperar corpus exacto o preparar otro lote identificado y revisado, no reconstrucción aproximada.
 
 
-### RES-S-IMAGE-NEURAL-DOC-20261209 — activa
+### RES-S-IMAGE-NEURAL-DOC-20261209 — escritura liberada, CI pendiente
 
-- Santiago R1, rama `docs/santi-image-neural-regression-20261209` desde `ae88617f6140821970b541206094174da65330dd`, rutas `docs/IMAGE_CORPUS_INFERENCE.md`, `docs/SANTIAGO.md`, `docs/SANTIAGO_PROGRESS.json`. Registrar ensayo exacto de regresión, estado #183 integrado y límites; sin cambiar criterios, contratos, runtime o README compartido. Integración autorizada tras controles; no duplicar revisión R1. Miguel conserva sus reservas; #177/#178/#181 mantienen cotejo previo.
+- Santiago R1, [#184](https://github.com/SantiagoMB7766/Sanvic/pull/184), head `4ac19e83572b0f892ffd61209994cad0936caf22` desde `ae88617`: tres archivos de documentación propios, registro científico de run 48363644312 y corrección de estado #183. Criterios, medición e historial previo idénticos comprobados. CI 0/12 al corte; autorización de integración tras controles vigentes. Sin código, workflows, datos, modelos ni contratos. #177/#178/#181 siguen sin revisiones de Miguel; #179 pendiente de lote de Miguel, no cerrar por silencio. 28%.
 
 ### RES-S-OID-METADATA-20261209 — liberada
 

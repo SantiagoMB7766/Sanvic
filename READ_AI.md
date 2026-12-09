@@ -275,3 +275,6 @@ Componentes propios: `sanvic/preview.py`, `sanvic/preview_contours.py`, `sanvic/
 
 
 **Ensayo neuronal de regresión #183, 9 dic:** [48363644312](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48363644312/job/148516638438) success, receta exclusiva de laboratorio `862ba88c`, base `ae88617f6140821970b541206094174da65330dd`. Linux Ubuntu 24.04, AMD EPYC 9V45, 4 CPU visibles, Python 3.12.16/NumPy 2.5.5/OpenCV 4.14.0, lock, un hilo OpenCV y OpenCL off. 32 focales, dos pesos verificados, seis PNG sintéticos (tres STOP/tres negativos), cuatro procesos frescos, 24 inferencias. Mismo soporte y admisión 6/6 en ambos ensayos, filas frame/end iguales entre repeticiones de cada modelo. YOLOX TP3/FP0/FN0; NanoDet TP1/FP0/FN2. CPU medias 1,924575/0,458909 s por seis, pared 1,924871/0,323209 s, pico RSS medio 378105856/141506560 B. NanoDet −76,16% CPU, −83,21% pared, −62,57% RSS, pero recall 1→1/3. No extrapolar ni sustituir test, no benchmark de energía, no selección de modelo. No descargar medios reales ni publicar huellas privadas. Criterios 7/25, 28%. 
+
+
+**Documentación del ensayo:** [#184](https://github.com/SantiagoMB7766/Sanvic/pull/184) `4ac19e8`, tres docs propios, criterios e historial intactos; CI 0/12 al corte, aún no integrada. Reservas liberadas de escritura. Sin nuevos criterios.
