@@ -327,3 +327,6 @@ Componentes propios: `sanvic/preview.py`, `sanvic/preview_contours.py`, `sanvic/
 
 
 **Corte del lote:** #178 sincronizada sin force `f7def345ac8abaf079f1018212a8c11e8bf30709` desde `635dfb5c8ca93ecde164618750552cde4a6188c6`, tres blobs revisados y ocho dependencias iguales, CI 2/12 al corte. #189 CI 12/12 en base anterior, pendiente de sincronización. Copia exacta del ZIP y recibo de SHA recuperables en almacenamiento privado persistente; no pedir al fundador transferencias ni anotaciones rutinarias. Propuesta DEC-S-PUBLIC-DEV-DATA r1 pendiente de conformidad, no se ha publicado el ZIP. Investigación de fuentes: Open Images V6 ya integrado #181; HOPE presenta discrepancia entre licencia BOP CC BY-SA 4.0 y README upstream CC BY-NC-SA 4.0 para parte de datos; no admitir esa fuente hasta identificar artefacto/licencia exactos. Mantener C03–C05 y revisión humana efectiva. 7/25, 28%. Main 635dfb5c8ca93ecde164618750552cde4a6188c6.
+
+
+Santiago: cotejo final R3 #188 `b900215` reservado (RES-S-R3-CORRECTION-FINAL-20261209); delta `dd211ff` de arranque verificado estáticamente, réplica propia warm pendiente. No aceptación anticipada ni integración.
