@@ -1,0 +1,101 @@
+{
+  "dataset": "public-corpus-002",
+  "scope": "train_only_exploratory",
+  "source_release": "scikit-image v0.26.0",
+  "license_documentation": "https://scikit-image.org/docs/0.26.x/api/skimage.data.html",
+  "source_files": [
+    {
+      "session_id": "s001",
+      "group_id": "g-textures",
+      "filename": "brick.png",
+      "source_url": "https://github.com/scikit-image/scikit-image/blob/v0.26.0/src/skimage/data/brick.png",
+      "git_blob_sha1": "79941ecd6605663c653e03c85b4ca7e59b3c4412",
+      "sha256": "7966caf324f6ba843118d98f7a07746d22f6a343430add0233eca5f6eaaa8fcf",
+      "bytes": 106634,
+      "license_declared": "CC0-1.0",
+      "attribution": "CC0Textures; transformación de scikit-image",
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "session_id": "s002",
+      "group_id": "g-stefan",
+      "filename": "chelsea.png",
+      "source_url": "https://github.com/scikit-image/scikit-image/blob/v0.26.0/src/skimage/data/chelsea.png",
+      "git_blob_sha1": "fae212d2befa8926f05d7cf06c799f06b81545ab",
+      "sha256": "596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb",
+      "bytes": 240512,
+      "license_declared": "CC0-1.0",
+      "attribution": "Stefan van der Walt",
+      "dimensions": [
+        451,
+        300
+      ]
+    },
+    {
+      "session_id": "s003",
+      "group_id": "g-stefan",
+      "filename": "clock_motion.png",
+      "source_url": "https://github.com/scikit-image/scikit-image/blob/v0.26.0/src/skimage/data/clock_motion.png",
+      "git_blob_sha1": "3a81bd748692b0c4e3a44199c2c9b872db0e3b73",
+      "sha256": "f029226b28b642e80113d86622e9b215ee067a0966feaf5e60604a1e05733955",
+      "bytes": 58784,
+      "license_declared": "Dominio público declarado",
+      "attribution": "Stefan van der Walt",
+      "dimensions": [
+        400,
+        300
+      ]
+    },
+    {
+      "session_id": "s004",
+      "group_id": "g-rachel",
+      "filename": "coffee.png",
+      "source_url": "https://github.com/scikit-image/scikit-image/blob/v0.26.0/src/skimage/data/coffee.png",
+      "git_blob_sha1": "f8350bf7e6e22734667f8c86fd230a741370fbcb",
+      "sha256": "cc02f8ca188b167c775a7101b5d767d1e71792cf762c33d6fa15a4599b5a8de7",
+      "bytes": 466706,
+      "license_declared": "CC0-1.0",
+      "attribution": "Rachel Michetti; cortesía Pikolo Espresso Bar",
+      "dimensions": [
+        600,
+        400
+      ]
+    },
+    {
+      "session_id": "s005",
+      "group_id": "g-grass",
+      "filename": "grass.png",
+      "source_url": "https://github.com/scikit-image/scikit-image/blob/v0.26.0/src/skimage/data/grass.png",
+      "git_blob_sha1": "ad94f989fb34add3e83a98f2232971106a69afda",
+      "sha256": "b6b6022426b38936c43a4ac09635cd78af074e90f42ffa8227ac8b7452d39f89",
+      "bytes": 217893,
+      "license_declared": "CC0-1.0",
+      "attribution": "Fuente DeviantArt declarada CC0; recorte de scikit-image",
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "session_id": "s006",
+      "group_id": "g-textures",
+      "filename": "gravel.png",
+      "source_url": "https://github.com/scikit-image/scikit-image/blob/v0.26.0/src/skimage/data/gravel.png",
+      "git_blob_sha1": "bfc8579aea31cb7728fcd3fcfdfb6a9da9759bec",
+      "sha256": "c48615b451bf1e606fbd72c0aa9f8cc0f068ab7111ef7d93bb9b0f2586440c12",
+      "bytes": 194247,
+      "license_declared": "CC0-1.0",
+      "attribution": "CC0Textures; transformación de scikit-image",
+      "dimensions": [
+        512,
+        512
+      ]
+    }
+  ],
+  "human_review_verified": false,
+  "group_independence_verified": false,
+  "representative": false
+}

@@ -1,0 +1,8 @@
+{"kind":"media_index","schema_version":1}
+{"kind":"media","session_id":"s001","relative_path":"brick.png"}
+{"kind":"media","session_id":"s002","relative_path":"chelsea.png"}
+{"kind":"media","session_id":"s003","relative_path":"clock_motion.png"}
+{"kind":"media","session_id":"s004","relative_path":"coffee.png"}
+{"kind":"media","session_id":"s005","relative_path":"grass.png"}
+{"kind":"media","session_id":"s006","relative_path":"gravel.png"}
+{"kind":"end","sessions":6}
