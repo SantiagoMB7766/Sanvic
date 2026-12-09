@@ -120,11 +120,8 @@ class ContourCache:
                 self.clear()
             return self._polygons
         
-        # Fresh detections - always recompute (even if same tuple)
-        # But cache fallback (None) results to avoid retrying on held frames
-        if self._fallback_cached and self._source is state.detections and self._shape == shape:
-            return self._polygons
-        
+        # Fresh detections - ALWAYS recompute, even if same tuple and previous result was None
+        # _fallback_cached only applies to held frames to avoid retrying failed contours
         self.clear()
         if self._profile == "balanced":
             # Prefer people, preserving detector order inside each priority.
@@ -174,13 +171,14 @@ def draw_overlay(
             approximate_contour(view, d.box_xyxy) for d in state.detections[:MAX_CONTOURS]
         ) if not state.held else ()
     
-    # Color scheme: fresh detections = cyan, held/retained = gray
-    FRESH_COLOR = (0, 220, 255)      # Bright cyan for fresh
-    FRESH_BG = (0, 120, 140)         # Darker cyan for label bg
+    # Color scheme: fresh detections = cyan (BGR), held/retained = gray
+    # BGR: Cyan = Blue+Green = (255, 255, 0), Bright cyan = (255, 220, 0)
+    FRESH_COLOR = (255, 220, 0)      # Bright cyan (BGR) for fresh
+    FRESH_BG = (200, 150, 0)         # Darker cyan (BGR) for label bg
     HELD_COLOR = (160, 160, 160)     # Medium gray for held
     HELD_BG = (80, 80, 80)           # Dark gray for held label bg
     TEXT_COLOR = (255, 255, 255)     # White text
-    CONTOUR_FRESH = (0, 255, 200)    # Greenish cyan for fresh contours
+    CONTOUR_FRESH = (255, 255, 0)    # Cyan (BGR) for fresh contours
     CONTOUR_HELD = (120, 120, 120)   # Darker gray for held contours
     
     for i, d in enumerate(state.detections):
@@ -250,9 +248,8 @@ def draw_overlay(
                     cv2.FONT_HERSHEY_SIMPLEX, font_scale, TEXT_COLOR,
                     font_thickness, cv2.LINE_AA)
     
-    # Draw status bar at top with better styling
+    # Draw status bar at top with solid dark background (no alpha channel in BGR24)
     status_bar_h = 36
-    # Dark semi-transparent background - draw solid dark then overlay
     cv2.rectangle(view, (0, 0), (w, status_bar_h), (20, 20, 20), -1)
     cv2.rectangle(view, (0, 0), (w, status_bar_h), (60, 60, 60), 1, cv2.LINE_AA)
     

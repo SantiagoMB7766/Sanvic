@@ -89,7 +89,7 @@ def test_render_held_contour_distinguishes_age_and_never_resegments(monkeypatch)
     held = cache.observe(None, SHAPE, .2, 100.2)
     draw_overlay(frame.copy(), held, contours=True, contour_cache=contour)
     assert len(calls) == 1
-    assert colors == [(0, 255, 200), (120, 120, 120)]
+    assert colors == [(255, 255, 0), (120, 120, 120)]
     assert any('[contorno]' in label for label in labels)
     assert any('RETENIDO' in label for label in labels)
     draw_overlay(frame.copy(), held, contours=False, contour_cache=contour)
@@ -168,3 +168,47 @@ def test_balanced_does_not_invent_silhouette_when_segmentation_abstains(monkeypa
     monkeypatch.setattr("sanvic.preview.approximate_contour", lambda *a, **k: None)
     cache = ContourCache(profile="balanced")
     assert cache.resolve(frame, PreviewState((BOX,), 0., False)) == (None,)
+
+
+def test_fresh_detection_always_recomputes_even_after_fallback_none(monkeypatch):
+    """Regression: fresh detection must recalculate contours even if same tuple
+    and previous fresh attempt returned None (fallback cached)."""
+    cache = PreviewCache()
+    contour = ContourCache()
+    frame = np.zeros((*SHAPE, 3), dtype=np.uint8)
+    calls = []
+
+    def approximate(image, box):
+        calls.append(box)
+        return None  # First fresh call returns None (fallback)
+
+    monkeypatch.setattr('sanvic.preview.approximate_contour', approximate)
+    
+    # First fresh detection - contour fails, returns None
+    fresh1 = cache.observe((BOX,), SHAPE, 0, 100)
+    result1 = contour.resolve(frame, fresh1)
+    assert result1 == (None,)
+    assert len(calls) == 1
+    
+    # Held frame - should reuse cached fallback without calling approximate
+    held = cache.observe(None, SHAPE, 0.2, 100.2)
+    result2 = contour.resolve(frame, held)
+    assert result2 == (None,)
+    assert len(calls) == 1  # No new call for held
+    
+    # Second fresh detection with SAME tuple - MUST recompute (not return cached None)
+    fresh2 = cache.observe((BOX,), SHAPE, 1.0, 101.0)
+    result3 = contour.resolve(frame, fresh2)
+    assert result3 == (None,)  # Still None because approximate returns None
+    assert len(calls) == 2  # MUST have called approximate again for fresh detection
+    
+    # Third fresh detection - now approximate succeeds
+    def approximate_success(image, box):
+        calls.append(box)
+        return POLYGON.copy()
+    
+    monkeypatch.setattr('sanvic.preview.approximate_contour', approximate_success)
+    fresh3 = cache.observe((BOX,), SHAPE, 2.0, 102.0)
+    result4 = contour.resolve(frame, fresh3)
+    assert result4[0] is not None  # Now has actual polygon
+    assert len(calls) == 3  # Called again for third fresh detection
