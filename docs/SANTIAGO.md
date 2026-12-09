@@ -4,7 +4,7 @@ Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar c
 
 ## Estado vigente — 9 de diciembre de 2026
 
-La PR [#165](https://github.com/SantiagoMB7766/Sanvic/pull/165) está integrada en `7702add`, con 12/12 controles del head exacto. [Experimento 042](EXPERIMENTO_042.md) identifica la inferencia como coste dominante; [043](EXPERIMENTO_043.md), run 48266159270, compara 1/2/4 hilos con nueve procesos aislados, 12 focales y cuatro detecciones por proceso. Dos hilos redujeron la mediana de latencia inferida 46,17 % con CPU +8,05 %; cuatro, 58,34 % con CPU +71,39 %. No se ha demostrado equivalencia de cajas/scores, energía ni rendimiento físico. Se mantiene el default, se solicita cotejo a Miguel y se conserva 28 %. Siguiente paso: comparar exportaciones por frame y repetir en equipo destino; corpus y retest físico pendientes.
+La PR [#165](https://github.com/SantiagoMB7766/Sanvic/pull/165) está integrada en `7702add`, con 12/12 controles del head exacto. [Experimento 042](EXPERIMENTO_042.md) identifica la inferencia como coste dominante; [043](EXPERIMENTO_043.md), run 48266159270, compara 1/2/4 hilos con nueve procesos aislados, 12 focales y cuatro detecciones por proceso. Dos hilos redujeron la mediana de latencia inferida 46,17 % con CPU +8,05 %; cuatro, 58,34 % con CPU +71,39 %. El cotejo adicional 48267250513 verifica igualdad exacta de registros frame/end en dos escenas sintéticas (18 procesos), no de todos los manifiestos ni de salidas generales; energía y rendimiento físico pendientes. Se mantiene el default, se solicita cotejo a Miguel y se conserva 28 %. Siguiente paso: repetir en equipo destino y corpus independiente; corpus y retest físico pendientes.
 
 ### Corte anterior de estabilización
 

@@ -203,7 +203,7 @@
       "C02"
     ],
     "reason": "Integración #165 y perfil de 1/2/4 hilos, Exp.043; mantenimiento y evidencia sintética sin nuevo criterio.",
-    "checks": "Head #165 9012c7c 12/12; laboratorio run 48266159270 job 148172036908, receta 7126ee4, checkout main exacto, 12 focales, Ruff, pip check, CLI 12s y 9 procesos YOLOX, hash verificado. No equivalencia de cajas/scores ni prueba física.",
+    "checks": "Head #165 9012c7c 12/12; laboratorio run 48266159270 job 148172036908, receta 7126ee4, checkout main exacto, 12 focales, Ruff, pip check, CLI 12s y 9 procesos YOLOX, hash verificado. No equivalencia general ni prueba física. Cotejo 48267250513 job 148175713200, 18 procesos CLI, 12 focales, pip check, Ruff, CLI 12s y hash verificado: frame/end exactos por fuente, manifiestos no todos iguales, cero diferencias de cajas/scores/clases/índices. No prueba representativa.",
     "coordination": {
       "notes": "Reserva RES-S-THREADS-DOC-20261209; resultados publicados en coordination/ai. DEC-S-PREVIEW-LATENCY pendiente de cotejo; sin cambios de runtime/defaults ni contratos."
     },
@@ -975,7 +975,7 @@
         "C02"
       ],
       "reason": "Integración #165 y perfil de 1/2/4 hilos, Exp.043; mantenimiento y evidencia sintética sin nuevo criterio.",
-      "checks": "Head #165 9012c7c 12/12; laboratorio run 48266159270 job 148172036908, receta 7126ee4, checkout main exacto, 12 focales, Ruff, pip check, CLI 12s y 9 procesos YOLOX, hash verificado. No equivalencia de cajas/scores ni prueba física.",
+      "checks": "Head #165 9012c7c 12/12; laboratorio run 48266159270 job 148172036908, receta 7126ee4, checkout main exacto, 12 focales, Ruff, pip check, CLI 12s y 9 procesos YOLOX, hash verificado. No equivalencia general ni prueba física. Cotejo 48267250513 job 148175713200, 18 procesos CLI, 12 focales, pip check, Ruff, CLI 12s y hash verificado: frame/end exactos por fuente, manifiestos no todos iguales, cero diferencias de cajas/scores/clases/índices. No prueba representativa.",
       "coordination": {
         "notes": "Reserva RES-S-THREADS-DOC-20261209; resultados publicados en coordination/ai. DEC-S-PREVIEW-LATENCY pendiente de cotejo; sin cambios de runtime/defaults ni contratos."
       },

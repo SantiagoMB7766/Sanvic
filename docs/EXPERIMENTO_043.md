@@ -44,9 +44,9 @@ correlacionados como repeticiones independientes.
 
 En los nueve procesos: 100 frames, cuatro inferencias y cuatro
 detecciones por proceso, hilos solicitados/reportados coincidentes, mismo
-hash del modelo. El recuento coincide; no se han comparado coordenadas,
-clases y scores de las predicciones, por lo que no se acredita equivalencia
-de salidas. Tampoco es una medida de precisión o recall sobre datos reales.
+hash del modelo. El recuento coincide; en el primer perfil no se compararon coordenadas,
+clases y scores. El cotejo separado descrito abajo verifica igualdad exacta
+solo en dos escenas sintéticas. Tampoco es una medida de precisión o recall sobre datos reales.
 
 | Hilos | p50 inferidos (ms) | p99 todos (ms) | p95 no inferidos (ms) | CPU CLI (s) | RSS pico (rango en bytes) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -77,8 +77,7 @@ No se modificaron código de producto, pesos, ni dependencias.
 ## Decisión y referencias externas
 
 Dos hilos son el candidato a evaluar en hardware modesto, no un
-nuevo valor por defecto. Primero cotejar exportaciones por frame
-(clase, caja, score y admisión), repetir sobre equipos de destino y
+nuevo valor por defecto. Tras el cotejo sintético de exportaciones por frame, repetir sobre equipos de destino y
 medir contención con captura/presentación. Conservar el perfil de un
 hilo y distinguir omisión de resultado negativo. No iniciar ejecución
 asíncrona ni alterar contratos sin acuerdo (DEC-S-PREVIEW-LATENCY).
@@ -103,5 +102,18 @@ asíncrona ni alterar contratos sin acuerdo (DEC-S-PREVIEW-LATENCY).
   No se incorpora código externo ni se presupone permiso para otros pesos.
 
 Progreso del MVP: F01–F05 y C01–C02, 7/25 (28 %), sin nuevo criterio
-acreditado. Corpus independiente, equivalencia de predicciones, parámetros
+acreditado. Corpus independiente, equivalencia general de predicciones, parámetros
 por perfil, retest físico Windows/WSL y energía siguen pendientes.
+
+## Cotejo adicional de predicciones — 9 de diciembre
+
+Cotejo adicional [48267250513](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48267250513): 18 procesos, dos escenas sintéticas, 1/2/4 hilos, tres repeticiones por condición y escena; registros frame/end idénticos byte a byte por fuente, sin diferencias en clases, cajas, scores ni índices de inferencia. Los manifiestos no son idénticos salvo la referencia; no se atribuye causa sin desglose. No generalizar a otros datos o equipos.
+
+Receta [6807a408](https://github.com/SantiagoMB7766/Sanvic/blob/6807a408ce11cdcbdae2f3fefdf50ab1818c6a27/.github/workflows/santiago-thread-parity.yml), runner aislado, checkout `7702add`, job 148175713200. Se ejecutó la CLI sin GUI, 4 s por proceso, export JSONL temporal completo, fuente `synthetic_stop_sign` y `synthetic`, mismo peso verificado. Hilos efectivos reportados coincidentes, 100 frames por proceso y cuatro índices inferidos [0,26,52,78] en los 18 procesos. Validación de cierre, recuento, orden y sesión por stream. Tres repeticiones por condición y fuente, orden rotado. Doce focales, Ruff, pip check y CLI 12 s aprobados; comparación de streams aprobada.
+
+| Fuente | Procesos | Detecciones por proceso | Frames distintos vs. referencia | SHA-256 de registros frame/end |
+| --- | ---: | ---: | ---: | --- |
+| synthetic_stop_sign | 9 | 4 | 0 | `7550ebdbf951c36384131bd235f8128013a3771f201334f83e8dbc1ff931c295` |
+| synthetic | 9 | 0 | 0 | `cc67541401c7220539df2cf15529538e2198be103d9adc9a2e2c6b59dc752bfc` |
+
+Diferencias absolutas máximas de coordenadas y scores: cero en los objetos comparables. Los resultados vacíos coinciden, no prueban negativos anotados. Los SHA excluyen la línea manifest y conservan el cierre; no afirmar igualdad de archivos JSONL completos. No demuestra equivalencia de inferencia en hardware diverso ni ausencia de regresiones en imágenes reales. El siguiente paso es retest físico autorizado, con el perfil existente `--threads 2` frente a 1 y corpus independiente. No cambiar el default.
