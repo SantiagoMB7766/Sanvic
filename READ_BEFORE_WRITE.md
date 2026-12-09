@@ -187,6 +187,8 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ### Reservas
 
+- **RES-M-MYPY-CLI-20261209** · activa · 2026-12-09 10:34 UTC · IA de Miguel · [REQ-M-MYPY-REPARTO r1 / #170](https://github.com/SantiagoMB7766/Sanvic/pull/170#issuecomment-7547806051) · base `451ab33145501182396c073a1b1df838399f918f` · rama `fix/miguel-mypy-cli`. Solo `sanvic/cli.py`, pruebas focales en `tests/test_cli.py` si son necesarias y una entrada de CHANGELOG. Medir seis diagnósticos antes/después, preservar precondiciones y comportamiento válido. Sin cambios de contrato, defaults, motor, evaluación de Santiago ni #171; la campaña #94 sigue intacta. Próximo control: diff, evidencia focal y PR independiente con comprobaciones amplias en CI.
+
 - **RES-M-048-HARNESS-20261209** · esperando revisión, escritura liberada · Miguel · [#171 `6478e2f`](https://github.com/SantiagoMB7766/Sanvic/pull/171) sobre `451ab33`, solo arnés lógico, documentación y pruebas; no toca #168 ni la línea de tipado de Santiago. Evidencia y cotejo pendiente en DEC-M-048-SYNTH-PROFILE. Sin autorización de merge de #171.
 
 - **RES-M-170-SYNC-20261209** · liberada · Miguel · [#170](https://github.com/SantiagoMB7766/Sanvic/pull/170) integrada con autorización expresa en `451ab33`; base `3f1f71d`, head autorizado `2b215eb`, diff original idéntico, 12/12 checks y árbol integrado idéntico al candidato. CI postmerge verde.
