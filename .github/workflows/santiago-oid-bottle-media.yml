@@ -1,0 +1,52 @@
+name: Santiago annotated media acquisition
+on:
+  push:
+    branches:
+      - test/santi-oid-bottle-media
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Check laboratory base
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD^)" = "b27e8fd3ced5f66e191c802ab0e728778fe0515d"
+          test "$(git diff --name-only b27e8fd3ced5f66e191c802ab0e728778fe0515d HEAD | sort)" = "$(printf '%s\n' '.github/workflows/santiago-oid-bottle-media.yml' 'docs/experiments/oid_bottle_media.py')"
+      - name: Install existing hash-locked dependencies
+        run: |
+          set -eu
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          .venv/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          .venv/bin/python -m pip check
+      - name: Download only official annotation CSVs and hierarchy
+        run: |
+          set -eu
+          mkdir "$RUNNER_TEMP/oid-screen"
+          cd "$RUNNER_TEMP/oid-screen"
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 100 --max-filesize 134217728 'https://storage.googleapis.com/openimages/v5/class-descriptions-boxable.csv' -o classes.csv
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 100 --max-filesize 134217728 'https://storage.googleapis.com/openimages/v5/validation-annotations-bbox.csv' -o boxes.csv
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 100 --max-filesize 134217728 'https://storage.googleapis.com/openimages/v5/validation-annotations-human-imagelabels-boxable.csv' -o labels.csv
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 100 --max-filesize 134217728 'https://storage.googleapis.com/openimages/2018_04/validation/validation-images-with-rotation.csv' -o metadata.csv
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 60 --max-filesize 1048576 'https://storage.googleapis.com/openimages/2018_04/bbox_labels_600_hierarchy.json' -o hierarchy.json
+      - name: Acquire and audit selected media without publishing
+        env:
+          OPENCV_IO_MAX_IMAGE_PIXELS: '20000000'
+          OPENCV_IO_MAX_IMAGE_WIDTH: '10000'
+          OPENCV_IO_MAX_IMAGE_HEIGHT: '10000'
+        run: |
+          set -eu
+          PYTHONPATH=. .venv/bin/python docs/experiments/oid_bottle_media.py "$RUNNER_TEMP/oid-screen"
+      - name: Remove temporary metadata
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/oid-screen"
