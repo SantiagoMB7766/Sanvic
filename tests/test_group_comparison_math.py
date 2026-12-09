@@ -90,3 +90,38 @@ def test_undefined_and_single_group_are_not_zero_or_an_interval():
 def test_invalid_inputs(groups, seed, resamples):
     with pytest.raises(ValueError):
         compare_group_counts(groups, seed=seed, resamples=resamples)
+
+
+@pytest.mark.parametrize("seed,resamples", [(0, 1), (17, 40), (42, 41), (99, 127)])
+def test_bootstrap_exact_parity_mixed_support_and_large_integers(seed, resamples):
+    # Some metrics can be undefined; huge counts guard against an accidental
+    # conversion to machine-width integers or float accumulation.
+    big = 10**80
+    groups = {
+        "empty": (Counts(), Counts()),
+        "fp": (Counts(0, 3, 0), Counts()),
+        "miss": (Counts(0, 0, 1), Counts(1, 0, 0)),
+        "huge": (Counts(big, 2, big), Counts(big + 1, big, big - 1)),
+        "mixed": (Counts(3, 8, 2), Counts(1, 5, 4)),
+    }
+    rng = random.Random(seed)
+    pairs = [groups[k] for k in sorted(groups)]
+    expected = [
+        _oracle([pairs[rng.randrange(len(pairs))] for _ in pairs])
+        for _ in range(resamples)
+    ]
+    report = compare_group_counts(groups, seed=seed, resamples=resamples)
+    for key in ("precision", "recall", "f1"):
+        values = sorted(row[key] for row in expected if row[key] is not None)
+        interval = None
+        if len(values) == resamples:
+            interval = []
+            for numerator in (1, 39):
+                lo, rem = divmod((len(values) - 1) * numerator, 40)
+                hi = min(lo + 1, len(values) - 1)
+                interval.append(values[lo] + (values[hi] - values[lo]) * rem / 40)
+        assert report["bootstrap"]["metrics"][key] == {
+            "defined": len(values),
+            "undefined": resamples - len(values),
+            "percentile_95": interval,
+        }
