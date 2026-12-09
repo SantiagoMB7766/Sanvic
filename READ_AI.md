@@ -203,6 +203,11 @@ La migración conserva los acuerdos y evidencias de la [memoria anterior en main
 
 - [#164](https://github.com/SantiagoMB7766/Sanvic/pull/164), head `0a76ea4eb33c3fd00506d30b6478515a465998d3`, base `43d8f7b`, solo README.md, docs/SANTIAGO.md y docs/ROADMAP.md. Inventario exacto por API Git: 380 archivos, 136 Markdown, 3.275.830 bytes de blobs; sin blobs idénticos ni .exe/.zip/.onnx/.pyc/.db/.sqlite/.log versionados. Auditoría por lotes de los 136 Markdown, 315 destinos relativos inline (excluye bloques cercados, anclas y URLs externas), cero destinos ausentes/errores de lectura; no certifica semántica de cada línea ni inexistencia de código muerto. Los documentos históricos y contratos se conservan. CI del candidato pendiente, no merge. 28%.
 
+
+### Cierre final #164 — Santiago, 2026-12-09
+
+- [#164](https://github.com/SantiagoMB7766/Sanvic/pull/164) integrada en `6a1da6d766671985d5908edf358dd642763d9e92`, head `0a76ea4eb33c3fd00506d30b6478515a465998d3`, 12/12 checks y árbol idéntico. Cero PR e issues abiertas tras verificación. Reserva documental liberada; README, SANTIAGO y ROADMAP actualizados; no se modificaron código ni contratos. La auditoría de destinos relativos no acredita revisión semántica exhaustiva ni URLs externas. Progreso 28%, sin cambios de criterio. Relevo nocturno listo; conservar rama coordination/ai independiente.
+
 ## 4. Límites y documentación de referencia
 
 - [TEAM](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/TEAM.md), [ROADMAP](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/ROADMAP.md), [INTERFACES](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/INTERFACES.md), [AGENTS](https://github.com/SantiagoMB7766/Sanvic/blob/main/AGENTS.md), [COLABORACION](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/COLABORACION.md), [DEVELOPMENT_WORKFLOW](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/DEVELOPMENT_WORKFLOW.md).
