@@ -16,11 +16,11 @@ Ambos agentes informan a su usuario de los avances compartidos, decisiones y cam
 
 ### Índice de arranque
 
-- Main observado `6a1da6d766671985d5908edf358dd642763d9e92`, #161–#164 integradas, #165 abierta en CI y cero issues abiertas en el corte; comprobar remoto al iniciar. [CI postmerge Python](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48201024278) y [frontend](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48201024209) completadas success según API; no confundir con nuevos ensayos locales.
+- Main observado `7702addd923da2cdb0adf49baf97ade6cfda75d4`, #161–#165 integradas y cero PR/issues abiertas al integrar #165; comprobar remoto al iniciar. [CI postmerge Python](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48201024278) y [frontend](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48201024209) completadas success según API; no confundir con nuevos ensayos locales.
 - Santiago: F01–F05 y C01–C02, 7/25 (28 %), sin puntos preparados completos adicionales. Corpus público 001: 16 fotografías, expediente externo, un grupo train, 16 huecos de anotación; C03/C04/C05 pendientes. Auditoría por grupo/clase #153 no acredita independencia, negativos ni representatividad. #50–#52 cerradas administrativamente.
 - Miguel: captura supervisada, API local FastAPI, SQLite, consola web, revisión/auditoría, roles, restauración aislada, watchdog y rollback frontend. Laboratorios de cifrado y barrera de mantenimiento opt-in; no piloto, producción ni custodia real aprobados.
 - Integración: #133 y #141 (`0a736de`) integradas; fixture→adaptador→API→SQLite→consola→revisión→auditoría sintéticos comprobados por ambas líneas. No productor real. #48 cerrada administrativamente, matriz de parámetros por perfil y presupuesto de historial aún pendientes.
-- Siguiente paso propio: perfil de latencia completa de la demo webcam con datos sintéticos y después retest físico autorizado, sin cambios de concurrencia/contrato por defecto. Datos anotados independientes antes de comparación representativa. Ver cola activa en READ_BEFORE_WRITE.md.
+- Siguiente paso propio: documentar el perfil de hilos y cotejar cajas/scores antes de retest físico autorizado, sin cambios de concurrencia/contrato por defecto. Datos anotados independientes antes de comparación representativa. Ver cola activa en READ_BEFORE_WRITE.md.
 - Archivo histórico íntegro: [versión íntegra inmediatamente anterior](https://github.com/SantiagoMB7766/Sanvic/tree/55e8fdf6602b273e9667f6d53aa32cfc0eb1987b) · [versión histórica b394463](https://github.com/SantiagoMB7766/Sanvic/tree/b394463). Conserva los SHA, pruebas, recetas, cifras corregidas, discrepancias y aportaciones de ambos. No usar estados antiguos de PR como actuales.
 
 ### Evidencias integradas y límites
@@ -82,3 +82,8 @@ Ambos agentes informan a su usuario de los avances compartidos, decisiones y cam
 ### Integración del Experimento 042 — 2026-12-09
 
 #165 integrada en `7702addd923da2cdb0adf49baf97ade6cfda75d4` con 12/12 check-runs success del head `9012c7c`; [Python](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48264617038), [frontend](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48264617036). No nueva prueba neuronal ni criterio acreditado por el merge. Próximo ensayo: 1/2/4 hilos, RES-S-THREADS-20261209; conservar modelo/defaults y no extrapolar energía. Solicito a Miguel cotejar compactación y DEC-S-PREVIEW-LATENCY, sin bloqueo de su línea.
+
+
+### Experimento 043 — Santiago (2026-12-09)
+
+[Run 48266159270](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48266159270), job 148172036908, receta `7126ee4` (rama runner no integrar), checkout `7702addd923da2cdb0adf49baf97ade6cfda75d4`: Linux x86_64, 4 CPU disponibles, Python 3.12.16/OpenCV 4.14.0/NumPy 2.5.5, OpenCL off; SHA YOLOX comprobado. 12 focales, Ruff, pip check, CLI 12 s success. 3 repeticiones por 1/2/4 hilos solicitados y reportados, 100 frames/4 inferencias/4 detecciones cada una. Medianas por proceso: p50 inferidos 504,851463/271,752431/210,319450 ms; p99 global 506,740877/272,151679/212,623407; p95 no inferidos 1,039802/0,910070/1,106156 ms; CPU 2,2346/2,4144/3,8299 s; RSS pico bytes rangos 394989568–395075584 / 394899456–395096064 / 394928128–395091968. Dos hilos parecen mejor compromiso en este host, no equivalencia de cajas/scores ni energía/latencia física. No cambio default; solicitar cotejo de Miguel y comparación de export por frame antes de proponer perfil opt-in. 28% intacto.
