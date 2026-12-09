@@ -258,7 +258,7 @@ def valid_close(data, exitcode):
         data["elapsed_ns"] <= 3 * NS and data.get("exitcode") == exitcode
         and data["fault"] == (None if exitcode == 0 else "timeout")
         and not data["alive"] and data["channel_closed"] and data["reaped"]
-        and data["pid_absent"] and not data["descendants"]
+        and data["pid_absent"] and data["probe_gate_closed"] and not data["descendants"]
     )
 
 

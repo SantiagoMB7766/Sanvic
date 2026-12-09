@@ -36,15 +36,18 @@ def test_saturation_and_borrowed_buffer(lab):
     try:
         original = lab.digest(image)
         first = offer(scheduler, 0, image)
-        assert worker.entered.wait(5)
+        assert worker.wait_entered()
         middle = offer(scheduler, 1, image)
         image.fill(4)
         expected = lab.digest(image)
         last = offer(scheduler, 2, image)
         omitted = offer(scheduler, 3, image, abstain=True)
         image.fill(255)
-        worker.release.set()
-        assert scheduler.collect(5) and scheduler.collect(5)
+        worker.release()
+        assert scheduler.collect(5)
+        assert worker.wait_entered()
+        worker.release()
+        assert scheduler.collect(5)
         assert (first.cause, middle.cause, last.cause, omitted.cause) == (
             "empty", "replaced", "empty", "abstain",
         )
@@ -64,12 +67,12 @@ def test_reset_late_callback_and_fresh_worker(lab):
     scheduler = lab.Scheduler(old)
     try:
         active = offer(scheduler, 0, image)
-        assert old.entered.wait(5)
+        assert old.wait_entered()
         pending = offer(scheduler, 1, image)
         scheduler.invalidate("fresh")
         with pytest.raises(RuntimeError, match="not collected"):
             scheduler.reset(old, "fresh")
-        old.release.set()
+        old.release()
         assert scheduler.collect(5)
         assert active.cause == pending.cause == "invalidated"
         assert scheduler.visible is None and scheduler.late_count == len(oracle.late) == 1
@@ -95,8 +98,8 @@ def test_worker_failure_is_not_empty(lab):
     scheduler = lab.Scheduler(worker)
     try:
         row = offer(scheduler, 0, image)
-        assert worker.entered.wait(5)
-        worker.release.set()
+        assert worker.wait_entered()
+        worker.release()
         assert scheduler.collect(5)
         assert row.cause == "failed" and row.published is None and scheduler.visible is None
     finally:
@@ -116,7 +119,7 @@ def test_actual_worker_collection(lab, mode, exitcode, tmp_path):
         try:
             if mode != "normal":
                 active = offer(scheduler, 0, image)
-                assert worker.entered.wait(5)
+                assert worker.wait_entered()
                 pending = offer(scheduler, 1, image)
                 scheduler.invalidate()
                 after = offer(scheduler, 2, image)

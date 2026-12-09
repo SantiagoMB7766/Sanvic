@@ -7,6 +7,7 @@ import multiprocessing
 import os
 import resource
 import signal
+import socket
 import time
 import tracemalloc
 from dataclasses import dataclass
@@ -109,7 +110,7 @@ def infer(detector, frame, injected_forward=None):
     )
 
 
-def worker(channel, storage, shape, model, mode, entered, release):
+def worker(channel, storage, shape, model, mode, gate):
     tracemalloc.start()
     detector = make_detector(model)
     slots = np.frombuffer(storage, dtype=np.uint8).reshape((2, *shape))
@@ -118,8 +119,10 @@ def worker(channel, storage, shape, model, mode, entered, release):
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
 
     def blocked_forward():
-        entered.set()
-        release.wait()
+        gate.sendall(b"I")
+        # A real blocking syscall independent of the supervised command channel.
+        if gate.recv(1) != b"R":
+            raise OSError("probe gate closed")
 
     send_header(channel, kind="ready", threads=cv2.getNumThreads())
     while command := channel.recv(1):
@@ -150,10 +153,17 @@ class SupervisedWorker:
         context = multiprocessing.get_context("spawn")
         self.storage = context.RawArray(ctypes.c_ubyte, 2 * int(np.prod(shape)))
         self.slots = np.frombuffer(self.storage, dtype=np.uint8).reshape((2, *shape))
-        self.entered, self.release = context.Event(), context.Event()
-        self.guard = CaptureProcess(
-            worker, (self.storage, shape, model, mode, self.entered, self.release)
-        )
+        self.gate = None
+        if mode == "normal":
+            self.guard = CaptureProcess(worker, (self.storage, shape, model, mode, None))
+        else:
+            self.gate, peer = socket.socketpair()
+            try:
+                with peer:
+                    self.guard = CaptureProcess(worker, (self.storage, shape, model, mode, peer))
+            except BaseException:
+                self.gate.close()
+                raise
         self.pid = self.guard.process.pid
         self.closed = None
         self.ipc_bytes = 0
@@ -177,8 +187,19 @@ class SupervisedWorker:
             if ready != {"kind": "ready", "threads": 1}:
                 raise RuntimeError("worker failed startup")
         except BaseException:
-            self.guard.abort()
+            try:
+                self.guard.abort()
+            finally:
+                if self.gate is not None:
+                    self.gate.close()
             raise
+
+    def wait_entered(self):
+        self.gate.settimeout(5)
+        return self.gate.recv(1) == b"I"
+
+    def release(self):
+        self.gate.sendall(b"R")
 
     def start(self, slot):
         self.guard.request(str(slot).encode("ascii"), time.monotonic() + 1, None)
@@ -222,6 +243,9 @@ class SupervisedWorker:
             self.guard.close(CLOSE_TIMEOUT)
         except CaptureFault as exc:
             fault = exc.code
+        finally:
+            if self.gate is not None:
+                self.gate.close()
         elapsed = time.monotonic_ns() - started
         child_reaped = False
         if self.closed is not None:
@@ -233,7 +257,7 @@ class SupervisedWorker:
             **(self.closed or {}),
             fault=fault, elapsed_ns=elapsed, reaped=child_reaped,
             pid_absent=not Path(f"/proc/{self.pid}").exists(),
-            descendants=children,
+            descendants=children, probe_gate_closed=self.gate is None or self.gate.fileno() == -1,
         )
 
 
