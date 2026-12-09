@@ -61,28 +61,28 @@
       "criterion": "Grupos, particiones reservadas y alineación con medios revisados",
       "weight": 4,
       "status": "pending",
-      "evidence": "Auditoría de soporte por grupo/clase #151; requiere medios alineados, grupos independientes y particiones reservadas revisadas."
+      "evidence": "#50: 46 medios espejo Open Images preparados/auditados (48406837313), 22 positivos/24 negativos de Bottle; derechos individuales no verificados (48414724124). Fuente fluvial: 14 pares originales, 11 candidatos estructurales, 11 sesiones/6 grupos conservadores, 3 excluidos por orientación (48416378043); todos train, falta revisión de independencia y particiones reservadas."
     },
     {
       "id": "C04",
       "criterion": "Anotaciones representativas y control de calidad completados",
       "weight": 4,
       "status": "pending",
-      "evidence": "Herramientas de cotejo y soporte #151; requiere referencias humanas independientes, representativas y condiciones documentadas."
+      "evidence": "#50: #193 integrada en 11b1416, 10 muestras de desarrollo (4 positivas BeerBB, 6 negativas preliminares IA), revisión humana Sanvic pendiente. Fuente fluvial 49 cajas humanas de origen y doble revisión declarada, 37 inferiores a 0,1% del área; taxonomía solo plástico, cero negativos, no representativo ni exhaustivo COCO. Run 48416378043."
     },
     {
       "id": "C05",
       "criterion": "Auditoría final aplicada al corpus y cierre de #50",
       "weight": 4,
       "status": "pending",
-      "evidence": "La herramienta existente no completa el corpus"
+      "evidence": "Auditorías parciales aplicadas: Open Images 48406837313, fuente fluvial 48416378043, corpus 002 #191 candidato; faltan derechos, revisión de procedencia/grupos y referencias completas representativas, validación/test reservado. No cierre técnico de #50."
     },
     {
       "id": "M01",
       "criterion": "Comparación de objetos sobre corpus real, mismos frames/admisiones",
       "weight": 4,
       "status": "pending",
-      "evidence": "Issue #51; depende de C05"
+      "evidence": "#51 depende de C05. Diagnóstico real de desarrollo #193 integrado: run 48411099644, 40 forwards/10 admisiones comunes, YOLOX 4/0/0 frente a NanoDet 2/0/2 (TP/FP/FN clase 39); negativos preliminares, un grupo positivo, no representatividad."
     },
     {
       "id": "M02",
@@ -145,7 +145,7 @@
       "criterion": "Estabilidad prolongada y portabilidad del motor IA validadas",
       "weight": 4,
       "status": "pending",
-      "evidence": "Demo Windows y prueba física inicial #149/#150; perfil rápido medido en sintético. #149 cerrada administrativamente, retest de fluidez, estabilidad prolongada y plataformas objetivo pendientes."
+      "evidence": "Demo Windows y prueba física inicial #149/#150; perfil rápido sintético. Nuevo laboratorio con pesos reales: Linux 48417106094/job 148708107456 y Windows 48417288633/job 148708761546; 249/249 focales y 12/12 casos por plataforma, paridad de filas frame/end intra-modelo y entre hosts en escena sintética. Retest físico, estabilidad prolongada y validación de plataformas objetivo pendientes; RSS Windows no medido."
     },
     {
       "id": "I01",
@@ -180,14 +180,13 @@
       "criterion": "Regresiones, actualización, retirada y degradación verificadas",
       "weight": 4,
       "status": "pending",
-      "evidence": "Contribución IA a #58"
+      "evidence": "#58: pruebas de regresión, retirada, corrupción, selección incompatible, desactivación explícita y restauración/rollback de los dos exports exactos al arrancar: 249/249 focales y 12/12 casos por Linux/Windows (48417106094, 48417288633), sin publicación en seis fallos por host, paridad de detecciones. No actualización en caliente, revocación en procesos ya cargados, modelo final ni piloto; no cierre del criterio."
     }
   ],
   "last_review": {
     "date": "2026-12-09",
-    "main_checked": "55b2de016d0ab1ba7c27ab2f63466ce31291b98a",
-    "branch": "feat/santi-grouped-object-comparison-20261209",
-    "issue": 51,
+    "main_checked": "11b14160feebb8fe9f95f948d099cecc2e5b76a8",
+    "branch": "docs/santi-progress-evidence-20261209",
     "integrated_before": 28,
     "integrated_after": 28,
     "prepared_points": 0,
@@ -202,16 +201,16 @@
       "C01",
       "C02"
     ],
-    "reason": "#189 integrada; comparación agrupada candidata conecta #177/#178/#182 y evaluador sin datos reales ni criterios nuevos.",
-    "checks": "#189 ec0f161 12/12, árbol igual a 55b2de0; réplica R3 #188 12/12 pares y 30/30 cierres (laboratorio, run 48394951687). Candidato agrupado: sintaxis local Python 3.13.5 y handoff temporal UTF-8, suite pendiente de CI por DNS.",
+    "reason": "#193 ya integrada, #191 sincronizada conservando doce blobs y modos con 12/12 checks, R3 pendiente. Nueva adquisición fluvial y prueba de ciclo de vida en Linux/Windows; evidencia parcial, no criterios nuevos.",
+    "checks": "Run 48416378043: 14 pares exactos, 11/11 candidatos preparados y paridad de píxeles. Runs 48417106094 y 48417288633: 249 focales y 12/12 casos por plataforma, pesos y lock exactos; paridad de filas. Windows primer intento no disponible Python 3.12.16; repetición solo Windows 3.13.17. #191 12/12 tras reintento de instalación de Playwright. DNS local impide checkout/lock, ejecución en runners.",
     "coordination": {
-      "notes": "RES-S-GROUP-COMPARE-20261209 R2 propia; sin runtime, contratos, dependencias, defaults ni criterios. Cotejo R3 comunicado a Miguel, sin promoción."
+      "notes": "RES-S-RIVER-POSITIVE-20261209, RES-S-CORPUS-002-SYNC-20261209, RES-S-MODEL-LIFECYCLE-20261209; ramas de laboratorio no integrar. #191 y DEC-S-EVENT-PHYSICAL r1 pendientes de Miguel. No modificación de criterios."
     },
     "remaining_blockers": [
-      "#50: recuperar o ampliar corpus autorizado, referencias revisadas y particiones independientes",
-      "#51/#52: comparación neuronal representativa y evento observable acordado",
+      "#50: derechos/revisión humana, independencia, positivos/negativos representativos y test reservado",
+      "#51/#52: evaluación definitiva y acuerdo de evento observable",
       "#149: retest físico y estabilidad prolongada",
-      "#48/#56/#57/#58: contratos, integración y piloto autorizado pendientes"
+      "#48/#56/#57/#58: integración, condiciones operativas, piloto y preparación final"
     ]
   },
   "history": [
@@ -1164,6 +1163,37 @@
       "checks": "#183 head ea1119a 12/12, 1979 passed/4 skipped Linux. Run 48363644312 job 148516638438, receta 862ba88c: 32 focales, pesos verificados, 4 procesos, 24 forwards, 6/6 admisiones comunes, filas frame/end iguales por repetición. YOLOX TP3/FP0/FN0, NanoDet TP1/FP0/FN2. Medias CPU 320,76/76,48 ms/imagen; pared 320,81/53,87 ms/imagen; RSS pico 360,59/134,95 MiB. No corpus real, energía ni rendimiento físico.",
       "coordination": {
         "notes": "v3 activa; #182 y #183 integradas, laboratorio no integrar. #177/#178/#181 cotejo v2 pendiente; #179 pendiente de lote de Miguel. RES-S-IMAGE-NEURAL-DOC-20261209, R1 propio, sin runtime/contratos/defaults."
+      },
+      "remaining_blockers": [
+        "#50: recuperar o ampliar corpus autorizado, referencias revisadas y particiones independientes",
+        "#51/#52: comparación neuronal representativa y evento observable acordado",
+        "#149: retest físico y estabilidad prolongada",
+        "#48/#56/#57/#58: contratos, integración y piloto autorizado pendientes"
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "main_checked": "55b2de016d0ab1ba7c27ab2f63466ce31291b98a",
+      "branch": "feat/santi-grouped-object-comparison-20261209",
+      "issue": 51,
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "reason": "#189 integrada; comparación agrupada candidata conecta #177/#178/#182 y evaluador sin datos reales ni criterios nuevos.",
+      "checks": "#189 ec0f161 12/12, árbol igual a 55b2de0; réplica R3 #188 12/12 pares y 30/30 cierres (laboratorio, run 48394951687). Candidato agrupado: sintaxis local Python 3.13.5 y handoff temporal UTF-8, suite pendiente de CI por DNS.",
+      "coordination": {
+        "notes": "RES-S-GROUP-COMPARE-20261209 R2 propia; sin runtime, contratos, dependencias, defaults ni criterios. Cotejo R3 comunicado a Miguel, sin promoción."
       },
       "remaining_blockers": [
         "#50: recuperar o ampliar corpus autorizado, referencias revisadas y particiones independientes",

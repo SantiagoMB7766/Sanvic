@@ -81,11 +81,28 @@ def compare_group_counts(
     samples: dict[str, list[float]] = {key: [] for key in _METRICS}
     attempted = resamples if n >= 2 else 0
     rng = random.Random(seed)
+    # Equal reference support was validated above. Accumulate exact integers
+    # instead of allocating two Counts instances per draw; reconstruct FN from
+    # support - TP only once per replicate. Preserve the RNG sequence.
+    if attempted:
+        draw_rows = [
+            (a.true_positives + a.false_negatives, a.true_positives,
+             a.false_positives, b.true_positives, b.false_positives)
+            for a, b in pairs
+        ]
+    else:
+        draw_rows = []
     for _ in range(attempted):
-        a, b = Counts(), Counts()
+        support = atp = afp = btp = bfp = 0
         for _ in range(n):
-            left, right = pairs[rng.randrange(n)]
-            a, b = a + left, b + right
+            s, ap, af, bp, bf = draw_rows[rng.randrange(n)]
+            support += s
+            atp += ap
+            afp += af
+            btp += bp
+            bfp += bf
+        a = Counts(atp, afp, support - atp)
+        b = Counts(btp, bfp, support - btp)
         for key, value in _delta(a, b).items():
             if value is not None:
                 samples[key].append(value)

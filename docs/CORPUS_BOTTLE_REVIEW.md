@@ -123,3 +123,56 @@ intervalo percentil 95% ni se interpreta cobertura poblacional. El ensayo
 no acredita ausencia de falsos positivos en comercios: negativos preliminares,
 no representativos. Conservar YOLOX por defecto, no ajustar umbrales con test,
 no completar C03–C05/M01–M03/O02. No se publicaron imágenes o predicciones.
+
+## Ampliación de revisión: KITchen, escenas interiores densas
+
+Fuente: Abdelrahman Younes y Tamim Asfour, *KITchen: A Real-World Benchmark and Dataset for 6D Object Pose Estimation in Kitchen Environments*,
+DOI [10.1109/Humanoids58906.2024.10769947](https://doi.org/10.1109/Humanoids58906.2024.10769947).
+[Repositorio y licencia CC BY-SA 4.0 de imágenes y anotaciones](https://github.com/KITchen-Dataset/KITchen/tree/2f635dbb74e95ff9c5e3e06eec01e6fd013923e6).
+Los JPEG son exportaciones oficiales del visor, no los PNG originales.
+[Etiquetas de producto del visor](https://github.com/KITchen-Dataset/KITchen/blob/2f635dbb74e95ff9c5e3e06eec01e6fd013923e6/data/explorer_frames.json)
+redondeadas a cuatro decimales. Seis ejemplos upstream train, tres de upstream test excluidos.
+Los seis corresponden al mismo entorno de laboratorio: grupo conservador único
+`kitchen-lab`, no tres grupos independientes por las secuencias.
+
+La inspección visual IA detectó que `LivioSunflowerOil` (108) corresponde a una **lata rectangular de aceite**, no a una botella.
+Además, aparecen recipientes que podrían ser botellas en el fondo fuera del
+conjunto de productos objetivo de los autores. Por tanto, **ninguna fila de
+referencia COCO Bottle se considera completa**, ni siquiera cuando no hay
+etiquetas de producto relacionadas con bebidas. No convertir la ausencia de
+SKU en negativos. Las seis imágenes son nuevas candidatas de revisión, no
+evaluación ni material de test.
+
+| ID | JPEG público de origen | Propuesta de revisión IA, no referencia final |
+| --- | --- | --- |
+| K01 | [016892](https://github.com/KITchen-Dataset/KITchen/blob/2f635dbb74e95ff9c5e3e06eec01e6fd013923e6/static/samples/016892.jpg) | Lata de aceite, tazas y cajas; revisar borde inferior izquierdo y todo el fondo antes de afirmar negativo. |
+| K02 | [035813](https://github.com/KITchen-Dataset/KITchen/blob/2f635dbb74e95ff9c5e3e06eec01e6fd013923e6/static/samples/035813.jpg) | Candidato negativo difícil: tazas, latas y cartones con tapón; comprobar el fondo. |
+| K03 | [021209](https://github.com/KITchen-Dataset/KITchen/blob/2f635dbb74e95ff9c5e3e06eec01e6fd013923e6/static/samples/021209.jpg) | Posibles botellas no etiquetadas en caja del fondo izquierdo; no admitir como negativo. |
+| K04 | [059563](https://github.com/KITchen-Dataset/KITchen/blob/2f635dbb74e95ff9c5e3e06eec01e6fd013923e6/static/samples/059563.jpg) | Lata de aceite tumbada, posibles botellas de fondo; requiere recuento y cajas exhaustivos. |
+| K05 | [034293](https://github.com/KITchen-Dataset/KITchen/blob/2f635dbb74e95ff9c5e3e06eec01e6fd013923e6/static/samples/034293.jpg) | Lata de aceite vertical, posibles botellas en caja del fondo; no negativo. |
+| K06 | [062327](https://github.com/KITchen-Dataset/KITchen/blob/2f635dbb74e95ff9c5e3e06eec01e6fd013923e6/static/samples/062327.jpg) | Desenfoque de movimiento; lata de aceite y envase cilíndrico blanco; comprobar si puede descartarse botella y marcar duda si no. |
+
+La persona revisora debe comprobar los JPEG completos sin predicciones,
+anotar todas las botellas físicas visibles con cajas normalizadas, excluir
+latas, cartones y reflejos, y registrar duda/exclusión si no puede resolver
+la clase o el fondo. Para cada ID: número de botellas, cajas xyxy, condiciones
+difíciles, motivo de desacuerdo y decisión. Las seis imágenes comparten grupo
+conservador, incluso si hay varios positivos y negativos tras la revisión.
+Conservar el expediente y resultado humano fuera de Git según el protocolo;
+no se solicita publicar datos del revisor. La fuente de evaluación final y
+su reserva siguen pendientes.
+
+[Auditoría corregida 48420267608/job 148719293080](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48420267608/job/148719293080)
+success, receta [b6030eed](https://github.com/SantiagoMB7766/Sanvic/blob/b6030eed7a0a4cd0aadd3d2946cb4dda36f802e4/docs/experiments/kitchen_dev.py).
+Seis blobs de medios y metadatos exactos, dimensiones 1920 × 1080 y
+orientación concordantes, 1.433.467 B JPEG y 6.891.109 B PNG preparados,
+paridad de píxeles tras resize 6/6; 157 etiquetas fuente con flag ok,
+74 SKU distintos, cuatro cajas de lata de aceite. La referencia COCO queda
+vacía: seis huecos, cero negativos verificados. El primer run 48420107190
+tenía una proyección provisional de SKU 108 que se descarta por inspección
+visual; no se ejecutó inferencia. Ninguna imagen o referencia derivada se
+publicó en Sanvic. No completar C03–C05 ni M01 por estos ejemplos.
+
+HoloSelecta no se adquirió: API web 404, API oficial 401 y enlace separado
+de autores 404 en [run 48419507361](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48419507361).
+No se descargaron archivos de participantes ni archivos combinados.
