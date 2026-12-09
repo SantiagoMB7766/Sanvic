@@ -5,9 +5,10 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 import sys
+from urllib.parse import urlsplit
 
 from sanvic.open_images_candidates import select_candidates, IMAGE_ID
-from sanvic.open_images_metadata import build_review_queue, DECLARED_LICENSES
+from sanvic.open_images_metadata import build_review_queue, DECLARED_LICENSES, _web_url
 
 root = Path(sys.argv[1])
 files = {name: root / f"{name}.csv" for name in ("classes", "boxes", "labels", "metadata")}
@@ -17,6 +18,9 @@ for p in files.values():
 def fingerprint(path):
     with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
+expected = {"boxes":"d8bbd59410af14835d7733165a7bb8a3f0213981b22dd5077b0b9f7878991ff2","classes":"2fa47fb1b87e71c90b9fbee2dc1184eb8c59601bb811ea4424b200653cedff8e","labels":"d5ff236d3cdbba36dac1ee6f7fdf9a26934205cbec5b933b0872722e2b6d3417","metadata":"ed93a0e121fe345effdfc7359b848dbc64a1ff6778c8c73563157cb500b33a17"}
+if {k: fingerprint(p) for k,p in files.items()} != expected:
+    raise ValueError("Source snapshot changed")
 with files["classes"].open(encoding="utf-8", newline="") as stream:
     classes = defaultdict(list)
     for row in csv.reader(stream, strict=True):
@@ -89,6 +93,8 @@ assert positive.isdisjoint(negative)
 # Same public metadata snapshot, no network visits, no proof of rights.
 review = {"positive": {}, "negative": {}}
 seen = set()
+rejection = {"positive": Counter(), "negative": Counter()}
+legacy_http = Counter()
 with files["metadata"].open(encoding="utf-8", newline="") as stream:
     reader = csv.DictReader(stream, strict=True)
     for row in reader:
@@ -99,19 +105,33 @@ with files["metadata"].open(encoding="utf-8", newline="") as stream:
         if ident in seen:
             raise ValueError("Duplicate selected metadata")
         seen.add(ident)
-        if (row["Subset"] != "validation" or row["License"] not in DECLARED_LICENSES
-                or not row["Author"].strip() or not row["AuthorProfileURL"].strip()
-                or not row["OriginalLandingURL"].startswith("https://")
-                or not row["OriginalURL"].startswith("https://")
-                or row["Rotation"] != "0"):
+        # Metadata only: HTTP declarations are not fetched. A source must later
+        # be resolved and its rights and exact bytes reviewed independently.
+        rotation = row["Rotation"]
+        reasons = []
+        if row["Subset"] != "validation":
+            reasons.append("subset")
+        if row["License"] not in DECLARED_LICENSES:
+            reasons.append("declared_license")
+        if not row["Author"].strip() or not _web_url(row["AuthorProfileURL"]):
+            reasons.append("author_or_profile")
+        if not _web_url(row["OriginalLandingURL"]) or not _web_url(row["OriginalURL"]):
+            reasons.append("source_url_syntax")
+        if rotation not in ("0", "0.0"):
+            reasons.append("rotation_nonzero_or_unknown")
+        if not row["OriginalLandingURL"].startswith("https://") or not row["OriginalURL"].startswith("https://"):
+            legacy_http[kind] += 1
+        if reasons:
+            rejection[kind].update(reasons)
             continue
-        # Treat all media with same declared profile as one group, not proof of independence.
-        review[kind][ident] = row["AuthorProfileURL"]
+        # Merge HTTP and HTTPS variants of a declared profile conservatively.
+        url = urlsplit(row["AuthorProfileURL"])
+        review[kind][ident] = (url.hostname.lower(), url.path.rstrip("/"))
 
 def report(kind, source_ids):
     rows = review[kind]
     strict = {i for i in rows if explicit_no_person(i)}
-    return {"label_candidates": len(source_ids), "metadata_eligible": len(rows),
+    return {"label_candidates": len(source_ids), "metadata_eligible": len(rows), "metadata_rejection_reasons": dict(rejection[kind]), "legacy_http_declarations": legacy_http[kind],
             "author_profile_groups": len(set(rows.values())),
             "explicit_person_negative": len(strict),
             "explicit_person_negative_groups": len({rows[i] for i in strict}),
