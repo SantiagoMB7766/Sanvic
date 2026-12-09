@@ -594,3 +594,42 @@ def test_reader_score_floor_boundary(score, floor, accepted):
     else:
         with pytest.raises(ValueError, match="below declared"):
             list(reader)
+
+
+@pytest.mark.parametrize("value", [True, False, None, "1", 10**400, float("inf"), float("nan")])
+def test_native_number_rejects_malformed_input(value):
+    from sanvic.object_dataset import _number
+
+    with pytest.raises(ValueError):
+        _number(value)
+
+
+def test_native_number_does_not_invoke_spoofed_conversion():
+    from sanvic.object_dataset import _number
+
+    calls = []
+
+    class Spoof(type):
+        def __eq__(self, other):
+            return other is int
+
+    class Fake(metaclass=Spoof):
+        def __float__(self):
+            calls.append("converted")
+            return 0.5
+
+    assert type(Fake()) in (int, float)
+    with pytest.raises(ValueError):
+        _number(Fake())
+    output = StringIO()
+    with pytest.raises(ValueError):
+        PredictionWriter(output, "s01", {}, score_floor=Fake())
+    assert calls == []
+    assert output.getvalue() == ""
+
+
+@pytest.mark.parametrize("value", [0, -0.0, 1, -1, 5e-324, 1e300, 2**53 + 1])
+def test_native_number_retains_float_conversion(value):
+    from sanvic.object_dataset import _number
+
+    assert _number(value).hex() == float(value).hex()

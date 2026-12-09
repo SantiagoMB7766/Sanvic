@@ -185,8 +185,8 @@
   ],
   "last_review": {
     "date": "2026-12-09",
-    "main_checked": "451ab33145501182396c073a1b1df838399f918f",
-    "branch": "fix/santi-mypy-object-eval-20261209",
+    "main_checked": "e190fdd1b3928734349451da92b5e61d5c0c5f2a",
+    "branch": "fix/santi-offline-types-20261209",
     "issue": 149,
     "integrated_before": 28,
     "integrated_after": 28,
@@ -202,10 +202,10 @@
       "C01",
       "C02"
     ],
-    "reason": "Lote acordado REQ-M-MYPY-REPARTO r1; tipado offline, identidad de tipo y cotejo de #171/#172. Sin nuevo criterio.",
-    "checks": "Run 48286267707 job 148241671130, receta cc69f6b, candidato c3c1c2d: Mypy 2.4.1 5→0 evaluador, total 100→95, resto idéntico, 101→103 focales y Ruff. #172 6→0, 100→94, 71/71; #171 10 focales, adverso 467876 B, límites acumulados pendientes. Prueba de metaclase añadida después; CI final pendiente.",
+    "reason": "Tipado y validación offline de cinco módulos, paridad de informes sintéticos; sin nuevo criterio.",
+    "checks": "Run 48289692789 job 148253578022, receta 98331f0, candidato 155def9; Python 3.12.16/Linux x86_64/Mypy 2.4.1, 95→75 global, 21→1 focal y demás idénticos; 195→210 Pytest, Ruff/pip check correctos. 200 fixtures con digest agregado idéntico; entrada no nativa aceptada antes (92 B de encabezado), rechazada ahora (0 B). #173 integrada y CI postmerge correcta. CI final pendiente.",
     "coordination": {
-      "notes": "RES-S-MYPY-EVAL-20261209; cotejos #171/#172 publicados; DEC-M-CONCURRENCY-ISOLATED r1 conforme como plan con aclaraciones de paridad, omisiones y presupuestos; no runtime."
+      "notes": "RES-S-OFFLINE-TYPES-20261209; #171/#172 sin autorización de merge. No cambios de frontera compartida, runtime, formatos ni defaults; DEC-M-CONCURRENCY-ISOLATED r2 pendiente de enmienda."
     },
     "remaining_blockers": [
       "#149: retest físico y WSL/O03 pendientes",
@@ -1040,6 +1040,37 @@
       "checks": "Run 48286267707 job 148241671130, receta cc69f6b, candidato c3c1c2d: Mypy 2.4.1 5→0 evaluador, total 100→95, resto idéntico, 101→103 focales y Ruff. #172 6→0, 100→94, 71/71; #171 10 focales, adverso 467876 B, límites acumulados pendientes. Prueba de metaclase añadida después; CI final pendiente.",
       "coordination": {
         "notes": "RES-S-MYPY-EVAL-20261209; cotejos #171/#172 publicados; DEC-M-CONCURRENCY-ISOLATED r1 conforme como plan con aclaraciones de paridad, omisiones y presupuestos; no runtime."
+      },
+      "remaining_blockers": [
+        "#149: retest físico y WSL/O03 pendientes",
+        "#48: parámetros y presupuesto de historial sin completar",
+        "#50–#52: referencias independientes, particiones y evaluación representativa",
+        "#56/#57/#58/#93/#103: piloto, capacidad, comercialización, custodia y activación pendientes"
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "main_checked": "e190fdd1b3928734349451da92b5e61d5c0c5f2a",
+      "branch": "fix/santi-offline-types-20261209",
+      "issue": 149,
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "reason": "Tipado y validación offline de cinco módulos, paridad de informes sintéticos; sin nuevo criterio.",
+      "checks": "Run 48289692789 job 148253578022, receta 98331f0, candidato 155def9; Python 3.12.16/Linux x86_64/Mypy 2.4.1, 95→75 global, 21→1 focal y demás idénticos; 195→210 Pytest, Ruff/pip check correctos. 200 fixtures con digest agregado idéntico; entrada no nativa aceptada antes (92 B de encabezado), rechazada ahora (0 B). #173 integrada y CI postmerge correcta. CI final pendiente.",
+      "coordination": {
+        "notes": "RES-S-OFFLINE-TYPES-20261209; #171/#172 sin autorización de merge. No cambios de frontera compartida, runtime, formatos ni defaults; DEC-M-CONCURRENCY-ISOLATED r2 pendiente de enmienda."
       },
       "remaining_blockers": [
         "#149: retest físico y WSL/O03 pendientes",

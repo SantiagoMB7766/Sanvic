@@ -222,13 +222,14 @@ class SessionReportReader(_JSONLReader, Iterator[dict]):
 
     @property
     def summary(self) -> dict:
-        if not self._complete:
+        summary = self._summary
+        if not self._complete or summary is None:
             raise RuntimeError("Session report has not been fully validated")
         # Return fresh containers: a caller cannot mutate the verified footer.
         return {
-            **self._summary,
-            "micro": dict(self._summary["micro"]),
-            "per_class": {k: dict(v) for k, v in self._summary["per_class"].items()},
+            **summary,
+            "micro": dict(summary["micro"]),
+            "per_class": {k: dict(v) for k, v in summary["per_class"].items()},
         }
 
     @property
