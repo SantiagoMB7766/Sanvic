@@ -1,0 +1,61 @@
+name: Miguel R3 memory diagnosis
+on:
+  push:
+    branches: [test/48-miguel-r3-memory-diag]
+permissions:
+  contents: read
+jobs:
+  diagnosis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [stop, rectangle]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 43f4ddcc4fa6ffab5f54728659515d9bcb5a49c1
+          path: frozen-r3
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - run: |
+          python -m venv .venv
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+      - run: python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+      - run: python -m pip install --no-build-isolation --no-deps -e './frozen-r3[test,quality,backend]'
+      - run: |
+          python -m pip check
+          python -m ruff check docs/experiments/concurrency_r3_memory_*.py tests/test_concurrency_r3_memory_diag.py
+          python -m pytest -q tests/test_concurrency_r3_memory_diag.py
+      - name: Record environment and provision the approved model
+        run: |
+          mkdir -p reports/diagnosis
+          {
+            git rev-parse HEAD
+            git -C frozen-r3 rev-parse HEAD
+            uname -a
+            lscpu
+            python -VV
+            python -m pip freeze --all
+            env | grep -E '^Image(OS|Version)=' || true
+          } > reports/diagnosis/environment.txt
+          curl --fail --location --retry 2 --max-time 120 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox/object_detection_yolox_2022nov.onnx' -o "$RUNNER_TEMP/r3-yolox.onnx"
+          test "$(wc -c < "$RUNNER_TEMP/r3-yolox.onnx")" -eq 35858002
+          echo "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063  $RUNNER_TEMP/r3-yolox.onnx" | sha256sum --check
+      - name: Measure isolated stages and sample frozen laboratory
+        run: |
+          python docs/experiments/concurrency_r3_memory_diag.py "$RUNNER_TEMP/r3-yolox.onnx" \
+            reports/diagnosis --scenes '${{ matrix.scene }}' \
+            --frozen-runner frozen-r3/docs/experiments/concurrency_r3_runner.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r3-memory-${{ matrix.scene }}
+          path: reports/diagnosis/
+          retention-days: 30
