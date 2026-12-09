@@ -47,3 +47,41 @@ estrecha su estructura. Los dos defectos reproducidos de estado local se
 describen en [la revisión de seguridad](INFRASTRUCTURE_READINESS.md#revisión-dirigida-de-seguridad-del-laboratorio)
 y son independientes de los 98 diagnósticos heredados. No se agregan `Any`,
 silenciamientos, exclusiones ni un nuevo requisito a CI.
+
+
+## Lote de evaluación de objetos — Santiago, 9 de diciembre
+
+Base `451ab33145501182396c073a1b1df838399f918f`; candidato de código `c3c1c2d805001c91f928e7ccff9a81a11154cd71`.
+[Laboratorio independiente](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48286267707),
+job 148241671130, receta exclusiva de runner `cc69f6b` (no integrar).
+Linux x86_64, CPython 3.12.16; lock de proyecto instalado con hashes y
+solo wheels, pip check correcto; Mypy 2.4.1 en venv separado (dependencias
+de la herramienta registradas mediante pip freeze, no lock de runtime).
+Mismo comando global con --no-incremental, --no-error-summary y --no-color-output.
+
+- `object_evaluation.py`: 5 → 0, paquete 100 → 95, demás diagnósticos
+  idénticos como multiconjunto. Dos operadores de estrechamiento y tres
+  diagnósticos por reutilizar `item` para tipos diferentes. Usar identidad
+  explícita de tipo nativo y una variable distinta para predicciones. No
+  cambiar operaciones, filtros, orden, matching, esquema ni defaults.
+- 101 pruebas focales en base y 103 en candidato, Ruff en ambos correcto.
+  Las dos nuevas regresiones conservan rechazo de subclases sin invocar
+  comparadores. Un tercer caso añadido después de este ensayo reproduce
+  en CPython 3.13.5 la pertenencia por igualdad de una metaclase que simula
+  ser int; identidad la rechaza. Su prueba integrada requiere CI del head
+  final. No es una afirmación de mejora de precisión neuronal o de CPU.
+- Cotejo independiente de Miguel #172 `959561a`: CLI 6 → 0, paquete
+  100 → 94, restantes diagnósticos idénticos; 71 focales antes/después.
+  Son comparaciones separadas frente a la misma base, no un acumulado.
+- Cotejo de #171 `6478e2f`: 10 focales y Ruff; 2.000 observaciones y
+  467.876 B pico Python del adverso temporal. Pruebas adicionales muestran
+  2.001 filas retenidas tras reset, 2.100 callbacks tardíos retenidos sin
+  publicación y visible anterior tras error. Alcance lógico; no demuestra
+  memoria global acotada o cancelación nativa. Comentarios de revisión en
+  [#171](https://github.com/SantiagoMB7766/Sanvic/pull/171#issuecomment-7548773741)
+  y [#172](https://github.com/SantiagoMB7766/Sanvic/pull/172#issuecomment-7548774752).
+
+Referencia metodológica: [estrechamiento de tipos de Mypy](https://mypy.readthedocs.io/en/stable/type_narrowing.html)
+y [tipos nativos Python](https://docs.python.org/3.12/library/stdtypes.html).
+No incorporar código externo ni dependencias de ejecución. Sin requisito
+nuevo de CI; sin criterios de MVP adicionales.
