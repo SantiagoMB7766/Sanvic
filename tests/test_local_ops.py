@@ -13,7 +13,7 @@ pytestmark = pytest.mark.skipif(sys.platform not in ("darwin", "linux"), reason=
 pytest.importorskip("fastapi")
 
 from sanvic.local_ops import install, services
-from sanvic.local_ops.config import Config, OperationError, load_config, lock, private_directory, write_json
+from sanvic.local_ops.config import Config, OperationError, load_config, lock, private_directory, read_json, write_json
 
 
 @pytest.mark.parametrize("changes", [
@@ -39,6 +39,35 @@ def test_config_has_safe_defaults_and_rejects_unknown_fields(tmp_path):
     write_json(path / "config.json", {"token": "not-allowed"})
     with pytest.raises(OperationError, match="config.json inválido"):
         load_config(path)
+
+
+def test_deeply_nested_config_reports_safe_error(tmp_path):
+    state = private_directory(tmp_path / "instance")
+    path = state / "config.json"
+    path.touch(mode=0o600)
+    path.write_bytes(b"[" * 20_000 + b"0" + b"]" * 20_000)
+    with pytest.raises(OperationError, match="config.json inválido"):
+        load_config(state)
+
+
+def test_local_json_limit_counts_bytes_actually_read(tmp_path):
+    state = private_directory(tmp_path / "instance")
+    path = state / "metadata.json"
+    path.touch(mode=0o600)
+    exact_limit = b"{}" + b" " * (64 * 1024 - 2)
+    path.write_bytes(exact_limit)
+    assert read_json(path) == {}
+    path.write_bytes(exact_limit + b" ")
+    assert read_json(path) is None
+
+
+@pytest.mark.parametrize("value", [None, [], "running"])
+def test_status_rejects_non_object_snapshots(tmp_path, value):
+    state = private_directory(tmp_path / "instance")
+    assert services.status(state)["phase"] == "stopped"
+    write_json(state / "status.json", value)
+    with pytest.raises(OperationError, match="Estado de instancia inválido"):
+        services.status(state)
 
 
 def test_directory_and_file_symlinks_are_refused(tmp_path):
