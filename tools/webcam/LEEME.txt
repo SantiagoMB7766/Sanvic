@@ -1,8 +1,4 @@
-SANVIC - WEBCAM CON CAJAS ESTABLES (ZIP HISTORICO)
-
-Este texto describe el ZIP generado por tools/build_webcam_bundle.py,
-no una instalacion desde el repositorio Git. Si tienes el repositorio
-completo con Prepare-Webcam.cmd y Run-Webcam.cmd, usa esos lanzadores.
+SANVIC - WEBCAM CON CAJAS ESTABLES
 
 1. Extrae TODO el ZIP en una carpeta de Windows.
 2. Haz doble clic en Probar-Sanvic.cmd.

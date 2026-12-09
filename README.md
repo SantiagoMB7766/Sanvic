@@ -2,15 +2,9 @@
 
 Prototipo de visión artificial local para investigar acontecimientos observables en vídeo. Proyecto empresarial y base de investigación del TFG de Matemáticas e Ingeniería de Software.
 
-## Estado actual — 9 de diciembre de 2026
+## Estado actual — 8 de diciembre de 2026
 
 Sanvic procesa vídeo local, identifica cambios visuales, los agrupa en episodios temporales y puede ejecutar un detector neuronal de objetos. La red es opcional: requiere un modelo local aprobado y no se descarga nada durante la ejecución.
-
-El mantenimiento de [#161](https://github.com/SantiagoMB7766/Sanvic/pull/161), [#162](https://github.com/SantiagoMB7766/Sanvic/pull/162) y [#163](https://github.com/SantiagoMB7766/Sanvic/pull/163) está integrado: evaluación espacial/temporal, ranking estable, reducción de intermediarios en preprocesado, mediana de iluminación y validación numérica de detectores. Cada PR superó sus 12 controles antes de integrarse; los [experimentos 040](docs/EXPERIMENTO_040.md) y [041](docs/EXPERIMENTO_041.md) documentan ensayos aislados, no latencia física ni eficacia real. La evaluación representativa sigue pendiente.
-
-La PR [#165](https://github.com/SantiagoMB7766/Sanvic/pull/165) integra el [perfil de latencia 042](docs/EXPERIMENTO_042.md). El [experimento 043](docs/EXPERIMENTO_043.md) compara 1/2/4 hilos en nueve procesos YOLOX sobre STOP sintético: dos hilos reducen p50 inferidos 46,17 % con CPU +8,05 %, cuatro reducen 58,34 % con CPU +71,39 %. El cotejo adicional de dos escenas sintéticas conserva exactamente cajas, clases, scores e índices de inferencia; falta validación representativa y física. Se mantiene un hilo por defecto.
-
-**Continuidad del equipo:** consultar el [estado de Santiago](docs/SANTIAGO.md), el [roadmap](docs/ROADMAP.md) y las dos [memorias vivas de coordinación](READMEAI.md). La rama `coordination/ai` es independiente de `main`; no se fusiona ni se elimina por el aviso «Compare & pull request».
 
 Detectar un objeto no permite concluir que se ha producido un hurto, una agresión o un accidente. Todavía no hay clasificador de incidentes ni validación para vigilancia operativa.
 
@@ -70,8 +64,6 @@ uv pip compile pyproject.toml --python-version 3.10 --extra test --extra quality
 
 Actualizar versiones de forma deliberada, revisar cambios de marcadores y repetir instalación/auditoría en la matriz. uv solo se necesita para regenerar el lock. La instalación requiere wheels compatibles con la plataforma.
 
-[Demo webcam con contornos en Windows y Ubuntu/WSL](docs/WEBCAM_DEMO.md): lanzadores CMD, PowerShell y Bash para el checkout actual; `Prepare-Webcam.cmd` prepara Windows y `Run-Webcam.cmd` abre la cámara. Perfil visual equilibrado por defecto (hasta dos contornos, personas prioritarias a 96 px y otros objetos a 64 px); `--fast` recupera el rápido, `--detail` el estándar y `--boxes` solo cajas. Modelo local explícito y sin descargas al ejecutar. En WSL sin cámara Linux se puede invocar el Python de un checkout Windows.
-
 Webcam, solo en un espacio autorizado:
 
 ```powershell
@@ -85,8 +77,6 @@ Q cierra la vista previa. Las escenas sintéticas y los archivos se procesan off
 La CLI informa de tiempo de lectura, procesamiento por frame, RSS de proceso donde está disponible y señales de posible truncamiento. Consultar [captura y recursos](docs/decisions/0014-core-stabilization.md) para interpretar `capture.termination`, timestamps estimados y métricas.
 
 La [captura supervisada experimental](docs/decisions/0017-supervised-capture.md) se activa desde Python con `open_source(..., supervision=CaptureOptions())` para fuentes sintéticas y archivos locales. La CLI mantiene su comportamiento predeterminado.
-
-Para preparar la evaluación con corpus autorizado, consultar el [protocolo](docs/CORPUS_PROTOCOL.md) y el [recuento de soporte por grupo](docs/CORPUS_GROUP_SUPPORT.md), que no trata referencias ausentes como negativos.
 
 ## Activar objetos
 
@@ -167,7 +157,7 @@ El segundo adaptador y la comparación aislada ya están implementados y medidos
 
 El [backend local](docs/BACKEND.md) y la [consola de revisión](docs/FRONTEND.md) permiten probar alertas sintéticas con persistencia. RTSP/ONVIF, Windows, multicámara e integración de eventos reales siguen en el [roadmap](docs/ROADMAP.md). Sanvic OS permanece como investigación futura, después de validar motor y modelos en hardware real.
 
-El [adaptador sintético](docs/decisions/0033-synthetic-adapter-contract-proposal.md#ejecución-local) admite fixtures completos v1 desde una CLI, valida su cobertura y solo envía eventos explícitos al backend local. D1–D6 y el [contrato temporal](docs/decisions/0034-real-producer-temporal-contract.md) están integrados con evidencia de las puertas A/B. El siguiente paso de infraestructura es acordar un perfil sintético con reloj, presupuesto de historial y criterio de aceptación antes de conectar un productor. La [matriz de preparación](docs/INFRASTRUCTURE_READINESS.md) resume las dependencias restantes de [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48), cerrada administrativamente.
+El [contrato aprobado del adaptador sintético](docs/decisions/0033-synthetic-adapter-contract-proposal.md) reúne el fixture, los casos de aceptación y el acuerdo D1–D6 de [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48). La implementación y las pruebas con el adaptador quedan como siguiente entregable.
 
 ## Código y documentación
 

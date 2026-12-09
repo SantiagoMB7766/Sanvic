@@ -4,7 +4,6 @@ This is maximum-cardinality matching, not COCO AP or score-greedy matching.
 Images, identities and previous-frame annotations are never retained.
 """
 
-from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 import math
@@ -16,15 +15,6 @@ from .evaluation import _maximum_matching
 _MIN_NORMAL = sys.float_info.min
 
 
-def _unit_number(value: object) -> bool:
-    """Accept only native numeric scalars in [0, 1], never bool.
-
-    Compare before any float conversion: huge integers are out of range,
-    and NaN/infinity fail the bounds without an overflow or type error.
-    """
-    return (type(value) is int or type(value) is float) and 0 <= value <= 1
-
-
 @dataclass(frozen=True, slots=True)
 class Box:
     x1: float
@@ -34,7 +24,7 @@ class Box:
 
     def __post_init__(self) -> None:
         if not (
-            all(_unit_number(v) for v in (self.x1, self.y1, self.x2, self.y2))
+            all(math.isfinite(v) for v in (self.x1, self.y1, self.x2, self.y2))
             and 0 <= self.x1 < self.x2 <= 1
             and 0 <= self.y1 < self.y2 <= 1
         ):
@@ -80,76 +70,6 @@ def box_iou(a: Box, b: Box) -> float:
     return intersection / (area_a + area_b - intersection)
 
 
-def _direct_box_adjacency(
-    actual: Sequence[Box], detected: Sequence[Box], min_iou: float
-) -> list[list[int]]:
-    adjacency = []
-    for box in actual:
-        eligible = [
-            (-score, j)
-            for j, candidate in enumerate(detected)
-            if (score := box_iou(box, candidate)) >= min_iou
-        ]
-        adjacency.append([j for _, j in sorted(eligible)])
-    return adjacency
-
-
-def _sparse_box_endpoints(
-    actual: Sequence[Box], detected: Sequence[Box], axis: str, limit: int
-) -> list[tuple[float, int, int, int]] | None:
-    # End before start makes touching projections ineligible for positive IoU.
-    endpoints = sorted(
-        (getattr(box, edge), kind, side, index)
-        for side, boxes in enumerate((actual, detected))
-        for index, box in enumerate(boxes)
-        for edge, kind in ((axis + "2", 0), (axis + "1", 1))
-    )
-    counts = [0, 0]
-    overlaps = 0
-    for _, kind, side, _ in endpoints:
-        if kind:
-            overlaps += counts[1 - side]
-            if overlaps > limit:
-                return None
-            counts[side] += 1
-        else:
-            counts[side] -= 1
-    return endpoints
-
-
-def _box_adjacency(
-    actual: Sequence[Box], detected: Sequence[Box], min_iou: float
-) -> list[list[int]]:
-    """Prune disjoint projections without changing IoU or adjacency ordering."""
-    pairs = len(actual) * len(detected)
-    if pairs < 4096:
-        return _direct_box_adjacency(actual, detected, min_iou)
-    endpoints = _sparse_box_endpoints(actual, detected, "x", pairs // 4)
-    if endpoints is None:
-        endpoints = _sparse_box_endpoints(actual, detected, "y", pairs // 4)
-    if endpoints is None:
-        return _direct_box_adjacency(actual, detected, min_iou)
-
-    active: tuple[set[int], set[int]] = (set(), set())
-    candidates: list[list[tuple[float, int]]] = [[] for _ in actual]
-    for _, kind, side, index in endpoints:
-        if not kind:
-            active[side].remove(index)
-            continue
-        if side == 0:
-            for j in active[1]:
-                score = box_iou(actual[index], detected[j])
-                if score >= min_iou:
-                    candidates[index].append((-score, j))
-        else:
-            for i in active[0]:
-                score = box_iou(actual[i], detected[index])
-                if score >= min_iou:
-                    candidates[i].append((-score, index))
-        active[side].add(index)
-    return [[j for _, j in sorted(row)] for row in candidates]
-
-
 @dataclass(frozen=True, slots=True)
 class ObjectBox:
     class_id: int
@@ -172,7 +92,8 @@ class ObjectPrediction:
     def __post_init__(self) -> None:
         if (
             not isinstance(self.object, ObjectBox)
-            or not _unit_number(self.score)
+            or not math.isfinite(self.score)
+            or not 0 <= self.score <= 1
         ):
             raise ValueError("Expected validated object and finite score in [0,1]")
 
@@ -233,9 +154,10 @@ class ObjectEvaluator:
         max_boxes_per_frame: int = 500,
     ) -> None:
         if (
-            not _unit_number(min_iou)
-            or min_iou == 0
-            or not _unit_number(score_threshold)
+            not math.isfinite(min_iou)
+            or not 0 < min_iou <= 1
+            or not math.isfinite(score_threshold)
+            or not 0 <= score_threshold <= 1
             or type(num_classes) is not int
             or not 1 <= num_classes <= 1000
             or type(max_boxes_per_frame) is not int
@@ -267,9 +189,9 @@ class ObjectEvaluator:
         preds: dict[int, list[Box]] = {}
         for item in reference:
             refs.setdefault(item.class_id, []).append(item.box)
-        for prediction in predicted:
-            if prediction.score >= self.score_threshold:
-                preds.setdefault(prediction.object.class_id, []).append(prediction.object.box)
+        for item in predicted:
+            if item.score >= self.score_threshold:
+                preds.setdefault(item.object.class_id, []).append(item.object.box)
         additions = {}
         for class_id in refs.keys() | preds.keys():
             actual, detected = refs.get(class_id, []), preds.get(class_id, [])
@@ -277,15 +199,21 @@ class ObjectEvaluator:
             # Missing/filtered predictions are common under selective inference.
             # They still count as FN; no graph is needed when either side is empty.
             if actual and detected:
-                if actual == detected or (
-                    len(actual) == len(detected) and Counter(actual) == Counter(detected)
-                ):
-                    # Equal multisets have a perfect one-to-one matching
-                    # with IoU 1, including duplicates and permutations.
-                    # Only counts are exposed; no pair identities are reported.
+                if actual == detected:
+                    # Equal ordered boxes have a perfect one-to-one matching
+                    # with IoU 1, including duplicates. Only counts are exposed.
                     tp = len(actual)
                 else:
-                    adjacency = _box_adjacency(actual, detected, self.min_iou)
+                    adjacency = []
+                    for box in actual:
+                        eligible = [
+                            (score, j)
+                            for j, candidate in enumerate(detected)
+                            if (score := box_iou(box, candidate)) >= self.min_iou
+                        ]
+                        adjacency.append(
+                            [j for score, j in sorted(eligible, key=lambda x: (-x[0], x[1]))]
+                        )
                     tp = len(_maximum_matching(adjacency))
             additions[class_id] = Counts(tp, len(detected) - tp, len(actual) - tp)
         for class_id, counts in additions.items():

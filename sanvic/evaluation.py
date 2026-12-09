@@ -111,71 +111,6 @@ def _maximum_matching(adjacency: list[list[int]]) -> dict[int, int]:
     return left_to_right
 
 
-def _direct_adjacency(
-    reference: Sequence[Interval], predicted: Sequence[Interval], min_iou: float
-) -> list[list[int]]:
-    adjacency = []
-    for actual in reference:
-        candidates = []
-        for j, detected in enumerate(predicted):
-            score = temporal_iou(actual, detected)
-            if score >= min_iou:
-                candidates.append((-score, j))
-        adjacency.append([j for _, j in sorted(candidates)])
-    return adjacency
-
-
-def _event_adjacency(
-    reference: Sequence[Interval], predicted: Sequence[Interval], min_iou: float
-) -> list[list[int]]:
-    """Enumerate positive overlaps only; preserve exact IoU and tie ordering."""
-    pairs = len(reference) * len(predicted)
-    if pairs < 4096:
-        return _direct_adjacency(reference, predicted, min_iou)
-
-    # End before start at equal timestamps: half-open intervals touching
-    # at an endpoint have no overlap. Side and index break remaining ties.
-    endpoints = sorted(
-        (timestamp, kind, side, index)
-        for side, intervals in enumerate((reference, predicted))
-        for index, interval in enumerate(intervals)
-        for timestamp, kind in ((interval.end, 0), (interval.start, 1))
-    )
-
-    # Count overlaps without evaluating any IoU. Dense workloads are better
-    # served by the original row-at-a-time path, which also retains fewer
-    # intermediate score tuples. Stop counting as soon as the limit is met.
-    active_counts = [0, 0]
-    overlaps = 0
-    for _, kind, side, _ in endpoints:
-        if kind:
-            overlaps += active_counts[1 - side]
-            if overlaps > pairs // 4:
-                return _direct_adjacency(reference, predicted, min_iou)
-            active_counts[side] += 1
-        else:
-            active_counts[side] -= 1
-
-    active: tuple[set[int], set[int]] = (set(), set())
-    candidates: list[list[tuple[float, int]]] = [[] for _ in reference]
-    for _, kind, side, index in endpoints:
-        if not kind:
-            active[side].remove(index)
-            continue
-        if side == 0:
-            for j in active[1]:
-                score = temporal_iou(reference[index], predicted[j])
-                if score >= min_iou:
-                    candidates[index].append((-score, j))
-        else:
-            for i in active[0]:
-                score = temporal_iou(reference[i], predicted[index])
-                if score >= min_iou:
-                    candidates[i].append((-score, index))
-        active[side].add(index)
-    return [[j for _, j in sorted(row)] for row in candidates]
-
-
 def evaluate_events(
     reference: Sequence[Interval],
     predicted: Sequence[Interval],
@@ -194,7 +129,14 @@ def evaluate_events(
         event.end > duration for events in (reference, predicted) for event in events
     ):
         raise ValueError("Event outside observation period")
-    adjacency = _event_adjacency(reference, predicted, min_iou)
+    adjacency = []
+    for actual in reference:
+        candidates = []
+        for j, detected in enumerate(predicted):
+            score = temporal_iou(actual, detected)
+            if score >= min_iou:
+                candidates.append((-score, j))
+        adjacency.append([j for _, j in sorted(candidates)])
     matches = _maximum_matching(adjacency)
     delays = [
         max(0.0, predicted[j].start - reference[i].start) for i, j in matches.items()

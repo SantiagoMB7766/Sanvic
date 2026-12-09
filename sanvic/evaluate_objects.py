@@ -48,8 +48,7 @@ def evaluate_streams(
     preds = FrameReader(
         predicted, "predictions", num_classes=num_classes, max_boxes=max_boxes_per_frame
     )
-    score_floor = preds.score_floor
-    if score_floor is None or score_threshold < score_floor:
+    if score_threshold < preds.score_floor:
         raise ValueError("Evaluation threshold is below the export score floor")
     if session_report is not None:
         _write_json(
@@ -117,7 +116,7 @@ def evaluate_streams(
         "missing_prediction_frames": missing,
         "reference_sha256": refs.sha256,
         "prediction_sha256": preds.sha256,
-        "prediction_score_floor": score_floor,
+        "prediction_score_floor": preds.score_floor,
     }
     if session_report is not None:
         _write_json(

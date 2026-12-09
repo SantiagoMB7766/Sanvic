@@ -2,8 +2,6 @@ from collections import deque
 from dataclasses import dataclass
 import math
 
-from .cadence import _finite_number
-
 @dataclass(frozen=True, slots=True)
 class Sample:
     time: float
@@ -12,7 +10,7 @@ class Sample:
 class RingBuffer:
     """Single-threaded FIFO; payload bounded by age, bytes and item count."""
     def __init__(self, seconds: float, max_bytes: int, max_items: int = 1024):
-        if (not _finite_number(seconds) or seconds <= 0
+        if (not math.isfinite(seconds) or seconds <= 0
                 or type(max_bytes) is not int or max_bytes <= 0
                 or type(max_items) is not int or max_items <= 0):
             raise ValueError('Invalid buffer capacity')
@@ -22,7 +20,7 @@ class RingBuffer:
         self._last = -math.inf
 
     def expire(self, now: float) -> None:
-        if not _finite_number(now) or now < 0 or now < self._last:
+        if not math.isfinite(now) or now < 0 or now < self._last:
             raise ValueError('Time must be finite and monotonic')
         self._last = now
         while self._items and self._items[0].time < now - self.seconds:

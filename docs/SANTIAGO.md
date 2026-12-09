@@ -2,144 +2,7 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Estado vigente — 9 de diciembre de 2026
-
-**Corte posterior a #183:** [v3](../AGENTS.md) activa desde #180; [#182](https://github.com/SantiagoMB7766/Sanvic/pull/182) integrada en `4018b5f` y [#183](https://github.com/SantiagoMB7766/Sanvic/pull/183) en `ae88617`, ambas 12/12. [Adaptador offline y ensayo neuronal](IMAGE_CORPUS_INFERENCE.md): [run 48363644312](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48363644312/job/148516638438), 32 focales, cuatro procesos reales, 24 forwards sobre seis imágenes generadas, cobertura 6/6 y paridad exacta por modelo entre repeticiones. NanoDet −76,16% CPU, −83,21% pared y −62,57% pico RSS, pero TP1/FN2 frente a TP3/FN0 de YOLOX; no equivalencia de calidad, ni cambio de defaults, ni evidencia representativa. #177/#178/#181 mantienen cotejo previo; corpus y retest pendientes. 7/25, 28%. No se cambian criterios.
-
-
-La PR [#165](https://github.com/SantiagoMB7766/Sanvic/pull/165) está integrada en `7702add`, con 12/12 controles del head exacto. [Experimento 042](EXPERIMENTO_042.md) identifica la inferencia como coste dominante; [043](EXPERIMENTO_043.md), run 48266159270, compara 1/2/4 hilos con nueve procesos aislados, 12 focales y cuatro detecciones por proceso. Dos hilos redujeron la mediana de latencia inferida 46,17 % con CPU +8,05 %; cuatro, 58,34 % con CPU +71,39 %. El cotejo adicional 48267250513 verifica igualdad exacta de registros frame/end en dos escenas sintéticas (18 procesos), no de todos los manifiestos ni de salidas generales; energía y rendimiento físico pendientes. Se mantiene el default, se solicita cotejo a Miguel y se conserva 28 %. Siguiente paso: repetir en equipo destino y corpus independiente; corpus y retest físico pendientes.
-
-La PR [#168](https://github.com/SantiagoMB7766/Sanvic/pull/168) integró el [experimento 044](EXPERIMENTO_044.md) en `12f0642` tras 12/12 controles y cotejo metodológico estático de Miguel. El modelo offline demuestra la dominancia de edad de mantener el último frente al primero solo con servicio constante; no aprueba concurrencia ni defaults. La validación numérica offline posterior unifica errores de cajas, scores y umbrales con el lector JSONL, sin tocar matching. Corpus independiente y retest físico siguen pendientes; 7/25.
-
-Lote de tipado offline sobre `451ab33`: [laboratorio 48286267707](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48286267707), Mypy 2.4.1/Linux x86_64/CPython 3.12.16, evaluador 5→0 y paquete 100→95, resto idéntico. 101/103 pruebas focales antes/después; se añade regresión de igualdad de metaclase para CI final. Cotejos independientes de #171/#172 comunicados a Miguel. Ver [PYTHON_TYPING.md](PYTHON_TYPING.md). Sin cambios de matching, contrato ni defaults; 28% intacto.
-
-Lote offline sobre `e190fdd` (postmerge #173 verde): [laboratorio 48289692789](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48289692789), Mypy 95→75 global, 21→1 en cinco módulos, resto idéntico; 195→210 focales, Ruff correcto. Cotejo de 200 fixtures con digest agregado idéntico; _number rechaza metaclase no nativa antes de escribir (92→0 B en prueba adversa). Sin cambios de esquema, publicación, matching ni defaults; wrapper temporal compartido pendiente. [Detalle](PYTHON_TYPING.md). Sin nuevos criterios (28%).
-
-### Corte anterior de estabilización
-
-Corte de código comprobado: `43d8f7be4459e80036edacbad24fb83c4e02c3da`. Las PR [#141](https://github.com/SantiagoMB7766/Sanvic/pull/141), [#156](https://github.com/SantiagoMB7766/Sanvic/pull/156), [#157](https://github.com/SantiagoMB7766/Sanvic/pull/157), [#159](https://github.com/SantiagoMB7766/Sanvic/pull/159), [#160](https://github.com/SantiagoMB7766/Sanvic/pull/160), [#161](https://github.com/SantiagoMB7766/Sanvic/pull/161), [#162](https://github.com/SantiagoMB7766/Sanvic/pull/162) y [#163](https://github.com/SantiagoMB7766/Sanvic/pull/163) están integradas. Las tres últimas PR de mantenimiento obtuvieron 12/12 controles cada una; se comprobó el árbol resultante. En el corte #163 no había issues ni PR abiertas; volver a consultar el remoto para conocer el estado posterior a este documento.
-
-- **IA y visión:** evaluación espacial/temporal y ranking estable, preprocesado con menos intermediarios, mediana inferior de iluminación y validación de entradas. Evidencia y límites en [035](EXPERIMENTO_035.md), [036](EXPERIMENTO_036.md), [037](EXPERIMENTO_037.md), [038](EXPERIMENTO_038.md), [039](EXPERIMENTO_039.md), [040](EXPERIMENTO_040.md) y [041](EXPERIMENTO_041.md). La tabla original del 039 fue rectificada; conservar la versión corregida. Los ensayos aislados no prueban ahorro de energía/RSS total ni precisión real.
-- **Siguiente paso propio:** medir latencia del recorrido completo con vídeo sintético y perfiles controlados; preparar retest físico autorizado. No cambiar concurrencia o contratos compartidos unilateralmente. Corpus autorizado: 16 fotografías, anotaciones/particiones y evaluación representativa aún pendientes.
-- **Miguel:** retomar desde las dos [memorias vivas](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai). Pendientes de respuesta por ID: mapa de DEC-S-MEMORY-COMPACT y DEC-S-SESSION-EFFICIENCY revisión 1. No bloquean mantenimiento independiente; los criterios operativos de #48 y el presupuesto temporal no quedan aprobados por cerrar GitHub.
-
-**7/25 criterios integrados (28%), 0 preparados, 72 puntos pendientes.** Sin nuevos criterios del MVP. Mantener el código estable; no iniciar fases nuevas por el cierre documental.
-
-## Revisión histórica — pausa de estabilización, 8 de diciembre de 2026
-
-Santiago solicita detener funcionalidades nuevas y priorizar integración,
-cierre de tareas y mantenimiento. Miguel acepta la pausa, pero objetó el archivo
-de sus issues con criterios pendientes. Por instrucción expresa posterior de
-Santiago, las siete issues siguientes se cerraron administrativamente
-(`not_planned`), sin declarar resuelto ningún criterio ni atribuir conformidad
-a Miguel. Se conservan comentarios, evidencias y dependencias.
-
-| Issue | Condición de reapertura |
-| --- | --- |
-| [#135](https://github.com/SantiagoMB7766/Sanvic/issues/135) | Contingencia si falla la coordinación viva. |
-| [#103](https://github.com/SantiagoMB7766/Sanvic/issues/103) | Antes de activar un backend persistente; compatibilidad, migración y rollback. |
-| [#93](https://github.com/SantiagoMB7766/Sanvic/issues/93) | Antes de uso operativo de cifrado; custodia, recuperación y rotación. |
-| [#58](https://github.com/SantiagoMB7766/Sanvic/issues/58) | Al retomar preparación comercial autorizada, tras #56/#57. |
-| [#57](https://github.com/SantiagoMB7766/Sanvic/issues/57) | Al medir capacidad real tras piloto autorizado. |
-| [#56](https://github.com/SantiagoMB7766/Sanvic/issues/56) | Antes de piloto autorizado, con criterios físicos y privacidad. |
-| [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48) | Antes de resolver contrato restante o conectar productor real; presupuesto/semántica temporal y diagnóstico pendientes. |
-
-Las PR existentes siguen su secuencia y validaciones. No se levantan
-dependencias técnicas por cerrar una issue. Consultar la
-[rama de coordinación](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai)
-antes de cada petición y no duplicar su trabajo. El estado de GitHub prevalece.
-
-Auditoría del árbol `ca4a0334b08a174fcee81543903e2cf450f74db6`:
-[run 48169394274, job de auditoría](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48169394274/job/147842947262).
-353 archivos (351 texto, dos capturas), 284 enlaces Markdown relativos con
-destino existente, sin duplicados exactos ni artefactos generados
-versionados. Sintaxis Python, JSON, JSONL y TOML correctas, 1496 pytest
-aprobadas y 4 omitidas, Ruff sobre sanvic/tests/tools, pip check y CLI
-sintética de 300 frames correctos. No equivale a revisión semántica línea
-por línea, verificación de anclas/URLs externas o prueba de hardware.
-
-La revisión detectó cuatro documentos sin referencia nominal desde otros
-archivos. No prueba desuso: conservar [relevo histórico #138/#140](SANTIAGO_CONTINUITY_138.md)
-y remitir los tres de infraestructura a Miguel
-([referencias](EXTERNAL_REFERENCES_MIGUEL.md), [actualización local](LOCAL_UPDATE.md),
-[tipado](PYTHON_TYPING.md)). Dos ADR tienen el número 0031 pero contenido
-distinto: [cifrado](decisions/0031-authenticated-backup-encryption-proposal.md)
-y [YOLOX](decisions/0031-yolox-objectness-gate.md). Identificarlos por
-título/ruta, conservar enlaces históricos y reservar números futuros
-sin colisión; no borrarlos.
-
-#150 y #153 integradas, #151 cerrada como herramienta; #158 integrada
-con cotejo de ambas líneas. #149 cerrada administrativamente por solicitud
-de Santiago, retest de fluidez y WSL pendientes. [Exp. 033](EXPERIMENTO_033.md)
-recoge la medición Windows. #156 reproducida independientemente:
-[run 48169640812](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48169640812),
-VFR exacto, fallback 7 ms, 1008 equivalencias; no se modifica el runtime.
-
-**7/25 criterios integrados (28%), 0 preparados, 72 pendientes.**
-No iniciar nuevos entregables hasta reanudar desarrollo. C03/C04/O03
-y criterios de #48/#50–#52 siguen pendientes. No confundir cierre de
-GitHub con aceptación técnica.
-
-## Revisión histórica — 8 de diciembre de 2026, #149/#151
-
-Main comprobado `71a7790bdd4a138d99cadcb18006ed0bcb3653ef`. #150 integrada
-con autorización de Santiago, CI 12/12 verde. El fundador confirmó webcam
-Windows y silueta visible con lag. Perfil rápido 64 px/dos contornos,
-detalle 96 px/cuatro y cajas; mismo detector, cadencia de CLI y scores.
-[Windows 48166461929](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48166461929):
-148 focales aprobadas, CPU de contorno sintético 3,646→1,563 ms (una figura)
-y 13,542→2,604 ms (cuatro, dos contornos), IoU emparejada 0,961598.
-Ver [Experimento 033](EXPERIMENTO_033.md) y [guía](WEBCAM_DEMO.md).
-Pendientes nueva prueba de fluidez, WSL real y estabilidad prolongada; no O03.
-
-#141 B independiente ya validada por ambas líneas, sin merge. #157 parada
-cooperativa reproducida independientemente en Linux (4 focales y SIGINT,
-informe interrupted, tres lecturas/una escritura, SQLite íntegra, puertos
-libres, cero PIDs observados). [Resultado](https://github.com/SantiagoMB7766/Sanvic/pull/157#issuecomment-7532018275);
-Miguel debe cotejar e integrar sus PR con base actualizada. Las guías
-de colaboración pendientes se gestionan por DEC-S-COORD-DOCS en la
-[rama viva de coordinación](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
-
-#153: reconciliada sobre main posterior a #150, conserva cinco blobs del
-auditor/guías/tests y las adiciones de README, CHANGELOG y este documento.
-La CI de la revisión exacta decide integración; sin acceso al corpus
-autorizado ni nuevas referencias. 7/25 (28%), 0 preparados, 72 pendientes.
-No confundir cierre de #151 con C03/C04. Siguiente: grupos y referencias
-revisadas, acuerdo #48, evaluación representativa y nueva prueba de cámara.
-
-## Revisión histórica — 8 de diciembre de 2026, #149
-
-Base comprobada `37878aaf6795269f8d46c5d08aeef79d36886b7e`: #147
-integrada y #146 cerrada. Exp.030 optimiza selección NanoDet, no inferencia
-completa. #148 integrada en la rama de Miguel para #141, no en main:
-Exp.031 reduce inclusión de intervalos de O(n*m) a O(n+m); se registraron
-216 pruebas focales independientes fuera del lock en el relevo anterior.
-Último relevo de Miguel [7526596344](https://github.com/SantiagoMB7766/Sanvic/issues/135#issuecomment-7526596344):
-#139/#142/#143/#141 preparadas, CI verde comunicada, pendientes de su
-autorización y revalidación secuencial. No tocar sus ramas.
-
-Reserva #149: lanzadores independientes para webcam Windows CMD/PowerShell
-y Ubuntu, con modo WSL que invoca explícitamente el Python Windows si la
-cámara no está expuesta en Linux. Reutilizan la CLI, contornos aproximados
-por defecto, 1 FPS y 1 hilo; permiten solo cajas, modelo local y duración
-acotada. No cambian detección, contratos, captura, CI ni defaults. Guía
-[WEBCAM_DEMO.md](WEBCAM_DEMO.md).
-
-Validado: 13 pruebas aisladas (Python 3.13.5, 0,06 s), sintaxis Bash,
-ayuda, ausencia de cámara y simulación de interoperabilidad con dobles
-de prueba (argumentos con espacios y código de salida). Blobs de Python,
-Bash y tests cotejados con GitHub. DNS impide checkout/lock completo;
-sin validación física de cámara, Windows, WSL real, energía, calidad,
-Ruff/auditoría/CLI completa local. CI de la nueva PR pendiente.
-
-28%→28%, F01–F05 y C01–C02; 0 preparados, 72 pendientes. No completa
-O03 ni ningún criterio adicional. Siguiente: CI y cola acordada; recuperar
-TAR autorizado y anotaciones independientes, particiones reservadas,
-evento/aceptación y evaluación representativa. #50–#52 siguen pendientes
-aunque cerradas administrativamente. #48 mantiene parámetros y decisiones
-de activación pendientes; falta puerta B independiente.
-
-## Revisión histórica — 8 de diciembre de 2026, #146
+## Revisión actual — 8 de diciembre de 2026, #146
 
 Main comprobado `f102183847be4aae6098fba99f7a3e90cac595ae`: #145 integrada, #144 cerrada; CI
 48117404125/48117404179 success tras integrar. No PR propias pendientes
@@ -498,9 +361,7 @@ El estado objetivo tras integrar es **24/100** (F01–F05 y C01), 0 preparados, 
 
 Issue #80, rama `fix/santi-corpus-validation-cost`, base b4931c0. El importador CVAT rechaza metadatos críticos duplicados/anidados y contenido fuera del perfil admitido; lee hasta EOF con límite incluso ante lecturas cortas. El auditor elimina la construcción de un diccionario temporal de soporte por cada caja de clase conocida; conserva conteos, hashes, omisiones, negativos y contrato. Pruebas focales nuevas; CI remota requerida antes de integrar, sin checkout completo local por DNS. Sin corpus real ni cambios en modelo o contratos. F01–F05 y C01 integrados (24 %), 0 preparados, 76 pendientes; ningún criterio adicional.
 
-## Seguimiento de nuestra parte — corte histórico de C01 (24%)
-
-El estado vigente está al principio de este documento y en SANTIAGO_PROGRESS.json; se conserva a continuación el corte histórico.
+## Seguimiento de nuestra parte
 
 La versión `santiago-mvp-v1` fija **25 criterios de 4 puntos** para nuestra contribución al primer MVP acotado: un contexto, un evento observable, una cámara y revisión humana. Los criterios y evidencias están en [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json).
 
@@ -530,26 +391,3 @@ Main comprobado `6c64a540ed82b9b9b2ad010b865c2bf47e68fca2`. #113 y #115 tenían 
 Se revisan #113 y #115, cuyos heads previos `294c5c3` y `a4a95e4` tienen CI Python y frontend verde (48053424760/48053424741 y 48053490808/48053490802). Se incorporan los cuatro archivos de #115 sin modificaciones y se conservan los cambios de infraestructura de main `6e408175a60d190c3d8cc3ac346348f8c6d2cb03`; se reconcilia CHANGELOG preservando las entradas de Miguel. No se eliminan fuentes de experimentos, licencias, tests ni documentación de Miguel: sirven a trazabilidad y reproducción. La PR #79 queda separada por coordinación de interfaz. No cerrar las PR de origen hasta verificar la integración.
 
 24 % → 24 % (6/25), 0 preparados completos, 76 pendientes. El ensayo 017 es sintético y no completa T02/T03/T04; la preparación de datos y el ranking no completan C02–C05, M01–M03 u O02. Nueva CI del candidato pendiente al publicar; DNS impide clone/lock y auditoría local. No se ha medido nueva precisión, CPU/RSS del motor ni energía en esta revisión.
-
-## Relevo histórico inicial — 8 de diciembre de 2026, #151
-
-Main comprobado `37878aa`; #150 supera ambos workflows exactos
-48133788126/48133788385, no integrada. Cola de Miguel conservada; no
-modificar sus ramas ni activar el productor real. #48 comunica reserva
-para estabilizar la prueba watchdog.
-
-#151: soporte por grupo declarado y clase con máscaras de bits, categorías
-completas positivas/negativas e incompletas positivas/desconocidas, en
-recorrido único del auditor existente. No cambia informe v1, preflight
-ni contratos. 8 pytest aisladas aprobadas (0,16 s), 250 realizaciones
-comparadas con oráculo; blob 1d894d7bacfd7cc7917e5ddbe01e76a4d1d6b388.
-13 casos de repo preparados; CI exacta pendiente. DNS impide checkout/lock,
-no se ejecutaron auditoría, Ruff, suite completa ni CLI reales localmente.
-Ver [CORPUS_GROUP_SUPPORT.md](CORPUS_GROUP_SUPPORT.md).
-
-28% integrado (7/25), 0 preparados completos, 72 pendientes; evidencia
-parcial C03/C04. Sin corpus recuperado, referencias, independencia ni
-nuevo criterio. En este corte, el registro JSON se actualizaría al reconciliar la rama
-con #150, para conservar ambos historiales sin duplicarlos; #151 queda
-detrás de la cola acordada. Próximo: recuperar el TAR privado y preparar
-referencias independientes, acordar caso y objetivos en #48.

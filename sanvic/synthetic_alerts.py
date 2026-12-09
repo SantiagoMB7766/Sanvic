@@ -4,32 +4,7 @@ import json
 from collections.abc import Iterator
 from uuid import NAMESPACE_URL, uuid5
 
-from .alerts import MAX_NS, SyntheticEvent, Uncertainty, _is_id, _is_synthetic_id, _is_uint63
-
-
-def _encode_synthetic_event(
-    source_id: str, session_id: str, scenario_id: str, sequence: int,
-    start_ns: int, end_ns: int, uncertainty: Uncertainty,
-) -> bytes:
-    # Timing and uncertainty are content. Changing either for the same
-    # source/session/scenario/sequence must produce a conflict, not a new ID.
-    name = f"sanvic/synthetic/v1/{source_id}/{session_id}/{scenario_id}/{sequence}"
-    message = {
-        "schema_version": SyntheticEvent.schema_version,
-        "kind": SyntheticEvent.kind,
-        "event_id": uuid5(NAMESPACE_URL, name).hex,
-        "source_id": source_id,
-        "session_id": session_id,
-        "taxonomy": SyntheticEvent.taxonomy,
-        "event_type": SyntheticEvent.event_type,
-        "start_ns": start_ns,
-        "end_ns": end_ns,
-        "evidence_frame_indexes": [],
-        "confidence": {"kind": "unknown", "value": None},
-        "uncertainty": [uncertainty],
-        "extensions": {"sanvic.synthetic": {"scenario_id": scenario_id, "sequence": sequence}},
-    }
-    return json.dumps(message, separators=(",", ":"), sort_keys=True).encode("utf-8")
+from .alerts import MAX_NS, SyntheticEvent, _is_id, _is_synthetic_id, _is_uint63
 
 
 def synthetic_events(
@@ -58,11 +33,26 @@ def synthetic_events(
     ):
         raise ValueError("Invalid synthetic scenario configuration")
 
+    # IDs omit timing and uncertainty: changing the event without changing its
+    # identity is a conflict, rather than a second alert for the same event.
+    scope = f"sanvic/synthetic/v1/{source_id}/{session_id}/{scenario_id}"
     for sequence in range(count):
-        uncertainty: Uncertainty = "none_known"
+        uncertainty = "none_known"
         if uncertain_every and (sequence + 1) % uncertain_every == 0:
             uncertainty = "synthetic_uncertainty"
-        yield _encode_synthetic_event(
-            source_id, session_id, scenario_id, sequence,
-            sequence * step_ns, (sequence + 1) * step_ns, uncertainty,
-        )
+        message = {
+            "schema_version": SyntheticEvent.schema_version,
+            "kind": SyntheticEvent.kind,
+            "event_id": uuid5(NAMESPACE_URL, f"{scope}/{sequence}").hex,
+            "source_id": source_id,
+            "session_id": session_id,
+            "taxonomy": SyntheticEvent.taxonomy,
+            "event_type": SyntheticEvent.event_type,
+            "start_ns": sequence * step_ns,
+            "end_ns": (sequence + 1) * step_ns,
+            "evidence_frame_indexes": [],
+            "confidence": {"kind": "unknown", "value": None},
+            "uncertainty": [uncertainty],
+            "extensions": {"sanvic.synthetic": {"scenario_id": scenario_id, "sequence": sequence}},
+        }
+        yield json.dumps(message, separators=(",", ":"), sort_keys=True).encode("utf-8")

@@ -8,21 +8,15 @@ import numpy as np
 
 MAX_CONTOURS = 4
 MAX_SIDE = 96
-FAST_MAX_SIDE = 64
-FAST_MAX_CONTOURS = 2
 
 
-def approximate_contour(
-    frame: np.ndarray, box: tuple[float, float, float, float], *, max_side: int = MAX_SIDE,
-) -> np.ndarray | None:
+def approximate_contour(frame: np.ndarray, box: tuple[float, float, float, float]) -> np.ndarray | None:
     """One GrabCut iteration on a small ROI; abstain on ambiguous geometry.
 
     Call only on fresh detections and unmodified BGR pixels. No retained images,
     identities, model outputs or confidence changes. A returned polygon is an
     approximate visual aid, not a validated object mask.
     """
-    if type(max_side) is not int or max_side not in (FAST_MAX_SIDE, MAX_SIDE):
-        raise ValueError("Unsupported visual contour resolution")
     h, w = frame.shape[:2]
     x1, y1 = math.floor(box[0]), math.floor(box[1])
     x2, y2 = math.ceil(box[2]), math.ceil(box[3])
@@ -34,7 +28,7 @@ def approximate_contour(
     left, top = max(0, x1 - pad), max(0, y1 - pad)
     right, bottom = min(w, x2 + pad), min(h, y2 + pad)
     rw, rh = right - left, bottom - top
-    scale = min(1., max_side / max(rw, rh))
+    scale = min(1., MAX_SIDE / max(rw, rh))
     sw, sh = max(1, round(rw * scale)), max(1, round(rh * scale))
     ax, ay = round((x1 - left) * sw / rw), round((y1 - top) * sh / rh)
     bx, by = round((x2 - left) * sw / rw), round((y2 - top) * sh / rh)
@@ -44,8 +38,7 @@ def approximate_contour(
         return None
     roi = frame[top:bottom, left:right]
     try:
-        small = (roi if (sw, sh) == (rw, rh) else
-                 cv2.resize(roi, (sw, sh), interpolation=cv2.INTER_LINEAR))
+        small = cv2.resize(roi, (sw, sh), interpolation=cv2.INTER_LINEAR)
         mask = np.zeros((sh, sw), dtype=np.uint8)
         bg, fg = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
         cv2.grabCut(small, mask, (ax, ay, bx - ax, by - ay), bg, fg, 1, cv2.GC_INIT_WITH_RECT)

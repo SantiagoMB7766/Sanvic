@@ -14,14 +14,11 @@ def _compensated_motion(gray: np.ndarray, previous: np.ndarray) -> tuple[float, 
     spatial grid is deterministic and is not an estimate of semantic activity.
     """
     sy, sx = ((n + 31) // 32 for n in gray.shape)
-    sample = np.subtract(
-        gray[::sy, ::sx], previous[::sy, ::sx], dtype=np.int16
+    sample = (
+        gray[::sy, ::sx].astype(np.int16) - previous[::sy, ::sx].astype(np.int16)
     ).ravel()
     middle = (sample.size - 1) // 2
-    # The signed difference is private; selecting in place keeps the same
-    # lower median, including even sample counts, without a second partition array.
-    sample.partition(middle)
-    offset = int(sample[middle])
+    offset = int(np.partition(sample, middle)[middle])
     if offset:
         delta = cv2.subtract(gray, previous, dtype=cv2.CV_16S)
         difference = cv2.absdiff(delta, offset)
@@ -63,7 +60,7 @@ class Settings:
         integers = (self.width, self.height, self.buffer_bytes, self.jpeg_quality)
         if (
             not all(type(x) is int for x in integers)
-            or not all(_finite_number(x) for x in values)
+            or not all(math.isfinite(x) for x in values)
             or not (
                 0 < self.idle_fps <= self.active_fps <= 60
                 and 0 < self.motion_threshold <= 1
@@ -94,14 +91,13 @@ class Engine:
         self.gap_resets = self.compensated_frames = 0
 
     def process(self, frame: np.ndarray, now: float) -> dict:
-        if not _finite_number(now) or now < 0 or now < self.last_time:
+        if not math.isfinite(now) or now < 0 or now < self.last_time:
             raise ValueError("Time must be finite and monotonic")
         height, width = bgr_frame_size(frame)
         # Bound both axes: width alone leaves portrait inputs unbounded.
         scale = min(1.0, self.cfg.width / width, self.cfg.height / height)
         size = (max(1, round(width * scale)), max(1, round(height * scale)))
-        small = (frame if size == (width, height) else
-                 cv2.resize(frame, size, interpolation=cv2.INTER_AREA))
+        small = cv2.resize(frame, size, interpolation=cv2.INTER_AREA)
         gray = cv2.GaussianBlur(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY), (5, 5), 0)
         gap = (
             self.cfg.max_gap_seconds is not None

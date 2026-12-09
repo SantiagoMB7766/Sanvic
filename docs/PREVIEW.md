@@ -24,11 +24,7 @@ El modelo, hilo OpenCV solicitado, selección/cadencia, exports JSONL y métrica
 
 La PR #62 de Miguel conserva `cli.py`; se revisó el alcance y se comprobó la combinación del arreglo con su captura supervisada en un checkout temporal separado. No se modifican sus módulos o su rama.
 
-## Lanzadores del checkout actual
-
-Ver [WEBCAM_DEMO.md](WEBCAM_DEMO.md) para PowerShell, CMD, Ubuntu y WSL. Los lanzadores nuevos llaman a la CLI existente con perfil equilibrado de contornos (personas prioritarias a 96 px, otros objetos a 64 px, hasta dos intentos); `--fast` conserva el rápido, `--detail` el estándar (96 px/cuatro) y `--boxes` solo cajas. La CLI mantiene el perfil estándar por defecto. `Prepare-Webcam.cmd` prepara Windows explícitamente; la ejecución no instala ni descarga. No modifican el empaquetador histórico.
-
-## Lanzador Windows histórico
+## Lanzador Windows
 
 `tools/build_webcam_bundle.py --output /ruta/nueva/Sanvic-Webcam-Estable.zip` crea el ZIP con CMD, instrucciones y código de la demo. Se puede fijar el commit con `--revision`. No incluye modelos, entornos, datos, credenciales o grabaciones. El manifiesto de contenido incluye hashes de los archivos.
 
@@ -39,7 +35,7 @@ Se validó el ZIP y se ejecutó el paquete extraído con el entorno Linux existe
 ## Contorno aproximado experimental (#138)
 
 `--preview-contours` requiere `--preview` y modelo local explícito.
-En el perfil estándar de la CLI se aplica a las primeras cuatro cajas de una inferencia nueva, antes
+Solo se aplica a las primeras cuatro cajas de una inferencia nueva, antes
 de dibujar otras anotaciones. Una iteración GrabCut en región acotada a
 96 píxeles por lado estima primer plano por color y fondo circundante.
 Se etiqueta «contorno aprox.»; si el recorte, soporte, geometría o
@@ -66,7 +62,3 @@ webcam real no están comprobados. [Experimento 024](EXPERIMENTO_024.md).
 Una futura segmentación de instancias necesita modelo autorizado, referencias
 de máscaras independientes y evaluación de calidad/coste antes de sustituir
 las cajas; la aproximación clásica no es esa validación.
-
-## Perfil visual equilibrado
-
-La demo usa el perfil `balanced`: hasta dos intentos por inferencia, prioridad a personas (clase COCO 0), 96 px para ellas y 64 px para otros objetos. El orden de detecciones, scores y cajas no cambia. `--fast` recupera el perfil rápido y `--detail` el estándar; `--boxes` desactiva GrabCut. La CLI directa mantiene estándar. Las regiones ambiguas siguen usando cajas; no se inventan máscaras. La vista previa y la inferencia siguen síncronas. Ver [ensayo 034](EXPERIMENTO_034.md).

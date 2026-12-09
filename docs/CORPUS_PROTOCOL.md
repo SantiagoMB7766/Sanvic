@@ -52,10 +52,6 @@ Códigos de salida: **0**, mínimos estructurales satisfechos; **1**, entrada in
 
 La auditoría retiene una referencia a la vez y hasta 10.000 grupos/huellas de sesiones, además de contadores por clase; el control nuevo solo añade una lista acotada de fallos por partición/clase. No se retienen imágenes. Esto no es un límite del RSS total del proceso.
 
-## Soporte por grupo declarado
-
-El [informe de soporte por grupo y clase](CORPUS_GROUP_SUPPORT.md) permite comprobar si el soporte procede de grupos distintos y separar negativos completos de referencias faltantes. No sustituye la revisión de independencia ni los criterios del preflight.
-
 ## Cierre de #50 y dependencia de #51
 
 Para cerrar #50 se necesitan el corpus real autorizado, revisión de procedencia/grupos y anotaciones, auditoría aplicada y expediente de soporte/condiciones. Un protocolo o un preflight que pasa con fixtures no completa la issue. Sin esos datos pueden desarrollarse pruebas y controles independientes, pero no publicarse métricas representativas ni decidir el modelo final.

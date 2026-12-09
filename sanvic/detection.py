@@ -18,7 +18,6 @@ import cv2
 import numpy as np
 
 from .images import bgr_frame_size
-from .cadence import _finite_number
 
 
 MODEL_ID = "opencv-zoo-yolox-s-2022nov"
@@ -118,9 +117,9 @@ class DetectionSettings:
 
     def __post_init__(self) -> None:
         if (
-            not _finite_number(self.score_threshold)
+            not math.isfinite(self.score_threshold)
             or not 0 < self.score_threshold <= 1
-            or not _finite_number(self.nms_iou)
+            or not math.isfinite(self.nms_iou)
             or not 0 < self.nms_iou <= 1
             or type(self.max_detections) is not int
             or type(self.pre_nms_top_k) is not int
@@ -163,21 +162,10 @@ def prepare_input(frame: np.ndarray) -> tuple[np.ndarray, tuple[float, float]]:
     ratio = min(INPUT_SIZE / width, INPUT_SIZE / height)
     resized_width = max(1, int(width * ratio))
     resized_height = max(1, int(height * ratio))
-    if height == width == INPUT_SIZE:
-        # The canvas is already complete; blobFromImage does not mutate BGR.
-        canvas = frame
-    else:
-        canvas = np.full((INPUT_SIZE, INPUT_SIZE, 3), 114, dtype=np.uint8)
-        roi = canvas[:resized_height, :resized_width]
-        if (resized_width, resized_height) == (width, height):
-            roi[:] = frame
-        else:
-            resized = cv2.resize(
-                frame, (resized_width, resized_height), dst=roi,
-                interpolation=cv2.INTER_LINEAR,
-            )
-            if resized is not roi:
-                roi[:] = resized
+    canvas = np.full((INPUT_SIZE, INPUT_SIZE, 3), 114, dtype=np.uint8)
+    canvas[:resized_height, :resized_width] = cv2.resize(
+        frame, (resized_width, resized_height), interpolation=cv2.INTER_LINEAR
+    )
     blob = cv2.dnn.blobFromImage(canvas, swapRB=True, ddepth=cv2.CV_32F)
     return blob, (resized_width / width, resized_height / height)
 
@@ -216,24 +204,6 @@ def _nms(
     return kept
 
 
-def _stable_top_k(scores: np.ndarray, indices: np.ndarray, top_k: int) -> np.ndarray:
-    """Rank finite scores from ascending indices, preserving the original ties."""
-    values = scores[indices]
-    if len(indices) >= 2048 and len(indices) > 4 * top_k:
-        if values[0] == values[-1] and np.all(values == values[0]):
-            return indices[:top_k]
-        # Partition finds the cutoff, not a stable subset. Select all scores
-        # above it and only the earliest remaining ties in original row order.
-        cutoff = np.partition(values, len(values) - top_k)[len(values) - top_k]
-        higher = values > cutoff
-        needed = top_k - int(np.count_nonzero(higher))
-        ties = np.flatnonzero(values == cutoff)[:needed]
-        higher[ties] = True
-        indices = indices[higher]
-        values = values[higher]
-    return indices[np.argsort(-values, kind="stable")[:top_k]]
-
-
 def _rank_candidates(
     raw: np.ndarray, threshold: float, top_k: int
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -247,7 +217,7 @@ def _rank_candidates(
     classes = np.argmax(rows[:, 5:], axis=1)
     scores = rows[:, 4] * rows[np.arange(len(rows)), classes + 5]
     indices = np.flatnonzero(scores >= threshold)
-    indices = _stable_top_k(scores, indices, top_k)
+    indices = indices[np.argsort(-scores[indices], kind="stable")[:top_k]]
     return (eligible[indices] if sparse else indices, classes[indices], scores[indices])
 
 
@@ -381,7 +351,7 @@ class DetectionSession:
             raise ValueError(
                 "Object observation capacity must be an integer in [1,4096]"
             )
-        if not _finite_number(max_fps) or not 0 < max_fps <= 60:
+        if not math.isfinite(max_fps) or not 0 < max_fps <= 60:
             raise ValueError("Object inference FPS must be finite and in (0,60]")
         self.detector = detector
         self.max_fps = max_fps
@@ -395,7 +365,7 @@ class DetectionSession:
         self.rate_limited_frames = 0
 
     def observe(self, frame: np.ndarray, now: float) -> tuple[Detection, ...] | None:
-        if not _finite_number(now) or now < 0 or now < self._last_time:
+        if not math.isfinite(now) or now < 0 or now < self._last_time:
             raise ValueError(
                 "Object observation time must be finite, nonnegative and monotonic"
             )

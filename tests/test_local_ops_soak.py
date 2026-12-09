@@ -1,16 +1,14 @@
 from collections import Counter
 import json
 import sys
-from threading import Event
 import time
-from types import SimpleNamespace
 
 import pytest
 
 pytest.importorskip("fastapi")
 
 from sanvic.local_ops import soak
-from sanvic.local_ops.config import Config, OperationError, access_path
+from sanvic.local_ops.config import OperationError, access_path
 
 
 def test_percentiles_can_report_an_unbounded_overflow():
@@ -29,27 +27,6 @@ def test_limits_reject_use_of_existing_state(tmp_path):
     with pytest.raises(OperationError, match="vacío"):
         soak.measure(tmp_path, tmp_path, seconds=10, concurrency=2, profile="variable", max_mib=4)
     assert (tmp_path / "existing").read_text() == "keep"
-
-
-def test_interrupt_keeps_admitted_batch_and_skips_next_tick(tmp_path, monkeypatch):
-    stop = Event()
-    monkeypatch.setattr(soak.time, "sleep", lambda _: None)
-    monkeypatch.setattr(soak.services, "token", lambda _, role: role)
-    monkeypatch.setattr(soak, "_sample", lambda *_: {"elapsed_seconds": 0.0})
-
-    def http(_port, _credential, payload):
-        if payload is not None:
-            stop.set()
-            return "write", "201", 1
-        return "read", "200", 1
-
-    monkeypatch.setattr(soak, "_http", http)
-    child = SimpleNamespace(poll=lambda: None)
-    result = soak._exercise(tmp_path, Config(), child, 60, 2, "constant", 24 * 1024**2, stop.is_set)
-    assert result["termination"] == "interrupted"
-    assert result["http"]["write"]["status_counts"] == {"201": 1}
-    assert result["http"]["read"]["status_counts"] == {"200": 1}
-    assert result["skipped_ticks"] == 0
 
 
 @pytest.mark.skipif(sys.platform not in ("darwin", "linux"), reason="POSIX supervisor")

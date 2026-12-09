@@ -1,4 +1,4 @@
-import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -15,7 +15,6 @@ export const test = base.extend<{
   backend: {
     token: Record<'writer' | 'reader' | 'reviewer' | 'auditor' | 'peer' | 'eraser', string>
     seed: (count: number, scenario?: string) => Promise<void>
-    deliverFixture: (fixture: unknown, role?: 'writer' | 'reader') => { exitCode: number | null; results: unknown[] }
     restart: () => Promise<void>
   }
 }>({
@@ -64,14 +63,6 @@ export const test = base.extend<{
               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token.writer}` } })
             if (result.status !== 201) throw new Error(`Error de fixture sintético: HTTP ${result.status}`)
           }
-        },
-        deliverFixture(fixture, role = 'writer') {
-          const run = spawnSync(python, ['-m', 'sanvic.synthetic_adapter', '--port', '18080', '-'], {
-            ...options, input: JSON.stringify(fixture), timeout: 10_000,
-            env: { ...process.env, SANVIC_INGEST_TOKEN: token[role] },
-          })
-          if (run.error) throw new Error('No terminó la CLI del adaptador sintético')
-          return { exitCode: run.status, results: JSON.parse(run.stdout).results }
         },
         async restart() { await stop(); await start() },
       })

@@ -1,13 +1,13 @@
 """Audit local corpus metadata and object annotations without decoding video."""
 
 import argparse
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextlib import ExitStack
 from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
-from typing import BinaryIO, TypedDict
+from typing import BinaryIO
 
 from .object_dataset import FrameReader, _JSONLReader, new_output, validate_session
 
@@ -24,19 +24,6 @@ class CorpusSession:
     partition: str
     video_sha256: str
     frame_count: int
-
-
-class _PartitionTotals(TypedDict):
-    groups: int
-    sessions: int
-    declared_frames: int
-    annotated_frames: int
-    missing_annotation_frames: int
-    fully_annotated_sessions: int
-    partially_annotated_sessions: int
-    negative_sessions: int
-    sessions_without_annotations: int
-    per_class: dict[str, dict[str, int]]
 
 
 class CorpusManifest(_JSONLReader):
@@ -100,20 +87,12 @@ class CorpusManifest(_JSONLReader):
 
 def audit_corpus(manifest: BinaryIO, annotations: BinaryIO) -> dict:
     """Validate both complete streams, retaining only fingerprints and counters."""
-    return _audit_corpus(manifest, annotations)
-
-
-def _audit_corpus(
-    manifest: BinaryIO, annotations: BinaryIO, *,
-    on_session: Callable[[CorpusSession, bool, set[int]], None] | None = None,
-) -> dict:
-    """Optional private callback after each session; publish only after both footers."""
     inventory = CorpusManifest(manifest)
     labels = FrameReader(annotations, "reference")
     frame = next(labels, None)
     groups: dict[str, str] = {}
     fingerprints: set[str] = set()
-    partitions: dict[str, _PartitionTotals] = {
+    partitions = {
         part: {
             "groups": 0,
             "sessions": 0,
@@ -172,8 +151,6 @@ def _audit_corpus(
         totals["partially_annotated_sessions"] += int(0 < annotated < session.frame_count)
         totals["negative_sessions"] += int(complete and not observed_classes)
         totals["sessions_without_annotations"] += int(annotated == 0)
-        if on_session is not None:
-            on_session(session, complete, observed_classes)
     if frame is not None:
         raise ValueError("Annotation session is absent from corpus manifest")
     return {

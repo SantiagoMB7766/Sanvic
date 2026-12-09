@@ -1,6 +1,5 @@
 """Private instance state and validated local settings."""
 
-from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 import json
@@ -15,7 +14,6 @@ from sanvic.backend.config import Settings
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_STATE = ROOT / "data/local-ops"
 ROLES = {"ingest": "ingest", "reader": "reader", "reviewer": "reviewer", "audit": "admin"}
-_MAX_JSON_BYTES = 64 * 1024
 
 
 class OperationError(Exception):
@@ -37,19 +35,13 @@ def check_private_file(path: Path) -> None:
         raise OperationError(f"Archivo de instancia inseguro: {path.name}.")
 
 
-def read_json(path: Path) -> object:
+def read_json(path: Path):
     check_private_file(path)
     with path.open("rb") as stream:
-        data = stream.read(_MAX_JSON_BYTES + 1)
-    if len(data) > _MAX_JSON_BYTES:
-        return None
-    try:
-        return json.loads(data)
-    except RecursionError:
-        raise ValueError("JSON de instancia demasiado anidado.") from None
+        return json.loads(stream.read(65_537)) if path.stat().st_size <= 65_536 else None
 
 
-def write_json(path: Path, value: object) -> None:
+def write_json(path: Path, value) -> None:
     temporary = path.with_name(f".{path.name}-{secrets.token_hex(8)}.tmp")
     try:
         with os.fdopen(os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as stream:
@@ -61,7 +53,7 @@ def write_json(path: Path, value: object) -> None:
 
 
 @contextmanager
-def lock(path: Path) -> Iterator[int | None]:
+def lock(path: Path):
     import fcntl
 
     # Locks are never unlinked: all processes must lock the same inode.
@@ -100,7 +92,7 @@ class Config:
     environment: str = "synthetic"
     synthetic_maintenance: bool = False
 
-    def __post_init__(self) -> None:
+    def __post_init__(self):
         if (any(type(port) is not int or not 1024 <= port <= 65535
                 for port in (self.backend_port, self.frontend_port))
                 or self.backend_port == self.frontend_port):
@@ -138,7 +130,7 @@ class Config:
         return Settings(db, credentials, self.max_events, self.max_db_mib, self.retention_seconds, self.sweep_seconds)
 
 
-def load_config(state: Path, *, create: bool = False) -> Config:
+def load_config(state: Path, *, create=False) -> Config:
     path = state / "config.json"
     if create and not path.exists():
         write_json(path, asdict(Config()))
