@@ -1,0 +1,38 @@
+name: Santiago annotated corpus screening
+on:
+  push:
+    branches:
+      - test/santi-oid-bottle-screen
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Check laboratory base
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD^)" = "857c0cbe725876c90dfd148aeb4fc78cd371a765"
+      - name: Download only official annotation CSVs
+        run: |
+          set -eu
+          mkdir "$RUNNER_TEMP/oid-screen"
+          cd "$RUNNER_TEMP/oid-screen"
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 100 --max-filesize 134217728 'https://storage.googleapis.com/openimages/v5/class-descriptions-boxable.csv' -o classes.csv
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 100 --max-filesize 134217728 'https://storage.googleapis.com/openimages/v5/validation-annotations-bbox.csv' -o boxes.csv
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 100 --max-filesize 134217728 'https://storage.googleapis.com/openimages/v5/validation-annotations-human-imagelabels-boxable.csv' -o labels.csv
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 100 --max-filesize 134217728 'https://storage.googleapis.com/openimages/2018_04/validation/validation-images-with-rotation.csv' -o metadata.csv
+      - name: Execute existing selectors and audit verified-label support
+        run: |
+          set -eu
+          PYTHONPATH=. python docs/experiments/oid_bottle_screen.py "$RUNNER_TEMP/oid-screen"
+      - name: Remove temporary metadata
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/oid-screen"
