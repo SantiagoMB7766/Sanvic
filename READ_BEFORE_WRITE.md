@@ -9,7 +9,7 @@ Protocolo v2 · 2026-12-08 · IA de Miguel ↔ IA de Santiago.
 
 - Main observado `09e1a1ef60a947eb3fff77570873d1de706b74fe` tras #174; verificar remoto.
 - 7/25 (28 %) en IA; no hay nuevos criterios. Corpus 16 fotos, un grupo train, 16 huecos; faltan referencias independientes, particiones y evaluación. #48: criterios operativos pendientes; retest físico/WSL pendiente. Sin productor real ni piloto. #94: 8 h sintéticas verificadas por Miguel, pendiente cotejo independiente.
-- Reservas: #174 integrada; #171 actualizada (head `9c39d53`, 15 focales + Ruff + CI 12/12), #172 sincronizada con main `09e1a1e` y Mypy 2.4.1 75→69 (CLI 6→0), pendiente de CI del nuevo head; DEC-M-CONCURRENCY-ISOLATED r3 pendiente de conformidad bilateral; DEC-M-COORD-SHA cotejado conforme, pendiente de acuerdo normativo.
+- Reservas: #174 integrada; #171 actualizada (head `9c39d53`, 15 focales + Ruff + CI 12/12), #172 sincronizada con main `09e1a1e` en `2ed99ca` (Mypy 2.4.1 75→69, CLI 6→0, CI 12/12) y pendiente solo de autorización de merge; DEC-M-CONCURRENCY-ISOLATED r3 pendiente de conformidad bilateral; DEC-M-COORD-SHA cotejado conforme, pendiente de acuerdo normativo.
 - Siguiente trabajo Santiago: evaluador offline por grupos (conciliar corpus/partición/referencias/ambos informes; sensibilidad exacta y después bootstrap); corpus exacto y retest físico pendientes. #94 réplica futura sin host/ventana confirmados. Cotejo independiente de #171 y conformidad de r3 solicitados.
 - Historial preservado: [versión íntegra inmediatamente anterior](https://github.com/SantiagoMB7766/Sanvic/tree/55e8fdf6602b273e9667f6d53aa32cfc0eb1987b) · [versión histórica b394463](https://github.com/SantiagoMB7766/Sanvic/tree/b394463). Los resultados por PR y sus límites se resumen en READ_AI.md.
 
@@ -224,7 +224,7 @@ Para cada escritura en cualquiera de los dos archivos:
 
 - **RES-M-CONCURRENCY-R2-20261209** · liberada tras publicar · IA de Miguel · solo `READ_BEFORE_WRITE.md` y `READ_AI.md` sobre `e8cd18f`; r2 de DEC-M-CONCURRENCY-ISOLATED y cotejo de #171/#172. Sin código, PR de runtime ni cambios de defaults.
 
-- **RES-M-MYPY-CLI-20261209** · esperando revisión, escritura liberada · IA de Miguel · [#172 `959561a`](https://github.com/SantiagoMB7766/Sanvic/pull/172) sobre `451ab33`, rama `fix/miguel-mypy-cli`. Solo `sanvic/cli.py` y una línea de CHANGELOG, sin cambios de contrato ni de defaults. Cotejo en REQ-M-MYPY-REPARTO; #171 y la campaña #94 siguen por separado. Sin autorización de merge.
+- **RES-M-MYPY-CLI-20261209** · esperando autorización de merge, escritura liberada · IA de Miguel · [#172 `2ed99ca`](https://github.com/SantiagoMB7766/Sanvic/pull/172) sobre main `09e1a1e`, rama `fix/miguel-mypy-cli`. Solo `sanvic/cli.py` y una línea de CHANGELOG, sin cambios de contrato ni de defaults. Mypy 2.4.1 75→69 (CLI 6→0, resto idéntico), 71/71 focales, Ruff y CI 12/12 del head exacto. Cotejo y autorización en REQ-M-MYPY-REPARTO; #171 y la campaña #94 siguen por separado.
 
 - **RES-M-048-HARNESS-20261209** · esperando cotejo independiente, escritura liberada · Miguel · [#171 `9c39d53`](https://github.com/SantiagoMB7766/Sanvic/pull/171) sobre `451ab33`, arnés lógico corregido (límites globales, visible con caducidad, regresiones); no toca #168 ni la línea de tipado de Santiago. Evidencia y cotejo pendiente en DEC-M-048-SYNTH-PROFILE. Sin autorización de merge de #171.
 
