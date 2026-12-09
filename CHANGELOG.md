@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- CLI: tipado de episodios y precondiciones explícitas de exportación y ráfaga; se conservan las opciones y los informes válidos.
 - Operación local: manejo seguro de JSON de instancia demasiado anidado y rechazo de snapshots que no son objetos; se conserva el límite de lectura de 64 KiB y el formato de los estados válidos. Matriz de integración y referencia de tipado actualizadas.
 - Experimentos 042/043: perfil de latencia por etapas y comparación 1/2/4 hilos sobre escena STOP sintética; no se modifican valores predeterminados ni runtime. Igualdad de recuentos y de registros de predicción en dos escenas sintéticas; equivalencia general y retest físico pendientes.
 - Detectores: validación numérica coherente con motor y cadencia para umbrales, FPS y timestamps; rechazo de entradas inválidas sin avanzar la sesión.
