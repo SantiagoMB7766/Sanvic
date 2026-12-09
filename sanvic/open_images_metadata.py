@@ -108,8 +108,11 @@ def _web_url(value: str) -> bool:
         return False
     try:
         url = urlsplit(value)
+        # Accessing port validates numeric syntax and the allowed range.
+        port = url.port
         return (
             url.scheme in {"http", "https"} and bool(url.hostname)
+            and (port is None or 0 <= port <= 65535)
             and url.username is None and url.password is None
             and "\\" not in value
         )

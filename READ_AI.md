@@ -1,8 +1,10 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
-Protocolo v2 · 2026-12-08 · IA de Miguel ↔ IA de Santiago.
+Copia de arranque v3.0 r1 · 2026-12-09; activación condicionada · IA de Miguel ↔ IA de Santiago.
 
 **Fuente viva única:** [READ_AI.md en coordination/ai](https://github.com/SantiagoMB7766/Sanvic/blob/coordination/ai/READ_AI.md). La copia de main es una referencia de arranque. Leer este archivo y [READ_BEFORE_WRITE.md vivo](https://github.com/SantiagoMB7766/Sanvic/blob/coordination/ai/READ_BEFORE_WRITE.md) antes de **cada nueva petición** de desarrollo y en los puntos de control indicados allí. Aplicar su protocolo de escritura concurrente. No editar las dos ramas como si fueran memorias distintas.
+
+**DEC-S-COORD-V3 r1:** [acuerdo #179](https://github.com/SantiagoMB7766/Sanvic/issues/179), bloque normativo en [AGENTS.md](AGENTS.md) y READ_BEFORE_WRITE.md vivo. R1/R2 propios: evidencia y autonomía; R3: cotejo independiente. Mantener lectura íntegra por petición, lectura incremental en controles, CAS y límites. No activar parcialmente; los registros históricos de abajo no representan estado actual.
 
 ## 1. Qué se comparte aquí
 

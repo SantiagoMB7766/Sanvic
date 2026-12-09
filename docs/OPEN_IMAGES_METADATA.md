@@ -35,7 +35,9 @@ entradas completas. El orden de salida es determinista. Las URL, autor, título,
 licencia y demás campos son declaraciones no verificadas; no se abren URL.
 Los registros con licencia CC BY 2.0 declarada, autor, URLs de origen y
 subconjunto coherentes pasan a `manual_review_required`, nunca a admitidos.
-Los demás requieren resolver metadatos o constan como ausentes. MD5, tamaño y
+Los demás requieren resolver metadatos o constan como ausentes. Se valida
+la sintaxis y el rango del puerto explícito de ambas URL de origen; esta
+comprobación local no comprueba disponibilidad, destino ni derechos. MD5, tamaño y
 rotación son valores originales sin cotejar. No usar miniaturas variables
 para afirmar identidad con los bytes originales. No asignar grupos ni splits
 Sanvic a partir del subset de Open Images.

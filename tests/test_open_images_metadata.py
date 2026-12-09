@@ -130,3 +130,23 @@ def test_empty_selection_still_validates_metadata():
         item["image_ids"] = []
     report = run(csv_bytes(metadata_row(99)), raw=json.dumps(raw).encode())
     assert report["rows_scanned"] == 1 and report["entries"] == []
+
+
+@pytest.mark.parametrize("field", ["OriginalURL", "OriginalLandingURL"])
+@pytest.mark.parametrize("port", ["abc", "65536", "-1", "+443", "４４３"])
+def test_invalid_url_port_requires_resolution(field, port):
+    report = run(csv_bytes(metadata_row(1, **{field: f"https://example.invalid:{port}/image"})))
+    entry = report["entries"][0]
+    assert entry["status"] == "needs_metadata_resolution"
+    assert f"invalid_{field}" in entry["reasons"]
+    assert report["manual_review_required"] == 0
+
+
+@pytest.mark.parametrize("field", ["OriginalURL", "OriginalLandingURL"])
+@pytest.mark.parametrize("authority", ["example.invalid:443", "[2001:db8::1]:443"])
+def test_valid_explicit_url_port_remains_unverified(field, authority):
+    report = run(csv_bytes(metadata_row(1, **{field: f"https://{authority}/image"})))
+    entry = report["entries"][0]
+    assert entry["status"] == "manual_review_required"
+    assert entry["reasons"] == []
+    assert report["rights_verified"] is False
