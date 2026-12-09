@@ -4,6 +4,8 @@ Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar c
 
 ## Estado vigente — 9 de diciembre de 2026
 
+**Corte posterior a #189:** auditoría de ZIP privada integrada en `55b2de0` (12/12 del head `ec0f161`, árbol idéntico). Cotejo independiente #188: 12/12 pares, 30/30 cierres, 26 focales en [run 48394951687](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48394951687), favorable solo al laboratorio. La [comparación agrupada](COMPARE_GROUPED_OBJECTS.md) conecta herramientas existentes con predicciones crudas, sin nuevos criterios ni datos reales. Consultar CI y memorias vivas para integración/estado actual. 7/25, 28%. C03–C05 y retest físico pendientes.
+
 **Corte posterior a #183:** [v3](../AGENTS.md) activa desde #180; [#182](https://github.com/SantiagoMB7766/Sanvic/pull/182) integrada en `4018b5f` y [#183](https://github.com/SantiagoMB7766/Sanvic/pull/183) en `ae88617`, ambas 12/12. [Adaptador offline y ensayo neuronal](IMAGE_CORPUS_INFERENCE.md): [run 48363644312](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48363644312/job/148516638438), 32 focales, cuatro procesos reales, 24 forwards sobre seis imágenes generadas, cobertura 6/6 y paridad exacta por modelo entre repeticiones. NanoDet −76,16% CPU, −83,21% pared y −62,57% pico RSS, pero TP1/FN2 frente a TP3/FN0 de YOLOX; no equivalencia de calidad, ni cambio de defaults, ni evidencia representativa. #177/#178/#181 mantienen cotejo previo; corpus y retest pendientes. 7/25, 28%. No se cambian criterios.
 
 
