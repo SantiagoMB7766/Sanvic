@@ -1,0 +1,57 @@
+name: Miguel isolated concurrency r3
+on:
+  push:
+    branches: [test/48-miguel-concurrency-r3]
+permissions:
+  contents: read
+jobs:
+  laboratory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - run: |
+          python -m venv .venv
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+      - run: python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+      - run: python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+      - run: python -m pip check
+      - run: python -m ruff check docs/experiments/concurrency_r3*.py tests/test_concurrency_r3.py
+      - name: Record environment
+        run: |
+          mkdir -p reports/r3
+          {
+            git rev-parse HEAD
+            uname -a
+            lscpu
+            python -VV
+            python -m pip freeze --all
+            env | grep -E '^Image(OS|Version)=' || true
+          } > reports/r3/environment.txt
+      - name: Process and transport probes
+        env:
+          SANVIC_CONCURRENCY_R3: '1'
+          SANVIC_R3_REPORTS: reports/r3
+        run: |
+          set -o pipefail
+          python -m pytest -q tests/test_synthetic_acceptance_experiment.py tests/test_concurrency_r3.py | tee reports/r3/pytest.txt
+      - name: Explicit development model provisioning
+        run: |
+          curl --fail --location --retry 2 --max-time 120 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox/object_detection_yolox_2022nov.onnx' -o "$RUNNER_TEMP/r3-yolox.onnx"
+          test "$(wc -c < "$RUNNER_TEMP/r3-yolox.onnx")" -eq 35858002
+          echo "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063  $RUNNER_TEMP/r3-yolox.onnx" | sha256sum --check
+      - name: Paired synthetic matrix
+        run: |
+          set -o pipefail
+          python docs/experiments/concurrency_r3_runner.py "$RUNNER_TEMP/r3-yolox.onnx" reports/r3 | tee reports/r3/matrix.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r3-synthetic-evidence
+          path: reports/r3/
+          retention-days: 30
