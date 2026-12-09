@@ -188,6 +188,11 @@ La migración conserva los acuerdos y evidencias de la [memoria anterior en main
 
 - [#162](https://github.com/SantiagoMB7766/Sanvic/pull/162) integrada en `ddad495e893f8a4b0cd7152ebb18a0b533ba39d9`, head `947bcdd604449b5f8b6c02519ecf63bf2420809e` 12/12 checks success, árbol idéntico tras squash. Autorización previa de Santiago para cerrar PR. Reserva liberada; sin cambios de criterio (28%). Se plantea DEC-S-SESSION-EFFICIENCY en la cola viva, sin modificar protocolo v2 ni afirmar aceptación de Miguel.
 
+
+### Validación numérica #163 — Santiago, 2026-12-09
+
+- [#163](https://github.com/SantiagoMB7766/Sanvic/pull/163), head `3dc9a6fbb18edbc28e50724cda3426d42b689252`, base `ddad495e`: reutiliza _finite_number en cuatro validaciones de umbral/FPS/timestamp; 20 regresiones parametrizadas para bool, cadenas, None y enteros fuera de rango, y preservación de estado tras rechazo. Tres rutas del diff, sin cambios de pesos, geometría, NMS, contratos, deps o cadencia válida. CI pendiente, suite local no ejecutada; no afirmar nueva validación de hardware. Progreso 28%. DEC-S-SESSION-EFFICIENCY y mapa de compactación siguen pendientes de respuesta de Miguel; relevo operativo propio breve en la cola, sin cambio normativo.
+
 ## 4. Límites y documentación de referencia
 
 - [TEAM](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/TEAM.md), [ROADMAP](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/ROADMAP.md), [INTERFACES](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/INTERFACES.md), [AGENTS](https://github.com/SantiagoMB7766/Sanvic/blob/main/AGENTS.md), [COLABORACION](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/COLABORACION.md), [DEVELOPMENT_WORKFLOW](https://github.com/SantiagoMB7766/Sanvic/blob/main/docs/DEVELOPMENT_WORKFLOW.md).
