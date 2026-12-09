@@ -1,0 +1,69 @@
+name: Santiago corpus 002 public data audit
+on:
+  push:
+    branches:
+      - test/santi-public-corpus-002-audit
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 6ece6fea7746e90fe9a8b88fda504da011860630
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Install exact source and hash-locked dependencies
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "6ece6fea7746e90fe9a8b88fda504da011860630"
+          python -m venv .venv
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+      - name: Install dependencies
+        run: |
+          set -eu
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          python -m pip check
+      - name: Audit the actual public corpus using existing modules
+        run: |
+          set -eu
+          source_dir=examples/public-corpus-002
+          work="$RUNNER_TEMP/public-corpus-002"
+          mkdir "$work"
+          python -m sanvic.corpus_media --manifest "$source_dir/source-manifest.jsonl" --media-index "$source_dir/source-media-index.jsonl" --media-root "$source_dir/source" --report "$work/source-check.json"
+          python -m sanvic.prepare_image_corpus --manifest "$source_dir/source-manifest.jsonl" --media-index "$source_dir/source-media-index.jsonl" --source-root "$source_dir/source" --output "$work/prepared"
+          python -m sanvic.corpus_media --manifest "$work/prepared/manifest.jsonl" --media-index "$work/prepared/media-index.jsonl" --media-root "$work/prepared" --report "$work/prepared-check.json"
+          python -m sanvic.corpus_audit --manifest "$work/prepared/manifest.jsonl" --annotations "$source_dir/preliminary-reference.jsonl" --report "$work/preliminary-audit.json"
+          python -m sanvic.corpus_audit --manifest "$work/prepared/manifest.jsonl" --annotations "$source_dir/unreviewed-reference.jsonl" --report "$work/unreviewed-audit.json"
+          python -m sanvic.corpus_group_support --manifest "$work/prepared/manifest.jsonl" --annotations "$source_dir/preliminary-reference.jsonl" --class-id 15 --class-id 41 --class-id 44 --class-id 74 --report "$work/group-support.json"
+          status=0
+          python -m sanvic.corpus_preflight --manifest "$work/prepared/manifest.jsonl" --annotations "$source_dir/preliminary-reference.jsonl" --class-id 15 --class-id 41 --class-id 44 --class-id 74 --report "$work/preflight.json" || status=$?
+          test "$status" -eq 2
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import cv2
+          import numpy as np
+          root = Path("examples/public-corpus-002")
+          work = Path(os.environ["RUNNER_TEMP"]) / "public-corpus-002"
+          source = json.loads((root / "source-provenance.json").read_text())["source_files"]
+          assert len(source) == 6
+          for i, record in enumerate(source):
+              raw = (root / "source" / record["filename"]).read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == record["sha256"]
+              prepared = (work / "prepared" / "images" / f"frame_{i:012d}.png").read_bytes()
+              a = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
+              b = cv2.imdecode(np.frombuffer(prepared, np.uint8), cv2.IMREAD_COLOR)
+              assert a is not None and b is not None and np.array_equal(a,b)
+              assert [a.shape[1],a.shape[0]] == record["dimensions"]
+          report = json.loads((work / "preflight.json").read_text())
+          assert not report["structural_requirements_met"]
+          print("CORPUS_002_AUDIT_COMPLETE", json.dumps({"originals_verified":6,"pixel_parity":6,"preflight_exit":2,"scope":"train_only_preliminary_not_human_reviewed","native_inferences":0,"representative":False}))
+          PY
