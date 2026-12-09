@@ -85,3 +85,51 @@ Referencia metodológica: [estrechamiento de tipos de Mypy](https://mypy.readthe
 y [tipos nativos Python](https://docs.python.org/3.12/library/stdtypes.html).
 No incorporar código externo ni dependencias de ejecución. Sin requisito
 nuevo de CI; sin criterios de MVP adicionales.
+
+
+## Lote de validación offline — Santiago, 9 de diciembre
+
+Base `e190fdd1b3928734349451da92b5e61d5c0c5f2a`; candidato de código `155def9b88c96e7b68262525eaaa7b57853ce0ee`.
+[Laboratorio 48289692789](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48289692789), job 148253578022, receta `98331f0` en rama de runner (no integrar).
+Linux x86_64, CPython 3.12.16, lock del proyecto con hashes y solo wheels,
+pip check correcto; Mypy 2.4.1 en venv separado, dependencias de la herramienta
+registradas en pip freeze. Misma receta global que lote anterior.
+
+| Módulo | Antes | Después |
+| --- | ---: | ---: |
+| object_dataset | 2 | 1 |
+| session_reports | 3 | 0 |
+| evaluate_objects | 1 | 0 |
+| corpus_audit | 13 | 0 |
+| corpus_group_support | 2 | 0 |
+| Paquete completo | 95 | 75 |
+
+Todos los diagnósticos fuera del lote permanecen idénticos como multiconjunto.
+El aviso restante de object_dataset corresponde al wrapper temporal frente
+a TextIO: queda fuera del lote por su frontera compartida, no se silencia.
+TypedDict describe contadores heterogéneos sin alterar sus diccionarios de
+ejecución. Se estrechan precondiciones de footer y score_floor, sin modificar
+publicación ni esquema. En _number se exige identidad exacta de tipos int/float:
+la base admitía un objeto con metaclase que simula igualdad con int y
+__float__ personalizado, produciendo un encabezado de 92 B; el candidato
+lo rechaza antes de escribir (0 B). No es una vulnerabilidad remota
+demostrada; es coherencia de la API Python.
+
+Focales (object_dataset, session_reports, corpus_audit, corpus_group_support,
+corpus_preflight): 195 antes y 210 después, todas aprobadas; Ruff correcto.
+En 200 fixtures deterministas (semilla 7786), se compararon auditoría,
+soporte de grupos, evaluaciones e informes de dos predictores y comparación
+de informes. Digest agregado idéntico
+`d52b4eb8216850d8d145d7b2979b50e882c2ebff84c0f4431290ba3065ecfbc6`:
+JSON canónico ordenado para resúmenes y bytes originales (hex) para informes
+de sesión, con prefijos de longitud. Los fixtures tienen huecos, vacíos,
+duplicados de clase y omisiones de predicción; las etiquetas de partición
+de laboratorio no acreditan separación real. No prueba representativa
+ni benchmark de rendimiento. Las duraciones de Pytest no son comparación
+controlada de CPU. No dependencia de ejecución nueva.
+
+Referencias: [TypedDict (especificación)](https://typing.python.org/en/latest/spec/typeddict.html),
+[JSON en Python 3.12](https://docs.python.org/3.12/library/json.html),
+[RFC 8259](https://datatracker.ietf.org/doc/rfc8259/).
+Se conserva el rechazo de claves duplicadas y números no finitos; sin
+incorporar código externo. CI exacta del candidato final pendiente al redactar.
