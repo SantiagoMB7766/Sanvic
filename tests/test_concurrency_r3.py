@@ -28,6 +28,19 @@ def offer(scheduler, index, image, **options):
     return scheduler.offer(index, index * 40_000_000, now, image, **options)
 
 
+@pytest.mark.parametrize("scene", ["stop", "rectangle"])
+def test_static_scene_replay_matches_original_pixels_and_timestamps(lab, scene):
+    source, _ = lab.regression_source(scene)
+    _, template = next(source)
+    original, _ = lab.regression_source(scene)
+    expected_hash = lab.digest(template)
+    for (timestamp, source_frame), (replay_time, replay_frame) in zip(
+        original, lab.replay_template(template), strict=True,
+    ):
+        assert timestamp == replay_time
+        assert lab.digest(source_frame) == lab.digest(replay_frame) == expected_hash
+
+
 def test_saturation_and_borrowed_buffer(lab):
     oracle = runpy.run_path(str(HERE / "048-synthetic-acceptance.py"))["saturation"]()
     image = np.zeros((360, 640, 3), dtype=np.uint8)

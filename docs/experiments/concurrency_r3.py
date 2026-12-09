@@ -10,14 +10,12 @@ import signal
 import socket
 import time
 import tracemalloc
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
-import cv2
 import numpy as np
 
 from sanvic._capture_process import CaptureFault, CaptureProcess, send_header
-from sanvic.detection import YoloXDetector
 
 
 MAX_ROWS = 4096
@@ -81,12 +79,16 @@ class TimedNet:
 
 
 def make_detector(model):
+    import cv2
+
     cv2.setNumThreads(1)
     cv2.ocl.setUseOpenCL(False)
     if cv2.getNumThreads() != 1 or cv2.ocl.useOpenCL():
         raise RuntimeError("unexpected OpenCV execution settings")
     if model is None:
         return None
+    from sanvic.detection import YoloXDetector
+
     detector = YoloXDetector(model)
     detector._net = TimedNet(detector._net)
     return detector
@@ -110,10 +112,36 @@ def infer(detector, frame, injected_forward=None):
     )
 
 
-def worker(channel, storage, shape, model, mode, gate):
+def regression_source(scene):
+    from sanvic.synthetic import frames, object_scene_reference, stop_sign_frames
+
+    generate = stop_sign_frames if scene == "stop" else frames
+    boxes = []
+    if scene == "stop":
+        for obj in object_scene_reference("static", 0):
+            boxes.append(dict(class_id=obj.class_id, box=list(asdict(obj.box).values())))
+    return generate(4), boxes
+
+
+def worker(channel, storage, shape, model, mode, gate, scene, warmup):
+    import cv2
+
     tracemalloc.start()
     detector = make_detector(model)
     slots = np.frombuffer(storage, dtype=np.uint8).reshape((2, *shape))
+    ready = {"kind": "ready", "threads": cv2.getNumThreads()}
+    if scene is not None:
+        frames, boxes = regression_source(scene)
+        _, template = next(frames)
+        np.copyto(slots[0], template, casting="no")
+        # Release both generator and template before native initialization.
+        del frames, template
+        ready.update(environment=environment(), boxes=boxes, template_hash=digest(slots[0]))
+        if warmup:
+            wall_before, cpu_before = time.monotonic_ns(), time.process_time_ns()
+            detector.detect(slots[0])
+            ready.update(warmup_wall_ns=time.monotonic_ns() - wall_before,
+                         warmup_cpu_ns=time.process_time_ns() - cpu_before)
     slots.flags.writeable = False
     if mode == "kill":
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
@@ -124,7 +152,7 @@ def worker(channel, storage, shape, model, mode, gate):
         if gate.recv(1) != b"R":
             raise OSError("probe gate closed")
 
-    send_header(channel, kind="ready", threads=cv2.getNumThreads())
+    send_header(channel, **ready)
     while command := channel.recv(1):
         if command == b"Q":
             send_header(channel, kind="closed")
@@ -149,18 +177,18 @@ def worker(channel, storage, shape, model, mode, gate):
 
 
 class SupervisedWorker:
-    def __init__(self, shape, model=None, mode="normal"):
+    def __init__(self, shape, model=None, mode="normal", *, scene=None, warmup=False):
         context = multiprocessing.get_context("spawn")
         self.storage = context.RawArray(ctypes.c_ubyte, 2 * int(np.prod(shape)))
         self.slots = np.frombuffer(self.storage, dtype=np.uint8).reshape((2, *shape))
         self.gate = None
         if mode == "normal":
-            self.guard = CaptureProcess(worker, (self.storage, shape, model, mode, None))
+            self.guard = CaptureProcess(worker, (self.storage, shape, model, mode, None, scene, warmup))
         else:
             self.gate, peer = socket.socketpair()
             try:
                 with peer:
-                    self.guard = CaptureProcess(worker, (self.storage, shape, model, mode, peer))
+                    self.guard = CaptureProcess(worker, (self.storage, shape, model, mode, peer, scene, warmup))
             except BaseException:
                 self.gate.close()
                 raise
@@ -184,8 +212,9 @@ class SupervisedWorker:
         process.close = verify_exit
         try:
             ready = self.guard.header(time.monotonic() + 30, None)
-            if ready != {"kind": "ready", "threads": 1}:
+            if ready.get("kind") != "ready" or ready.get("threads") != 1:
                 raise RuntimeError("worker failed startup")
+            self.ready = ready
         except BaseException:
             try:
                 self.guard.abort()
@@ -368,6 +397,8 @@ class Scheduler:
 
 
 def environment():
+    import cv2
+
     return {
         "kernel": os.uname().release, "affinity": sorted(os.sched_getaffinity(0)),
         "opencv": cv2.__version__, "numpy": np.__version__,

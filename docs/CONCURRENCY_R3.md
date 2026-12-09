@@ -13,3 +13,22 @@ La sonda de cierre usa un forward sustituido por un `recv` bloqueante en un sock
 - RSS: suma conservadora de máximos de los procesos (puede contar memoria compartida dos veces), más instantáneas de suma RSS a cada cuartil. Python: suma de picos trazados observados durante los resultados; no representa memoria nativa. CPU: padre + hijos recogidos. El presupuesto BGR mide slots propios; se informan aparte scratch del generador, canvas de letterbox, blob, salida del forward e IPC de resultados. La memoria nativa interna de OpenCV se refleja en RSS; no se atribuye byte a byte.
 
 El artefacto `r3-synthetic-evidence` de CI guarda entorno, trazas, reevaluaciones, resultados de los pares y cierres. La receta no se promueve a CI general; el trabajo requiere cotejo independiente y no tiene autorización de merge.
+# Correcciones aisladas sobre `43f4ddc`
+
+El candidato original se conserva en #176. El
+[diagnóstico hospedado](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48378541045)
+reprodujo +115–121 MiB de RSS y un salto frío de unos 209–212 MiB al
+ejecutar el primer forward. En este ensayo se conservan los oráculos y
+los presupuestos originales.
+
+1. El padre de la candidata no carga OpenCV; el trabajador prepara con
+   los generadores originales la plantilla de las escenas de regresión
+   (estáticas durante los cuatro segundos usados), que pasa durante
+   el arranque por un slot existente. Se verifica la huella y se
+   contrasta cada píxel/tiempo contra los 100 frames originales. El
+   hash inicial ONNX se calcula por streaming para ambas rutas.
+2. Sobre lo anterior, otro job añade un forward de inicialización no
+   publicable antes de declarar listo al trabajador. Se registra aparte
+   y se incluye íntegramente en RSS, CPU y pico Python del proceso; no
+   cuenta como oferta, publicación ni cobertura. Es una variante de
+   laboratorio, no una política de runtime acordada.

@@ -1,13 +1,17 @@
-name: Miguel isolated concurrency r3
+name: Miguel R3 isolated corrections
 on:
   push:
-    branches: [test/48-miguel-concurrency-r3]
+    branches: [test/48-miguel-r3-correction]
 permissions:
   contents: read
 jobs:
   laboratory:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [cold, warm]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -47,12 +51,16 @@ jobs:
           test "$(wc -c < "$RUNNER_TEMP/r3-yolox.onnx")" -eq 35858002
           echo "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063  $RUNNER_TEMP/r3-yolox.onnx" | sha256sum --check
       - name: Paired synthetic matrix
+        env:
+          PROFILE: ${{ matrix.profile }}
         run: |
           set -o pipefail
-          python docs/experiments/concurrency_r3_runner.py "$RUNNER_TEMP/r3-yolox.onnx" reports/r3 | tee reports/r3/matrix.txt
+          options=()
+          if [[ "$PROFILE" == warm ]]; then options+=(--warmup); fi
+          python docs/experiments/concurrency_r3_runner.py "$RUNNER_TEMP/r3-yolox.onnx" reports/r3 "${options[@]}" | tee reports/r3/matrix.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: r3-synthetic-evidence
+          name: r3-correction-${{ matrix.profile }}
           path: reports/r3/
           retention-days: 30

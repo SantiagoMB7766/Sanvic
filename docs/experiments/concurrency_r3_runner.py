@@ -1,6 +1,7 @@
 """Reproduce the two-route, two-scene r3 matrix on a hosted Linux runner."""
 
 import argparse
+import hashlib
 import io
 import json
 import math
@@ -18,17 +19,17 @@ import numpy as np
 
 from concurrency_r3 import (
     MAX_EXPORT, MAX_LATE, NS, Offer, Scheduler, SupervisedWorker,
-    digest, environment, infer, json_bytes, make_detector, peak_rss, proc_memory, write_trace,
+    digest, environment, infer, json_bytes, make_detector, peak_rss, proc_memory, regression_source,
+    write_trace,
 )
-from sanvic.detection import MODEL_SHA256, MODEL_SIZE_BYTES
 from sanvic.evaluate_objects import evaluate_streams
 from sanvic.object_dataset import PredictionWriter
 from sanvic.object_evaluation import Box, ObjectBox, ObjectPrediction
-from sanvic.synthetic import frames, object_scene_reference, stop_sign_frames
-
-
 MIB = 1024**2
-SCENES = {"stop": ((640, 640, 3), stop_sign_frames), "rectangle": ((360, 640, 3), frames)}
+# Also independently verified byte-for-byte by the detector in the worker.
+MODEL_SHA256 = "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063"
+MODEL_SIZE_BYTES = 35_858_002
+SCENES = {"stop": (640, 640, 3), "rectangle": (360, 640, 3)}
 CONDITIONS = {"quiet": ((0, 26, 52, 78), 1_500_000_000), "saturated": (tuple(range(100)), 40_000_000)}
 PERCENTILES = (50, 95, 99)
 
@@ -59,14 +60,10 @@ def measure(rows):
     )
 
 
-def evaluate(scene, rows, directory):
-    (height, width, _), _ = SCENES[scene]
+def evaluate(scene, rows, directory, boxes):
+    height, width, _ = SCENES[scene]
     reference = io.BytesIO()
     reference.write(json_bytes(dict(kind="manifest", schema_version=1, role="reference")) + b"\n")
-    boxes = []
-    if scene == "stop":
-        for obj in object_scene_reference("static", 0):
-            boxes.append(dict(class_id=obj.class_id, box=list(asdict(obj.box).values())))
     for index in range(100):
         reference.write(json_bytes(dict(
             kind="frame", session_id="regression", frame_index=index, objects=boxes,
@@ -102,23 +99,25 @@ def wait_until(target, scheduler):
             scheduler.collect(delay)
 
 
-def execute(scene, condition, route, model, directory):
+def replay_template(template):
+    """The two exact 4 s scenes are static at all 100 frame indices."""
+    for index in range(100):
+        yield index / 25, template
+
+
+def execute(scene, condition, route, model, directory, warmup=False):
     # This explicit check precedes either run; the adapter independently checks
     # the exact local bytes again before passing them to OpenCV.
     with model.open("rb") as handle:
-        if model.stat().st_size != MODEL_SIZE_BYTES or digest(handle.read(MODEL_SIZE_BYTES + 1)) != MODEL_SHA256:
+        if model.stat().st_size != MODEL_SIZE_BYTES or hashlib.file_digest(handle, "sha256").hexdigest() != MODEL_SHA256:
             raise ValueError("unexpected model")
     tracemalloc.start()
-    shape, generate = SCENES[scene]
+    shape = SCENES[scene]
     indices, period = CONDITIONS[condition]
     origin = np.empty((6, *shape), dtype=np.uint8)
     origin.fill(0)
-    make_detector(None)
-    worker = SupervisedWorker(shape, str(model)) if route == "candidate" else None
+    worker = SupervisedWorker(shape, str(model), scene=scene, warmup=warmup) if route == "candidate" else None
     scheduler = Scheduler(worker)
-    if worker is not None:
-        # Commit both shared slots before the first RSS checkpoint.
-        worker.slots.fill(0)
     detector = None
     decoded = offered = 0
     snapshots = []
@@ -126,8 +125,20 @@ def execute(scene, condition, route, model, directory):
     try:
         if worker is None:
             detector = make_detector(model)
+            source_frames, boxes = regression_source(scene)
+            settings = environment()
+        else:
+            # Recover the exact source template before either slot is leased.
+            if digest(worker.slots[0]) != worker.ready["template_hash"]:
+                raise RuntimeError("source template was not transferred intact")
+            # Use a reserved origin slot as the immutable template first; after
+            # copy-in each reused origin slot still holds the same static image.
+            np.copyto(origin[0], worker.slots[0])
+            worker.slots[1].fill(0)
+            source_frames = replay_template(origin[0])
+            boxes, settings = worker.ready["boxes"], worker.ready["environment"]
         epoch = time.monotonic_ns()
-        for index, (timestamp, source) in enumerate(generate(4)):
+        for index, (timestamp, source) in enumerate(source_frames):
             decoded += 1
             if offered == len(indices) or index != indices[offered]:
                 continue
@@ -168,7 +179,7 @@ def execute(scene, condition, route, model, directory):
     causes = Counter(row["cause"] for row in rows)
     frame_bytes = origin[0].nbytes
     result = dict(
-        environment=environment(), model=MODEL_SHA256, rows=rows,
+        environment=settings, model=MODEL_SHA256, rows=rows,
         decoded=decoded, eligible=len(indices), offered=offered, causes=causes,
         admitted=sum(row["admitted"] is not None for row in rows),
         inferred=sum(row["result"] is not None for row in rows),
@@ -183,13 +194,17 @@ def execute(scene, condition, route, model, directory):
         blob_bytes=max((r["result"]["blob_bytes"] for r in rows if r["result"]), default=0),
         output_bytes=max((r["result"]["output_bytes"] for r in rows if r["result"]), default=0),
         result_ipc_bytes=worker.ipc_bytes if worker else 0, shared_bgr_ipc_copies=0,
+        startup_template_copies=2 if worker else 0,
+        warmup_forwards=int(bool(worker and warmup)),
+        warmup_wall_ns=worker.ready.get("warmup_wall_ns") if worker else None,
+        warmup_cpu_ns=worker.ready.get("warmup_cpu_ns") if worker else None,
         rss_peak_sum=rss, rss_quartiles=snapshots,
         rss_growth=max(snapshots) - snapshots[0],
         python_peak_sum=python_peak, cpu_sec=cpu, close=closed, **durations,
     )
     if not decoded == 100 or not offered == len(indices) or None in causes:
         raise RuntimeError("unreconciled trace")
-    result["evaluation"] = evaluate(scene, rows, directory)
+    result["evaluation"] = evaluate(scene, rows, directory, boxes)
     if (directory / "predictions.jsonl").stat().st_size > MAX_EXPORT or scheduler.late_count > MAX_LATE:
         result["error"] = "trace_budget"
     write_trace(directory / "trace.json", result)
@@ -262,7 +277,7 @@ def valid_close(data, exitcode):
     )
 
 
-def matrix(model, directory):
+def matrix(model, directory, warmup=False):
     results = {}
     for scene in SCENES:
         for condition in CONDITIONS:
@@ -274,7 +289,8 @@ def matrix(model, directory):
                     work.mkdir()
                     subprocess.run(
                         [sys.executable, __file__, str(model), str(work), "--single",
-                         scene, condition, route], check=True, timeout=180,
+                         scene, condition, route] + (["--warmup"] if warmup else []),
+                        check=True, timeout=180,
                     )
                     traces[route] = json.loads((work / "trace.json").read_bytes())
                 key = f"{scene}-{condition}-{rep}"
@@ -289,8 +305,9 @@ if __name__ == "__main__":
     parser.add_argument("model", type=Path)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--single", nargs=3)
+    parser.add_argument("--warmup", action="store_true")
     args = parser.parse_args()
     if args.single:
-        execute(*args.single, args.model.resolve(), args.directory)
+        execute(*args.single, args.model.resolve(), args.directory, warmup=args.warmup)
     else:
-        sys.exit(0 if matrix(args.model.resolve(), args.directory) else 1)
+        sys.exit(0 if matrix(args.model.resolve(), args.directory, warmup=args.warmup) else 1)
