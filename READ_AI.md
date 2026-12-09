@@ -284,3 +284,14 @@ Componentes propios: `sanvic/preview.py`, `sanvic/preview_contours.py`, `sanvic/
 
 
 **Corte actual:** #184 integrada en `95e4411f065a0da5ee310085152046fea8e5f003` tras 12/12 del head `4ac19e8`. [Lote 002 #50](https://github.com/SantiagoMB7766/Sanvic/issues/50#issuecomment-7560546413): nuevo ZIP privado 3.459.113 B, 25 archivos, seis fotos no personales, cuatro grupos train conservadores, 6/6 registro de huellas, conversión PNG sin cambio de píxeles y alineación con inventario/JSONL/XML verificadas. Cuatro cajas y tres negativos preliminares IA; cero anotaciones finales humanas, validation/test o inferencia. Fuente primaria scikit-image 0.26.0, licencias por imagen en expediente, no descarga nueva. CLI repo no ejecutada localmente por DNS. Paquete entregado al usuario, no incorporar a Git. [DEC-S-EVENT-PHYSICAL r1 #52](https://github.com/SantiagoMB7766/Sanvic/issues/52#issuecomment-7560547486) propuesta neutral a Miguel, sin acuerdo ni implementación todavía; AVA/EPIC-KITCHENS como referencias metodológicas, no usar material no comercial. #177/#178/#181 sin cotejo visible; #179 pendiente de Miguel. 7/25, 28%, sin cambios de criterios ni código de runtime.
+
+
+### Lote visual Miguel — calidad preview (2026-12-09)
+
+- PR [#185](https://github.com/SantiagoMB7766/Sanvic/pull/185) `0c83d00`, base `95e4411`; 12/12 checks (Linux 3.11/3.12, macOS 3.12), 1960+ pytest, Ruff, pip check, pip-audit, CLI 12s.
+- **ContourCache**: fresh detections siempre recomputan contornos (incluso misma tupla y previo None). `_fallback_cached` solo para frames held/retained. Añadido test de regresión `test_fresh_detection_always_recomputes_even_after_fallback_none`.
+- **draw_overlay**: colores BGR corregidos — cian BGR = (255,255,0), FRESH_COLOR=(255,220,0), FRESH_BG=(200,150,0), CONTOUR_FRESH=(255,255,0); held = gris medio (160,160,160). Anti-aliasing (LINE_AA) en todas las primitivas. Etiquetas "NUEVO"/"RETENIDO" + "[contorno]"/"[caja]". Barra estado superior con fondo oscuro sólido (sin canal alpha en BGR24).
+- **Perfil balanced**: no altera defaults ni comportamiento acordado. Prioriza personas (class_id=0) manteniendo orden detector dentro de cada prioridad; no inventa siluetas si segmentación se absteniene.
+- **Caché invalida correctamente** al cambiar fuente, forma, TTL source/wall, o recibir detecciones fresh.
+- Limitaciones: no FPS aislados como rendimiento cámara; validación visual manual pendiente; sin funcionalidades fuera de scope visual. test_temporal_contract.py fuera scope (backend deps); CI hospedada lo valida en job correspondiente.
+- Riesgo: R2 (funcionalidad interna compatible, tests adicionales no debilitados). Cierre propio con evidencia; notificación sin permiso rutinario.
