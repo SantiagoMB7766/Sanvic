@@ -103,10 +103,9 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ## 7. Registro activo
 
-### RES-S-ADMISSION-AUDIT-20261209 — activa
+### RES-S-ADMISSION-AUDIT-20261209 — escritura liberada, CI pendiente
 
-- Lote piloto v3 Santiago R2, rama `feat/santi-admission-audit-20261209` desde `131d57a49b078ccf7fddd285c890e61fdb65cd3e`. Rutas exclusivas nuevas: `sanvic/compare_admissions.py`, `tests/test_compare_admissions.py`, `docs/COMPARE_ADMISSIONS.md`.
-- Objetivo: diagnóstico offline de igualdad exacta de claves de predicción exportadas sobre referencias comunes: ambas/solo A/solo B/ninguna, vacíos explícitos frente a omisiones, EOF y hashes. Reutiliza FrameReader y new_output; no modifica contratos ni criterios de #51, no asegura inferencia real ni identidad de píxeles. Sin runtime, pipeline Miguel ni dependencias de #177/#178/#181. Aceptación: igualdad/desigualdad con recuentos marginales idénticos, casos negativos/vacíos, errores al final y oráculo de conjuntos; CI exigida. Autoriza integración de este lote R2 propio tras controles, por instrucción de Santiago en esta petición; sin reclasificar PR anteriores.
+- Primer lote piloto R2 Santiago, [#182](https://github.com/SantiagoMB7766/Sanvic/pull/182) head `c26b9378df54661c8145a2ecfa853b68c2f02ef2` base `131d57a`. Rutas nuevas compare_admissions.py, test_compare_admissions.py y COMPARE_ADMISSIONS.md; sin solapamiento. Verificación exacta de claves exportadas, vacíos/ausencias y cierres. [Cotejo matemático aislado](https://github.com/SantiagoMB7766/Sanvic/pull/182#issuecomment-7558704570): 65.536 casos, cero discrepancias; CI 6/12 al corte. Integración autorizada por Santiago para este lote cuando controles completos, sin revisión rutinaria ni reclasificar PR previas. Miguel: notificación R2 no bloqueante; registrar tu lote piloto independiente para cerrar #179 cuando ambos se evalúen. No nuevos criterios del MVP.
 
 ### RES-S-OID-METADATA-20261209 — liberada
 
