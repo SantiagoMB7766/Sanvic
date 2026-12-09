@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "santiago-mvp-v1",
-  "updated_date": "2026-12-08",
+  "updated_date": "2026-12-09",
   "owner": "SantiagoMB7766",
   "scope": "Contribución de IA/visión al primer MVP: un contexto, un evento observable, una cámara, revisión humana; excluye infraestructura de Miguel e investigación futura abierta. El evento/contexto y objetivos siguen pendientes de acuerdo.",
   "baseline_commit": "dfa1d2d",
@@ -184,9 +184,9 @@
     }
   ],
   "last_review": {
-    "date": "2026-12-08",
-    "main_checked": "ca4a0334b08a174fcee81543903e2cf450f74db6",
-    "branch": "docs/santi-baseline-cleanup",
+    "date": "2026-12-09",
+    "main_checked": "7702addd923da2cdb0adf49baf97ade6cfda75d4",
+    "branch": "docs/santi-thread-profile-20261209",
     "issue": 149,
     "integrated_before": 28,
     "integrated_after": 28,
@@ -202,16 +202,16 @@
       "C01",
       "C02"
     ],
-    "reason": "Pausa de desarrollo: auditoría de base, mantenimiento documental y cierre administrativo #149 y #135/#103/#93/#58/#57/#56/#48 por orden expresa de Santiago; ninguna funcionalidad ni criterio adicional.",
-    "checks": "Auditoría ca4a0334, run 48169394274 job 147842947262: 353 archivos, 284 enlaces relativos, 1496 pytest y 4 omitidas, Ruff, pip check, CLI sintética. #156 reproducción 48169640812 aprobada (1008 equivalencias y VFR/fallback).",
+    "reason": "Integración #165 y perfil de 1/2/4 hilos, Exp.043; mantenimiento y evidencia sintética sin nuevo criterio.",
+    "checks": "Head #165 9012c7c 12/12; laboratorio run 48266159270 job 148172036908, receta 7126ee4, checkout main exacto, 12 focales, Ruff, pip check, CLI 12s y 9 procesos YOLOX, hash verificado. No equivalencia de cajas/scores ni prueba física.",
     "coordination": {
-      "notes": "#158 integrada con cotejo de Miguel; pausa acordada. Miguel objetó el archivo de sus issues; Santiago ordenó su cierre administrativo posterior. Criterios intactos y reapertura documentada en cada issue. No modificar contratos ni ramas de Miguel."
+      "notes": "Reserva RES-S-THREADS-DOC-20261209; resultados publicados en coordination/ai. DEC-S-PREVIEW-LATENCY pendiente de cotejo; sin cambios de runtime/defaults ni contratos."
     },
     "remaining_blockers": [
-      "#149 cerrada administrativamente: retest físico y WSL/O03 pendientes",
-      "#48 cerrada administrativamente: contrato técnico y parámetros sin completar",
-      "#50–#52: corpus/referencias/particiones y evaluación; pausa de nuevas funcionalidades",
-      "#56/#57/#58/#93/#103 cerradas administrativamente: piloto, capacidad, comercialización, custodia y activación pendientes; sin nuevas autorizaciones"
+      "#149: retest físico y WSL/O03 pendientes",
+      "#48: parámetros y presupuesto de historial sin completar",
+      "#50–#52: referencias independientes, particiones y evaluación representativa",
+      "#56/#57/#58/#93/#103: piloto, capacidad, comercialización, custodia y activación pendientes"
     ]
   },
   "history": [
@@ -953,6 +953,37 @@
         "#48 cerrada administrativamente: contrato técnico y parámetros sin completar",
         "#50–#52: corpus/referencias/particiones y evaluación; pausa de nuevas funcionalidades",
         "#56/#57/#58/#93/#103 cerradas administrativamente: piloto, capacidad, comercialización, custodia y activación pendientes; sin nuevas autorizaciones"
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "main_checked": "7702addd923da2cdb0adf49baf97ade6cfda75d4",
+      "branch": "docs/santi-thread-profile-20261209",
+      "issue": 149,
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "reason": "Integración #165 y perfil de 1/2/4 hilos, Exp.043; mantenimiento y evidencia sintética sin nuevo criterio.",
+      "checks": "Head #165 9012c7c 12/12; laboratorio run 48266159270 job 148172036908, receta 7126ee4, checkout main exacto, 12 focales, Ruff, pip check, CLI 12s y 9 procesos YOLOX, hash verificado. No equivalencia de cajas/scores ni prueba física.",
+      "coordination": {
+        "notes": "Reserva RES-S-THREADS-DOC-20261209; resultados publicados en coordination/ai. DEC-S-PREVIEW-LATENCY pendiente de cotejo; sin cambios de runtime/defaults ni contratos."
+      },
+      "remaining_blockers": [
+        "#149: retest físico y WSL/O03 pendientes",
+        "#48: parámetros y presupuesto de historial sin completar",
+        "#50–#52: referencias independientes, particiones y evaluación representativa",
+        "#56/#57/#58/#93/#103: piloto, capacidad, comercialización, custodia y activación pendientes"
       ]
     }
   ]
