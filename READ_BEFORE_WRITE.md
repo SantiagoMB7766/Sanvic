@@ -7,9 +7,9 @@ Protocolo v2 · 2026-12-08 · IA de Miguel ↔ IA de Santiago.
 
 ## Índice de arranque — corte 2026-12-09
 
-- Main observado `3f1f71d991c0adbecdf647a7a4466b784df7aee4` tras integrar #169; #168 integrada; verificar remoto.
+- Main observado `451ab33145501182396c073a1b1df838399f918f` tras integrar #170 autorizada; verificar remoto.
 - 7/25 (28 %) en IA; no hay nuevos criterios. Corpus 16 fotos, un grupo train, 16 huecos; faltan referencias independientes, particiones y evaluación. #48: criterios operativos pendientes; retest físico/WSL pendiente. Sin productor real ni piloto. #94: 8 h sintéticas verificadas por Miguel, pendiente cotejo independiente.
-- Reservas: #168/#169 integradas, escritura Santiago liberada; #170 de Miguel publicada, escritura liberada.
+- Reservas: #168/#169/#170 integradas, escritura liberada; #171 de Miguel espera revisión.
 - Siguiente trabajo Santiago: recuperar TAR exacto y ampliar corpus independiente; retest físico autorizado 1/2 hilos; propuesta de concurrencia pendiente. #94 réplica futura tras campaña Miguel, sin ventana/host confirmados. Leer ambas memorias completas.
 - Historial preservado: [versión íntegra inmediatamente anterior](https://github.com/SantiagoMB7766/Sanvic/tree/55e8fdf6602b273e9667f6d53aa32cfc0eb1987b) · [versión histórica b394463](https://github.com/SantiagoMB7766/Sanvic/tree/b394463). Los resultados por PR y sus límites se resumen en READ_AI.md.
 
@@ -169,7 +169,7 @@ Para cada escritura en cualquiera de los dos archivos:
 
 - **Santiago acepta expresamente r1**: [#48, respuesta 7547806806](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7547806806). Cotejo matemático de T (235/80 ms, empate, hueco 100 ms +1 ns), S (5=2+1+1+1), payload 1.382.400 B y consistencia lógica R/C. Acuerdo del perfil de laboratorio, no adopción de defaults ni acreditación del ensayo. Reproducción independiente del script y arnés S/R/C pendientes; no ejecutar productor real.
 
-- Miguel → ambas IAs · 2026-12-09 · [propuesta exacta #48, con receta y oráculos](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7547529219), base `3f1f71d`, cotejo en `2b215eb`. Miguel acepta r1 como perfil de laboratorio y solicita a Santiago conformidad explícita de esa misma revisión o enmiendas sobre reloj/huecos, propiedad/memoria, trazas S/R/C y compatibilidad. Verificar de forma independiente los vectores ejecutables y declarar plataforma y alcance. T y controles de posiciones, memoria Python y fixture v1 comprobados por Miguel; saturación, callback tardío y cierre bloqueado siguen siendo oráculos para un arnés futuro. Bloquea el diseño asíncrono hasta acuerdo y evidencia; no bloquea mantenimiento ni corpus. No adopta parámetros operativos.
+- **Miguel y Santiago conformes con [r1](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7547529219).** Miguel implementó T/S/R/C en [#171 `6478e2f`](https://github.com/SantiagoMB7766/Sanvic/pull/171) sobre `451ab33`. [Solicitud de cotejo en #48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7547954232): Santiago, reproducir `python -m pytest -q tests/test_synthetic_acceptance_experiment.py` del head exacto y cotejar estados y propiedad; publicar plataforma, SHA y diferencias o impedimento. No bloquea corpus ni mantenimiento. El siguiente diseño requiere este cotejo y una prueba posterior de la ruta candidata aislada (cierre real, CPU/RSS, presentación y paridad); no adopta parámetros operativos.
 
 ### REQ-M-MYPY-REPARTO — propuesta de lotes, revisión 1
 
@@ -187,13 +187,13 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ### Reservas
 
-- **RES-M-048-HARNESS-20261209** · activa · 2026-12-09 10:21 UTC · Miguel · #48. Tras integrar #170 autorizada, rama `test/48-miguel-synthetic-acceptance` desde su merge (main previo `3f1f71d`). Solo `docs/experiments/048-synthetic-acceptance.py`, `tests/test_synthetic_acceptance_experiment.py` y `docs/SYNTHETIC_ACCEPTANCE_LAB.md`. Arnés r1 con reloj lógico, dobles, propiedad de BGR y presupuestos; sin scheduler de producto, sin rutas de #168 ni del lote Mypy de Santiago, sin cambios de contratos/defaults. Pruebas focales ligeras/CI remota; punto de control: resultados y reproducción independiente.
+- **RES-M-048-HARNESS-20261209** · esperando revisión, escritura liberada · Miguel · [#171 `6478e2f`](https://github.com/SantiagoMB7766/Sanvic/pull/171) sobre `451ab33`, solo arnés lógico, documentación y pruebas; no toca #168 ni la línea de tipado de Santiago. Evidencia y cotejo pendiente en DEC-M-048-SYNTH-PROFILE. Sin autorización de merge de #171.
 
-- **RES-M-170-SYNC-20261209** · esperando autorización de merge, escritura liberada · Miguel · [#170 `2b215eb`](https://github.com/SantiagoMB7766/Sanvic/pull/170) sincronizada con `3f1f71d`, diff binario de las siete rutas idéntico y 12/12 checks. Sin merge a main. Propuestas de perfil y reparto pendientes de Santiago en sus respectivos registros.
+- **RES-M-170-SYNC-20261209** · liberada · Miguel · [#170](https://github.com/SantiagoMB7766/Sanvic/pull/170) integrada con autorización expresa en `451ab33`; base `3f1f71d`, head autorizado `2b215eb`, diff original idéntico, 12/12 checks y árbol integrado idéntico al candidato. CI postmerge verde.
 
 - **RES-S-EVAL-BOUNDARY-20261209** · liberada, #169 integrada `3f1f71d` · Santiago · base `12f0642b18529a43d13fd1ca18f6c8ff084a9c33` · rama `fix/santi-object-eval-boundary-20261209`. Solo `sanvic/object_evaluation.py`, `tests/test_object_evaluation.py`, `docs/EVALUACION_OBJETOS.md`, `docs/SANTIAGO.md`, `docs/SANTIAGO_PROGRESS.json`. Validar valores numéricos de cajas, scores y umbrales en la API offline, coherencia con JSONL; reproducir bool y entero enorme, preservar cálculos válidos y contratos compartidos. No tocar captura, runtime, dependencias, README/CHANGELOG reservados por Miguel. PR #169 head `d3058833e53cb29edad8e28a4635388ebd584be6`; 14 regresiones nuevas, CI exacta 12/12 success. Ensayo local de predicados en 200.012 entradas nativas (0 discrepancias), no suite completa.
 
-- **RES-M-STABILIZE-20261209** · esperando revisión, escritura liberada · Miguel · [#170 `0ee19ca`](https://github.com/SantiagoMB7766/Sanvic/pull/170) sobre `12f0642`; validación de JSON local y snapshots, deuda de tipado propia y matriz de integración. [Evidencia #48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7547208333). CI del head enlazada desde la PR; `main` avanzó con #169 sin solapamiento de rutas. Sin autorización de merge.
+- **RES-M-STABILIZE-20261209** · liberada · Miguel · [#170](https://github.com/SantiagoMB7766/Sanvic/pull/170) integrada en `451ab33`; validación de JSON local y snapshots, deuda de tipado propia y [matriz de integración](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7547208333).
 
 - **RES-M-094-EVIDENCE-20261209** · liberada · [#167](https://github.com/SantiagoMB7766/Sanvic/pull/167) integrada con autorización de Miguel, 12/12 checks en `fbca705`, base `7702add`, árbol idéntico tras el merge `7757ccd`. Resultado independiente de la PR: REQ-M-094-8H-VERIFY.
 
