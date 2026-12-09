@@ -13,13 +13,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 3
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12.16'
       - name: Check laboratory base
         run: |
           set -eu
-          test "$(git rev-parse HEAD^)" = "857c0cbe725876c90dfd148aeb4fc78cd371a765"
+          git merge-base --is-ancestor "857c0cbe725876c90dfd148aeb4fc78cd371a765" HEAD
+          test "$(git diff --name-only 857c0cbe725876c90dfd148aeb4fc78cd371a765 HEAD | sort)" = "$(printf '%s\n' '.github/workflows/santiago-oid-bottle-screen.yml' 'docs/experiments/oid_bottle_screen.py')"
       - name: Download only official annotation CSVs
         run: |
           set -eu
