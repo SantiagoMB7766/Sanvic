@@ -30,7 +30,7 @@ def _index(value: object) -> None:
 
 
 def _number(value: object) -> float:
-    if type(value) not in (int, float):
+    if type(value) is not int and type(value) is not float:
         raise ValueError("Expected a finite JSON number")
     try:
         result = float(value)

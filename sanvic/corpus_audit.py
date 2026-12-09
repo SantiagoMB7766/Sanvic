@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
-from typing import BinaryIO
+from typing import BinaryIO, TypedDict
 
 from .object_dataset import FrameReader, _JSONLReader, new_output, validate_session
 
@@ -24,6 +24,19 @@ class CorpusSession:
     partition: str
     video_sha256: str
     frame_count: int
+
+
+class _PartitionTotals(TypedDict):
+    groups: int
+    sessions: int
+    declared_frames: int
+    annotated_frames: int
+    missing_annotation_frames: int
+    fully_annotated_sessions: int
+    partially_annotated_sessions: int
+    negative_sessions: int
+    sessions_without_annotations: int
+    per_class: dict[str, dict[str, int]]
 
 
 class CorpusManifest(_JSONLReader):
@@ -100,7 +113,7 @@ def _audit_corpus(
     frame = next(labels, None)
     groups: dict[str, str] = {}
     fingerprints: set[str] = set()
-    partitions = {
+    partitions: dict[str, _PartitionTotals] = {
         part: {
             "groups": 0,
             "sessions": 0,
