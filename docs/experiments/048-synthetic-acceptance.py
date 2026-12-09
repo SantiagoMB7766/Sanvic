@@ -1,0 +1,306 @@
+"""Deterministic acceptance double for the synthetic integration profile r1."""
+
+import json
+import tracemalloc
+from hashlib import sha256
+from typing import NamedTuple
+
+from sanvic.temporal import CoverageReport, Gap, Interval, SessionClock, SessionTimeline, TemporalError
+
+
+FRAME_BYTES = 320 * 240 * 3
+BUFFER_COUNT = 6
+MAX_ROWS = 2_000
+HISTORY_PEAK_BYTES = 1_048_576
+EXPORT_BYTES = 512 * 1_024
+SOURCE = "synthetic-acceptance"
+
+
+class FrameRef(NamedTuple):
+    session: str
+    index: int
+
+
+class OwnedFrame(NamedTuple):
+    ref: FrameRef
+    slot: int
+
+
+class Buffers:
+    """Fixed BGR allocations; slot zero represents the mutable source loan."""
+
+    def __init__(self) -> None:
+        self.source = bytearray(FRAME_BYTES)
+        self._slots = [bytearray(FRAME_BYTES) for _ in range(BUFFER_COUNT - 1)]
+        self._used: set[int] = set()
+        self.peak_owned = 0
+
+    @property
+    def reserved_bytes(self) -> int:
+        return len(self.source) + sum(map(len, self._slots))
+
+    @property
+    def owned(self) -> int:
+        return len(self._used)
+
+    def copy_loan(self) -> int:
+        if len(self.source) != FRAME_BYTES:
+            raise ValueError("unexpected BGR length")
+        for slot, buffer in enumerate(self._slots):
+            if slot not in self._used:
+                buffer[:] = self.source
+                self._used.add(slot)
+                self.peak_owned = max(self.peak_owned, self.owned)
+                return slot
+        raise RuntimeError("buffer budget exhausted")
+
+    def digest(self, slot: int) -> str:
+        if slot not in self._used:
+            raise RuntimeError("buffer is not owned")
+        return sha256(memoryview(self._slots[slot]).toreadonly()).hexdigest()
+
+    def release(self, slot: int) -> None:
+        self._used.remove(slot)
+
+
+class AcceptanceDouble:
+    """Explicitly driven callbacks, never a worker or production scheduler."""
+
+    def __init__(self, session: str) -> None:
+        self.buffers = Buffers()
+        self.session = session
+        self.now_ms = 0
+        self.phase = "running"
+        self.active: OwnedFrame | None = None
+        self.pending: OwnedFrame | None = None
+        self.rows: dict[FrameRef, str] = {}
+        self.started: list[FrameRef] = []
+        self.publications: list[tuple[int, FrameRef, str, str | None]] = []
+        self.late: list[FrameRef] = []
+        self.close_trace: list[tuple[int, str]] = []
+        self.close_reason: str | None = None
+        self.visible: FrameRef | None = None
+        self._offers = 0
+        self._last_index = -1
+        self._close_started = 0
+        self._next_session: str | None = None
+
+    def offer(self, index: int, *, abstain: bool = False) -> FrameRef:
+        if self._offers >= MAX_ROWS:
+            if self.phase == "running":
+                self.close()
+                self.close_reason = "history_budget"
+            raise RuntimeError("session history budget exhausted")
+        if index <= self._last_index:
+            raise ValueError("frame index must increase")
+        ref = FrameRef(self.session, index)
+        self._last_index = index
+        self._offers += 1
+        if self.phase != "running":
+            self.rows[ref] = "rejected_closing"
+        elif abstain:
+            self.rows[ref] = "abstained"
+        else:
+            if self.pending is not None:
+                self._discard_pending("replaced")
+            frame = OwnedFrame(ref, self.buffers.copy_loan())
+            if self.active is None:
+                self._start(frame)
+            else:
+                self.pending = frame
+                self.rows[ref] = "pending"
+        return ref
+
+    def _start(self, frame: OwnedFrame) -> None:
+        self.active = frame
+        self.rows[frame.ref] = "active"
+        self.started.append(frame.ref)
+
+    def _discard_pending(self, status: str) -> None:
+        if self.pending is not None:
+            self.rows[self.pending.ref] = status
+            self.buffers.release(self.pending.slot)
+            self.pending = None
+
+    def complete(self, ref: FrameRef, outcome: str) -> None:
+        if self.phase != "running" or self.active is None or self.active.ref != ref:
+            self.late.append(ref)
+            return
+        if outcome not in ("metadata", "empty", "error"):
+            raise ValueError("unknown completion")
+        if outcome == "error":
+            self.rows[ref] = "failed"
+        else:
+            digest = self.buffers.digest(self.active.slot) if outcome == "metadata" else None
+            self.publications.append((self.now_ms, ref, outcome, digest))
+            self.rows[ref] = "completed"
+            self.visible = ref if outcome == "metadata" else None
+        self.buffers.release(self.active.slot)
+        self.active = None
+        if self.pending is not None:
+            self._start(self.pending)
+            self.pending = None
+
+    def close(self, *, new_session: str | None = None) -> None:
+        if self.phase != "running":
+            raise RuntimeError("cannot replace an unreaped worker")
+        if new_session is not None and (new_session == self.session or any(
+            ref.session == new_session for ref in self.rows
+        )):
+            raise ValueError("reset requires a new session")
+        self.phase = "closing"
+        self.close_reason = "reset" if new_session is not None else "cancelled"
+        self._close_started = self.now_ms
+        self._next_session = new_session
+        self.visible = None
+        self._discard_pending("cancelled_pending")
+        if self.active is not None:
+            self.rows[self.active.ref] = "invalidated" if new_session is not None else "cancelling"
+        self.close_trace.append((self.now_ms, "cooperative"))
+
+    def advance(self, now_ms: int, *, collected: bool = False) -> None:
+        if now_ms < self.now_ms:
+            raise ValueError("logical time regressed")
+        self.now_ms = now_ms
+        if self.phase not in ("closing", "failed"):
+            if collected:
+                raise RuntimeError("unexpected collection")
+            return
+        elapsed = now_ms - self._close_started
+        if self.phase == "closing":
+            for delay, action in ((100, "terminate"), (350, "kill"), (600, "not_reaped")):
+                step = (self._close_started + delay, action)
+                if (elapsed > delay or (elapsed == delay and not collected)) and step not in self.close_trace:
+                    self.close_trace.append(step)
+                    if action == "not_reaped":
+                        self.phase = "failed"
+        if not collected:
+            return
+        self.close_trace.append((now_ms, "collected" if self.phase != "failed" else "collected_late"))
+        if self.active is not None:
+            if self.rows[self.active.ref] == "cancelling":
+                self.rows[self.active.ref] = "cancelled_active"
+            self.buffers.release(self.active.slot)
+            self.active = None
+        if self.phase == "closing":
+            self.phase = "closed"
+            if self._next_session is not None:
+                self.session = self._next_session
+                self._last_index = -1
+                self._offers = 0
+                self.phase = "running"
+
+    def report(self) -> bytes:
+        data = json.dumps({
+            "rows": [[*ref, status] for ref, status in self.rows.items()],
+            "started": self.started, "publications": self.publications, "late": self.late,
+            "close": self.close_trace, "close_reason": self.close_reason,
+            "phase": self.phase, "visible": self.visible,
+            "reserved_bgr_bytes": self.buffers.reserved_bytes,
+            "peak_owned": self.buffers.peak_owned, "owned_at_report": self.buffers.owned,
+        }, separators=(",", ":"), allow_nan=False).encode("ascii")
+        if len(data) > EXPORT_BYTES:
+            raise RuntimeError("trace export budget exhausted")
+        return data
+
+
+def saturation() -> AcceptanceDouble:
+    lab = AcceptanceDouble("S")
+    first = lab.offer(0)
+    lab.advance(40)
+    lab.offer(1)
+    lab.advance(80)
+    third = lab.offer(2)
+    lab.advance(110)
+    lab.complete(first, "empty")
+    lab.advance(120)
+    lab.offer(3, abstain=True)
+    lab.advance(150)
+    lab.buffers.source[0] = 4
+    last = lab.offer(4)
+    lab.buffers.source[0] = 255
+    lab.advance(170)
+    lab.complete(third, "error")
+    lab.advance(190)
+    lab.complete(last, "metadata")
+    return lab
+
+
+def reset() -> AcceptanceDouble:
+    lab = AcceptanceDouble("A")
+    old = lab.offer(0)
+    lab.advance(40)
+    lab.offer(1)
+    lab.advance(50)
+    lab.close(new_session="B")
+    lab.advance(55)
+    lab.complete(old, "metadata")
+    lab.advance(60, collected=True)
+    first = lab.offer(0)
+    lab.advance(70)
+    lab.complete(first, "metadata")
+    return lab
+
+
+def blocked_close(*, collected: bool) -> AcceptanceDouble:
+    lab = AcceptanceDouble("C")
+    lab.offer(0)
+    lab.advance(40)
+    lab.offer(1)
+    lab.advance(50)
+    lab.close()
+    lab.advance(51)
+    lab.offer(2)
+    lab.advance(150)
+    lab.advance(400)
+    lab.advance(650, collected=collected)
+    return lab
+
+
+def temporal_vector() -> tuple[CoverageReport, CoverageReport]:
+    clock = SessionClock(SOURCE, "T-A", "synthetic", "generated", 1)
+    timeline = SessionTimeline(clock, 100_000_000)
+    for index, timestamp, status in (
+        (0, 0, "observation"), (1, 40_000_000, "skipped"), (2, 95_000_000, "observation"),
+        (3, 95_000_000, "abstain"), (4, 135_000_000, "observation"),
+        (5, 235_000_000, "error"), (7, 335_000_001, "observation"),
+    ):
+        timeline.observe(timestamp, index, status)
+    timeline.observe_inference(0, 40_000_000)
+    timeline.observe_inference(95_000_000, 135_000_000)
+    try:
+        timeline.observe(0, 8)
+    except TemporalError as error:
+        if error.code != "session_reset_required":
+            raise
+    else:
+        raise AssertionError("retrograde timestamp accepted")
+    new = timeline.reset(SessionClock(SOURCE, "T-B", "synthetic", "generated", 1))
+    new.observe(0, 0)
+    return timeline.report(), new.close("source_closed")
+
+
+def history_vector() -> tuple[int, int]:
+    """Count complete intervals and measure Python allocation through close."""
+    if tracemalloc.is_tracing():
+        raise RuntimeError("history measurement requires its own Python tracer")
+    clock = SessionClock(SOURCE, "history", "synthetic", "generated", 1)
+    tracemalloc.start()
+    try:
+        timeline = SessionTimeline(clock, 2)
+        for index in range(1_000):
+            timeline.observe(4 * index, 2 * index)
+            timeline.observe(4 * index + 1, 2 * index + 1)
+            timeline.observe_inference(4 * index, 4 * index + 1)
+        report = timeline.close("cancelled")
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    expected = tuple(Interval(4 * index, 4 * index + 1) for index in range(1_000))
+    gaps = tuple(Gap(4 * index + 1, 4 * index + 4, "capture_gap", False) for index in range(999))
+    gaps += (Gap(3_997, None, "cancelled", True),)
+    if report.intervals != expected or report.inference_intervals != expected or report.gaps != gaps:
+        raise AssertionError("history is incomplete")
+    if peak > HISTORY_PEAK_BYTES:
+        raise AssertionError(f"history budget exceeded: {peak} bytes")
+    return report.observations, peak
