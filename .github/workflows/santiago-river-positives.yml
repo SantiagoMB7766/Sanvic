@@ -1,0 +1,42 @@
+name: Santiago river source acquisition
+on:
+  push:
+    branches:
+      - test/santi-river-positives
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Verify isolated base
+        run: |
+          set -eu
+          git merge-base --is-ancestor 11b14160feebb8fe9f95f948d099cecc2e5b76a8 HEAD
+          test "$(git diff --name-only 11b14160feebb8fe9f95f948d099cecc2e5b76a8 HEAD | sort)" = "$(printf '%s\n' '.github/workflows/santiago-river-positives.yml' 'docs/experiments/river_positives.py')"
+      - name: Install existing hash-locked dependencies
+        run: |
+          set -eu
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          .venv/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          .venv/bin/python -m pip check
+      - name: Acquire and audit exact source pairs temporarily
+        env:
+          OPENCV_IO_MAX_IMAGE_PIXELS: '20000000'
+          OPENCV_IO_MAX_IMAGE_WIDTH: '10000'
+          OPENCV_IO_MAX_IMAGE_HEIGHT: '10000'
+        run: |
+          set -eu
+          PYTHONPATH=. .venv/bin/python docs/experiments/river_positives.py "$RUNNER_TEMP/river-source"
+      - name: Delete all temporary media and labels
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/river-source"
