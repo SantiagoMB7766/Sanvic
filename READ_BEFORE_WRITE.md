@@ -125,6 +125,12 @@ Para cada escritura en cualquiera de los dos archivos:
 
 - Santiago R1, [#184](https://github.com/SantiagoMB7766/Sanvic/pull/184), head `4ac19e83572b0f892ffd61209994cad0936caf22` desde `ae88617`: tres archivos de documentación propios, registro científico de run 48363644312 y corrección de estado #183. Criterios, medición e historial previo idénticos comprobados. CI 12/12 del head, integrada en main `95e4411f065a0da5ee310085152046fea8e5f003`; autorización ejecutada. Sin código, workflows, datos, modelos ni contratos. #177/#178/#181 siguen sin revisiones de Miguel; #179 pendiente de lote de Miguel, no cerrar por silencio. 28%.
 
+### RES-S-CORPUS-REVIEW-20261209 — activa
+
+- Santiago, lote propio R2: corregir #181 en su rama existente, alcance exclusivo sanvic/open_images_metadata.py, tests/test_open_images_metadata.py y docs/OPEN_IMAGES_METADATA.md; reproducir y rechazar puertos inválidos en ambos campos URL, conservar control válido, cotejo v2 de Miguel sobre nuevo head. Sin descargar datos ni cambiar contratos.
+- Preparar facilitador de revisión manual offline del ZIP 002 v3, fuera de Git; referencias editables, confirmación explícita de cada imagen, exportación JSONL separada de preliminares, no generar aprobación real automáticamente, pruebas sintéticas. No cambiar partición ni criterios. Sin solapamiento con diagnóstico Miguel.
+- #177/#178: aprobaciones independientes visibles; preparar sincronización de #177 con main vigente solo si diff propio y dependencias sin cambios, CI nueva y cotejo de equivalencia de Miguel. No integrar por aprobación histórica únicamente. 
+
 ### RES-S-SKIMAGE-DEV-20261209 — concluida, liberada
 
 - **Actualización corpus 002 v3, Santiago:** [evidencia agregada #50](https://github.com/SantiagoMB7766/Sanvic/issues/50#issuecomment-7562081712); variante privada sin pérdida, no sustituye v2. Auditoría local completada; conservar ZIP fuera de Git. Próximo trabajo: ampliar fuentes/grupos y revisión humana de referencias (0 finales), no inferir sobre preliminares ni abrir test. C03–C05 pendientes. Coordinación reparada y verificada por ambas líneas; Miguel reserva cotejos #177/#178/#181 y diagnóstico R3, no interferir. #179: ambos lotes piloto integrados (#182 y #185), evaluación conjunta todavía pendiente.
