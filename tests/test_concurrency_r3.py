@@ -137,3 +137,12 @@ def test_unconditional_quantiles_preserve_omissions(lab):
     assert output["F"][95]["age_ns"] == 1
     assert output["F"][99] == {"age_ns": None, "status": "not_reached", "F": 0.98}
     assert output["age"]["max"] == 1
+
+
+def test_export_normalizes_pixel_boxes_on_rectangular_source(lab, tmp_path):
+    rows = [{"index": 0, "published": 1,
+             "result": {"objects": [[11, [64, 36, 320, 180], 0.75, True]]}}]
+    lab.evaluate("rectangle", rows, tmp_path)
+    _, frame, _ = (tmp_path / "predictions.jsonl").read_text().splitlines()
+    assert json.loads(frame)["objects"] == [{"class_id": 11, "box": [0.1, 0.1, 0.5, 0.5],
+                                             "score": 0.75}]

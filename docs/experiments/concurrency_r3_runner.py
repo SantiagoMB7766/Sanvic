@@ -60,6 +60,7 @@ def measure(rows):
 
 
 def evaluate(scene, rows, directory):
+    (height, width, _), _ = SCENES[scene]
     reference = io.BytesIO()
     reference.write(json_bytes(dict(kind="manifest", schema_version=1, role="reference")) + b"\n")
     boxes = []
@@ -77,8 +78,11 @@ def evaluate(scene, rows, directory):
         for row in rows:
             if row["published"] is not None:
                 writer.write(row["index"], tuple(
-                    ObjectPrediction(ObjectBox(cls, Box(*box)), score)
-                    for cls, box, score, _ in row["result"]["objects"]
+                    ObjectPrediction(
+                        ObjectBox(cls, Box(x1 / width, y1 / height, x2 / width, y2 / height)),
+                        score,
+                    )
+                    for cls, (x1, y1, x2, y2), score, _ in row["result"]["objects"]
                 ))
         writer.finish()
     with ((directory / "predictions.jsonl").open("rb") as predicted,
