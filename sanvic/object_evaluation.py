@@ -16,6 +16,15 @@ from .evaluation import _maximum_matching
 _MIN_NORMAL = sys.float_info.min
 
 
+def _unit_number(value: object) -> bool:
+    """Accept only native numeric scalars in [0, 1], never bool.
+
+    Compare before any float conversion: huge integers are out of range,
+    and NaN/infinity fail the bounds without an overflow or type error.
+    """
+    return type(value) in (int, float) and 0 <= value <= 1
+
+
 @dataclass(frozen=True, slots=True)
 class Box:
     x1: float
@@ -25,7 +34,7 @@ class Box:
 
     def __post_init__(self) -> None:
         if not (
-            all(math.isfinite(v) for v in (self.x1, self.y1, self.x2, self.y2))
+            all(_unit_number(v) for v in (self.x1, self.y1, self.x2, self.y2))
             and 0 <= self.x1 < self.x2 <= 1
             and 0 <= self.y1 < self.y2 <= 1
         ):
@@ -163,8 +172,7 @@ class ObjectPrediction:
     def __post_init__(self) -> None:
         if (
             not isinstance(self.object, ObjectBox)
-            or not math.isfinite(self.score)
-            or not 0 <= self.score <= 1
+            or not _unit_number(self.score)
         ):
             raise ValueError("Expected validated object and finite score in [0,1]")
 
@@ -225,10 +233,9 @@ class ObjectEvaluator:
         max_boxes_per_frame: int = 500,
     ) -> None:
         if (
-            not math.isfinite(min_iou)
-            or not 0 < min_iou <= 1
-            or not math.isfinite(score_threshold)
-            or not 0 <= score_threshold <= 1
+            not _unit_number(min_iou)
+            or min_iou == 0
+            or not _unit_number(score_threshold)
             or type(num_classes) is not int
             or not 1 <= num_classes <= 1000
             or type(max_boxes_per_frame) is not int
