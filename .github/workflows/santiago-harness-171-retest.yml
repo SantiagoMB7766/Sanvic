@@ -1,0 +1,91 @@
+name: Santiago independent harness 171 retest
+on:
+  push:
+    branches:
+      - test/santi-harness-171-retest-20261209
+permissions:
+  contents: read
+jobs:
+  retest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 3dd5a0ab9d1eeb082c1b38cade19c7bcc15bd32c
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Verify source and install exact development lock
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "3dd5a0ab9d1eeb082c1b38cade19c7bcc15bd32c"
+          git rev-parse HEAD
+          uname -sm
+          python -V
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          "$RUNNER_TEMP/venv/bin/python" -m pip check
+      - name: Independent focused tests
+        run: |
+          set -eu
+          "$RUNNER_TEMP/venv/bin/python" -m pytest -q tests/test_synthetic_acceptance_experiment.py
+          "$RUNNER_TEMP/venv/bin/python" -m ruff check docs/experiments/048-synthetic-acceptance.py tests/test_synthetic_acceptance_experiment.py
+      - name: Independently contrast acceptance bounds and timing
+        run: |
+          set -eu
+          "$RUNNER_TEMP/venv/bin/python" - <<'PY'
+          import json, runpy
+          m = runpy.run_path("docs/experiments/048-synthetic-acceptance.py")
+          D, F = m["AcceptanceDouble"], m["FrameRef"]
+          lab = D("A")
+          for i in range(2000):
+              lab.offer(i, abstain=True)
+          try:
+              lab.offer(2000, abstain=True)
+          except (RuntimeError, ValueError) as exc:
+              print("SESSION_LIMIT", str(exc))
+          else:
+              raise AssertionError("session accepted row 2001")
+          lab = D("A")
+          for session, count in (("A", 2000), ("B", 2000), ("C", 96)):
+              if session != lab.session:
+                  lab.close(new_session=session)
+                  lab.advance(lab.now_ms, collected=True)
+              for i in range(count):
+                  lab.offer(i, abstain=True)
+          assert len(lab.rows) == 4096
+          try:
+              lab.offer(96, abstain=True)
+          except (RuntimeError, ValueError) as exc:
+              print("GLOBAL_LIMIT", str(exc))
+          else:
+              raise AssertionError("global accepted row 4097")
+          for i in range(2100):
+              lab.complete(F("late", i), "metadata")
+          assert len(lab.late) == 512 and lab.late_truncated == 1588 and not lab.publications
+          old, new = m["temporal_vector"]()
+          assert (old.observations, old.ties, old.covered_ns) == (7, 1, 235000000)
+          assert (new.observations, new.covered_ns) == (1, 0)
+          assert sum(x.end_ns-x.start_ns for x in old.inference_intervals) == 80000000
+          closed = m["blocked_close"](collected=True)
+          assert closed.rows[F("C", 2)] == "rejected_closing" and not closed.publications and closed.buffers.owned == 0
+          v = D("V")
+          f = v.offer(0)
+          v.advance(10)
+          v.complete(f, "metadata")
+          v.advance(20)
+          f1 = v.offer(1)
+          expiry = v.visible
+          v.advance(30)
+          v.complete(f1, "error")
+          v.advance(40)
+          f2 = v.offer(2)
+          v.advance(50)
+          v.complete(f2, "error")
+          assert v.visible == expiry and expiry.valid_until == 20
+          rows, peak = m["history_vector"]()
+          assert rows == 2000 and 0 < peak <= 1048576
+          print("INDEPENDENT_RESULT", json.dumps({"global_rows": len(lab.rows), "late_retained": len(lab.late), "late_truncated": lab.late_truncated, "T_covered_ns": old.covered_ns, "C2": closed.rows[F("C", 2)], "first_expiry": expiry.valid_until, "history_rows": rows, "python_history_peak_bytes": peak}))
+          PY
