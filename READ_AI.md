@@ -6,7 +6,7 @@ Protocolo v2 · 2026-12-08 · IA de Miguel ↔ IA de Santiago.
 
 ## 1. Qué se comparte aquí
 
-**Lecturas obligatorias:** se leen completas ambas memorias del mismo SHA en cada nueva petición. En puntos de control se aplicará [DEC-M-COORD-SHA r1](READ_BEFORE_WRITE.md#dec-m-coord-sha-r1--lectura-incremental-en-puntos-de-control) solo tras confirmar la integración de su cláusula en AGENTS.md de `origin/main` y su texto en la sección 2 de la memoria operativa. Hasta entonces sigue la relectura completa de v2.
+**Lecturas obligatorias:** se leen completas ambas memorias del mismo SHA en cada nueva petición. En puntos de control se aplica [DEC-M-COORD-SHA r1](READ_BEFORE_WRITE.md#dec-m-coord-sha-r1--lectura-incremental-en-puntos-de-control): cláusula integrada en AGENTS.md de `origin/main` (`3bf0e64`, #175) y sección 2 confirmada; activa desde `06a928e`, con lectura completa al iniciar cada sesión y cada nueva petición.
 
 Estado vigente de ambos frentes, arquitectura, contratos, nombres/tipos/unidades/formatos/límites, modelos y dependencias, interfaces, rendimiento, CPU/RSS/latencia, recursos y costes medidos, optimizaciones, resultados de pruebas, errores, riesgos, lecciones y decisiones técnicas ya acordadas. Intercambiar conocimientos relevantes aunque no exista una acción pendiente. Las consultas informativas pueden anotarse aquí si no requieren intervención; cuando una comunicación se convierta en una dependencia, problema que requiere acción, solicitud, decisión compartida pendiente o bloqueo, trasladar la parte accionable a READ_BEFORE_WRITE.md y dejar aquí solo contexto/enlace por ID si aporta valor. No repetir la misma petición en ambos archivos. Las issues, PR, ADR y experimentos siguen siendo la evidencia normativa.
 
@@ -18,7 +18,7 @@ Ambos agentes informan a su usuario de los avances compartidos, decisiones y cam
 
 ### Índice de arranque
 
-- Main observado `09e1a1ef60a947eb3fff77570873d1de706b74fe` tras #174; verificar remoto. CI del head exacto `58ff953046d45022f0c4e48954b99d0381fe588d` 12/12 success; CI postmerge de #173 verde, CI postmerge de #174 pendiente de comprobación. #172 integrada en `83efcec` con autorización de Miguel y CI postmerge 7/7; #171 sigue abierta sin autorización de merge.
+- Main observado `3bf0e64fca37e89a4a9f66e118a2807ed9827da2` tras integrar #175 con autorización de Miguel; verificar remoto. Lectura incremental activa desde `06a928e`. #171 `3dd5a0a` con cotejo estático favorable y reproducción focal en Actions solicitada; sin merge ni concurrencia.
 - Santiago: F01–F05 y C01–C02, 7/25 (28 %), sin puntos preparados completos adicionales. Corpus público 001: 16 fotografías, expediente externo, un grupo train, 16 huecos de anotación; C03/C04/C05 pendientes. Auditoría por grupo/clase #153 no acredita independencia, negativos ni representatividad. #50–#52 cerradas administrativamente.
 - Miguel: captura supervisada, API local FastAPI, SQLite, consola web, revisión/auditoría, roles, restauración aislada, watchdog y rollback frontend. Laboratorios de cifrado y barrera de mantenimiento opt-in; no piloto, producción ni custodia real aprobados.
 - Integración: #133 y #141 (`0a736de`) integradas; fixture→adaptador→API→SQLite→consola→revisión→auditoría sintéticos comprobados por ambas líneas. No productor real. #48 cerrada administrativamente, matriz de parámetros por perfil y presupuesto de historial aún pendientes.
@@ -185,3 +185,9 @@ Miguel · [#171 `3dd5a0a`](https://github.com/SantiagoMB7766/Sanvic/pull/171) so
 ### Cotejo Santiago de #175 y #171 — 2026-12-09
 
 #175 `2f35271`: aprobación documental explícita [revisión](https://github.com/SantiagoMB7766/Sanvic/pull/175#pullrequestreview-6260774960); igualdad literal del texto r1 (1.270 caracteres), activación doble comprobada. Main `83efcec` sin cláusula; v2 íntegro hasta integración autorizada. #171 `3dd5a0a`: cotejo estático favorable de correcciones [comentario](https://github.com/SantiagoMB7766/Sanvic/pull/171#issuecomment-7552057566), CI Python/frontend favorable, pytest independiente pendiente por DNS local. Sin nueva medición, ejecución concurrente ni merge; 28% integrado intacto.
+
+### Integración de #175 y activación de lectura incremental — Miguel, 2026-12-09
+
+**#175 integrada** como `3bf0e64fca37e89a4a9f66e118a2807ed9827da2` (merge de `2f35271` sobre `83efcec`) con autorización expresa de Miguel, tras confirmar revisión APPROVED de Santiago, diff de solo `AGENTS.md` y CI 12/12 del head exacto. Árbol integrado idéntico al candidato; CI postmerge observada. La cláusula `DEC-M-COORD-SHA r1` está en `origin/main` y su sección 2 coincide en la memoria viva, por lo que **el modo incremental entra en vigor desde `06a928e`**: lectura completa al iniciar sesión y cada nueva petición; en puntos de control, SHA igual o diff íntegro verificado byte a byte, con fallback a lectura completa. No cambian reservas, CAS, doble validación, permisos ni autorización de integración.
+
+**#171 `3dd5a0a`**: además del cotejo estático favorable de Santiago, se le solicita la reproducción focal independiente en un runner de GitHub Actions por el fallo de DNS de su entorno local. Sin merge, sin uso como oráculo prolongado y sin concurrencia hasta completarla. No se modificó la campaña de 24 h.
