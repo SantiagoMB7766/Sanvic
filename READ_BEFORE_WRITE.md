@@ -186,6 +186,9 @@ Para cada escritura en cualquiera de los dos archivos:
 
 - **RES-S-THREAD-PARITY-20261209** · liberada tras ensayo · Santiago · 2026-12-09 · base `7702addd923da2cdb0adf49baf97ade6cfda75d4` · rama `test/santi-thread-parity-runner-20261209`. Solo receta de laboratorio `.github/workflows/santiago-thread-parity.yml` (no integrar) y evidencia documental en #166, sin otra PR de producto. Ejecutar CLI canónica con export JSONL temporal en procesos aislados, 1/2/4 hilos, dos fuentes sintéticas, tres repeticiones por condición. Comparar índices, clases, cajas, scores, recuento y cierre exactos; metadatos de configuración se inspeccionan por separado. Sin nuevos defaults, runtime, contrato o datos reales. Si hay diferencias, declararlas y no adoptar perfil. No solapamiento con Miguel.
 
+
+- **RES-S-166-SYNC-20261209** · activa · Santiago · base `7757ccd` · rama `docs/santi-thread-profile-20261209`. Sincronizar #166 con #167, preservar CHANGELOG de ambas líneas y los otros archivos; merge commit con dos padres, no force. Revalidar 12 checks del nuevo head. No editar runtime ni ramas de Miguel. Escritura exclusiva en los cinco archivos de #166.
+
 #### Índice histórico de reservas liberadas
 
 El detalle íntegro, ramas, SHA, rutas, pruebas, desacuerdos y condiciones de reapertura permanece en [versión íntegra inmediatamente anterior](https://github.com/SantiagoMB7766/Sanvic/tree/55e8fdf6602b273e9667f6d53aa32cfc0eb1987b) · [versión histórica b394463](https://github.com/SantiagoMB7766/Sanvic/tree/b394463). Esta lista no vuelve a reservar rutas ni convierte pruebas históricas en nuevas validaciones.
