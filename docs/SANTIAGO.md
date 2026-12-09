@@ -2,7 +2,11 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Estado vigente — cierre de estabilización, 9 de diciembre de 2026
+## Estado vigente — 9 de diciembre de 2026
+
+La PR [#165](https://github.com/SantiagoMB7766/Sanvic/pull/165) está integrada en `7702add`, con 12/12 controles del head exacto. [Experimento 042](EXPERIMENTO_042.md) identifica la inferencia como coste dominante; [043](EXPERIMENTO_043.md), run 48266159270, compara 1/2/4 hilos con nueve procesos aislados, 12 focales y cuatro detecciones por proceso. Dos hilos redujeron la mediana de latencia inferida 46,17 % con CPU +8,05 %; cuatro, 58,34 % con CPU +71,39 %. El cotejo adicional 48267250513 verifica igualdad exacta de registros frame/end en dos escenas sintéticas (18 procesos), no de todos los manifiestos ni de salidas generales; energía y rendimiento físico pendientes. Se mantiene el default, se solicita cotejo a Miguel y se conserva 28 %. Siguiente paso: repetir en equipo destino y corpus independiente; corpus y retest físico pendientes.
+
+### Corte anterior de estabilización
 
 Corte de código comprobado: `43d8f7be4459e80036edacbad24fb83c4e02c3da`. Las PR [#141](https://github.com/SantiagoMB7766/Sanvic/pull/141), [#156](https://github.com/SantiagoMB7766/Sanvic/pull/156), [#157](https://github.com/SantiagoMB7766/Sanvic/pull/157), [#159](https://github.com/SantiagoMB7766/Sanvic/pull/159), [#160](https://github.com/SantiagoMB7766/Sanvic/pull/160), [#161](https://github.com/SantiagoMB7766/Sanvic/pull/161), [#162](https://github.com/SantiagoMB7766/Sanvic/pull/162) y [#163](https://github.com/SantiagoMB7766/Sanvic/pull/163) están integradas. Las tres últimas PR de mantenimiento obtuvieron 12/12 controles cada una; se comprobó el árbol resultante. En el corte #163 no había issues ni PR abiertas; volver a consultar el remoto para conocer el estado posterior a este documento.
 
