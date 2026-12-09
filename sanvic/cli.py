@@ -13,7 +13,7 @@ import numpy as np
 from . import __version__
 from .engine import Engine, Settings
 from .sources import open_source, validate_source
-from .episodes import EpisodeSegmenter, EpisodeSettings
+from .episodes import EpisodeSegmenter, EpisodeSettings, VisualEpisode
 from .detection import DetectionSession, DetectionSettings, YoloXDetector
 from .nanodet import NanoDetDetector
 from .object_dataset import PredictionWriter, new_output, validate_session
@@ -49,22 +49,25 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
         raise ValueError("--opencv-threads must be between 1 and 64")
     if not math.isfinite(args.detection_fps) or not 0 < args.detection_fps <= 60:
         raise ValueError("--detection-fps must be finite and in (0,60]")
-    if args.objects_jsonl is not None:
-        if args.model is None or args.session_id is None:
+    export_path: Path | None = args.objects_jsonl
+    session_id: str | None = args.session_id
+    model_path: Path | None = args.model
+    if export_path is not None:
+        if model_path is None or session_id is None:
             raise ValueError("--objects-jsonl requires --model and --session-id")
-        validate_session(args.session_id)
-        if args.report and args.objects_jsonl.resolve() == Path(args.report).resolve():
+        validate_session(session_id)
+        if args.report and export_path.resolve() == Path(args.report).resolve():
             raise ValueError(
                 "Object export and metrics report must use different paths"
             )
-    elif args.session_id is not None:
+    elif session_id is not None:
         raise ValueError("--session-id requires --objects-jsonl")
-    if args.detection_burst and args.model is None:
+    if args.detection_burst and model_path is None:
         raise ValueError("--detection-burst requires --model")
-    if args.detector != "yolox-s" and args.model is None:
+    if args.detector != "yolox-s" and model_path is None:
         raise ValueError("--detector requires an explicit --model file")
     preview_contours = getattr(args, "preview_contours", False)
-    if preview_contours and (not args.preview or args.model is None):
+    if preview_contours and (not args.preview or model_path is None):
         raise ValueError("--preview-contours requires --preview and an explicit --model")
     preview = PreviewCache(args.preview_hold_seconds, args.max_detections)
     contour_profile = getattr(args, "preview_contour_profile", "standard")
@@ -111,8 +114,8 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
     # Reserve both destinations before the native model parser or capture. The
     # shared publication stack still keeps them provisional through serialization.
     output = (
-        publication.enter_context(new_output(args.objects_jsonl))
-        if args.objects_jsonl is not None
+        publication.enter_context(new_output(export_path))
+        if export_path is not None
         else None
     )
     cv2.setNumThreads(args.opencv_threads)
@@ -120,12 +123,12 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
     objects = (
         DetectionSession(
             (YoloXDetector if args.detector == "yolox-s" else NanoDetDetector)(
-                args.model, detection_settings
+                model_path, detection_settings
             ),
             args.max_object_frames,
             effective_fps,
         )
-        if args.model is not None
+        if model_path is not None
         else None
     )
     segmenter = EpisodeSegmenter(
@@ -137,7 +140,7 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
             else 1,
         )
     )
-    episodes = deque(maxlen=args.max_episodes)
+    episodes: deque[VisualEpisode] = deque(maxlen=args.max_episodes)
     completed_episodes = 0
     exporter = None
     owns_trace = not tracemalloc.is_tracing()
@@ -150,10 +153,12 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
     processing_total = processing_max = 0.0
     try:
         with ExitStack() as stack:
-            if args.objects_jsonl is not None:
+            if output is not None:
+                if session_id is None or objects is None:
+                    raise RuntimeError("Object export requires a session ID and an active detector")
                 exporter = PredictionWriter(
                     output,
-                    args.session_id,
+                    session_id,
                     {
                         "model": objects.detector.metadata(),
                         "engine": asdict(engine.cfg),
@@ -232,6 +237,7 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
                 raise RuntimeError("No frames received")
             if exporter is not None:
                 exporter.finish()
+            if output is not None:
                 # Include buffered export writes in processing time; publication
                 # still waits for the complete, serializable metrics result.
                 output.flush()
@@ -254,7 +260,7 @@ def _run(args: argparse.Namespace, publication: ExitStack) -> dict:
         episodes.append(episode)
         completed_episodes += 1
     elapsed = time.perf_counter() - start
-    if burst is not None and burst.admissions != objects.frames_inferred:
+    if burst is not None and (objects is None or burst.admissions != objects.frames_inferred):
         raise RuntimeError("Cadence admission and inference counters disagree")
     threads_reported = cv2.getNumThreads()
     result = engine.stats() | {

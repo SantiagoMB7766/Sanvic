@@ -22,7 +22,7 @@ def _unit_number(value: object) -> bool:
     Compare before any float conversion: huge integers are out of range,
     and NaN/infinity fail the bounds without an overflow or type error.
     """
-    return type(value) in (int, float) and 0 <= value <= 1
+    return (type(value) is int or type(value) is float) and 0 <= value <= 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -267,9 +267,9 @@ class ObjectEvaluator:
         preds: dict[int, list[Box]] = {}
         for item in reference:
             refs.setdefault(item.class_id, []).append(item.box)
-        for item in predicted:
-            if item.score >= self.score_threshold:
-                preds.setdefault(item.object.class_id, []).append(item.object.box)
+        for prediction in predicted:
+            if prediction.score >= self.score_threshold:
+                preds.setdefault(prediction.object.class_id, []).append(prediction.object.box)
         additions = {}
         for class_id in refs.keys() | preds.keys():
             actual, detected = refs.get(class_id, []), preds.get(class_id, [])

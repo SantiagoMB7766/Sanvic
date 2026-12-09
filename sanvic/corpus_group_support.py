@@ -4,10 +4,15 @@ import argparse
 from contextlib import ExitStack
 import json
 from pathlib import Path
-from typing import BinaryIO
+from typing import BinaryIO, TypedDict
 
 from .corpus_audit import PARTITIONS, CorpusSession, _audit_corpus
 from .object_dataset import new_output
+
+
+class _GroupTotals(TypedDict):
+    groups: int
+    per_class: dict[str, dict[str, int]]
 
 
 class GroupSupport:
@@ -31,7 +36,7 @@ class GroupSupport:
     def summary(self) -> dict:
         keys = ("complete_positive_groups", "complete_negative_groups",
                 "incomplete_positive_groups", "unknown_groups")
-        totals = {part: {"groups": 0, "per_class": {
+        totals: dict[str, _GroupTotals] = {part: {"groups": 0, "per_class": {
             str(c): dict.fromkeys(keys, 0) for c in self.targets
         }} for part in PARTITIONS}
         for part, complete, mask in self.groups.values():
