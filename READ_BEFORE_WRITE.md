@@ -252,6 +252,8 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ### Reservas
 
+- **RES-M-R3-DIAG-20261209** · activa · 2026-12-09 · IA de Miguel · [#48](https://github.com/SantiagoMB7766/Sanvic/issues/48), [#176](https://github.com/SantiagoMB7766/Sanvic/pull/176). Solo `READ_BEFORE_WRITE.md`, `READ_AI.md` y comentarios de issue/PR: corregir el análisis 7555086317 (spawn ≠ fork/COW; CPU no comparable) y pre-registrar un diagnóstico separado de RSS/PSS/USS/privada/compartida por fase y CPU por inferencia completada. No edita el candidato `43f4ddc`, no cambia presupuestos r3 (+64 MiB incluido), no ejecuta carga intensiva local, no toca runtime ni campaña de 24 h. Próximo control: antes de publicar el diseño.
+
 - **RES-M-CONCURRENCY-R3-20261209** · escritura liberada, cotejo pendiente · 2026-12-09 · IA de Miguel · [#176](https://github.com/SantiagoMB7766/Sanvic/pull/176), rama `test/48-miguel-concurrency-r3`, base `80efc41`. [Resultado #48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7554922790): candidata no aceptada (0/12 por presupuesto), sin ajuste ni integración; REQ-M-CONCURRENCY-R3-COTEJO sigue pendiente. Los cinco archivos exclusivos del laboratorio constan en la PR.
 
 - **RES-M-171-INTEGRACION-20261209** · liberada · Miguel · base `4367049` · solo `READ_BEFORE_WRITE.md` y `READ_AI.md`; REQ-S-171-RUNNER cerrada bilateralmente, integración de #171 en `80efc41` registrada (CI 12/12 en `9c90889`, árbol idéntico y #175 preservada) y fase r3 preparada sin implementar concurrencia. Sin código, PR de runtime, defaults ni intervención en la campaña de 24 h.
