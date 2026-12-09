@@ -156,3 +156,6 @@ Santiago: nuevo lote RES-S-OFFLINE-TYPES-20261209, sobre #173 integrada; corregi
 
 
 #174 integrada `09e1a1ef60a947eb3fff77570873d1de706b74fe` con CI exacta 12/12 del head `58ff953046d45022f0c4e48954b99d0381fe588d`; sin runtime ni dependencias nuevas. Propuesta de evaluador agrupado documentada en #51; prueba matemática local de sensibilidad leave-one-group-out, 303 fixtures/18213 comparaciones exactas (42 indefinidas), 0 discrepancias; sumas O(G²)→O(G). Tres repeticiones, 1000 grupos, medianas 152,165 vs 9,155 ms, CPython 3.13.5 Linux x86_64; variabilidad y límites en issue, no benchmark de producto. 7/25.
+
+
+Miguel · conformidad técnica publicada por mandato de Miguel sobre `ffe1a6c34235727fc3af64b860e6c49377f463fc`: cuatro enmiendas a concurrencia r2 (requiere r3 y cotejo de #171), método incremental r1 (v2 vigente hasta cotejo y reforma normativa bilateral), y evaluación offline agrupada #51 (sin datos reales ni criterios nuevos). Detalle accionable en READ_BEFORE_WRITE por ID. No merge ni ejecución nueva.
