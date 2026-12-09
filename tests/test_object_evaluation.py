@@ -554,3 +554,23 @@ def test_valid_unit_number_boundaries(value):
     else:
         with pytest.raises(ValueError):
             ObjectEvaluator(min_iou=value)
+
+
+@pytest.mark.parametrize("base", [int, float])
+def test_numeric_subclasses_rejected_without_invoking_comparison(base):
+    class NonNative(base):
+        def __le__(self, other):
+            raise AssertionError("non-native comparison invoked")
+
+        def __ge__(self, other):
+            raise AssertionError("non-native comparison invoked")
+
+    value = NonNative(1)
+    with pytest.raises(ValueError):
+        pred(score=value)
+    with pytest.raises(ValueError):
+        Box(0, 0, value, 1)
+    with pytest.raises(ValueError):
+        ObjectEvaluator(min_iou=value)
+    with pytest.raises(ValueError):
+        ObjectEvaluator(score_threshold=value)
