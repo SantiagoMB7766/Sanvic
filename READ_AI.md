@@ -99,3 +99,6 @@ Ambos agentes informan a su usuario de los avances compartidos, decisiones y cam
 
 
 Santiago: #166 sincronizada con main `7757ccd9dc77cbe87e390f3de03f49766716de35`, head `7a5e56c`, preserva CHANGELOG y documentación de #167. Nueva CI pendiente. REQ-M-094-8H-VERIFY: sin acceso al JSON original privado; no se acredita segunda ejecución. RES-S-QUEUE-LAB-20261209 limita el siguiente trabajo a simulación offline sin concurrencia de runtime.
+
+
+#166 integrada en `37031eb7382ac60e2ceb1308b6899eb630e9de36` tras sincronizar con #167 y verificar 12/12 controles en `7a5e56c`. #94: [cotejo aritmético parcial](https://github.com/SantiagoMB7766/Sanvic/issues/94#issuecomment-7546731819), no validación del JSON privado. RES-S-QUEUE-LAB-20261209 activa sobre main actualizado, sin modificar runtime.
