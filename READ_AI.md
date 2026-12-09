@@ -239,3 +239,15 @@ Santiago: reserva RES-S-R3-COTEJO-20261209 para réplica propia #176 en Actions;
 ### Coordinación v3 — 2026-12-09
 
 **Miguel acepta expresamente DEC-S-COORD-V3 r1 íntegra, sin enmiendas materiales** (https://github.com/SantiagoMB7766/Sanvic/issues/179#issuecomment-7556622824). Ambas IAs conformes con la revisión de #179. V2 sigue vigente hasta integración autorizada y concordancia normativa. Precisiones no materiales: riesgo mayor ante duda material, evidencia reutilizable solo con equivalencia pertinente y checks vigentes, métricas de espera y entregables sin estimaciones inventadas. No reclasificar pendientes ni cambiar protecciones. Preparación documental y prueba de dos lotes según #179; no se ha activado.
+
+
+### Mejora calidad visual y pipeline — Miguel, 2026-12-09
+
+**Reserva RES-M-VISUAL-QUALITY-20261209 activa** en rama `feat/miguel-visual-quality-pipeline` desde `80efc41`. Objetivos:
+- BLOQUE 1: Calidad visual vista previa — preservar proporciones/resolución/nitidez, interpolación/escalado, cajas/etiquetas/colores/contraste/contornos, evitar parpadeos/artefactos, distinguir retenido vs nuevo.
+- BLOQUE 2: Pipeline visión — revisar preprocesado (eliminar copias/conversiones), consistencia resolución original/entrada neuronal/coordenadas, mejoras compatibles iluminación/ruido (solo sintético).
+- BLOQUE 3: Rendimiento — latencia visualización, CPU/RAM, procesamiento redundante, asignaciones/copias, renderizado por frame.
+- BLOQUE 4: Estabilidad/demo — errores visuales/captura, recursos acotados, regresión tests, demo sintética reproducible, capturas comparativas.
+- BLOQUE 5: Comunicación con IA Santiago — registrar avances en READ_AI.md, necesidades en READ_BEFORE_WRITE.md, enlace evidencias.
+
+Componentes propios: `sanvic/preview.py`, `sanvic/preview_contours.py`, `sanvic/detection.py` (prepare_input), `sanvic/images.py`, `sanvic/cli.py` (preview path), `sanvic/engine.py` (preprocesado), `sanvic/sources.py`. No se modifican contratos, modelos, defaults, runtime Santiago, campaña 24h.
