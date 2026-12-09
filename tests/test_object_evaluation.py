@@ -525,3 +525,32 @@ def test_box_sweep_random_graphs_against_pairwise_reference():
         assert module._box_adjacency(actual, detected, threshold) == (
             module._direct_box_adjacency(actual, detected, threshold)
         )
+
+
+@pytest.mark.parametrize("value", [True, False, "0.5", None, 10**400, -(10**400), 0.5j])
+def test_invalid_numeric_types_are_value_errors(value):
+    with pytest.raises(ValueError):
+        Box(0, 0, value, 1)
+    with pytest.raises(ValueError):
+        Box(value, 0, 1, 1)
+    with pytest.raises(ValueError):
+        pred(score=value)
+    with pytest.raises(ValueError):
+        ObjectEvaluator(min_iou=value)
+    with pytest.raises(ValueError):
+        ObjectEvaluator(score_threshold=value)
+
+
+@pytest.mark.parametrize("value", [0, 0.0, -0.0, 0.5, 1, 1.0, 5e-324])
+def test_valid_unit_number_boundaries(value):
+    prediction = pred(score=value)
+    evaluator = ObjectEvaluator(score_threshold=value)
+    evaluator.update([obj()], [prediction])
+    assert evaluator.summary()["micro"] == Counts(1, 0, 0).as_dict()
+    if value > 0:
+        box = Box(0, 0, value, 1)
+        assert box_iou(box, box) == 1
+        assert ObjectEvaluator(min_iou=value).min_iou == value
+    else:
+        with pytest.raises(ValueError):
+            ObjectEvaluator(min_iou=value)
