@@ -1,0 +1,212 @@
+name: Santiago Open Images source license check
+on:
+  push:
+    branches:
+      - test/santi-oid-bottle-rights
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Check laboratory base
+        run: |
+          set -eu
+          git merge-base --is-ancestor "2655fc3bccda582f3b7947f1544df428048ceb5f" HEAD
+          test "$(git diff --name-only b27e8fd3ced5f66e191c802ab0e728778fe0515d HEAD | sort)" = "$(printf '%s\n' '.github/workflows/santiago-oid-bottle-rights.yml')"
+      - name: Install existing hash-locked dependencies
+        run: |
+          set -eu
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          .venv/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          .venv/bin/python -m pip check
+      - name: Download only official annotation CSVs and hierarchy
+        run: |
+          set -eu
+          mkdir "$RUNNER_TEMP/oid-screen"
+          cd "$RUNNER_TEMP/oid-screen"
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 100 --max-filesize 134217728 'https://storage.googleapis.com/openimages/v5/class-descriptions-boxable.csv' -o classes.csv
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 100 --max-filesize 134217728 'https://storage.googleapis.com/openimages/v5/validation-annotations-bbox.csv' -o boxes.csv
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 100 --max-filesize 134217728 'https://storage.googleapis.com/openimages/v5/validation-annotations-human-imagelabels-boxable.csv' -o labels.csv
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 100 --max-filesize 134217728 'https://storage.googleapis.com/openimages/2018_04/validation/validation-images-with-rotation.csv' -o metadata.csv
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 1 --max-time 60 --max-filesize 1048576 'https://storage.googleapis.com/openimages/2018_04/bbox_labels_600_hierarchy.json' -o hierarchy.json
+      - name: Check public source-page license markup (no media)
+        run: |
+          set -eu
+          PYTHONPATH=. .venv/bin/python - "$RUNNER_TEMP/oid-screen" <<'PY'
+          import concurrent.futures
+          import json
+          import re
+          import sys
+          import urllib.error
+          import urllib.request
+          from collections import Counter
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          
+          # Reuse the exact pinned selection and hierarchy code, stop before any media transfer.
+          p = Path("docs/experiments/oid_bottle_media.py")
+          text = p.read_text(encoding="utf-8")
+          marker = "# The host and path are constructed from validated IDs;"
+          assert text.count(marker) == 1
+          sys.argv = [str(p), sys.argv[1]]
+          ns = {"__file__": str(p), "__name__": "__main__"}
+          exec(compile(text.split(marker)[0], str(p), "exec"), ns)
+          eligible, metadata = ns["eligible"], ns["metadata"]
+          assert {k: len(v) for k,v in eligible.items()} == {"positive": 22, "negative": 24}
+          HOSTS = {"www.flickr.com", "flickr.com"}
+          PHOTO = re.compile(r"/photos/([A-Za-z0-9@._-]{1,128})/([0-9]{1,24})(?:/.*)?")
+          LICENSE = re.compile(r"/licenses/([a-z-]+)/([0-9.]+)/?")
+          MAX_PAGE = 2 * 1024 * 1024
+          
+          def photo(u):
+              v = urlsplit(u)
+              if v.scheme not in ("http", "https") or v.hostname not in HOSTS or v.username or v.password or v.port not in (None, 443, 80):
+                  return None
+              match = PHOTO.fullmatch(v.path)
+              if not match:
+                  return None
+              return match.groups()
+          
+          def license_id(url):
+              try:
+                  p = urlsplit(url)
+                  if p.hostname not in ("creativecommons.org", "www.creativecommons.org") or p.scheme not in ("https", "http"):
+                      return None
+                  m = LICENSE.fullmatch(p.path)
+                  if m:
+                      return m.groups()
+                  if p.path.rstrip("/") == "/publicdomain/zero/1.0":
+                      return ("cc0", "1.0")
+                  if p.path.rstrip("/") == "/publicdomain/mark/1.0":
+                      return ("pdm", "1.0")
+              except (TypeError, ValueError):
+                  pass
+              return None
+          
+          class Page(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.canon = set()
+                  self.licenses = set()
+                  self.ld = []
+                  self.inside_ld = False
+                  self.buffer = []
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  rel = set((a.get("rel") or "").lower().split())
+                  href = a.get("href") or ""
+                  if tag == "link" and "canonical" in rel:
+                      self.canon.add(href)
+                  if tag in ("link", "a") and "license" in rel:
+                      lic = license_id(href)
+                      if lic:
+                          self.licenses.add(lic)
+                  if tag == "script" and a.get("type") == "application/ld+json":
+                      self.inside_ld = True
+                      self.buffer = []
+              def handle_data(self, data):
+                  if self.inside_ld:
+                      self.buffer.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.inside_ld:
+                      self.inside_ld = False
+                      try:
+                          self.ld.append(json.loads("".join(self.buffer)))
+                      except (ValueError, RecursionError):
+                          pass
+                      self.buffer = []
+          
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          
+          def check(item):
+              kind, ident = item
+              try:
+                  original = photo(metadata[ident]["OriginalLandingURL"])
+                  if not original:
+                      return kind, "unsupported_landing"
+                  account, pid = original
+                  # Construct only an official photo page URL. Do not follow redirects
+                  # or use arbitrary author/media URLs from the dataset.
+                  url = f"https://www.flickr.com/photos/{account}/{pid}/"
+                  op = urllib.request.build_opener(NoRedirect())
+                  req = urllib.request.Request(url, headers={"User-Agent": "Sanvic corpus source-license research", "Accept": "text/html"})
+                  with op.open(req, timeout=8) as response:
+                      if response.headers.get_content_type() != "text/html":
+                          return kind, "unexpected_content_type"
+                      data = response.read(MAX_PAGE + 1)
+                  if len(data) > MAX_PAGE:
+                      return kind, "page_budget"
+                  parser = Page()
+                  parser.feed(data.decode("utf-8", errors="replace"))
+                  def matches(url):
+                      x = photo(url)
+                      return x is not None and x[1] == pid
+                  canonical = any(matches(u) for u in parser.canon)
+                  image_licenses = set()
+                  pending = list(parser.ld)
+                  while pending:
+                      node = pending.pop()
+                      if isinstance(node, list):
+                          pending.extend(node)
+                      elif isinstance(node, dict):
+                          typ = node.get("@type")
+                          if typ == "ImageObject" or (isinstance(typ, list) and "ImageObject" in typ):
+                              # Only accept structured license for an image object
+                              # that explicitly links to this photo page.
+                              if any(isinstance(node.get(k), str) and matches(node[k]) for k in ("url", "@id", "mainEntityOfPage")):
+                                  val = node.get("license")
+                                  for u in val if isinstance(val, list) else [val]:
+                                      if isinstance(u, str):
+                                          lic = license_id(u)
+                                          if lic:
+                                              image_licenses.add(lic)
+                          if "@graph" in node:
+                              pending.append(node["@graph"])
+                          if "mainEntity" in node:
+                              pending.append(node["mainEntity"])
+                  if not canonical and not image_licenses:
+                      return kind, "identity_not_confirmed"
+                  # Require explicit license markup, not an arbitrary CC link.
+                  licenses = image_licenses | (parser.licenses if canonical else set())
+                  if not licenses:
+                      return kind, "no_explicit_license"
+                  if len(licenses) != 1:
+                      return kind, "ambiguous_license"
+                  if licenses == {("by", "2.0")}:
+                      return kind, "explicit_cc_by_2_candidate"
+                  return kind, "other_explicit_license"
+              except urllib.error.HTTPError as e:
+                  return kind, "http_" + str(e.code)
+              except (OSError, ValueError, UnicodeError, RecursionError):
+                  return kind, "unavailable_or_invalid"
+          
+          counts = {k: Counter() for k in eligible}
+          items = [(k,i) for k, ids in eligible.items() for i in ids]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+              for kind, status in pool.map(check, items):
+                  counts[kind][status] += 1
+          assert all(sum(counts[k].values()) == len(eligible[k]) for k in counts)
+          print("OID_SOURCE_RIGHTS_RESULT", json.dumps({
+              "eligible": {k: len(v) for k,v in eligible.items()},
+              "source_page_results": {k: dict(v) for k,v in counts.items()},
+              "scope": "explicit source page markup candidate only",
+              "images_downloaded": 0, "inferences": 0, "final_rights_verified": 0,
+              "human_review_completed": 0, "published_media": 0
+          }, sort_keys=True), flush=True)
+          PY
+      - name: Remove temporary metadata
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/oid-screen"
