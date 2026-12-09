@@ -103,6 +103,8 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ## 7. Registro activo
 
+- **RES-M-R3-LAB-CLOSE-20261209 · activa, Miguel, cierre R3 administrativo · 20:30 UTC:** cerrar bilateralmente `REQ-M-R3-CORRECTION-FINAL-20261209` para `b900215` y archivar #176/#186/#188 sin merge por autorización expresa de Miguel y propuesta de Santiago en #188. Exclusivamente los registros de este cierre en `READ_BEFORE_WRITE.md` y `READ_AI.md`, rama `coordination/ai`, base de coordinación `49a4a23`, main observado `55b2de0`. Sin editar código, ramas de laboratorio, evidencias, presupuestos, #48 o campaña #94. Sin solapamiento con #190. Liberar tras verificar cierres y publicar las dos memorias por CAS.
+
 - **RES-M-R3-CPU-20261209 · escritura liberada, Miguel, R3:** #48/#188, rama propia `test/48-miguel-r3-correction` desde `dd211ff` (base experimental `80efc41`, main de reserva `25963fb`). `b900215` limita el cambio a CLI, receta y documentación del laboratorio; ahorra la reimportación del arnés padre por `spawn`, conservando trabajador, detector, calentamiento, verificación, referencia, calendario y presupuestos. [CI hospedada 12/12](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48385911845); cotejo final en la solicitud vigente. Sin #176, runtime, ramas Santiago ni campaña #94.
 - **RES-M-187-SYNC-20261209 · liberada, Miguel, R1:** [#187](https://github.com/SantiagoMB7766/Sanvic/pull/187) integrada con autorización en `8088474`; sincronización `5baf039` sobre `25963fb`, blobs correctivos y dependencias idénticos a `f62f84f`, 12/12 checks y árbol integrado idéntico al candidato. Sin campaña #94.
 
