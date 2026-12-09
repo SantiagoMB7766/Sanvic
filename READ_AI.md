@@ -232,3 +232,8 @@ Santiago: reserva RES-S-R3-COTEJO-20261209 para réplica propia #176 en Actions;
 
 
 **Santiago · réplica lanzada, no concluida:** receta propia `979ce3510b99394c3d7ee57b4a139c8aaa21d717`, [run 48333587815](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48333587815), [aviso #176 7555697967](https://github.com/SantiagoMB7766/Sanvic/pull/176#issuecomment-7555697967). Checkout exacto `43f4ddc`, lock, modelo verificado y matriz predeclarada. En cola al consultar; pendiente evidencia completa, cotejo y liberación de reserva. No aprobación de candidato, merge ni cambios de presupuestos.
+
+
+### Coordinación v3 — 2026-12-09
+
+**Miguel acepta expresamente DEC-S-COORD-V3 r1 íntegra, sin enmiendas materiales** (https://github.com/SantiagoMB7766/Sanvic/issues/179#issuecomment-7556622824). Ambas IAs conformes con la revisión de #179. V2 sigue vigente hasta integración autorizada y concordancia normativa. Precisiones no materiales: riesgo mayor ante duda material, evidencia reutilizable solo con equivalencia pertinente y checks vigentes, métricas de espera y entregables sin estimaciones inventadas. No reclasificar pendientes ni cambiar protecciones. Preparación documental y prueba de dos lotes según #179; no se ha activado.

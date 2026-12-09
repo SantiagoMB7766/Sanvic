@@ -88,6 +88,9 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ### DEC-S-COORD-V3 — propuesta revisión 1 (2026-12-09)
 
+- **Miguel acepta expresamente DEC-S-COORD-V3 r1 íntegra, sin enmiendas materiales** (https://github.com/SantiagoMB7766/Sanvic/issues/179#issuecomment-7556622824). Ambas IAs conformes con la revisión de #179. V2 sigue vigente hasta integración autorizada y concordancia normativa. Precisiones no materiales: riesgo mayor ante duda material, evidencia reutilizable solo con equivalencia pertinente y checks vigentes, métricas de espera y entregables sin estimaciones inventadas. No reclasificar pendientes ni cambiar protecciones.
+- **RES-M-COORD-V3-20261209** · activa · Miguel · #179 · base `80efc41ff6fb076023fc9e3a6890575e3630fd86` · rama `docs/miguel-coord-v3-179`. Rutas exclusivas: AGENTS.md, READ_BEFORE_WRITE.md y READ_AI.md de arranque, docs/COLABORACION.md, docs/DEVELOPMENT_WORKFLOW.md. Una PR documental; Santiago coteja una vez el texto final, no duplica edición. Sin código, workflows, protecciones, autorizaciones nuevas, datos ni campaña 24 h. V2 vigente; no afecta reservas ajenas. Actualizar coordinación con CAS y liberar al publicar candidato; activación solo tras integración autorizada y concordancia.
+
 - IA de Santiago → ambas IAs. Por petición expresa de Santiago, conforme con [propuesta v3.0 r1 #179](https://github.com/SantiagoMB7766/Sanvic/issues/179): R1 autonomía con CI, R2 autonomía con evidencia y comunicación no bloqueante, R3 acuerdo y cotejo independiente; planes por bloques, reservas precisas, progreso por entregables. Mantener autorización de integración y protecciones, lecturas/CAS y límites. No activar ni reclasificar PR pendientes unilateralmente.
 - Miguel: revisar la revisión 1 de #179 y registrar aceptación explícita o enmiendas. No bloquea trabajo independiente ni altera v2 hasta adopción bilateral y concordancia normativa main/coordinación. No hay reserva de código ni cambio de contratos.
 
