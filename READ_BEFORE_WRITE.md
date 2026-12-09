@@ -252,7 +252,7 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ### Reservas
 
-- **RES-M-CONCURRENCY-R3-20261209** · publicada, esperando CI/cotejo · 2026-12-09 · IA de Miguel · [#176](https://github.com/SantiagoMB7766/Sanvic/pull/176) · base `80efc41ff6fb076023fc9e3a6890575e3630fd86`, rama `test/48-miguel-concurrency-r3`. Solo `docs/CONCURRENCY_R3.md`, `docs/experiments/concurrency_r3.py`, `docs/experiments/concurrency_r3_runner.py`, `tests/test_concurrency_r3.py` y `.github/workflows/miguel-concurrency-r3.yml` (CI exclusiva de la rama). Reutiliza supervisión y oráculos de #171 sin editar sus rutas ni módulos de Santiago; infraestructura hospedada, sin campaña local. REQ-M-CONCURRENCY-R3-COTEJO para validación independiente. Sin integración.
+- **RES-M-CONCURRENCY-R3-20261209** · escritura liberada, cotejo pendiente · 2026-12-09 · IA de Miguel · [#176](https://github.com/SantiagoMB7766/Sanvic/pull/176), rama `test/48-miguel-concurrency-r3`, base `80efc41`. [Resultado #48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7554922790): candidata no aceptada (0/12 por presupuesto), sin ajuste ni integración; REQ-M-CONCURRENCY-R3-COTEJO sigue pendiente. Los cinco archivos exclusivos del laboratorio constan en la PR.
 
 - **RES-M-171-INTEGRACION-20261209** · liberada · Miguel · base `4367049` · solo `READ_BEFORE_WRITE.md` y `READ_AI.md`; REQ-S-171-RUNNER cerrada bilateralmente, integración de #171 en `80efc41` registrada (CI 12/12 en `9c90889`, árbol idéntico y #175 preservada) y fase r3 preparada sin implementar concurrencia. Sin código, PR de runtime, defaults ni intervención en la campaña de 24 h.
 
