@@ -185,8 +185,8 @@
   ],
   "last_review": {
     "date": "2026-12-09",
-    "main_checked": "12f0642b18529a43d13fd1ca18f6c8ff084a9c33",
-    "branch": "fix/santi-object-eval-boundary-20261209",
+    "main_checked": "451ab33145501182396c073a1b1df838399f918f",
+    "branch": "fix/santi-mypy-object-eval-20261209",
     "issue": 149,
     "integrated_before": 28,
     "integrated_after": 28,
@@ -202,10 +202,10 @@
       "C01",
       "C02"
     ],
-    "reason": "Integración #168 (Exp.044) y validación de límites numéricos offline; sin nuevo criterio.",
-    "checks": "#168 head bebd41c: 12/12 controles, cotejo estático de Miguel. Reproducción local de predicados originales: bool aceptado, entero 10**400 OverflowError, string/None TypeError. Regresiones propuestas en tests/test_object_evaluation.py; CI exacta pendiente.",
+    "reason": "Lote acordado REQ-M-MYPY-REPARTO r1; tipado offline, identidad de tipo y cotejo de #171/#172. Sin nuevo criterio.",
+    "checks": "Run 48286267707 job 148241671130, receta cc69f6b, candidato c3c1c2d: Mypy 2.4.1 5→0 evaluador, total 100→95, resto idéntico, 101→103 focales y Ruff. #172 6→0, 100→94, 71/71; #171 10 focales, adverso 467876 B, límites acumulados pendientes. Prueba de metaclase añadida después; CI final pendiente.",
     "coordination": {
-      "notes": "RES-S-EVAL-BOUNDARY-20261209, no toca reservas de Miguel, contratos, runtime ni defaults. Receta técnica #94 rev.1 aceptada; host/ventana no confirmados."
+      "notes": "RES-S-MYPY-EVAL-20261209; cotejos #171/#172 publicados; DEC-M-CONCURRENCY-ISOLATED r1 conforme como plan con aclaraciones de paridad, omisiones y presupuestos; no runtime."
     },
     "remaining_blockers": [
       "#149: retest físico y WSL/O03 pendientes",
@@ -1009,6 +1009,37 @@
       "checks": "#168 head bebd41c: 12/12 controles, cotejo estático de Miguel. Reproducción local de predicados originales: bool aceptado, entero 10**400 OverflowError, string/None TypeError. Regresiones propuestas en tests/test_object_evaluation.py; CI exacta pendiente.",
       "coordination": {
         "notes": "RES-S-EVAL-BOUNDARY-20261209, no toca reservas de Miguel, contratos, runtime ni defaults. Receta técnica #94 rev.1 aceptada; host/ventana no confirmados."
+      },
+      "remaining_blockers": [
+        "#149: retest físico y WSL/O03 pendientes",
+        "#48: parámetros y presupuesto de historial sin completar",
+        "#50–#52: referencias independientes, particiones y evaluación representativa",
+        "#56/#57/#58/#93/#103: piloto, capacidad, comercialización, custodia y activación pendientes"
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "main_checked": "451ab33145501182396c073a1b1df838399f918f",
+      "branch": "fix/santi-mypy-object-eval-20261209",
+      "issue": 149,
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "reason": "Lote acordado REQ-M-MYPY-REPARTO r1; tipado offline, identidad de tipo y cotejo de #171/#172. Sin nuevo criterio.",
+      "checks": "Run 48286267707 job 148241671130, receta cc69f6b, candidato c3c1c2d: Mypy 2.4.1 5→0 evaluador, total 100→95, resto idéntico, 101→103 focales y Ruff. #172 6→0, 100→94, 71/71; #171 10 focales, adverso 467876 B, límites acumulados pendientes. Prueba de metaclase añadida después; CI final pendiente.",
+      "coordination": {
+        "notes": "RES-S-MYPY-EVAL-20261209; cotejos #171/#172 publicados; DEC-M-CONCURRENCY-ISOLATED r1 conforme como plan con aclaraciones de paridad, omisiones y presupuestos; no runtime."
       },
       "remaining_blockers": [
         "#149: retest físico y WSL/O03 pendientes",
