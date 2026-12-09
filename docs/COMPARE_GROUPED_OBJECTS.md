@@ -46,3 +46,40 @@ cardinalidad, modificación entre pasadas, partición incompleta y
 publicación exclusiva). Al preparar el candidato se comprobó sintaxis
 Python 3.13.5 y el paso de texto UTF-8 a lectura binaria de temporales;
 suite focal y completa pendientes de CI por DNS local.
+
+## Referencias parciales por clase
+
+Open Images y otras fuentes pueden verificar una clase sin anotar todas
+las demás. No puntuar como falsos positivos los objetos de clases sin
+referencia. La herramienta opt-in de proyección reutiliza el comparador
+anterior y requiere que **todas** las filas de referencia de la partición
+tengan cobertura explícita para la clase indicada, y contengan solamente
+esa clase. Una fila vacía significa ausencia verificada de esa clase,
+no ausencia de todos los objetos. No convertir una etiqueta desconocida
+en negativo ni inferir exhaustividad a partir de este comando.
+
+```bash
+python -m sanvic.compare_class_projection --class-id 39 \
+  --manifest private/manifest.jsonl --annotations private/bottle-only.jsonl \
+  --baseline private/yolox.jsonl --candidate private/nanodet.jsonl \
+  --partition train --seed 31 --resamples 1000 \
+  --report private/bottle-comparison.json
+```
+
+La clase 39 es Bottle en el vocabulario COCO actual. Se validan todas las
+cajas y scores de los exports originales, incluso las clases descartadas.
+Se preservan claves y pisos de score; un frame con otras clases puede
+quedar vacío tras proyectar, pero nunca se convierte en una omisión ni se
+crea una fila para una inferencia ausente. El informe conserva huellas de
+los exports originales, contadores de objetos descartados y vacíos antes
+y después de proyectar. Las métricas micro dentro de `projected_comparison`
+corresponden exclusivamente a la clase indicada. No son mAP oficial de
+Open Images ni métricas COCO globales. La comparación agrupada conserva
+sus límites y exige una partición completa; la cobertura de la clase es
+una declaración externa que el software no certifica.
+
+Límite adicional de 100.000 frames por stream y 128 MiB por temporal de
+proyección; no se retienen imágenes ni el conjunto de cajas en RAM. La
+salida es privada y exclusiva. No habilita test reservado ni sustituye
+la revisión de derechos, anotaciones y grupos. Pruebas focales en
+`tests/test_compare_class_projection.py`.
