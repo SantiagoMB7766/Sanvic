@@ -268,6 +268,9 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ### Reservas
 
+- **RES-S-GROUP-RECONCILE-20261209** · activa · Santiago · base `80efc41ff6fb076023fc9e3a6890575e3630fd86` · rama `feat/santi-group-reconcile-20261209`. DEC-S-GROUP-EVAL, fase de conciliación independiente de #177: solo `sanvic/group_reconciliation.py`, `tests/test_group_reconciliation.py`, `docs/GROUP_RECONCILIATION.md`. Lectura secuencial de manifiesto completo, anotaciones de una partición completa y dos informes; verificación de huellas, soporte por sesión/clase, cobertura y grupos sin cruces. Salida de conteos para posterior conexión a #177; sin importar candidato pendiente, sin nuevos contratos compartidos, datos reales, runtime ni intervención en r3. Cotejo y CI antes de integración.
+
+
 - **RES-S-GROUP-MATH-20261209** · escritura liberada; PR #177 pendiente de CI completa y cotejo · Santiago · base `80efc41ff6fb076023fc9e3a6890575e3630fd86` · rama `test/santi-group-math-20261209`. DEC-S-GROUP-EVAL ya aceptada: núcleo matemático offline aislado `sanvic/group_comparison_math.py`, `tests/test_group_comparison_math.py`, `docs/GROUP_COMPARISON_MATH.md`. Micro agregada, sensibilidad leave-one-group-out por resta, bootstrap pareado por grupo, límites y métricas indefinidas explícitas. Solo conteos sintéticos; no conciliación de informes todavía, no runtime, contratos, captura, datos reales, dependencias, ni interferencia con #176 o campaña 24 h. PR de revisión, no integración sin evidencia y cotejo. Head `a7cd80ac7495613c6416904a8f1fa5d59dbff99a`; 12 pruebas aisladas aprobadas, evidencia [#177](https://github.com/SantiagoMB7766/Sanvic/pull/177#issuecomment-7556007264).
 
 
