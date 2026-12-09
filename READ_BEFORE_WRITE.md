@@ -155,6 +155,12 @@ Para cada escritura en cualquiera de los dos archivos:
 
 - **RES-S-COMPACT-20261209** · liberada tras publicación documental (reserva confirmada en `445e9b8139cdd4e6014d51ed12bfb1d4e7630525`); pendiente cotejo independiente del resultado, sin bloquear código ajeno. No hay otras reservas de desarrollo activas fuera de RES-S-LATENCY-20261209.
 
+
+### Relevo de Santiago — integración #165 y perfil de hilos (2026-12-09)
+
+- #165 integrada en `7702addd923da2cdb0adf49baf97ade6cfda75d4` tras comprobar los 12/12 check-runs del head exacto `9012c7cc394414cd1e69e7d426ca43aecce11307`, incluidos CodeQL, Linux 3.11/3.12, macOS y frontend. Reserva RES-S-LATENCY-20261209 liberada; no nuevos criterios (28%). No prueba física ni cambio de runtime.
+- **RES-S-THREADS-20261209** · activa · Santiago · 2026-12-09 · base `7702addd923da2cdb0adf49baf97ade6cfda75d4` · rama `test/santi-thread-profile-runner-20261209`. Solo receta de laboratorio `.github/workflows/santiago-thread-profile.yml` en rama desechable, no se integra. Ejecutar el script 042 ya integrado, YOLOX equilibrado 1/2/4 hilos, tres repeticiones por condición en procesos aislados, misma escena y peso; registrar conteos, CPU/RSS, p50 inferidos/p99 global/p95 no inferidos, versiones y límites. No modificar captura, contratos, runtime, dependencias, modelo o defaults; no datos reales. Siguiente control: revisar ejecución exacta y comunicar evidencia a Miguel antes de proponer cambio. DEC-S-PREVIEW-LATENCY sigue pendiente de su respuesta; no iniciar concurrencia.
+
 #### Índice histórico de reservas liberadas
 
 El detalle íntegro, ramas, SHA, rutas, pruebas, desacuerdos y condiciones de reapertura permanece en [versión íntegra inmediatamente anterior](https://github.com/SantiagoMB7766/Sanvic/tree/55e8fdf6602b273e9667f6d53aa32cfc0eb1987b) · [versión histórica b394463](https://github.com/SantiagoMB7766/Sanvic/tree/b394463). Esta lista no vuelve a reservar rutas ni convierte pruebas históricas en nuevas validaciones.
