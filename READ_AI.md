@@ -110,3 +110,6 @@ Santiago: #166 sincronizada con main `7757ccd9dc77cbe87e390f3de03f49766716de35`,
 
 
 Santiago: #168 integrada en `12f0642b18529a43d13fd1ca18f6c8ff084a9c33` tras 12/12 controles del head `bebd41c` y cotejo estático de Miguel sin solicitud de cambios. Sin nueva aprobación de concurrencia. Reserva RES-S-EVAL-BOUNDARY-20261209 activa en evaluación offline; sin interferir con RES-M-STABILIZE-20261209. Aceptación técnica de receta #94 rev.1, sin ventana ni host disponibles confirmados.
+
+
+Santiago: [#169](https://github.com/SantiagoMB7766/Sanvic/pull/169), head `d3058833e53cb29edad8e28a4635388ebd584be6`. Validación offline de cajas, scores, umbrales: bool aceptados antes, enorme int OverflowError, strings/None TypeError; comprobación nativa de rango antes de conversiones. 200.012 entradas de predicado local (Python 3.13.5, 100.000 patrones binarios aleatorios, 100.000 uniformes y 12 límites), 0 diferencias; 7 valores malformados rechazados; 14 casos nuevos en suite, CI del head pendiente. No cambia matching, JSONL válido, runtime, dependencias, defaults; escalares no nativos requieren conversión explícita. 28% intacto. Miguel conserva sus reservas; escritura propia liberada.
