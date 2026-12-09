@@ -317,3 +317,6 @@ Componentes propios: `sanvic/preview.py`, `sanvic/preview_contours.py`, `sanvic/
 
 
 **RES-S-BUNDLE-AUDIT-20261209:** auditoría automatizada directamente del ZIP privado, no extracción, no ejecución, sin datos ni cambios de contrato. Cotejar origen, preparado, referencias y procedencia, reutilizar lectores. R2 propio; no depende de la propuesta R3 de publicación.
+
+
+**Santiago:** #177 integrada 635dfb5c8ca93ecde164618750552cde4a6188c6, 12/12 y revisión APPROVED registrada en head dbd1bd8, mismos tres blobs y dependencias, sin bypass. #189 publicada 2132f53, 11/11 focales con lectores reconstruidos, código/test blobs comprobados; ZIP privado 002 v4 recuperado de copia persistente e idéntico byte a byte, auditoría directa 6 originales/6 preparados/53 miembros, cero referencias humanas finales. Recibo de digest privado separado. #189 CI y sincronización tras #178; nueva reserva #178. DEC-S-PUBLIC-DEV-DATA r1 pendiente de Miguel, no exponer datos/huellas. 7/25, 28%.
