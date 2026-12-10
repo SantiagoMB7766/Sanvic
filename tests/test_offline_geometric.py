@@ -134,3 +134,53 @@ def test_integral_opt_in_and_fallback(monkeypatch):
     assert model.update(ref, image, scene_valid=True) == start().update(ref, image, scene_valid=True)
     model.close()
     assert not model._supports
+
+
+@pytest.mark.parametrize("integral", [False, True])
+@pytest.mark.parametrize("angle,scale", [(0, 1.), (-15, .85), (15, 1.15), (7, .93)])
+def test_padding_pose_parity(integral, angle, scale):
+    reference = start(use_integral_moments=integral)
+    candidate = start(use_integral_moments=integral, use_padded_correlation=True)
+    for index, center in enumerate(((62, 59), (64, 60), (66, 61), (68, 60)), 1):
+        image = frame(center, angle=angle, scale=scale, gain=.8, offset=15)
+        ref = ObservationRef("lab", index*10, index)
+        expected = reference.update(ref, image, scene_valid=True)
+        actual = candidate.update(ref, image, scene_valid=True)
+        assert (actual.center, actual.reason) == (expected.center, expected.reason)
+        if actual.center is None:
+            assert not candidate._bank and not candidate._supports
+            break
+        assert actual.error == pytest.approx(expected.error, abs=1e-5)
+        assert actual.separation == pytest.approx(expected.separation, abs=1e-5)
+
+
+@pytest.mark.parametrize("integral", [False, True])
+@pytest.mark.parametrize("centers,reason", [((), "appearance_mismatch"),
+    (((44, 60),), "search_edge"), (((49, 60), (71, 60)), "ambiguous_match")])
+def test_padding_rejection(integral, centers, reason):
+    model = start(use_integral_moments=integral, use_padded_correlation=True)
+    ref = ObservationRef("lab", 10, 1)
+    assert model.update(ref, frame(*centers), scene_valid=True).reason == reason
+    with pytest.raises(RuntimeError):
+        model.update(ObservationRef("lab", 20, 2), frame((60, 60)), scene_valid=True)
+
+
+@pytest.mark.parametrize("index,valid,reason", [(2, True, "missing_or_unordered_observation"),
+    (1, False, "unknown_scene")])
+def test_padding_guard(index, valid, reason):
+    model = start(use_integral_moments=True, use_padded_correlation=True)
+    assert model.update(ObservationRef("lab", 10, index), frame((60, 60)), scene_valid=valid).reason == reason
+    assert not model._bank and not model._supports
+
+
+def test_padding_explicit_and_default(monkeypatch):
+    import sanvic.offline_geometric as geometric
+
+    with pytest.raises(ValueError):
+        start(use_padded_correlation=1)
+
+    def forbidden(*args):
+        pytest.fail("Padding must be explicit")
+
+    monkeypatch.setattr(geometric, "padded_ccorr", forbidden)
+    assert start().update(ObservationRef("lab", 10, 1), frame((63, 58)), scene_valid=True).center == (63, 58)
