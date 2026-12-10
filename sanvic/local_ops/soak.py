@@ -22,17 +22,31 @@ import tempfile
 import time
 from uuid import uuid4
 
+from sanvic.backend.auth import Authenticator
 from sanvic.object_dataset import new_output
 from sanvic.synthetic_alerts import synthetic_events
 
 from . import install, services
-from .config import Config, OperationError, ROOT, lock, private_directory, write_json
+from .config import (
+    Config, OperationError, ROOT, access_path, check_private_file, lock, private_directory, write_json,
+)
 
 _MAX_SECONDS = 86_400
 _INTERVAL = 30
 _WRITE_INTERVAL = 10
 _LATENCY_LIMIT_MS = 10_000
 _CREDENTIAL_SETUP_SECONDS = 900
+_HTTP_TIMEOUT_SECONDS = 1
+
+
+def _soak_time() -> float:
+    # Python's monotonic clock can stop during suspend; the API checks expiry
+    # against civil time even after the host resumes.
+    if sys.platform == "darwin":
+        return time.clock_gettime(time.CLOCK_MONOTONIC_RAW)
+    if hasattr(time, "CLOCK_BOOTTIME"):
+        return time.clock_gettime(time.CLOCK_BOOTTIME)
+    return time.monotonic()
 
 
 def _ports() -> tuple[int, int]:
@@ -59,10 +73,11 @@ def _http(port: int, credential: str, payload: bytes | None) -> tuple[str, str, 
     kind = "read" if payload is None else "write"
     try:
         if payload is None:
-            status, _ = services.request(port, "/api/v1/alerts?limit=25", token=credential, timeout=1)
+            status, _ = services.request(port, "/api/v1/alerts?limit=25", token=credential,
+                                         timeout=_HTTP_TIMEOUT_SECONDS)
         else:
             status, _ = services.request(port, "/api/v1/events", method="POST",
-                                         body=payload, token=credential, timeout=1)
+                                         body=payload, token=credential, timeout=_HTTP_TIMEOUT_SECONDS)
         code = str(status)
     except (OSError, HTTPException, ValueError):
         code = "transport"
@@ -87,7 +102,7 @@ def _percentiles(histogram: Counter) -> dict:
 def _sample(state: Path, config: Config, start: float) -> dict:
     snapshot = services.diagnose(state, config, detailed=True)
     return {
-        "elapsed_seconds": round(time.monotonic() - start, 2),
+        "elapsed_seconds": round(_soak_time() - start, 2),
         "phase": snapshot["phase"],
         "services": {role: {"resources": service["resources"], "http_healthy": service["http_healthy"]}
                      for role, service in snapshot["services"].items()},
@@ -102,10 +117,15 @@ def _sample(state: Path, config: Config, start: float) -> dict:
 def _exercise(state: Path, config: Config, child: subprocess.Popen, seconds: int,
               concurrency: int, profile: str, max_bytes: int, stop_requested: Callable[[], bool]) -> dict:
     credentials = {role: services.token(state, role) for role in ("reader", "ingest")}
+    verifier_path = access_path(state) / "credentials.json"
+    check_private_file(verifier_path)
+    authenticator = Authenticator(verifier_path)
+    verified = [authenticator.authenticate(token) for token in credentials.values()]
+    expiry = min(entry.expires_at_s if entry is not None else 0 for entry in verified)
     reads: Counter[str] = Counter()
     writes: Counter[str] = Counter()
     latencies: dict[str, Counter[int]] = {"read": Counter(), "write": Counter()}
-    start = time.monotonic()
+    start = _soak_time()
     samples = [_sample(state, config, start)]
     next_sample = start + _INTERVAL
     events = synthetic_events(math.ceil(seconds / _WRITE_INTERVAL), session_id="synthetic-soak")
@@ -113,14 +133,15 @@ def _exercise(state: Path, config: Config, child: subprocess.Popen, seconds: int
     skipped_ticks = 0
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
         for tick in range(seconds):
-            now = time.monotonic()
-            if now >= start + seconds:
-                skipped_ticks += seconds - tick
-                break
+            now = _soak_time()
             if now < start + tick:
                 time.sleep(start + tick - now)
+                now = _soak_time()
             if stop_requested():
                 termination = "interrupted"
+                break
+            if now >= start + seconds:
+                skipped_ticks += seconds - tick
                 break
             if now >= start + tick + 1:
                 skipped_ticks += 1
@@ -131,6 +152,13 @@ def _exercise(state: Path, config: Config, child: subprocess.Popen, seconds: int
             if _bytes(state) >= max_bytes or shutil.disk_usage(state).free < max_bytes:
                 termination = "storage_limit"
                 break
+            # A filesystem check can also straddle a suspension.
+            if _soak_time() >= start + tick + 1:
+                skipped_ticks += 1
+                continue
+            if time.time() + _HTTP_TIMEOUT_SECONDS >= expiry:
+                termination = "credentials_unavailable"
+                break
             workers = concurrency if profile == "constant" or (tick // _INTERVAL) % 2 else 1
             tasks = []
             if tick % _WRITE_INTERVAL == 0:
@@ -138,16 +166,22 @@ def _exercise(state: Path, config: Config, child: subprocess.Popen, seconds: int
                 workers -= 1
             for _ in range(workers):
                 tasks.append(pool.submit(_http, config.frontend_port, credentials["reader"], None))
+            authentication_failed = False
             for task in tasks:
                 kind, code, latency = task.result()
                 (reads if kind == "read" else writes)[code] += 1
                 latencies[kind][min(latency, _LATENCY_LIMIT_MS + 1)] += 1
-            if time.monotonic() >= next_sample:
+                authentication_failed |= code == "401"
+            if authentication_failed:
+                termination = "authentication_failed"
+                break
+            now = _soak_time()
+            if now >= next_sample:
                 samples.append(_sample(state, config, start))
-                next_sample += _INTERVAL
+                next_sample = start + (int((now - start) // _INTERVAL) + 1) * _INTERVAL
     if termination == "duration":
         if not stop_requested():
-            time.sleep(max(0, start + seconds - time.monotonic()))
+            time.sleep(max(0, start + seconds - _soak_time()))
         if stop_requested():
             termination = "interrupted"
     samples.append(_sample(state, config, start))

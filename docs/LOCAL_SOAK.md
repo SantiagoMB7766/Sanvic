@@ -13,6 +13,35 @@ El informe v1 incluye distribución de estados por tipo de petición, percentile
 
 El RSS puede subir por calentamiento, caché y actividades concurrentes, y las páginas compartidas pueden aparecer en varios procesos. Compara muestras de una carga equivalente y repeticiones largas antes de inferir una fuga. No se mide energía ni rendimiento de inferencia.
 
+En macOS y Linux la duración y las tandas se gobiernan por un reloj
+monotónico que incluye la suspensión (`CLOCK_MONOTONIC_RAW` y
+`CLOCK_BOOTTIME`, respectivamente). Una suspensión puede dejar tandas
+omitidas; no se recuperan al reanudar. Las credenciales conservan su
+caducidad de reloj civil y su vigencia de duración más 900 s. Si no queda
+ventana suficiente para otra tanda, el informe indica
+`credentials_unavailable`; ante un HTTP 401 se registra toda la tanda
+y termina con `authentication_failed`. Ambas salidas conservan el
+informe y devuelven un código distinto de cero. No hay renovación ni
+reintento automático.
+
+## Ensayo de 24 horas — 10 de diciembre de 2026
+
+[Evidencia agregada en #94](https://github.com/SantiagoMB7766/Sanvic/issues/94#issuecomment-7594294631).
+`source.commit` y el checkout coincidieron en `7757ccd9dc77cbe87e390f3de03f49766716de35`.
+Carga sintética constante de cuatro peticiones/s, con 316.890 éxitos,
+28.704 HTTP 401, dos errores de transporte de lectura y una tanda omitida:
+345.596 operaciones en total. Cero reinicios; 7.923 altas persistidas,
+integridad SQLite correcta y limpieza verificada por el arnés.
+
+El arnés anterior midió 86.400,06 s con un reloj que excluía suspensión
+en macOS; entre creación y modificación del informe transcurrieron unos
+99.318 s civiles y se observaron suspensiones en la ventana. La vigencia
+de 87.300 s y el patrón de rechazo de lectura y escritura son coherentes
+con caducidad; no hay trazas por petición para confirmarlo individualmente
+ni para atribuir los dos fallos de transporte o la tanda omitida. Esta
+campaña no acredita 24 h continuas sin errores. El informe original
+se conserva fuera de Git.
+
 ## Ensayo inicial — 8 de diciembre de 2026
 
 Apple M3, 16 GiB, macOS 27.2.1 ARM64, Python 3.12.15, Node 26.14.0 y SQLite 3.53.1. Una ejecución del comando anterior duró 600,06 s (21 observaciones de recursos), sin tandas omitidas. El informe local tiene SHA-256 `23a44cca1cea439a0e2be212a00eef4fad2dd6c2f97684849ed93f000e36738a`.
