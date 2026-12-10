@@ -1,0 +1,57 @@
+name: Santiago independent R3 exact-head retests
+on:
+  push:
+    branches:
+      - test/santi-r3-210-213-214-20261210
+permissions:
+  contents: read
+jobs:
+  retest:
+    name: R3 retest ${{ matrix.pr }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pr: '210'
+            ref: 3590e9dc0a6fd4f39d2ba70da5935aaef5564695
+          - pr: '213'
+            ref: cddc0f4ce981cb2d11f2fe56ab8bc1f001e5203e
+          - pr: '214'
+            ref: a89a58873db2dab9376ad604a0fb7be077c3c4fd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Verify source and install exact development lock
+        env:
+          EXPECTED_SHA: ${{ matrix.ref }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git hash-object requirements-dev.lock)" = e027b9733562bd3fc94dc86dd0d2f89b17a58365
+          git rev-parse HEAD
+          uname -sm
+          python -V
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          "$RUNNER_TEMP/venv/bin/python" -m pip check
+      - name: Independent agreed focal tests
+        env:
+          PR: ${{ matrix.pr }}
+        run: |
+          set -eu
+          PY="$RUNNER_TEMP/venv/bin/python"
+          case "$PR" in
+            210) "$PY" -m pytest -q tests/test_local_ops_soak.py tests/test_backend.py ;;
+            213) "$PY" -m pytest -q tests/test_local_ops.py tests/test_local_ops_backup.py tests/test_local_ops_diagnostic.py tests/test_local_ops_update.py ;;
+            214) "$PY" -m pytest -q tests/test_backend.py -k lost_commit ;;
+            *) exit 2 ;;
+          esac
+          git rev-parse HEAD
