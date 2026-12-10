@@ -1,0 +1,129 @@
+name: Santiago bounded association laboratory
+on:
+  push:
+    branches:
+      - test/santi-association-lab
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: af29b431b5c9f50c294e062665a00445e1de4bc4
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Locked environment and focal tests
+        run: |
+          test "$(git rev-parse HEAD)" = af29b431b5c9f50c294e062665a00445e1de4bc4
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          .venv/bin/python -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          .venv/bin/python -m pip check
+          .venv/bin/python -m pytest -q tests/test_offline_association.py tests/test_offline_crossing.py
+      - name: Analytic object geometry and counterexamples
+        run: |
+          .venv/bin/python - <<'PY'
+          import json, math, statistics, time
+          from collections import Counter
+          import cv2, numpy as np
+          from sanvic.offline_association import OfflineTemplateAssociation
+          from sanvic.offline_crossing import OfflineCrossing
+          from sanvic.temporal import ObservationRef
+
+          cv2.setNumThreads(1)
+          cv2.ocl.setUseOpenCL(False)
+          print("ENV", json.dumps({"opencv":cv2.__version__,"numpy":np.__version__,"threads":cv2.getNumThreads()}))
+          step = 40_000_000
+          for scenario in ("clean","brightness","loss","known_occlusion","duplicate","indistinguishable_replacement"):
+              counts = Counter()
+              times, cpu_times = [], []
+              for seed in range(6):
+                  patch = np.random.default_rng(seed).integers(50,235,(16,16,3),dtype=np.uint8)
+                  for velocity in (2,3,4,6,8):
+                      for direction in (-1,1):
+                          first = 40 if direction == 1 else 168
+                          goal = 168 if direction == 1 else 40
+                          def location(i):
+                              return first+direction*min(128,i*velocity)
+                          def render(x, i, variant, previous):
+                              frame = np.zeros((128,224,3),np.uint8)
+                              if variant == "loss":
+                                  return frame
+                              obj = (np.clip(patch.astype(np.int16)+10,0,255).astype(np.uint8)
+                                     if variant == "brightness" and i else patch)
+                              frame[48:64,x:x+16] = obj
+                              if variant == "duplicate":
+                                  other = previous-direction*18
+                                  frame[48:64,other:other+16] = obj
+                              return frame
+                          initial = ObservationRef("lab",0,0)
+                          tracker = OfflineTemplateAssociation(initial,render(first,0,"clean",first),
+                              (first,48,first+16,64),radius=20,distinct_radius=3,
+                              max_error=.02,min_separation=.005,min_texture=.03,max_gap_ns=80_000_000)
+                          crossing = OfflineCrossing("lab",margin=.02,max_gap_ns=80_000_000,max_crossing_ns=2_000_000_000)
+                          def bounds(x):
+                              return ((x-112)/224,(x+16-112)/224)
+                          crossing.update(initial,bounds(first),continuous=True)
+                          matched = True
+                          events = []
+                          mid = math.ceil((112-8-first)*direction/velocity)
+                          for i in range(1,math.ceil(128/velocity)+1):
+                              x = location(i)
+                              variant = scenario if scenario in ("clean","brightness") or i==mid else "clean"
+                              ref = ObservationRef("lab",i*step,i)
+                              frame = render(x,i,variant,location(i-1))
+                              # The replacement is visually identical; no image-only
+                              # method can distinguish it. Do not feed a crossing.
+                              w = time.perf_counter_ns()
+                              c = time.process_time_ns()
+                              a = tracker.update(ref,frame,scene_valid=variant!="known_occlusion")
+                              cpu_times.append(time.process_time_ns()-c)
+                              times.append(time.perf_counter_ns()-w)
+                              counts["updates"] += 1
+                              if a.box is None:
+                                  counts[a.reason] += 1
+                                  matched = False
+                                  crossing.update(ref,None,continuous=False)
+                                  break
+                              if a.box != (x,48,x+16,64):
+                                  counts["wrong_box"] += 1
+                                  matched = False
+                                  break
+                              counts["exact_boxes"] += 1
+                              if scenario=="indistinguishable_replacement":
+                                  if i==mid:
+                                      counts["replacement_accepted"] += 1
+                                  continue
+                              # In clean/brightness synthetic cases the generator
+                              # supplies known same-object identity and visibility.
+                              # Never substitute matcher confidence for that truth.
+                              if scenario in ("clean","brightness"):
+                                  d = crossing.update(ref,bounds(a.box[0]),continuous=True)
+                                  if d.kind=="event":
+                                      events.append(d)
+                          tracker.close()
+                          crossing.close()
+                          counts["cases"] += 1
+                          counts["fully_matched"] += matched
+                          counts["crossing_candidates"] += len(events)
+                          for e in events:
+                              true_center_ns = (112-8-first)*direction*step/velocity
+                              assert e.direction == direction and e.interval.start_ns < true_center_ns < e.interval.end_ns
+                              counts["reference_contained"] += 1
+              assert counts["cases"] == 60 and not counts["wrong_box"]
+              if scenario in ("clean","brightness"):
+                  assert counts["fully_matched"] == 60 and counts["reference_contained"] == 60
+              elif scenario=="indistinguishable_replacement":
+                  assert counts["replacement_accepted"] == 60 and not counts["crossing_candidates"]
+              else:
+                  assert counts["fully_matched"] == 0 and not counts["crossing_candidates"]
+              print("ASSOCIATION",json.dumps({"scenario":scenario,**counts,
+                  "median_update_ms":statistics.median(times)/1e6,
+                  "p95_update_ms":sorted(times)[math.ceil(.95*len(times))-1]/1e6,
+                  "cpu_total_ms":sum(cpu_times)/1e6},allow_nan=False),flush=True)
+          PY
