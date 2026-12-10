@@ -107,6 +107,58 @@ def test_adapter_recovers_or_preserves_a_lost_commit(local, shared_fixture, monk
         assert client.get(f"{_API}/alerts", headers=headers["reader"]).json()["items"] == [alert]
 
 
+def test_adapter_confirms_lost_commit_after_api_restart(local, shared_fixture, monkeypatch):
+    settings, headers = local
+    fixture = _adapter_payload(shared_fixture)
+    expected_event = synthetic_adapter.prepare_fixture(fixture)[0]
+    responses = []
+
+    def post(_port, token, body, _timeout):
+        assert body == expected_event.body
+        # Close the first app before reporting the lost response. The retry
+        # uses a fresh app and obtains its state from the same SQLite file.
+        with _client(settings) as app:
+            response = app.post(
+                f"{_API}/events", content=body,
+                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            )
+        responses.append(response)
+        if len(responses) == 1:
+            assert response.status_code == 201
+            raise synthetic_adapter._TransportError(True)
+        return response.status_code, response.content
+
+    monkeypatch.setattr(synthetic_adapter, "_post", post)
+    results = synthetic_adapter.deliver_fixture(
+        fixture, port=12345, ingest_token=headers["ingest"]["Authorization"].split()[1],
+    )
+    assert [response.status_code for response in responses] == [201, 200]
+    alert = responses[0].json()
+    assert responses[1].json() == alert
+    assert alert["event_id"] == expected_event.event.event_id
+    alert_id = alert["alert_id"]
+    assert results[0] == {"sequence": 0, "result": "sent", "http_status": 200, "alert_id": alert_id}
+
+    with _client(settings) as app:
+        assert app.get(f"{_API}/alerts", headers=headers["reader"]).json()["items"] == [alert]
+        review_url = f"{_API}/alerts/{alert_id}/review"
+        _error(app.post(review_url, json=_REVIEW, headers=headers["reader"]), 403, "forbidden")
+        review = app.post(review_url, json=_REVIEW, headers=headers["reviewer"])
+        assert review.status_code == 200
+        assert (review.json()["state"], review.json()["revision"]) == ("confirmed_observation", 1)
+
+    with _client(settings) as app:
+        assert app.get(f"{_API}/alerts/{alert_id}", headers=headers["reader"]).json() == review.json()
+        audit = app.get(f"{_API}/audit", headers=headers["admin"]).json()["items"]
+        assert [(row["alert_id"], row["actor"], row["revision"]) for row in audit] == [
+            (alert_id, "test-reviewer", 1),
+        ]
+    with closing(sqlite3.connect(settings.db_path)) as db:
+        assert db.execute("SELECT COUNT(*) FROM events").fetchone() == (1,)
+        assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+        assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
 def test_adapter_generated_http_concurrent_conflicts_and_capacity(local, shared_fixture):
     settings, headers = local
     first = synthetic_adapter.prepare_fixture(_adapter_payload(shared_fixture))[0]
