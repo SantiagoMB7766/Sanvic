@@ -24,3 +24,45 @@ Optimización: detener enumeración si una hipótesis contiene todos los puntos 
 Ajuste directo vs composición incremental robusta: 88 pares de estimaciones, desacuerdo máximo .105943px; no error acumulado verdadero, ambos usan las mismas observaciones, no independencia ni detección de toda deriva. Coste aislado una pasada 88 frames: flujo 93.213ms, LS 32.310ms, consenso optimizado 34.346ms; no comparación end-to-end con históricos. No mejora concluyente en vídeos; no reemplazar tracker, no calibrar con desarrollo. No medir falsa asociación física sin referencia. Referencias y script privado no publicados. En estas ventanas no hay estimación validada de incertidumbre espacial; no inferir ocupación, contacto ni continuidad. T02–T04 siguen pendientes.
 
 12 pruebas nuevas + 17 previas, 29/29 local. Blobs locales 5e45e0ea55a2b4eb6561d33b3201a32b60ac7235 y dacf50e077f985187aab4378008e616dfc156ddb. Sin checkout/lock completo por DNS. Sin cambios de runtime, defaults, contratos, dependencias o criterios.
+
+
+## Enumeración perezosa de pares — 2026-12-10
+
+RES-S-SIM-PAIR-LAZY-20261210. La versión anterior formaba la lista de
+todos los pares elegibles incluso cuando bastaba el primero. Se conserva
+el mismo orden y la misma norma; LS se detiene al encontrar un par
+elegible, y consenso deja de calcular separaciones cuando alcanza
+soporte completo. Si no alcanza soporte completo conserva los pares
+recorridos para la comprobación de separación de los inliers. No se
+cambian umbrales, ajuste, desempates ni razones. Coste de enumeración
+hasta el primer par cuando basta; peor caso O(n²), con lista de pares
+O(n²) acotada a 120 en consenso. No implica mejora de RSS.
+
+Cotejo exacto con código base blob 5e45e0ea55a2b4eb6561d33b3201a32b60ac7235:
+960/960 casos (480 pares de arrays, robust y LS), semilla NumPy
+20261210, 3–16 puntos, seis variantes alternas: ruido normal .15,
+atípicos en último cuarto, escala espacial .001, target duplicado,
+targets aleatorios y puntos colineales. Tolerancia 2 y separación 12.
+Coinciden matrices exactas, inliers, razones, RMS y máximo.
+547 ajustes, 85 consenso insuficiente, 160 separación insuficiente,
+160 duplicados y 8 ajustes degenerados. 16/16 pytest (12 previas y
+4 nuevas), compileall OK; módulos aislados de blobs exactos, no
+checkout integral, lock, Ruff ni auditoría local.
+
+Medición sintética local en Python 3.13.5, NumPy 2.3.5, Linux x86_64,
+OPENBLAS_NUM_THREADS=1, siete tandas de 60 llamadas por variante,
+orden alterno, una entrada fija por tamaño y condición, mediana
+por ajuste en ms. Dos atípicos desplazados (30,25) en casos contaminados.
+
+| n | Variante | Antes | Después |
+| --- | --- | ---: | ---: |
+| 8 | consenso limpio | .350008 | .260175 |
+| 8 | consenso contaminado | 1.607554 | 1.563574 |
+| 8 | LS | .235129 | .155894 |
+| 16 | consenso limpio | .550163 | .233467 |
+| 16 | consenso contaminado | 5.360929 | 5.387207 |
+| 16 | LS | .438491 | .145929 |
+
+Diferencias pequeñas en contaminados no acreditan mejora. No se
+midieron RSS, energía, calidad en vídeo ni latencia end-to-end.
+No se usaron anotaciones humanas para ajuste. CI exigida.
