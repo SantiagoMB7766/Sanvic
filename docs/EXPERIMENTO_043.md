@@ -117,3 +117,15 @@ Receta [6807a408](https://github.com/SantiagoMB7766/Sanvic/blob/6807a408ce11cdcb
 | synthetic | 9 | 0 | 0 | `cc67541401c7220539df2cf15529538e2198be103d9adc9a2e2c6b59dc752bfc` |
 
 Diferencias absolutas máximas de coordenadas y scores: cero en los objetos comparables. Los resultados vacíos coinciden, no prueban negativos anotados. Los SHA excluyen la línea manifest y conservan el cierre; no afirmar igualdad de archivos JSONL completos. No demuestra equivalencia de inferencia en hardware diverso ni ausencia de regresiones en imágenes reales. El siguiente paso es retest físico autorizado, con el perfil existente `--threads 2` frente a 1 y corpus independiente. No cambiar el default.
+
+
+## Repetición Windows con el mismo peso — 10 de diciembre de 2026
+
+[Run 48510518841/job 149027280300](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48510518841/job/149027280300), [receta aislada](https://github.com/SantiagoMB7766/Sanvic/blob/f477d39db8632412db8de84592cc2805702657ec/.github/workflows/santiago-windows-thread-profile.yml), checkout `d88d248cedb388120786f9a8ea8c74f7bee2b5f6`. Windows AMD64, cuatro CPU lógicas, CPython 3.12.10, NumPy 2.5.5/OpenCV 4.14.0, lock/pip check y 30/30 pruebas focales; tamaño 35858002 bytes y hash YOLOX-S aprobados. Tres procesos por condición, orden (1,2), (2,1), (1,2), fuente STOP sintética de 12 s con GUI simulada y perfil balanced. Cada proceso 300 frames, 12 inferencias y 12 detecciones. Medianas por condición:
+
+| Hilos | p50 frames inferidos (ms) | p99 todos (ms) | p95 no inferidos (ms) | CPU CLI (s) | RSS |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 1 | 540,5865 | 546,9381 | 1,7152 | 6,9844 | No disponible |
+| 2 | 557,6314 | 561,8971 | 1,7876 | 10,8281 | No disponible |
+
+Dos hilos aumentaron la mediana de latencia inferida 3,15% y el coste CPU 55,03% en este host. Contrasta el ensayo Linux anterior; no comparar cifras absolutas de hosts ni extrapolar a cámara física. Cotejo separado sin GUI, 4 procesos, 12 inferencias STOP y 11 sintético por hilo; todas las observaciones retenidas (0 evicciones). SHA-256 de JSON canónico de observaciones coincidentes intra-fuente: STOP `fff0d7129501b9499194d2938cf3d5dc7b637756cfc3607d4e678f6a6b2386c0`, sintético `172b3800a9dedd9b6c8abe2a2f80d08534077286a41d47909eb67cbeda40bf11`. No equivalencia general, RSS, energía, latencia física ni corpus real. Mantener default de un hilo; evaluar dos solo como opción en el equipo de destino, mismas escenas no personales y repetición autorizada. No cambiar arquitectura ni promover concurrencia R3. No completar O01/O02/O03.
