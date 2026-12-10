@@ -92,6 +92,14 @@ def test_read_json_does_not_follow_links(tmp_path):
     assert target.read_text()
 
 
+def test_read_json_refuses_fifo_without_blocking(tmp_path):
+    path = private_directory(tmp_path / "instance") / "status.json"
+    os.mkfifo(path, 0o600)
+    os.chmod(path, 0o600)
+    with pytest.raises(OperationError, match="inseguro"):
+        read_json(path)
+
+
 def test_read_json_survives_concurrent_atomic_replacement(tmp_path):
     path = private_directory(tmp_path / "instance") / "status.json"
     write_json(path, {"n": 0})

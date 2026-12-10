@@ -42,7 +42,9 @@ def check_private_file(path: Path) -> None:
 
 
 def _open_private(path: Path) -> int:
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    # O_NONBLOCK keeps a planted FIFO from blocking before fstat can reject it;
+    # it has no effect on regular files.
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     try:
         return os.open(path, flags)
     except OSError as exc:
