@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 import pytest
 
-from sanvic.offline_seed import select_seed
+from sanvic.offline_seed import _rank_candidates, select_seed
 
 
 def select(image, roi=(32, 32, 96, 96), **kw):
@@ -107,3 +107,25 @@ def test_maximum_roi_and_template():
     x, y, x2, y2 = seed.box
     assert 64 <= x < x2 <= 192 and 64 <= y < y2 <= 192
     assert x2-x == y2-y == 64
+
+
+@pytest.mark.parametrize("count", [0, 1, 2, 128, 4096])
+def test_lazy_rank_matches_reference_with_ties(count):
+    rng = np.random.default_rng(99)
+    score, var, distance = (rng.integers(0, 4, size=count) for _ in range(3))
+    indices = np.flatnonzero(rng.random(count) > .2)
+    expected = indices[np.lexsort((indices, distance[indices], -var[indices], -score[indices]))]
+    assert list(_rank_candidates(indices, score, var, distance)) == list(expected)
+
+
+def test_lazy_rank_does_not_sort_until_fallback(monkeypatch):
+    score = np.array([3., 3., 3., 2.])
+    var = np.array([2., 2., 1., 9.])
+    distance = np.array([4, 4, 0, 0])
+    def fail(*args):
+        raise AssertionError("Unexpected eager sort")
+    monkeypatch.setattr(np, "lexsort", fail)
+    ranks = _rank_candidates(np.arange(4), score, var, distance)
+    assert next(ranks) == 0
+    with pytest.raises(AssertionError, match="Unexpected eager sort"):
+        next(ranks)
