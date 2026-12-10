@@ -1,6 +1,6 @@
 # Historial
 ## En desarrollo
-- #94: el soak efímero usa un reloj monotónico que incluye suspensión en macOS/Linux, omite tandas vencidas y conserva informe si se agota la vigencia de las credenciales o aparece un 401, sin renovar ni reintentar.
+- #94: el soak efímero usa un reloj monotónico que incluye suspensión en macOS/Linux, omite tandas vencidas y revalida la vigencia de las credenciales en el trabajador antes de enviar, contabilizando `omitted_operations`; conserva informe si se agota la vigencia o aparece un 401, sin renovar ni reintentar.
 - Evaluación agrupada offline (#51): regenerar informes de sesión desde predicciones, verificar admisiones y huellas entre pasadas, conciliar cobertura y calcular deltas descriptivos por grupo; sin nuevos criterios ni cambios de runtime.
 - CLI: tipado de episodios y precondiciones explícitas de exportación y ráfaga; se conservan las opciones y los informes válidos.
 - Operación local: manejo seguro de JSON de instancia demasiado anidado y rechazo de snapshots que no son objetos; se conserva el límite de lectura de 64 KiB y el formato de los estados válidos. Matriz de integración y referencia de tipado actualizadas.

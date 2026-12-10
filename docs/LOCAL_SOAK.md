@@ -19,10 +19,13 @@ monotónico que incluye la suspensión (`CLOCK_MONOTONIC_RAW` y
 omitidas; no se recuperan al reanudar. Las credenciales conservan su
 caducidad de reloj civil y su vigencia de duración más 900 s. Si no queda
 ventana suficiente para otra tanda, el informe indica
-`credentials_unavailable`; ante un HTTP 401 se registra toda la tanda
-y termina con `authentication_failed`. Ambas salidas conservan el
-informe y devuelven un código distinto de cero. No hay renovación ni
-reintento automático.
+`credentials_unavailable`. Ese límite se comprueba al admitir la tanda y
+otra vez en cada trabajador justo antes de enviar, porque una suspensión
+puede ocurrir después de la admisión: las operaciones no enviadas se
+cuentan en `omitted_operations` y la tanda se drena sin reintentos. Ante
+un HTTP 401 se registra toda la tanda y termina con
+`authentication_failed`. Ambas salidas conservan el informe y devuelven
+un código distinto de cero. No hay renovación ni reintento automático.
 
 ## Ensayo de 24 horas — 10 de diciembre de 2026
 

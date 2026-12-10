@@ -68,9 +68,13 @@ def _bytes(state: Path) -> int:
     return size
 
 
-def _http(port: int, credential: str, payload: bytes | None) -> tuple[str, str, int]:
+def _http(port: int, credential: str, payload: bytes | None, expiry: int) -> tuple[str, str, int]:
     start = time.monotonic()
     kind = "read" if payload is None else "write"
+    # Re-check immediately before sending: a worker may start long after its
+    # batch was admitted, for example across a host suspension.
+    if time.time() + _HTTP_TIMEOUT_SECONDS >= expiry:
+        return kind, "expired", 0
     try:
         if payload is None:
             status, _ = services.request(port, "/api/v1/alerts?limit=25", token=credential,
@@ -131,6 +135,7 @@ def _exercise(state: Path, config: Config, child: subprocess.Popen, seconds: int
     events = synthetic_events(math.ceil(seconds / _WRITE_INTERVAL), session_id="synthetic-soak")
     termination = "duration"
     skipped_ticks = 0
+    omitted: Counter[str] = Counter()
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
         for tick in range(seconds):
             now = _soak_time()
@@ -162,16 +167,26 @@ def _exercise(state: Path, config: Config, child: subprocess.Popen, seconds: int
             workers = concurrency if profile == "constant" or (tick // _INTERVAL) % 2 else 1
             tasks = []
             if tick % _WRITE_INTERVAL == 0:
-                tasks.append(pool.submit(_http, config.backend_port, credentials["ingest"], next(events)))
+                tasks.append(pool.submit(
+                    _http, config.backend_port, credentials["ingest"], next(events), expiry,
+                ))
                 workers -= 1
             for _ in range(workers):
-                tasks.append(pool.submit(_http, config.frontend_port, credentials["reader"], None))
+                tasks.append(pool.submit(_http, config.frontend_port, credentials["reader"], None, expiry))
             authentication_failed = False
+            credentials_expired = False
             for task in tasks:
                 kind, code, latency = task.result()
+                if code == "expired":
+                    omitted[kind] += 1
+                    credentials_expired = True
+                    continue
                 (reads if kind == "read" else writes)[code] += 1
                 latencies[kind][min(latency, _LATENCY_LIMIT_MS + 1)] += 1
                 authentication_failed |= code == "401"
+            if credentials_expired:
+                termination = "credentials_unavailable"
+                break
             if authentication_failed:
                 termination = "authentication_failed"
                 break
@@ -189,6 +204,7 @@ def _exercise(state: Path, config: Config, child: subprocess.Popen, seconds: int
         "termination": termination,
         "elapsed_seconds": samples[-1]["elapsed_seconds"],
         "skipped_ticks": skipped_ticks,
+        "omitted_operations": dict(omitted),
         "http": {
             kind: {"status_counts": dict(counts), "latency_ms_upper_bound": _percentiles(latencies[kind]),
                    "samples_over_latency_limit": latencies[kind][_LATENCY_LIMIT_MS + 1]}

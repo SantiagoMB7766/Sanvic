@@ -60,7 +60,7 @@ def test_interrupt_keeps_admitted_batch_and_skips_next_tick(tmp_path, monkeypatc
     monkeypatch.setattr(soak.time, "sleep", lambda _: None)
     monkeypatch.setattr(soak, "_sample", lambda *_: {"elapsed_seconds": 0.0})
 
-    def http(_port, _credential, payload):
+    def http(_port, _credential, payload, _expiry):
         if payload is not None:
             stop.set()
             return "write", "201", 1
@@ -121,6 +121,30 @@ def test_resume_or_clock_jump_does_not_send_expired_batches(
         clock.wall = expiry
         assert request(0, "/api/v1/alerts", token=tokens["reader"], timeout=1)[0] == 401
         assert request(0, "/api/v1/events", token=tokens["ingest"], timeout=1, method="POST", body=body)[0] == 401
+
+
+def test_suspend_between_admission_and_worker_sends_nothing(tmp_path, monkeypatch, soak_credentials):
+    tokens, verify_path, expiry = soak_credentials
+    clock = SimpleNamespace(elapsed=0, wall=expiry - 2)
+    monkeypatch.setattr(soak, "_soak_time", lambda: clock.elapsed)
+    monkeypatch.setattr(soak, "_sample", lambda *_: {"elapsed_seconds": clock.elapsed})
+    monkeypatch.setattr(time, "time", lambda: clock.wall)
+    sent = []
+    monkeypatch.setattr(soak.services, "request", lambda *a, **k: sent.append(a) or (200, b""))
+    real = soak._http
+
+    def delayed(port, credential, payload, delay):
+        clock.wall = expiry
+        return real(port, credential, payload, delay)
+
+    monkeypatch.setattr(soak, "_http", delayed)
+    child = SimpleNamespace(poll=lambda: None)
+    result = soak._exercise(tmp_path, Config(), child, 30, 3, "constant", 24 * 1024**2, lambda: False)
+    assert result["termination"] == "credentials_unavailable"
+    assert result["omitted_operations"] == {"read": 2, "write": 1}
+    assert result["http"]["read"]["status_counts"] == {}
+    assert result["http"]["write"]["status_counts"] == {}
+    assert sent == []
 
 
 def test_401_drains_batch_and_transport_is_counted_without_retries(tmp_path, monkeypatch, soak_credentials):
