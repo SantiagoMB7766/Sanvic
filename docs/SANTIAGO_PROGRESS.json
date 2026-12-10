@@ -102,8 +102,8 @@
       "id": "T01",
       "criterion": "Evento, taxonomía y criterios medibles acordados",
       "weight": 4,
-      "status": "pending",
-      "evidence": "Issues #48 y #52; decisión conjunta"
+      "status": "integrated",
+      "evidence": "Acuerdo bilateral DEC-S-EVENT-PHYSICAL r1 / DEC-M-EVENT-ACCEPTANCE r1: #52 comentarios 7560547486 (propuesta), 7568413217 (aceptación Miguel y objetivos medibles) y 7568463894 (conformidad Santiago), coordinación 598c2bd; alcance, métricas, objetivos y límites transcritos en docs/SANTIAGO.md. Cierre exclusivo de T01 por acuerdo, no implementación, resultados, captura o piloto. Integración condicionada a cotejo R3 y CI."
     },
     {
       "id": "T02",
@@ -185,13 +185,15 @@
   ],
   "last_review": {
     "date": "2026-12-09",
-    "main_checked": "11b14160feebb8fe9f95f948d099cecc2e5b76a8",
-    "branch": "docs/santi-progress-evidence-20261209",
+    "main_checked": "9a154b070ae7d5a4961fb7412258ae8ee5a77825",
+    "branch": "docs/santi-t01-agreement",
     "integrated_before": 28,
-    "integrated_after": 28,
+    "integrated_after": 32,
     "prepared_points": 0,
-    "pending_points": 72,
-    "newly_completed": [],
+    "pending_points": 68,
+    "newly_completed": [
+      "T01"
+    ],
     "completed_criteria": [
       "F01",
       "F02",
@@ -199,16 +201,18 @@
       "F04",
       "F05",
       "C01",
-      "C02"
+      "C02",
+      "T01"
     ],
-    "reason": "#193 ya integrada, #191 sincronizada conservando doce blobs y modos con 12/12 checks, R3 pendiente. Nueva adquisición fluvial y prueba de ciclo de vida en Linux/Windows; evidencia parcial, no criterios nuevos.",
-    "checks": "Run 48416378043: 14 pares exactos, 11/11 candidatos preparados y paridad de píxeles. Runs 48417106094 y 48417288633: 249 focales y 12/12 casos por plataforma, pesos y lock exactos; paridad de filas. Windows primer intento no disponible Python 3.12.16; repetición solo Windows 3.13.17. #191 12/12 tras reintento de instalación de Playwright. DNS local impide checkout/lock, ejecución en runners.",
+    "reason": "Candidato a cierre de T01 por acuerdo bilateral registrado en #52. Los 32 puntos solo son oficiales tras integración con cotejo R3 y CI. Sin cambios en criterios/pesos ni en otros estados.",
+    "checks": "Acuerdo literal cotejable en #52 comentarios 7560547486, 7568413217 y 7568463894; CI y cotejo R3 requeridos antes de merge.",
     "coordination": {
-      "notes": "RES-S-RIVER-POSITIVE-20261209, RES-S-CORPUS-002-SYNC-20261209, RES-S-MODEL-LIFECYCLE-20261209; ramas de laboratorio no integrar. #191 y DEC-S-EVENT-PHYSICAL r1 pendientes de Miguel. No modificación de criterios."
+      "notes": "RES-S-T01-AGREEMENT-20261209; #196 integrada; #191 aprobada por Miguel, sincronizada y CI pendiente. Sin autorización de captura o piloto."
     },
     "remaining_blockers": [
-      "#50: derechos/revisión humana, independencia, positivos/negativos representativos y test reservado",
-      "#51/#52: evaluación definitiva y acuerdo de evento observable",
+      "#50: revisión humana, procedencia/grupos, referencias completas y test reservado",
+      "#51: comparación representativa y elección de punto operativo",
+      "#52: implementación temporal y evaluación, predeclarar tolerancia/ventana y presupuesto antes de test",
       "#149: retest físico y estabilidad prolongada",
       "#48/#56/#57/#58: integración, condiciones operativas, piloto y preparación final"
     ]
@@ -1200,6 +1204,36 @@
         "#51/#52: comparación neuronal representativa y evento observable acordado",
         "#149: retest físico y estabilidad prolongada",
         "#48/#56/#57/#58: contratos, integración y piloto autorizado pendientes"
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "main_checked": "11b14160feebb8fe9f95f948d099cecc2e5b76a8",
+      "branch": "docs/santi-progress-evidence-20261209",
+      "integrated_before": 28,
+      "integrated_after": 28,
+      "prepared_points": 0,
+      "pending_points": 72,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02"
+      ],
+      "reason": "#193 ya integrada, #191 sincronizada conservando doce blobs y modos con 12/12 checks, R3 pendiente. Nueva adquisición fluvial y prueba de ciclo de vida en Linux/Windows; evidencia parcial, no criterios nuevos.",
+      "checks": "Run 48416378043: 14 pares exactos, 11/11 candidatos preparados y paridad de píxeles. Runs 48417106094 y 48417288633: 249 focales y 12/12 casos por plataforma, pesos y lock exactos; paridad de filas. Windows primer intento no disponible Python 3.12.16; repetición solo Windows 3.13.17. #191 12/12 tras reintento de instalación de Playwright. DNS local impide checkout/lock, ejecución en runners.",
+      "coordination": {
+        "notes": "RES-S-RIVER-POSITIVE-20261209, RES-S-CORPUS-002-SYNC-20261209, RES-S-MODEL-LIFECYCLE-20261209; ramas de laboratorio no integrar. #191 y DEC-S-EVENT-PHYSICAL r1 pendientes de Miguel. No modificación de criterios."
+      },
+      "remaining_blockers": [
+        "#50: derechos/revisión humana, independencia, positivos/negativos representativos y test reservado",
+        "#51/#52: evaluación definitiva y acuerdo de evento observable",
+        "#149: retest físico y estabilidad prolongada",
+        "#48/#56/#57/#58: integración, condiciones operativas, piloto y preparación final"
       ]
     }
   ]
