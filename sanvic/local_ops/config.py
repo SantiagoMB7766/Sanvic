@@ -3,12 +3,14 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
+import errno
 import json
 import os
 from pathlib import Path
 import re
 import secrets
 import stat
+import time
 
 from sanvic.backend.config import Settings
 
@@ -16,10 +18,17 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_STATE = ROOT / "data/local-ops"
 ROLES = {"ingest": "ingest", "reader": "reader", "reviewer": "reviewer", "audit": "admin"}
 _MAX_JSON_BYTES = 64 * 1024
+# An atomic replace can retire the inode between open and fstat. Retry only
+# for that transient state; a persistent or multiply-linked file is refused.
+_JSON_RETRY_DELAYS_S = (0, .001, .002, .004, .008)
 
 
 class OperationError(Exception):
     """A message safe to display without raw service output."""
+
+
+class JsonSnapshotBusy(OperationError):
+    """Every validated descriptor was retired before it could be read."""
 
 
 def private_directory(path: Path) -> Path:
@@ -37,16 +46,49 @@ def check_private_file(path: Path) -> None:
         raise OperationError(f"Archivo de instancia inseguro: {path.name}.")
 
 
-def read_json(path: Path) -> object:
-    check_private_file(path)
-    with path.open("rb") as stream:
-        data = stream.read(_MAX_JSON_BYTES + 1)
-    if len(data) > _MAX_JSON_BYTES:
-        return None
+def _open_private(path: Path) -> int:
+    # O_NONBLOCK keeps a planted FIFO from blocking before fstat can reject it;
+    # it has no effect on regular files.
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     try:
-        return json.loads(data)
-    except RecursionError:
-        raise ValueError("JSON de instancia demasiado anidado.") from None
+        return os.open(path, flags)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise OperationError(f"Archivo de instancia inseguro: {path.name}.") from None
+        raise
+
+
+def read_json(path: Path) -> object:
+    # Validate and read through one descriptor. Checking the path and then
+    # opening it separately races with write_json's atomic replace.
+    for delay in _JSON_RETRY_DELAYS_S:
+        if delay:
+            time.sleep(delay)
+        descriptor = _open_private(path)
+        try:
+            info = os.fstat(descriptor)
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                    or info.st_mode & 0o077):
+                raise OperationError(f"Archivo de instancia inseguro: {path.name}.")
+            if info.st_nlink == 0:
+                continue
+            if info.st_nlink != 1:
+                raise OperationError(f"Archivo de instancia inseguro: {path.name}.")
+            data = bytearray()
+            while len(data) <= _MAX_JSON_BYTES:
+                chunk = os.read(descriptor, _MAX_JSON_BYTES + 1 - len(data))
+                if not chunk:
+                    break
+                data += chunk
+        finally:
+            os.close(descriptor)
+        if len(data) > _MAX_JSON_BYTES:
+            return None
+        try:
+            return json.loads(data)
+        except RecursionError:
+            raise ValueError("JSON de instancia demasiado anidado.") from None
+    raise JsonSnapshotBusy(f"Archivo de instancia inestable: {path.name}. Reintenta la consulta.")
 
 
 def write_json(path: Path, value: object) -> None:
