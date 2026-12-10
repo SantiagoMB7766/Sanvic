@@ -483,3 +483,6 @@ Santiago: cotejo final R3 #188 `b900215` reservado (RES-S-R3-CORRECTION-FINAL-20
 
 
 - Santiago #205 sincronizada con main post-#197, `35238d1`, tres blobs preservados. CI push 48569824040 falló en test supervisor (2161 passed, 4 skipped, 1 failed, macOS cancelado); repetición única solicitada, Miguel avisado en #205. No merge hasta CI verde. 8/25 oficial.
+
+
+- Santiago #205 integrada `af97450d19f5d1ff38cb741f178e31ecb3f7d19b`, 12/12 en head `35238d101ff0f454bb4e9b0284fa0d507a1b7aef` después de repetir run 48569824040. Fallo inicial del supervisor no corregido ni atribuido; aviso a Miguel conservado. Banco experimental sin runtime ni cierre T02. Progreso 8/25 (32%).
