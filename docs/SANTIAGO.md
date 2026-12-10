@@ -557,3 +557,23 @@ nuevo criterio. En este corte, el registro JSON se actualizaría al reconciliar 
 con #150, para conservar ambos historiales sin duplicarlos; #151 queda
 detrás de la cola acordada. Próximo: recuperar el TAR privado y preparar
 referencias independientes, acordar caso y objetivos en #48.
+
+
+## Acuerdo T01 — DEC-M-EVENT-ACCEPTANCE r1 (9 de diciembre de 2026)
+
+[Propuesta Santiago](https://github.com/SantiagoMB7766/Sanvic/issues/52#issuecomment-7560547486), [aceptación y propuesta cuantitativa Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/52#issuecomment-7568413217), [conformidad Santiago](https://github.com/SantiagoMB7766/Sanvic/issues/52#issuecomment-7568463894). Dos aceptaciones explícitas; alcance experimental neutral de mesa con cámara fija y objeto inanimado Bottle (COCO 39), sin personas, audio ni identificación. Cruce observable de límite con evidencia positiva continua del objeto; permanencia y movimiento sin cruce son negativos. Hueco, oclusión, asociación ambigua, movimiento de cámara, salida sin cruce confirmado, reset o cancelación obligan a abstención. No inferir conducta, intención, delito, propiedad ni culpabilidad.
+
+Objetivos acordados para el ensayo, no resultados:
+
+| Métrica | Objetivo |
+| --- | --- |
+| Precisión y recall por evento | Cada uno ≥90% |
+| Omisiones, incluidos positivos perdidos/abstenciones | ≤10% |
+| Cobertura temporal evaluable | ≥95% del tiempo programado |
+| Falsos avisos | ≤0,5/h negativa conocida |
+| Latencia p95 | ≤2 s |
+| Duplicados y emisiones en abstención obligatoria | Cero |
+
+Separar captura/inferencia, huecos/censura, negativos/desconocidos. Emparejamiento uno a uno por sesión con ventana de referencia y tolerancia predeclaradas; duplicados cuentan FP. Reportar p99, latencia incondicional/no alcanzada, soporte, incertidumbre agrupada 95%, leave-one-group-out y bootstrap/indefinidos. Propuesta inicial de muestra final controlada: 60 positivos, 60 negativos, 30 ambiguos, ≥10 grupos independientes con soporte distribuido y ≥10 h negativas conocidas para tasa/h. No constituye cálculo de potencia ni garantía poblacional; ampliar con protocolo nuevo si la incertidumbre impide conclusión; no ajustar test. Predeclarar ventana/tolerancia y presupuesto por perfil/host antes de test; no extrapolar R3.
+
+Este acuerdo es exclusivamente T01. No acredita T02–T04, corpus final, métricas logradas, autorización de captura, piloto ni cambios de runtime/contratos. La integración del registro de progreso requiere cotejo R3 y CI; no contabilizar antes del merge.
