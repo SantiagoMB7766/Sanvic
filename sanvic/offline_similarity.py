@@ -1,0 +1,96 @@
+"""Bounded offline similarity consensus; never evidence of physical identity."""
+
+from dataclasses import dataclass
+from itertools import combinations
+from math import hypot
+
+import numpy as np
+
+
+@dataclass(frozen=True, slots=True)
+class SimilarityFit:
+    matrix: np.ndarray | None
+    inliers: tuple[int, ...]
+    reason: str
+    rms_px: float | None = None
+    max_residual_px: float | None = None
+
+
+def _fit(x: np.ndarray, y: np.ndarray) -> np.ndarray | None:
+    xm, ym = x.mean(axis=0), y.mean(axis=0)
+    u, v = x - xm, y - ym
+    denom = float(np.sum(u * u))
+    if denom < 1e-8:
+        return None
+    a = float(np.sum(u * v)) / denom
+    b = float(np.sum(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0])) / denom
+    if not .25 <= hypot(a, b) <= 4:
+        return None
+    linear = np.array([[a, -b], [b, a]])
+    return np.column_stack((linear, ym - linear @ xm))
+
+
+def _errors(x: np.ndarray, y: np.ndarray, m: np.ndarray) -> np.ndarray:
+    return np.linalg.norm(x @ m[:, :2].T + m[:, 2] - y, axis=1)
+
+
+def fit_similarity(source: np.ndarray, target: np.ndarray, *, tolerance_px: float,
+                   min_span_px: float, robust: bool = True) -> SimilarityFit:
+    """Fit 2D translation, rotation and uniform scale to paired visual points.
+
+    At most 16 points, 120 pair hypotheses. Strict majority and >=3 inliers;
+    ties between distinct maximum-support sets abstain. Residuals are fit
+    diagnostics, not calibrated uncertainty. Missing pairs must not be filled
+    with predictions. No identity, occupancy, or continuity assertion.
+    """
+    if (not isinstance(source, np.ndarray) or not isinstance(target, np.ndarray)
+            or source.ndim != 2 or source.shape != target.shape or source.shape[1] != 2
+            or not 0 <= len(source) <= 16 or source.dtype.kind not in 'fiu'
+            or target.dtype.kind not in 'fiu' or not np.isfinite(source).all()
+            or not np.isfinite(target).all() or np.any(np.abs(source.astype(float)) > 1e6)
+            or np.any(np.abs(target.astype(float)) > 1e6)
+            or type(tolerance_px) not in (int, float) or not 0 < tolerance_px <= 32
+            or type(min_span_px) not in (int, float) or not 0 < min_span_px <= 1000
+            or type(robust) is not bool):
+        raise ValueError('Invalid similarity inputs')
+    x, y = source.astype(float), target.astype(float)
+    n = len(x)
+    if n < 3:
+        return SimilarityFit(None, (), 'insufficient_support')
+    if len(np.unique(x, axis=0)) != n or len(np.unique(y, axis=0)) != n:
+        return SimilarityFit(None, (), 'duplicate_points')
+    pairs = [(i, j) for i, j in combinations(range(n), 2)
+             if np.linalg.norm(x[i] - x[j]) >= min_span_px]
+    if not pairs:
+        return SimilarityFit(None, (), 'insufficient_span')
+    if robust:
+        best: set[tuple[int, ...]] = set()
+        size = 0
+        for i, j in pairs:
+            m = _fit(x[[i, j]], y[[i, j]])
+            if m is None:
+                continue
+            ids = tuple(int(k) for k in np.flatnonzero(_errors(x, y, m) <= tolerance_px))
+            if len(ids) > size:
+                best, size = {ids}, len(ids)
+            elif len(ids) == size:
+                best.add(ids)
+            if size == n:
+                break  # Full support is unique; later pairs cannot improve it.
+        if size < 3 or size * 2 <= n:
+            return SimilarityFit(None, (), 'insufficient_consensus')
+        if len(best) != 1:
+            return SimilarityFit(None, (), 'ambiguous_consensus')
+        ids = next(iter(best))
+    else:
+        ids = tuple(range(n))
+    if not any(i in ids and j in ids for i, j in pairs):
+        return SimilarityFit(None, (), 'insufficient_span')
+    m = _fit(x[list(ids)], y[list(ids)])
+    if m is None:
+        return SimilarityFit(None, (), 'degenerate_fit')
+    errors = _errors(x[list(ids)], y[list(ids)], m)
+    if robust and float(errors.max()) > tolerance_px:
+        return SimilarityFit(None, (), 'refit_mismatch')
+    m.setflags(write=False)
+    return SimilarityFit(m, ids, 'visual_fit', float(np.sqrt(np.mean(errors**2))), float(errors.max()))
