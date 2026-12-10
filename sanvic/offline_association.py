@@ -87,6 +87,20 @@ class OfflineTemplateAssociation:
         self._max_error = max_error
         self._min_separation = min_separation
         self._max_gap_ns = max_gap_ns
+        self._min_texture = min_texture
+
+    def _raw_match(self, region: np.ndarray, template: np.ndarray) -> np.ndarray:
+        return cv2.matchTemplate(region, template, cv2.TM_SQDIFF)
+
+    def _normalize_scores(self, scores: np.ndarray, template: np.ndarray) -> None:
+        # Normalized squared error, with tiny negative native rounding clipped.
+        scale = template.size * 255**2
+        scores /= scale
+        np.maximum(scores, 0, out=scores)
+
+    def _candidate_has_texture(self, region: np.ndarray, dx: int, dy: int,
+                               template: np.ndarray) -> bool:
+        return True
 
     def close(self) -> None:
         self._template = None
@@ -130,16 +144,13 @@ class OfflineTemplateAssociation:
             return self._lose(ref, "search_outside_frame")
         try:
             region = _gray_region(frame, (x1-r, y1-r, x2+r, y2+r))
-            scores = cv2.matchTemplate(region, template, cv2.TM_SQDIFF)
+            scores = self._raw_match(region, template)
         except cv2.error:
             self.close()
             raise
         if scores.shape != (2*r+1, 2*r+1) or not np.isfinite(scores).all():
             return self._lose(ref, "invalid_match_surface")
-        # Normalized squared error, with tiny negative native rounding clipped.
-        scale = template.size * 255**2
-        scores /= scale
-        np.maximum(scores, 0, out=scores)
+        self._normalize_scores(scores, template)
         error, _, (dx, dy), _ = cv2.minMaxLoc(scores)
         if not isfinite(error) or error > self._max_error:
             return self._lose(ref, "appearance_mismatch")
@@ -153,6 +164,31 @@ class OfflineTemplateAssociation:
         separation = rival-error
         if not isfinite(separation) or separation < self._min_separation:
             return self._lose(ref, "ambiguous_match")
+        if not self._candidate_has_texture(region, dx, dy, template):
+            return self._lose(ref, "insufficient_match_texture")
         box = (x1+dx-r, y1+dy-r, x2+dx-r, y2+dy-r)
         self._box, self._previous = box, ref
         return AssociationCandidate(ref, box, "visual_candidate", error, separation)
+
+
+class OfflineCorrelationAssociation(OfflineTemplateAssociation):
+    """Opt-in laboratory hypothesis with centered normalized correlation.
+
+    Dissimilarity (1-r)/2, r in [-1, 1], is not the SSD error or a probability.
+    Parameters require separate validation. The fixed template, ROI bounds,
+    rival separation and terminal rejection remain in force. A positive affine
+    intensity change can preserve correlation; it does not establish identity.
+    """
+
+    def _raw_match(self, region: np.ndarray, template: np.ndarray) -> np.ndarray:
+        return cv2.matchTemplate(region, template, cv2.TM_CCOEFF_NORMED)
+
+    def _normalize_scores(self, scores: np.ndarray, template: np.ndarray) -> None:
+        np.clip(scores, -1, 1, out=scores)
+        np.subtract(1, scores, out=scores)
+        scores *= 0.5
+
+    def _candidate_has_texture(self, region: np.ndarray, dx: int, dy: int,
+                               template: np.ndarray) -> bool:
+        h, w = template.shape
+        return float(region[dy:dy+h, dx:dx+w].std()) / 255 >= self._min_texture
