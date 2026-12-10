@@ -43,6 +43,10 @@ Por defecto, todo se guarda en `data/local-ops/`, ignorado por Git. Para una ubi
 
 El directorio es `0700`. Los tokens de 24 horas y verificadores están en archivos `0600`, separados de la configuración. Las generaciones antiguas quedan privadas e inactivas una vez arrancado el backend con la nueva. No reutilices el directorio de una demo previa para probar una configuración alternativa.
 
+Los archivos de estado se escriben en un temporal privado y se sustituyen de forma atómica. La lectura abre el archivo sin seguir enlaces ni bloquearse ante tipos especiales, valida propietario, modo, tipo regular y un único enlace sobre el mismo descriptor y lee de él. Si un reemplazo retira el inodo entre la apertura y la comprobación, el lector cierra el descriptor y repite hasta un total de cinco aperturas, con 1, 2, 4 y 8 ms de espera solicitada. Los archivos con enlaces múltiples o permisos incorrectos se rechazan inmediatamente.
+
+Si se agotan esas aperturas, `status` y `diagnose` indican que se puede repetir la consulta: no anuncian una instancia detenida. Durante el arranque, solo esta contención se vuelve a consultar dentro del plazo existente; al vencer o ante un error inseguro se solicita la parada. El supervisor lee el historial inicial bajo su bloqueo exclusivo antes de crear guardianes; después, la parada y los guardianes se rigen por el bloqueo, la solicitud de parada y sus tuberías, sin depender de una lectura de `status.json`.
+
 ## Gestionar y diagnosticar
 
 El [ensayo de barrera durable](DURABLE_ADMISSION.md) usa exclusivamente el perfil sintético desechable opt-in.
