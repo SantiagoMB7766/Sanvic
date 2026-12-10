@@ -1,5 +1,6 @@
 """Bounded selection of a textured anchor within a verified inanimate object."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from math import ceil, hypot
 
@@ -17,6 +18,25 @@ class Seed:
 def _sums(array: np.ndarray, size: int) -> np.ndarray:
     integral = cv2.integral(array, sdepth=cv2.CV_64F)
     return integral[size:, size:] - integral[:-size, size:] - integral[size:, :-size] + integral[:-size, :-size]
+
+
+def _rank_candidates(indices: np.ndarray, score: np.ndarray, var: np.ndarray,
+                     distance: np.ndarray) -> Iterator[np.intp]:
+    """Linear best-first selection; sort only if the caller needs a fallback."""
+    if not indices.size:
+        return
+    candidates = indices
+    for values, extreme in ((score, np.max), (var, np.max), (distance, np.min)):
+        if candidates.size == 1:
+            break
+        selected = values.ravel()[candidates]
+        candidates = candidates[selected == extreme(selected)]
+    first = candidates[0]
+    yield first
+    remaining = indices[indices != first]
+    order = np.lexsort((remaining, distance.ravel()[remaining],
+                        -var.ravel()[remaining], -score.ravel()[remaining]))
+    yield from remaining[order]
 
 
 def select_seed(frame: np.ndarray, roi: tuple[int, int, int, int], *,
@@ -62,8 +82,7 @@ def select_seed(frame: np.ndarray, roi: tuple[int, int, int, int], *,
     # then row/column. Verify exact tracker-style std before returning.
     indices = np.flatnonzero(valid)
     distance = (2*cx-x1-x2)**2 + (2*cy-y1-y2)**2
-    order = np.lexsort((indices, distance.ravel()[indices], -var.ravel()[indices], -score.ravel()[indices]))
-    for i in indices[order]:
+    for i in _rank_candidates(indices, score, var, distance):
         y, x = divmod(int(i), var.shape[1])
         texture = float(gray[y:y+s, x:x+s].std())
         if texture >= min_texture:
