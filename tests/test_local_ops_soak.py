@@ -161,7 +161,31 @@ def test_401_drains_batch_and_transport_is_counted_without_retries(tmp_path, mon
     assert result["termination"] == "authentication_failed"
     assert result["http"]["write"]["status_counts"] == {"401": 1}
     assert result["http"]["read"]["status_counts"] == {"transport": 1}
+    assert result["omitted_operations"] == {}
     assert result["skipped_ticks"] == 0
+
+
+def test_401_takes_priority_over_omitted_operations_in_same_batch(tmp_path, monkeypatch, soak_credentials):
+    monkeypatch.setattr(soak, "_sample", lambda *_: {"elapsed_seconds": 0.0})
+
+    def request(_port, _path, *, token, timeout, method="GET", body=None):
+        return (401 if method == "POST" else 200), b""
+
+    monkeypatch.setattr(soak.services, "request", request)
+    real = soak._http
+
+    def expiring_reads(port, credential, payload, expiry):
+        if payload is not None:
+            return real(port, credential, payload, expiry)
+        return "read", "expired", 0
+
+    monkeypatch.setattr(soak, "_http", expiring_reads)
+    child = SimpleNamespace(poll=lambda: None)
+    result = soak._exercise(tmp_path, Config(), child, 30, 3, "constant", 24 * 1024**2, lambda: False)
+    assert result["termination"] == "authentication_failed"
+    assert result["omitted_operations"] == {"read": 2}
+    assert result["http"]["write"]["status_counts"] == {"401": 1}
+    assert result["http"]["read"]["status_counts"] == {}
 
 
 def test_suspend_during_storage_check_skips_batch(tmp_path, monkeypatch, soak_credentials):

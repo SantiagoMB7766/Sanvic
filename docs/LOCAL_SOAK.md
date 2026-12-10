@@ -24,8 +24,15 @@ otra vez en cada trabajador justo antes de enviar, porque una suspensión
 puede ocurrir después de la admisión: las operaciones no enviadas se
 cuentan en `omitted_operations` y la tanda se drena sin reintentos. Ante
 un HTTP 401 se registra toda la tanda y termina con
-`authentication_failed`. Ambas salidas conservan el informe y devuelven
-un código distinto de cero. No hay renovación ni reintento automático.
+`authentication_failed`; si en esa misma tanda coinciden un 401 y
+operaciones omitidas por vigencia, prevalece el 401 porque es evidencia
+del servidor. Ambas salidas conservan el informe y devuelven un código
+distinto de cero. No hay renovación ni reintento automático.
+
+`omitted_operations` es un campo aditivo dentro de `format: 1`: los
+informes anteriores carecen de él y los consumidores deben tratarlo como
+opcional (un mapa vacío cuando no hubo omisiones). No se ha modificado
+ningún campo previo del informe.
 
 ## Ensayo de 24 horas — 10 de diciembre de 2026
 

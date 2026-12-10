@@ -184,11 +184,13 @@ def _exercise(state: Path, config: Config, child: subprocess.Popen, seconds: int
                 (reads if kind == "read" else writes)[code] += 1
                 latencies[kind][min(latency, _LATENCY_LIMIT_MS + 1)] += 1
                 authentication_failed |= code == "401"
-            if credentials_expired:
-                termination = "credentials_unavailable"
-                break
+            # A server-side 401 is authoritative even if the same drained batch
+            # also skipped operations after the local expiry precheck.
             if authentication_failed:
                 termination = "authentication_failed"
+                break
+            if credentials_expired:
+                termination = "credentials_unavailable"
                 break
             now = _soak_time()
             if now >= next_sample:
