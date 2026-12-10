@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 
 from .offline_mask_moments import IntegralMoments, RectangularMask
+from .offline_padded_correlation import padded_ccorr
 from .temporal import MAX_NS, ObservationRef
 
 
@@ -64,9 +65,11 @@ class OfflineGeometricAssociation:
                  box: tuple[int, int, int, int], *, radius: int,
                  distinct_radius: int, max_error: float, min_separation: float,
                  min_texture: float, max_gap_ns: int,
-                 use_integral_moments: bool = False) -> None:
+                 use_integral_moments: bool = False,
+                 use_padded_correlation: bool = False) -> None:
         h, w = _shape(frame)
         if (type(use_integral_moments) is not bool
+                or type(use_padded_correlation) is not bool
                 or type(ref) is not ObservationRef or type(radius) is not int
                 or not 2 <= radius <= 32 or type(distinct_radius) is not int
                 or not 0 <= distinct_radius < radius
@@ -105,9 +108,15 @@ class OfflineGeometricAssociation:
                     pass  # Keep the reference path for unsupported mask shapes.
             supports.append(support)
         self._supports = tuple(supports)
+        self._use_padding = use_padded_correlation
         self._center, self._previous = center, ref
         self._distinct, self._error = distinct_radius, max_error
         self._separation, self._texture, self._gap = min_separation, min_texture, max_gap_ns
+
+    def _correlate(self, region: np.ndarray, template: np.ndarray) -> np.ndarray:
+        if self._use_padding:
+            return padded_ccorr(region, template)
+        return cv2.matchTemplate(region, template, cv2.TM_CCORR)
 
     def _inside(self, center: tuple[int, int]) -> bool:
         x, y = center
@@ -157,14 +166,14 @@ class OfflineGeometricAssociation:
             best = np.full((2*r+1, 2*r+1), np.inf, dtype=np.float32)
             for v, support in zip(self._bank, self._supports, strict=True):
                 if support is None:
-                    total = cv2.matchTemplate(region, v.mask, cv2.TM_CCORR)
-                    variance = cv2.matchTemplate(squared, v.mask, cv2.TM_CCORR)
+                    total = self._correlate(region, v.mask)
+                    variance = self._correlate(squared, v.mask)
                     variance -= total*total/v.count
                 else:
                     assert moments is not None
                     total, square = moments.moments(support)
                     variance = (square - total*total/v.count).astype(np.float32)
-                numerator = cv2.matchTemplate(region, v.centered, cv2.TM_CCORR)
+                numerator = self._correlate(region, v.centered)
                 if not all(np.isfinite(a).all() for a in (variance, numerator)):
                     return self._lose(ref, "invalid_match_surface")
                 valid = variance >= v.count*self._texture**2
