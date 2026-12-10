@@ -136,6 +136,7 @@ def test_random_emissions_have_ordered_evidence_and_no_overlap():
         for result in results:
             if result.kind != "event":
                 assert result.interval is None and result.direction is None
+                assert result.evidence_frame_indexes == ()
                 continue
             start, end = result.interval.start_ns, result.interval.end_ns
             assert last_end <= start < end <= start + 30
@@ -143,4 +144,18 @@ def test_random_emissions_have_ordered_evidence_and_no_overlap():
             assert rows[end][1] == (RIGHT if result.direction == 1 else LEFT)
             assert all(valid and box is not None for _, box, valid in rows[start:end+1])
             assert any(box == TOUCH for _, box, _ in rows[start+1:end])
+            i, j, k = result.evidence_frame_indexes
+            assert i == start < j < k == end and rows[j][1] == TOUCH
             last_end = end
+
+
+def test_evidence_indexes_are_original_and_not_derived_from_timestamps():
+    model = tracker()
+    rows = [(100, LEFT), (100, LEFT), (103, TOUCH), (103, TOUCH), (109, RIGHT)]
+    results = [
+        model.update(ObservationRef("lab", time, 70 + i), box, continuous=True)
+        for i, (time, box) in enumerate(rows)
+    ]
+    assert results[-1].interval == Interval(100, 109)
+    assert results[-1].evidence_frame_indexes == (71, 72, 74)
+    assert all(r.evidence_frame_indexes == () for r in results[:-1])

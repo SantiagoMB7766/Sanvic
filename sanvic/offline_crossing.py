@@ -16,6 +16,7 @@ class CrossingDecision:
     reason: str
     interval: Interval | None = None
     direction: int | None = None
+    evidence_frame_indexes: tuple[int, ...] = ()
 
 
 class OfflineCrossing:
@@ -45,12 +46,12 @@ class OfflineCrossing:
         self.max_crossing_ns = max_crossing_ns
         self._previous: ObservationRef | None = None
         self._side = 0
-        self._anchor_ns: int | None = None
-        self._touch_ns: int | None = None
+        self._anchor_ref: ObservationRef | None = None
+        self._touch_ref: ObservationRef | None = None
         self._closed = False
 
-    def _anchor(self, side: int = 0, timestamp_ns: int | None = None) -> None:
-        self._side, self._anchor_ns, self._touch_ns = side, timestamp_ns, None
+    def _anchor(self, side: int = 0, ref: ObservationRef | None = None) -> None:
+        self._side, self._anchor_ref, self._touch_ref = side, ref, None
 
     def update(
         self, ref: ObservationRef, bounds: tuple[float, float] | None,
@@ -89,39 +90,41 @@ class OfflineCrossing:
         lo, hi = bounds
         side = -1 if hi < -self.margin else 1 if lo > self.margin else 0
         if gap:
-            self._anchor(side, now if side else None)
+            self._anchor(side, ref if side else None)
             return CrossingDecision("abstain", "observation_gap")
 
-        anchor = self._anchor_ns
+        anchor = self._anchor_ref
         if anchor is None:
             if side:
-                self._anchor(side, now)
+                self._anchor(side, ref)
                 return CrossingDecision("observation", "anchored")
             return CrossingDecision("abstain", "no_confirmed_side")
 
         if side == self._side:
-            self._anchor(side, now)
+            self._anchor(side, ref)
             return CrossingDecision("observation", "same_side")
 
-        if now - anchor > self.max_crossing_ns:
-            self._anchor(side, now if side else None)
+        if now - anchor.timestamp_ns > self.max_crossing_ns:
+            self._anchor(side, ref if side else None)
             return CrossingDecision("abstain", "crossing_window_exceeded")
 
         if not side:
-            if lo <= 0 <= hi and anchor < now and self._touch_ns is None:
-                self._touch_ns = now
+            if lo <= 0 <= hi and anchor.timestamp_ns < now and self._touch_ref is None:
+                self._touch_ref = ref
             return CrossingDecision("observation", "boundary_candidate")
 
         # Opposite side. A jump, an uncertain band without visible contact, or
         # a timestamp tie is insufficient. Report the observation bracket,
         # not an interpolated crossing instant.
-        touch = self._touch_ns
+        touch = self._touch_ref
         direction = side
-        self._anchor(side, now)
-        if touch is None or not anchor < touch < now:
+        self._anchor(side, ref)
+        if touch is None or not anchor.timestamp_ns < touch.timestamp_ns < now:
             return CrossingDecision("abstain", "no_ordered_boundary_evidence")
-        return CrossingDecision("event", "observed_crossing_candidate",
-                                Interval(anchor, now), direction)
+        return CrossingDecision(
+            "event", "observed_crossing_candidate", Interval(anchor.timestamp_ns, now),
+            direction, (anchor.frame_index, touch.frame_index, ref.frame_index),
+        )
 
     def close(self) -> CrossingDecision:
         """Reset/cancellation/EOF never complete a pending crossing."""
