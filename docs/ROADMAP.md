@@ -1,5 +1,11 @@
 # Roadmap
 
+## Corte de integración — 10 de diciembre de 2026
+
+[#197](https://github.com/SantiagoMB7766/Sanvic/pull/197) incorpora T01 al registro: Santiago está en 8/25 (32 %), con T02 y C03–C05 pendientes. [#200](https://github.com/SantiagoMB7766/Sanvic/pull/200) y [#202](https://github.com/SantiagoMB7766/Sanvic/pull/202) aportan cruce y asociación experimentales offline; las pruebas hasta [#208](https://github.com/SantiagoMB7766/Sanvic/pull/208) no validan eficacia ni continuidad del objeto.
+
+Siguiente bloque propuesto en #48: cotejar el recorrido fixture→adaptador→API→SQLite→revisión con bloqueo de roles y auditoría, conservando ADR 0033/0034. Verificar que huecos, omisiones, abstenciones y errores no producen altas, que los reenvíos conservan identidad y que la limpieza es íntegra. Santiago caracteriza por separado reloj/huecos y cobertura offline; Miguel prepara el recorrido sintético y el presupuesto de historial. Cualquier decisión operativa queda pendiente de acuerdo R3 y cotejo. La campaña [#94](LOCAL_SOAK.md#ensayo-de-24-horas--10-de-diciembre-de-2026) no acredita estabilidad continua; priorizar corrección y regresiones breves.
+
 ## Corte de mantenimiento — 9 de diciembre de 2026
 
 Las PR [#161](https://github.com/SantiagoMB7766/Sanvic/pull/161), [#162](https://github.com/SantiagoMB7766/Sanvic/pull/162) y [#163](https://github.com/SantiagoMB7766/Sanvic/pull/163) están integradas (base de código `43d8f7be4459e80036edacbad24fb83c4e02c3da`). Mejoran algoritmos y validación, sin nuevos criterios del MVP de Santiago (7/25, 28%). Prioridades al reanudar: perfil completo de latencia, corpus anotado con particiones independientes, contrato restante y validación física autorizada. Consultar [continuidad](SANTIAGO.md) y coordinación viva; no interpretar el cierre de issues como finalización de fases.
