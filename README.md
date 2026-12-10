@@ -30,9 +30,11 @@ Detectar un objeto no permite concluir que se ha producido un hurto, una agresi�
 | Matemáticas | IoU temporal y espacial; emparejamiento de cardinalidad máxima; métricas por evento y evaluación incremental de objetos por clase y sesión (precisión, recall y F1 micro). |
 | Calidad | Benchmark aislado y medición de carga concurrente sobre bases desechables; instalación con versiones y hashes fijados; pytest, Ruff y pip-audit estricto. CI en Linux 3.11/3.12 y configuración de comprobación macOS 3.12. |
 
-**Avance de Santiago: 28 % (7/25 criterios), 0 puntos preparados completos y 72 pendientes.** Este indicador mide entregables de IA del MVP acotado, no precisión ni avance global. El [primer corpus público](docs/PUBLIC_CORPUS_001.md) tiene 16 fotografías y expediente de procedencia/licencia; C02 queda completo. Siguen pendientes anotaciones revisadas, particiones reservadas, amplitud de contextos y caso de uso acordado (#48, #50–#52).
+**Avance de Santiago: 32 % (8/25 criterios).** El registro [santiago-mvp-v1](docs/SANTIAGO_PROGRESS.json) incorpora el acuerdo T01 ([#197](https://github.com/SantiagoMB7766/Sanvic/pull/197)). Este indicador mide entregables de IA del MVP acotado, no precisión ni avance global. Los experimentos de asociación y cruce offline no completan T02. Siguen pendientes referencias revisadas, particiones reservadas, amplitud de contextos y validación temporal (#48, #50–#52).
 
 El backend y la consola operan con eventos sintéticos. La línea de infraestructura incluye [artefactos locales](docs/LOCAL_ARTIFACT.md), [inventario de distribución](docs/DISTRIBUTION_INVENTORY.md), [estabilidad prolongada](docs/LOCAL_STABILITY_3600.md) y el [perfil de contrato congelable](docs/MVP_CONTRACT_FREEZE.md); no equivalen a un piloto real ni a aprobación de todos los contratos. El [laboratorio de copias cifradas](docs/AGE_BACKUP_LAB.md) es opt-in y no cifra la base activa.
+
+El [ensayo sintético de 24 h](docs/LOCAL_SOAK.md#ensayo-de-24-horas--10-de-diciembre-de-2026) terminó con SQLite íntegra y errores de autenticación; la caducidad y la diferencia entre relojes se reproducen con pruebas aceleradas. La siguiente integración se prepara con fixtures sintéticos y los contratos vigentes; las mediciones de reloj, huecos y presupuesto de historial por perfil siguen pendientes.
 
 ## Instalación y prueba básica
 

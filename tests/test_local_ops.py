@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from dataclasses import asdict, replace
 import os
 import signal
@@ -6,12 +8,14 @@ import subprocess
 import sys
 from threading import Thread
 import time
+from types import SimpleNamespace
 
 import pytest
 
 pytestmark = pytest.mark.skipif(sys.platform not in ("darwin", "linux"), reason="POSIX supervisor")
 pytest.importorskip("fastapi")
 
+from sanvic.local_ops import config as config_module
 from sanvic.local_ops import install, services
 from sanvic.local_ops.config import Config, OperationError, load_config, lock, private_directory, read_json, write_json
 
@@ -59,6 +63,132 @@ def test_local_json_limit_counts_bytes_actually_read(tmp_path):
     assert read_json(path) == {}
     path.write_bytes(exact_limit + b" ")
     assert read_json(path) is None
+
+
+def test_read_json_retries_inode_unlinked_by_atomic_replace(tmp_path, monkeypatch):
+    path = private_directory(tmp_path / "instance") / "status.json"
+    write_json(path, {"phase": "running"})
+    real_fstat = os.fstat
+    retired = []
+
+    def fake_fstat(descriptor):
+        info = real_fstat(descriptor)
+        if not retired:
+            retired.append(info.st_ino)
+            fields = list(info)
+            fields[3] = 0
+            return os.stat_result(fields)
+        return info
+
+    monkeypatch.setattr(config_module.os, "fstat", fake_fstat)
+    assert read_json(path) == {"phase": "running"}
+    assert retired
+
+
+def test_read_json_does_not_follow_links(tmp_path):
+    target = tmp_path / "target.json"
+    write_json(target, {"phase": "running"})
+    path = private_directory(tmp_path / "instance") / "status.json"
+    path.symlink_to(target)
+    with pytest.raises(OperationError, match="inseguro"):
+        read_json(path)
+    assert target.read_text()
+
+
+def test_status_exhaustion_closes_descriptors_and_next_read_recovers(tmp_path, monkeypatch):
+    state = private_directory(tmp_path / "instance")
+    path = state / "status.json"
+    write_json(path, {"phase": "starting"})
+    opened, closed, delays = [], [], []
+    real_fstat = os.fstat
+    real_close = os.close
+
+    def replace_before_fstat(descriptor):
+        opened.append(descriptor)
+        write_json(path, {"phase": "running"})
+        info = real_fstat(descriptor)
+        assert info.st_nlink == 0
+        return info
+
+    def close(descriptor):
+        closed.append(descriptor)
+        real_close(descriptor)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(config_module.os, "fstat", replace_before_fstat)
+        patch.setattr(config_module.os, "close", close)
+        patch.setattr(config_module, "time", SimpleNamespace(sleep=delays.append))
+        with pytest.raises(config_module.JsonSnapshotBusy, match="inestable"):
+            services.status(state)
+    assert len(opened) == 5
+    assert closed == opened
+    assert delays == [.001, .002, .004, .008]
+    assert services.status(state) == {"phase": "running"}
+
+
+@pytest.mark.parametrize("outcome", ["ready", "timeout", "unsafe"])
+def test_start_handles_snapshot_contention_within_existing_deadline(tmp_path, monkeypatch, outcome):
+    state = private_directory(tmp_path / "instance")
+    config = Config(startup_seconds=2)
+    clock = SimpleNamespace(now=0.0)
+    stop_requests = []
+    attempts = []
+    generation = "test-generation"
+
+    def status(_state):
+        attempts.append(clock.now)
+        if outcome == "unsafe":
+            raise OperationError("Archivo de instancia inseguro: status.json.")
+        if outcome == "ready" and len(attempts) == 2:
+            return {"generation": generation, "phase": "running"}
+        raise config_module.JsonSnapshotBusy("Archivo de instancia inestable: status.json.")
+
+    monkeypatch.setattr(services, "running", lambda _: False)
+    monkeypatch.setattr(services, "load_config", lambda _: config)
+    monkeypatch.setattr(services, "commands", lambda *_: {})
+    monkeypatch.setattr(services, "available_ports", lambda _: nullcontext())
+    monkeypatch.setattr(services, "uuid4", lambda: SimpleNamespace(hex=generation))
+    monkeypatch.setattr(services, "time", SimpleNamespace(
+        monotonic=lambda: clock.now, sleep=lambda _: setattr(clock, "now", clock.now + 1),
+    ))
+    monkeypatch.setattr(services.subprocess, "Popen", lambda *a, **k: SimpleNamespace(poll=lambda: None))
+    monkeypatch.setattr(services, "status", status)
+    monkeypatch.setattr(services, "stop", lambda _: stop_requests.append(read_json(state / "stop.request")))
+
+    if outcome == "ready":
+        assert services.start(state)["phase"] == "running"
+        assert attempts == [0, 1]
+        assert stop_requests == []
+    else:
+        message = "plazo" if outcome == "timeout" else "inseguro"
+        with pytest.raises(OperationError, match=message):
+            services.start(state)
+        assert attempts == list(range(10 if outcome == "timeout" else 1))
+        assert stop_requests == [True]
+
+
+def test_read_json_refuses_fifo_without_blocking(tmp_path):
+    path = private_directory(tmp_path / "instance") / "status.json"
+    os.mkfifo(path, 0o600)
+    os.chmod(path, 0o600)
+    with pytest.raises(OperationError, match="inseguro"):
+        read_json(path)
+
+
+def test_read_json_survives_concurrent_atomic_replacement(tmp_path):
+    path = private_directory(tmp_path / "instance") / "status.json"
+    write_json(path, {"n": 0})
+
+    def writer():
+        for value in range(400):
+            write_json(path, {"n": value})
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        writing = pool.submit(writer)
+        for _ in range(1_000):
+            snapshot = read_json(path)
+            assert isinstance(snapshot, dict) and isinstance(snapshot.get("n"), int)
+        writing.result()
 
 
 @pytest.mark.parametrize("value", [None, [], "running"])
