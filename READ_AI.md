@@ -477,3 +477,6 @@ Santiago: cotejo final R3 #188 `b900215` reservado (RES-S-R3-CORRECTION-FINAL-20
 
 
 - #197 sincronizada una vez tras conformidad R3 de Miguel; head `76a78f93cf79970974e8e301a1cbf178cfbe8d68`, base `ead4a2547dd0e115e7f751c8a029a16e6eca9e27`, diff exacto de dos blobs, criterio T01 único cambio de estado, 8/25 candidato. CI del head nuevo pendiente; no merge ni aumento oficial. #205 10/12 en último corte, no integrar antes de #197. Prioridad siguiente optimización geométrica aislada y adquisición conforme.
+
+
+- Santiago #197 integrada `9bdcc3170374ed0b4a1c1c6b184bd4300509465c`, head `76a78f93cf79970974e8e301a1cbf178cfbe8d68`, 12/12 checks success, dos blobs iguales al head revisado por Miguel `49f3453`. T01 integrado, 8/25 (32%); no evidencia de eficacia, no otros criterios. #205 12/12 en base anterior; requiere sincronización con main y nuevos controles.
