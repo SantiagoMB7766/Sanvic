@@ -40,6 +40,25 @@ plantear una demo asíncrona. Taxonomía, evaluación independiente #50–#52,
 TTL/custodia de producción y piloto #56 requieren sus propios criterios
 y autorizaciones. Consultar la [matriz operativa](MVP_CONTRACT_FREEZE.md#matriz-de-decisiones-operativas-de-48).
 
+### Revalidación de la puerta B — 10 de diciembre de 2026
+
+En `f97717d`, macOS 27.2.1 ARM64, Python 3.12.15, SQLite 3.53.1 y
+Node 26.14.0, se instalaron ambos locks y pasaron los 233 casos focales,
+la comprobación del contrato frontend y el caso Chromium de ingesta,
+revisión y auditoría tras reinicio. El adaptador, fixture y ambos locks
+coinciden con los de `c7e8037`. La suite comprueba fixture v1 y API v1;
+queda pendiente la compatibilidad con un futuro productor.
+
+La regresión adicional `test_adapter_confirms_lost_commit_after_api_restart`
+usa el fixture compartido y descarta la primera respuesta tras el `201`.
+El adaptador reintenta sobre una aplicación FastAPI nueva con el mismo
+archivo SQLite y recibe `200` con la misma alerta. Se verifica el rechazo
+de revisión con rol de lectura, la persistencia de la revisión autorizada
+tras otro reinicio, un solo evento y una sola entrada de auditoría, e
+integridad y claves foráneas correctas. El fallo de transporte se simula
+con `TestClient`; Chromium cubre por separado el recorrido HTTP local
+con reinicio de proceso. Los 234 casos focales pasan con esta regresión.
+
 ### Receta histórica de puerta B: fuente y entorno verificables
 
 Santiago ya verificó [216 pruebas focales sobre blobs exactos](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7526087960).
