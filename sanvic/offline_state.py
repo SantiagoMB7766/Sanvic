@@ -86,9 +86,10 @@ def state_step(state: State, candidate: tuple[float, float] | None, *,
         raise ValueError('Invalid state step')
     if state.lost and state.gap >= max_gap:
         return StateStep(state, None, None, 'terminal_omission')
-    f = np.eye(4)
-    f[:2, 2:] = np.eye(2)*dt
-    g = np.vstack((np.eye(2)*(.5*dt**2), np.eye(2)*dt))
+    f = np.array(((1., 0., dt, 0.), (0., 1., 0., dt),
+                  (0., 0., 1., 0.), (0., 0., 0., 1.)))
+    half_dt2 = .5*dt**2
+    g = np.array(((half_dt2, 0.), (0., half_dt2), (dt, 0.), (0., dt)))
     mean = f @ state.mean
     cov = f @ state.covariance @ f.T + acceleration_std**2 * (g @ g.T)
     cov = (cov + cov.T)*.5
@@ -102,7 +103,8 @@ def state_step(state: State, candidate: tuple[float, float] | None, *,
                          predicted if gap <= max_gap else None, reason,
                          predicted=predicted if gap <= max_gap else None)
     innovation = np.asarray(candidate) - mean[:2]
-    r = np.eye(2)*measurement_std**2*scale
+    measurement_variance = measurement_std**2*scale
+    r = np.array(((measurement_variance, 0.), (0., measurement_variance)))
     s = cov[:2, :2] + r
     nis = float(innovation @ np.linalg.solve(s, innovation))
     if not isfinite(nis) or nis > gate_nis:

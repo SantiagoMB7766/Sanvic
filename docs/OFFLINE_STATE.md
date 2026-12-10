@@ -36,3 +36,41 @@ Semilla NumPy 20261210, 60 secuencias de 36 actualizaciones por escenario (360 s
 En modelo coincidente RMSE raw→estimate fijo .712253→.555967 px, adaptativo .712432→.556358 px. Mayor ruido: fijo 1.94201→1.77248 px, adaptativo 1.94447→1.59143 px, pero cobertura muy baja y conjuntos admitidos distintos. Atípico aislado 0/60 falsas correspondencias admitidas por cada método; 60 outliers programados, algunas secuencias ya perdidas. Oclusiones explícitas 0/240 observadas; no detector de oclusión automático. Deriva falsa: 1556/1680 y 1543/1680 falsas correspondencias admitidas; RMSE filtrado 10.25879 y 10.27696 px, respectivamente. Ambos fallan frente al distractor cinemáticamente plausible. No promover adaptación ni filtro como default, probabilidad de identidad o evidencia de continuidad. No declarar calibración de vídeo ni métricas de evento. T02–T04 permanecen pendientes.
 
 17 pruebas nuevas + 12 regresiones #220, 29/29 local. Blobs 536760ae57afbcd0bba222de2f3b2f7ac39b79f8 y afe3a1f586ee0e9649ae421723e06cdf63cc48e0. DNS impide checkout/lock completo local; Ruff no instalado, CI requerida. Script y trazas privadas no publicar. Sin nuevo criterio.
+
+
+## Construcción directa de matrices estructuradas — 2026-12-10
+
+RES-S-STATE-ALLOC-20261210. F, G y R se construyen directamente
+sin identidades pequeñas, productos por escala y vstack intermedios;
+misma estructura, dtype float64, operaciones de predicción, solución
+NIS, Joseph y pérdida terminal. No se combinan las soluciones
+lineales, ni se cambian umbrales, validación o contrato.
+
+Cotejo contra blob 536760ae57afbcd0bba222de2f3b2f7ac39b79f8:
+10.100/10.100 pasos con iguales razones, observaciones, predicciones,
+estimaciones, NIS, escala y estado, y bytes idénticos de media y
+covarianza. NumPy RNG 20261210: 480 secuencias de 20 pasos con
+dt uniforme [.01,2], ruido de posición .15, aceleración [.01,1],
+ruido de medición [.1,2], adaptación alterna, gaps 0–4; cuatro
+variantes (limpia, falta, atípico, soporte insuficiente); otros
+500 pasos con covarianzas positivas no diagonales z @ z.T + .1 I,
+dt [.001,10], ruido [.001,3]. Razones: 5059 admisiones, 119 ausencias,
+4681 terminales, 121 rechazos NIS y 120 soportes insuficientes.
+26/26 pytest, 9 regresiones nuevas, incluida igualdad de umbral y
+covarianza cruzada; compileall correcto.
+
+Medianas en microsegundos por llamada, nueve tandas alternas de
+800 llamadas por variante y condición; estado inicial fijo en
+(0,0), dt .4, ruido de medición .5, aceleración .2, gate 9.21,
+adaptación activa, candidatos (.2,.3), None y (100,100).
+Linux x86_64, Python3.13.5, NumPy2.3.5, OpenBLAS un hilo.
+
+| Condición | Antes (µs) | Después (µs) |
+| --- | ---: | ---: |
+| Admitida | 110.086656 | 96.114898 |
+| Ausente | 64.314909 | 54.208449 |
+| Rechazada | 77.452196 | 65.022524 |
+
+No se midió RSS, energía, latencia end-to-end ni precisión en vídeo.
+No checkout integral, lock, Ruff o auditoría local; CI exigida.
+Sin uso de anotaciones humanas para ajuste ni cierre T02–T04.

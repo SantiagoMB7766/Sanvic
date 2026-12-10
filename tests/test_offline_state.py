@@ -100,3 +100,46 @@ def test_noise_scale_floor():
         r = step(s, (0., 0.), adaptive=True)
         s = r.state
     assert s.noise_scale == .5
+
+
+@pytest.mark.parametrize('dt', [.001, .4, 1, 10.])
+@pytest.mark.parametrize('adaptive', [False, True])
+def test_structured_matrices_against_reference(dt, adaptive):
+    from sanvic.offline_state import State
+
+    # Non-diagonal covariance: preserve cross-axis and velocity terms.
+    z = np.array([[1., 2., 0., 1.], [2., 0., 1., 1.],
+                  [0., 1., 1., 2.], [1., 2., 1., 0.]])
+    state = State(np.array([2., 3., .2, -.1]), z @ z.T + np.eye(4), 1.7)
+    p = (2.5, 2.9)
+    f = np.eye(4)
+    f[:2, 2:] = np.eye(2)*dt
+    g = np.vstack((np.eye(2)*(.5*dt**2), np.eye(2)*dt))
+    mean = f @ state.mean
+    cov = f @ state.covariance @ f.T + .2**2 * (g @ g.T)
+    cov = (cov + cov.T)*.5
+    innovation = np.asarray(p) - mean[:2]
+    scale = state.noise_scale if adaptive else 1.
+    r = np.eye(2)*.5**2*scale
+    s = cov[:2, :2] + r
+    nis = float(innovation @ np.linalg.solve(s, innovation))
+    k = np.linalg.solve(s, cov[:2, :]).T
+    expected_mean = mean + k @ innovation
+    a = np.eye(4)
+    a[:, :2] -= k
+    expected_cov = a @ cov @ a.T + k @ r @ k.T
+    expected_cov = (expected_cov + expected_cov.T)*.5
+    result = step(state, p, dt=dt, adaptive=adaptive)
+    assert result.nis == nis
+    np.testing.assert_array_equal(result.state.mean, expected_mean)
+    np.testing.assert_array_equal(result.state.covariance, expected_cov)
+    assert not result.state.mean.flags.writeable
+    assert not result.state.covariance.flags.writeable
+
+
+def test_gate_boundary_preserved():
+    p = (1., 2.)
+    accepted = step(init(), p)
+    assert accepted.nis is not None
+    assert step(init(), p, gate_nis=accepted.nis).reason == 'visual_candidate'
+    assert step(init(), p, gate_nis=float(np.nextafter(accepted.nis, 0))).reason == 'innovation_rejected'
