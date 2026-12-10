@@ -20,3 +20,21 @@ Comparación de la misma implementación, banco completo frente a truncar privad
 | Hasta nueve | 450/450 | 450 | 0 | 33,030328 | 36,873340 |
 
 El coste mediano observado aumenta unas 9,19 veces; las distribuciones de llamadas no son equivalentes porque la plantilla única termina al perder. No se afirma latencia extremo a extremo, potencia, energía, RSS, precisión real, superioridad frente a #204 ni velocidad operativa. No se ejecutó el nuevo banco sobre el vídeo privado en esta sesión; #203/#204 son evidencia anterior. No incorporar el banco a producción. Próximo: estudiar banco más pequeño, coste con igual conjunto de llamadas, o región interior común con correlación nativa, manteniendo el control global de competidores; validar transformaciones fuera de rejilla, escenarios conformes y referencias independientes. No cierre T02/O01/O02 ni cambio de criterios.
+
+
+## Backend integral opt-in (2026-12-10)
+
+Base `da77a6a00225625b3aa1f29bffdfa93def759673`. `use_integral_moments=True` precalcula soportes rectangulares y comparte dos integrales float64 por actualización; cada variante soportada necesita una correlación nativa para el numerador en vez de tres. Soportes no representables conservan la referencia por correlación. La opción es bool estricta y False por defecto. Se conserva la búsqueda global de rival, pérdida terminal y demás guardas. Se liberan soportes al cerrar. La varianza integral se calcula en float64 y convierte a float32 antes de la normalización existente; no equivale bit a bit a la referencia float32. Pueden aparecer diferencias cerca de umbrales de textura, puntuación, empate o separación; no es un punto operativo ni se cambia el runtime. Dos tablas float64 de hasta 176² ocupan 495.616 bytes de payload y dos superficies float64 de 65² 67.600 bytes (sin temporales, objetos Python ni RSS); es un intercambio de memoria temporal por cómputo, no una reducción demostrada de memoria total.
+
+43 focales locales (21 existentes y 22 nuevas), Python 3.13.5, OpenCV 4.13.0, NumPy 2.3.5, Linux x86_64; código base exacto y ObservationRef reconstruido, no checkout/lock completo por DNS. Pruebas de paridad con poses dentro y fuera de rejilla, ausencia, borde, rivales, huecos, desconocido, fallback y cierre. CI completa requerida.
+
+Medición de update completo (no decodificación, resize ni inicialización), un hilo OpenCV y OpenCL off. Sintético: mismos helpers frame/start, 16 pares ángulo (0,-15,15,7) y escala (1,.85,1.15,.93), cuatro posiciones (62,59), (64,60), (66,61), (68,60), ganancia .8, offset 15, ref 10i ns. Dos órdenes alternos referencia/integral e integral/referencia; reiniciar por trayectoria y detener al perder. 128 oportunidades por backend, 86 llamadas equivalentes, 72 candidatos y 14 rechazos de apariencia, cero divergencias de centro/motivo en las llamadas. Máximas diferencias absolutas entre candidatos: error 6,56e-7, separación 6,86e-7. Los datos se repiten y no son observaciones independientes.
+
+Privado exploratorio: tres ventanas consecutivas de doce frames visualmente revisados, objeto inmóvil y sin personas visibles en esas muestras; primer frame semilla de parche de objeto de 24×40 px a resolución 360×640, radio 12, separación espacial 3, error .12, separación .03, textura .025, gap 100 ms. Tiempos de posición del decodificador monotónicos, no auditoría PTS. Dos órdenes con reinicio por ventana: 66 llamadas equivalentes, todos candidatos en ambos, cero divergencias de centro/motivo; diferencias máximas 5,07e-7 y 6,86e-7. No es ground truth ni prueba de movimiento, cruce, reidentificación o exactitud. No publicar medios, identificadores, coordenadas ni rutas privadas. No admitir formalmente al corpus. 
+
+| Ensayo | Llamadas por backend | Mediana referencia / integral (ms) | p95 referencia / integral (ms) |
+| --- | ---: | ---: | ---: |
+| Sintético | 86 | 79,864 / 29,387 | 88,220 / 32,495 |
+| Privado exploratorio | 66 | 91,024 / 33,184 | 103,765 / 38,385 |
+
+Medición local puntual, no latencia de sistema, RSS, energía, precisión ni garantía de paridad general. No cierre de T02/O01/O02. Próximos: estudiar límites numéricos de decisión y secuencias móviles privadas con referencias de objeto independientes, sin seguimiento humano ni reanudar después de pérdida.

@@ -82,3 +82,55 @@ def test_bank_bounded_and_close():
     model.close()
     model.close()
     assert not model._bank
+
+
+@pytest.mark.parametrize("angle,scale", [(a, s) for a in (0, -15, 15, 7) for s in (1., .85, 1.15, .93)])
+def test_integral_bank_decision_parity(angle, scale):
+    reference, candidate = start(), start(use_integral_moments=True)
+    assert all(s is not None for s in candidate._supports)
+    for index, center in enumerate(((62, 59), (64, 60), (66, 61), (68, 60)), 1):
+        image = frame(center, angle=angle, scale=scale, gain=.8, offset=15)
+        ref = ObservationRef("lab", index*10, index)
+        expected = reference.update(ref, image, scene_valid=True)
+        actual = candidate.update(ref, image, scene_valid=True)
+        assert (actual.center, actual.reason) == (expected.center, expected.reason)
+        if actual.center is None:
+            assert not candidate._bank and not candidate._supports
+            break
+        assert actual.error == pytest.approx(expected.error, abs=1e-5)
+        assert actual.separation == pytest.approx(expected.separation, abs=1e-5)
+
+
+@pytest.mark.parametrize("centers,reason", [((), "appearance_mismatch"),
+    (((44, 60),), "search_edge"), (((49, 60), (71, 60)), "ambiguous_match")])
+def test_integral_rejection(centers, reason):
+    model = start(use_integral_moments=True)
+    assert model.update(ObservationRef("lab", 10, 1), frame(*centers), scene_valid=True).reason == reason
+    assert not model._bank and not model._supports
+
+
+@pytest.mark.parametrize("index,valid,reason", [(2, True, "missing_or_unordered_observation"),
+    (1, False, "unknown_scene")])
+def test_integral_guard(index, valid, reason):
+    model = start(use_integral_moments=True)
+    assert model.update(ObservationRef("lab", 10, index), frame((60, 60)), scene_valid=valid).reason == reason
+    assert not model._bank and not model._supports
+
+
+def test_integral_opt_in_and_fallback(monkeypatch):
+    import sanvic.offline_geometric as geometric
+
+    assert all(s is None for s in start()._supports)
+    with pytest.raises(ValueError):
+        start(use_integral_moments=1)
+
+    def unsupported(mask):
+        raise ValueError("unsupported")
+
+    monkeypatch.setattr(geometric, "RectangularMask", unsupported)
+    model = start(use_integral_moments=True)
+    assert all(s is None for s in model._supports)
+    ref, image = ObservationRef("lab", 10, 1), frame((63, 58))
+    assert model.update(ref, image, scene_valid=True) == start().update(ref, image, scene_valid=True)
+    model.close()
+    assert not model._supports
