@@ -1,0 +1,77 @@
+name: Santiago Windows thread comparison laboratory
+on:
+  push:
+    branches:
+      - test/santi-windows-thread-profile
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d88d248cedb388120786f9a8ea8c74f7bee2b5f6
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.10'
+      - name: Verify checkout and install locked environment
+        run: |
+          if ((git rev-parse HEAD) -ne 'd88d248cedb388120786f9a8ea8c74f7bee2b5f6') { throw 'Wrong checkout' }
+          python -m venv .venv
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $p = '.\.venv\Scripts\python.exe'
+          & $p -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $p -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $p -m pip check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $p -m pytest -q tests/test_preview_latency_experiment.py tests/test_webcam_demo_launcher.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Acquire verified model explicitly
+        run: |
+          New-Item -ItemType Directory -Force models/public | Out-Null
+          $p = 'models/public/yolox_s.onnx'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox/object_detection_yolox_2022nov.onnx' -OutFile $p
+          if ((Get-Item $p).Length -ne 35858002 -or (Get-FileHash $p -Algorithm SHA256).Hash -ne 'c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063') { throw 'Wrong weights' }
+      - name: Compare one and two threads on synthetic source
+        run: |
+          @'
+          import hashlib, json, os, platform, statistics, subprocess, sys
+          import cv2, numpy
+          model = "models/public/yolox_s.onnx"
+          print(json.dumps({"host": platform.machine(), "os": platform.system(), "cpu_count": os.cpu_count(), "python": platform.python_version(), "opencv": cv2.__version__, "numpy": numpy.__version__}))
+          results = {1: [], 2: []}
+          for rep, order in enumerate(((1, 2), (2, 1), (1, 2)), 1):
+              for n in order:
+                  raw = subprocess.check_output([sys.executable, "docs/experiments/042-preview-latency.py", "--seconds", "12", "--model", model, "--profile", "balanced", "--threads", str(n)], text=True, timeout=120)
+                  r = json.loads(raw)
+                  assert r["input_frames"] == 300 and r["inferred_frames"] > 0
+                  assert r["environment"]["opencv_threads_reported"] == n
+                  assert r["model_sha256"] == "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063"
+                  results[n].append(r)
+                  print(json.dumps({"rep": rep, "threads": n, "frames": r["input_frames"], "inferred": r["inferred_frames"], "detections": r["detections_counted_across_frames"], "p50_inferred_ms": r["groups"]["inferred"]["stages"]["frame_total"]["p50_ms"], "p99_all_ms": r["groups"]["all"]["stages"]["frame_total"]["p99_ms"], "cpu": r["cli_cpu_seconds"], "rss": r["resources"]["process_peak_rss_bytes"]}, allow_nan=False), flush=True)
+          assert len({(r["input_frames"], r["inferred_frames"], r["detections_counted_across_frames"]) for rows in results.values() for r in rows}) == 1
+          for n, rows in results.items():
+              def med(group, stage, key):
+                  return statistics.median(r["groups"][group]["stages"][stage][key] for r in rows)
+              print("SUMMARY", json.dumps({"threads": n, "p50_inferred_ms": med("inferred", "frame_total", "p50_ms"), "p99_all_ms": med("all", "frame_total", "p99_ms"), "p95_noninferred_ms": med("not_inferred", "frame_total", "p95_ms"), "cpu_seconds": statistics.median(r["cli_cpu_seconds"] for r in rows), "rss": [r["resources"]["process_peak_rss_bytes"] for r in rows]}, allow_nan=False), flush=True)
+          for source in ("synthetic_stop_sign", "synthetic"):
+              hashes = []
+              for n in (1, 2):
+                  r = json.loads(subprocess.check_output([sys.executable, "-m", "sanvic.cli", "--source", source, "--seconds", "12", "--model", model, "--opencv-threads", str(n)], text=True, timeout=120))
+                  o = r["object_detection"]
+                  assert r["environment"]["opencv_threads_reported"] == n
+                  assert o["frames_inferred"] == len(o["observations"]) and o["evicted_frames"] == 0
+                  canonical = json.dumps(o["observations"], sort_keys=True, separators=(",", ":"), allow_nan=False)
+                  hashes.append(hashlib.sha256(canonical.encode()).hexdigest())
+                  print("PARITY", json.dumps({"source": source, "threads": n, "inferred": o["frames_inferred"], "detections": o["detections_counted_across_frames"], "sha256": hashes[-1]}), flush=True)
+              assert hashes[0] == hashes[1]
+          '@ | .\.venv\Scripts\python.exe -
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
