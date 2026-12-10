@@ -24,3 +24,43 @@ En el recorte original, la ventana previamente rechazada por textura .021095 ini
 Además se revisaron las otras seis grabaciones originales, cinco muestras distribuidas por vídeo (30 muestras), acceso por índices aproximados del decodificador, no auditoría PTS. Escenarios estático, desplazamientos en ambos sentidos, retorno, oclusión y distractor doble; no se observa marca de línea en dichas muestras. Sirven para apariencia y pérdidas, no certifican positivos físicos del protocolo. Se conserva expediente privado de esta sesión (scripts, anotaciones previas y resultados, sin medios), verificado no compartido en Drive. No publicar identificadores, coordenadas ni hashes de grabaciones.
 
 No cerrar T02–T04; siguiente: ampliar anotaciones de desplazamientos de objetos en las ventanas restantes, definir un proxy de ancla con incertidumbre explícita, contrastar repetición y estabilidad con distractores, preparar integración experimental de geometría con abstención, sin promover una asociación de apariencia a continuidad certificada. No cambiar el funcionamiento predeterminado.
+
+
+## Ranking perezoso de anclas — 2026-12-10
+
+RES-S-SEED-RANK-20261210. Para k candidatos válidos, el máximo por
+tensor/varianza, mínimo por distancia y primer índice de fila se
+obtienen con hasta tres filtrados lineales. Si el primer parche supera
+la comprobación existente de desviación típica float32, no se ordena
+el resto: O(k) ranking en el caso común frente a O(k log k). Si falla,
+se ordenan los restantes con el criterio original, O(k log k) peor
+caso. Se mantienen los desempates, los umbrales, el cálculo de momentos
+y las comprobaciones exactas de textura. Memoria auxiliar O(k);
+no se ha medido RSS ni ahorro total de memoria.
+
+99 pruebas focales aprobadas (4,42 s): selector, evaluación de anclas y
+geometría, incluidas seis pruebas nuevas de orden con empates,
+equivalencia de orden completo y evaluación perezosa. Fuentes del
+ZIP #214 con blobs de base cotejados con GitHub; Python 3.13.5 Linux
+x86_64, NumPy 2.3.5, OpenCV 4.13.0. No checkout integral, lock, Ruff ni
+auditoría local; CI exigida.
+
+Ensayo sintético: semilla RNG 20261210; 240 casos de imágenes 280x280,
+ROI cuadradas de lado 32/64/96/128, parche 8/16/24/32/64, radio 2/12/32,
+textura .01/.025/.1/.3, variantes de ruido, plano, gradiente, textura
+débil y damero. Resultados exactos en 240/240 (73 semillas, 167
+abstenciones), incluida caja, textura y puntuación tensorial.
+Medición del selector completo, un hilo OpenCV y OpenCL off, ruido
+aleatorio fijo por tamaño, parche 16, radio 12, textura .025, 9 tandas
+de 100 llamadas por variante, orden alterno, mediana por llamada:
+
+| Lado ROI | Antes (ms) | Después (ms) | Factor |
+| --- | ---: | ---: | ---: |
+| 32 | .149903 | .136243 | 1.10 |
+| 64 | .521020 | .239601 | 2.17 |
+| 96 | 1.727107 | .477006 | 3.62 |
+| 128 | 3.467575 | .682423 | 5.08 |
+
+No se midieron consumo energético, RSS, inferencia neuronal ni
+precisión real del seguimiento. No se usaron las anotaciones humanas
+para ajustar el selector. No cambia runtime, contrato ni criterios.
