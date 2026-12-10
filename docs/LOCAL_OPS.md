@@ -43,6 +43,8 @@ Por defecto, todo se guarda en `data/local-ops/`, ignorado por Git. Para una ubi
 
 El directorio es `0700`. Los tokens de 24 horas y verificadores están en archivos `0600`, separados de la configuración. Las generaciones antiguas quedan privadas e inactivas una vez arrancado el backend con la nueva. No reutilices el directorio de una demo previa para probar una configuración alternativa.
 
+Los archivos de estado se escriben en un temporal privado y se sustituyen de forma atómica. La lectura abre el archivo sin seguir enlaces, valida propietario, modo, tipo regular y un único enlace sobre el mismo descriptor y lee de él, sin una comprobación de ruta separada de la apertura. Si el reemplazo retira el inodo justo entre la apertura y la comprobación, el lector reintenta un número acotado de veces; un archivo persistente con enlaces múltiples o permisos incorrectos se rechaza. Un fallo transitorio no se convierte en estado válido ni relaja los controles.
+
 ## Gestionar y diagnosticar
 
 El [ensayo de barrera durable](DURABLE_ADMISSION.md) usa exclusivamente el perfil sintético desechable opt-in.

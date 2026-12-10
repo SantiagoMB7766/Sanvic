@@ -12,6 +12,7 @@ import pytest
 pytestmark = pytest.mark.skipif(sys.platform not in ("darwin", "linux"), reason="POSIX supervisor")
 pytest.importorskip("fastapi")
 
+from sanvic.local_ops import config as config_module
 from sanvic.local_ops import install, services
 from sanvic.local_ops.config import Config, OperationError, load_config, lock, private_directory, read_json, write_json
 
@@ -59,6 +60,59 @@ def test_local_json_limit_counts_bytes_actually_read(tmp_path):
     assert read_json(path) == {}
     path.write_bytes(exact_limit + b" ")
     assert read_json(path) is None
+
+
+def test_read_json_retries_inode_unlinked_by_atomic_replace(tmp_path, monkeypatch):
+    path = private_directory(tmp_path / "instance") / "status.json"
+    write_json(path, {"phase": "running"})
+    real_fstat = os.fstat
+    retired = []
+
+    def fake_fstat(descriptor):
+        info = real_fstat(descriptor)
+        if not retired:
+            retired.append(info.st_ino)
+            fields = list(info)
+            fields[3] = 0
+            return os.stat_result(fields)
+        return info
+
+    monkeypatch.setattr(config_module.os, "fstat", fake_fstat)
+    assert read_json(path) == {"phase": "running"}
+    assert retired
+
+
+def test_read_json_does_not_follow_links(tmp_path):
+    target = tmp_path / "target.json"
+    write_json(target, {"phase": "running"})
+    path = private_directory(tmp_path / "instance") / "status.json"
+    path.symlink_to(target)
+    with pytest.raises(OperationError, match="inseguro"):
+        read_json(path)
+    assert target.read_text()
+
+
+def test_read_json_survives_concurrent_atomic_replacement(tmp_path):
+    path = private_directory(tmp_path / "instance") / "status.json"
+    write_json(path, {"n": 0})
+    done = []
+
+    def writer():
+        for value in range(400):
+            write_json(path, {"n": value})
+        done.append(True)
+
+    thread = Thread(target=writer)
+    thread.start()
+    reads = 0
+    try:
+        while not done and reads < 5_000:
+            snapshot = read_json(path)
+            assert isinstance(snapshot, dict) and isinstance(snapshot.get("n"), int)
+            reads += 1
+    finally:
+        thread.join()
+    assert reads > 100
 
 
 @pytest.mark.parametrize("value", [None, [], "running"])
