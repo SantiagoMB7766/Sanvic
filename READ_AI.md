@@ -474,3 +474,6 @@ Santiago: cotejo final R3 #188 `b900215` reservado (RES-S-R3-CORRECTION-FINAL-20
 
 
 - Santiago #205 R2 aislado: banco fijo de hasta 9 rotaciones/escalas, máscaras y correlación centrada, ancla (no caja, pose o identidad), rival espacial global y pérdida terminal. 21 focales locales, código `4920c090c5749ea8f771e27929ef68550238dee5`, tests `43bf33012d79a321bb2f40e1f2250a549aabd169`. 450/450 vs 50/450 centros exactos, llamadas 450/130, medianas 33,030328/3,595356 ms en sintético favorable por diseño, p95 36,873340/4,192843 ms. No promover por coste y falta de evidencia real. 9×2×111² float32 = 887112 B payload máx. banco, no RSS; 27 correlaciones nativas/update, ROI acotada. CI pendiente, head `2bf8338a`. Sin nuevo procesamiento privado, no T02/O01/O02 ni avance oficial. #204 integrada; #197 aprobación de Miguel comprobada directamente, sincronización única y CI pendiente; 28% hasta merge.
+
+
+- #197 sincronizada una vez tras conformidad R3 de Miguel; head `76a78f93cf79970974e8e301a1cbf178cfbe8d68`, base `ead4a2547dd0e115e7f751c8a029a16e6eca9e27`, diff exacto de dos blobs, criterio T01 único cambio de estado, 8/25 candidato. CI del head nuevo pendiente; no merge ni aumento oficial. #205 10/12 en último corte, no integrar antes de #197. Prioridad siguiente optimización geométrica aislada y adquisición conforme.
