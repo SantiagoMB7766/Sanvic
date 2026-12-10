@@ -1,0 +1,79 @@
+name: Santiago analytic crossing laboratory
+on:
+  push:
+    branches:
+      - test/santi-crossing-analytic
+permissions:
+  contents: read
+jobs:
+  analytic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 43bd5a213d162f9db22bd70936a9c28e7d9a7026
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Evaluate exact candidate against analytic references
+        run: |
+          test "$(git rev-parse HEAD)" = 43bd5a213d162f9db22bd70936a9c28e7d9a7026
+          python - <<'PY'
+          import json, math, statistics
+          from collections import Counter
+          from fractions import Fraction
+          from sanvic.offline_crossing import OfflineCrossing
+          from sanvic.temporal import ObservationRef
+
+          step = 40_000_000
+          for stride in (1, 5, 25):
+              counts = Counter()
+              widths, delays = [], []
+              for velocity in (Fraction(1,5), Fraction(1,2), Fraction(1), Fraction(2), Fraction(4)):
+                  for phase in range(0, 40_000_000, 5_000_000):
+                      reference = 2_000_000_000 + phase
+                      for direction in (-1, 1):
+                          for scenario in ("positive", "return", "occluded"):
+                              machine = OfflineCrossing("lab", margin=0.08, max_gap_ns=80_000_000, max_crossing_ns=2_000_000_000)
+                              events = []
+                              for index in range(0, 101, stride):
+                                  t = index * step
+                                  position = Fraction(t-reference, 1_000_000_000)*velocity
+                                  center = direction*max(Fraction(-3,4), min(Fraction(3,4), position))
+                                  if scenario == "return":
+                                      center = -direction*min(Fraction(3,4), abs(position))
+                                  unknown = scenario == "occluded" and abs(position) <= Fraction(1,25)+velocity*Fraction(2,25)
+                                  bounds = None if unknown else (float(center-Fraction(1,25)), float(center+Fraction(1,25)))
+                                  d = machine.update(ObservationRef("lab", t, index), bounds, continuous=not unknown)
+                                  counts["observations"] += 1
+                                  counts["abstentions"] += d.kind == "abstain"
+                                  if d.kind == "event":
+                                      events.append(d)
+                                  else:
+                                      assert d.interval is None and not d.evidence_frame_indexes
+                              assert machine.close().kind == "abstain"
+                              counts[scenario+"_cases"] += 1
+                              if scenario == "positive":
+                                  matched = [e for e in events if e.direction == direction and e.interval.start_ns < reference < e.interval.end_ns]
+                                  assert len(matched) <= 1
+                                  counts["tp"] += bool(matched)
+                                  counts["fn"] += not matched
+                                  counts["unmatched_positive_events"] += len(events)-len(matched)
+                                  if matched:
+                                      e = matched[0]
+                                      i,j,k = e.evidence_frame_indexes
+                                      assert i*step == e.interval.start_ns and k*step == e.interval.end_ns and i < j < k
+                                      widths.append((e.interval.end_ns-e.interval.start_ns)/1e6)
+                                      delays.append((e.interval.end_ns-reference)/1e6)
+                              else:
+                                  counts[scenario+"_emissions"] += len(events)
+              assert counts["positive_cases"] == counts["return_cases"] == counts["occluded_cases"] == 80
+              assert not counts["unmatched_positive_events"] and not counts["return_emissions"] and not counts["occluded_emissions"]
+              if stride > 1:
+                  assert counts["tp"] == 0
+              else:
+                  assert 0 < counts["tp"] <= 80
+              print("ANALYTIC", json.dumps({"stride":stride,"fps":25/stride,**counts,"interval_width_median_ms":statistics.median(widths) if widths else None,"interval_width_max_ms":max(widths) if widths else None,"confirmation_delay_p95_ms":sorted(delays)[math.ceil(.95*len(delays))-1] if delays else None}, allow_nan=False), flush=True)
+          PY
