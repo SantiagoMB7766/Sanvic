@@ -6,6 +6,7 @@ from math import ceil, hypot
 import cv2
 import numpy as np
 
+from .offline_mask_moments import IntegralMoments, RectangularMask
 from .temporal import MAX_NS, ObservationRef
 
 
@@ -62,9 +63,11 @@ class OfflineGeometricAssociation:
     def __init__(self, ref: ObservationRef, frame: np.ndarray,
                  box: tuple[int, int, int, int], *, radius: int,
                  distinct_radius: int, max_error: float, min_separation: float,
-                 min_texture: float, max_gap_ns: int) -> None:
+                 min_texture: float, max_gap_ns: int,
+                 use_integral_moments: bool = False) -> None:
         h, w = _shape(frame)
-        if (type(ref) is not ObservationRef or type(radius) is not int
+        if (type(use_integral_moments) is not bool
+                or type(ref) is not ObservationRef or type(radius) is not int
                 or not 2 <= radius <= 32 or type(distinct_radius) is not int
                 or not 0 <= distinct_radius < radius
                 or any(type(v) not in (int, float) or not 0 < v <= 1
@@ -92,6 +95,16 @@ class OfflineGeometricAssociation:
                            if (v := _variant(patch, side, angle, scale, min_texture)) is not None)
         if not self._bank:
             raise ValueError("Insufficient variant texture")
+        supports: list[RectangularMask | None] = []
+        for variant in self._bank:
+            support = None
+            if use_integral_moments:
+                try:
+                    support = RectangularMask(variant.mask.astype(bool))
+                except ValueError:
+                    pass  # Keep the reference path for unsupported mask shapes.
+            supports.append(support)
+        self._supports = tuple(supports)
         self._center, self._previous = center, ref
         self._distinct, self._error = distinct_radius, max_error
         self._separation, self._texture, self._gap = min_separation, min_texture, max_gap_ns
@@ -104,6 +117,7 @@ class OfflineGeometricAssociation:
 
     def close(self) -> None:
         self._bank = ()
+        self._supports = ()
 
     def _lose(self, ref: ObservationRef, reason: str) -> GeometricCandidate:
         self.close()
@@ -138,12 +152,18 @@ class OfflineGeometricAssociation:
         m = self._side//2+r
         try:
             region = cv2.cvtColor(frame[y-m:y+m+1, x-m:x+m+1], cv2.COLOR_BGR2GRAY).astype(np.float32)/255
-            squared = region*region
+            moments = IntegralMoments(region) if any(s is not None for s in self._supports) else None
+            squared = region*region if any(s is None for s in self._supports) else None
             best = np.full((2*r+1, 2*r+1), np.inf, dtype=np.float32)
-            for v in self._bank:
-                total = cv2.matchTemplate(region, v.mask, cv2.TM_CCORR)
-                variance = cv2.matchTemplate(squared, v.mask, cv2.TM_CCORR)
-                variance -= total*total/v.count
+            for v, support in zip(self._bank, self._supports, strict=True):
+                if support is None:
+                    total = cv2.matchTemplate(region, v.mask, cv2.TM_CCORR)
+                    variance = cv2.matchTemplate(squared, v.mask, cv2.TM_CCORR)
+                    variance -= total*total/v.count
+                else:
+                    assert moments is not None
+                    total, square = moments.moments(support)
+                    variance = (square - total*total/v.count).astype(np.float32)
                 numerator = cv2.matchTemplate(region, v.centered, cv2.TM_CCORR)
                 if not all(np.isfinite(a).all() for a in (variance, numerator)):
                     return self._lose(ref, "invalid_match_surface")
@@ -159,7 +179,7 @@ class OfflineGeometricAssociation:
                 numerator *= .5
                 numerator[~valid] = np.inf
                 np.minimum(best, numerator, out=best)
-        except cv2.error:
+        except (cv2.error, ValueError):
             self.close()
             raise
         error, _, (dx, dy), _ = cv2.minMaxLoc(best)
