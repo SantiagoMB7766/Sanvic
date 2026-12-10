@@ -18,7 +18,7 @@ from uuid import uuid4
 from .frontend_release import active_dist
 
 from .config import (
-    ROOT, Config, OperationError, access_path, check_private_file, database_path,
+    ROOT, Config, JsonSnapshotBusy, OperationError, access_path, check_private_file, database_path,
     load_config, lock, read_json, write_json,
 )
 
@@ -351,20 +351,24 @@ def start(state: Path) -> dict:
     deadline = time.monotonic() + config.startup_seconds + 8
     try:
         while time.monotonic() < deadline:
-            snapshot = status(state)
+            try:
+                snapshot = status(state)
+            except JsonSnapshotBusy:
+                # The writer is active; a busy read proves neither readiness
+                # nor failure. Use the existing process and startup deadline.
+                snapshot = {}
             if snapshot.get("generation") == generation and snapshot["phase"] == "running":
                 return snapshot
             if process.poll() is not None:
                 reason = snapshot["reason"] if snapshot.get("generation") == generation else "supervisor_failed"
                 raise OperationError(f"Arranque fallido ({reason}). Consulta diagnose; comprueba instalación y puertos.")
             time.sleep(0.1)
-    except KeyboardInterrupt:
+        raise OperationError("El supervisor no completó el arranque en el plazo; se solicitó la parada.")
+    except (KeyboardInterrupt, OperationError, OSError, ValueError):
+        # Request stop even before a newly spawned supervisor acquires its lease.
         write_json(state / "stop.request", True)
         stop(state)
         raise
-    write_json(state / "stop.request", True)
-    stop(state)
-    raise OperationError("El supervisor no completó el arranque en el plazo; se solicitó la parada.")
 
 
 def stop(state: Path) -> None:

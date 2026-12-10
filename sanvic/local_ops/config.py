@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import secrets
 import stat
+import time
 
 from sanvic.backend.config import Settings
 
@@ -19,11 +20,15 @@ ROLES = {"ingest": "ingest", "reader": "reader", "reviewer": "reviewer", "audit"
 _MAX_JSON_BYTES = 64 * 1024
 # An atomic replace can retire the inode between open and fstat. Retry only
 # for that transient state; a persistent or multiply-linked file is refused.
-_READ_ATTEMPTS = 5
+_JSON_RETRY_DELAYS_S = (0, .001, .002, .004, .008)
 
 
 class OperationError(Exception):
     """A message safe to display without raw service output."""
+
+
+class JsonSnapshotBusy(OperationError):
+    """Every validated descriptor was retired before it could be read."""
 
 
 def private_directory(path: Path) -> Path:
@@ -56,7 +61,9 @@ def _open_private(path: Path) -> int:
 def read_json(path: Path) -> object:
     # Validate and read through one descriptor. Checking the path and then
     # opening it separately races with write_json's atomic replace.
-    for _ in range(_READ_ATTEMPTS):
+    for delay in _JSON_RETRY_DELAYS_S:
+        if delay:
+            time.sleep(delay)
         descriptor = _open_private(path)
         try:
             info = os.fstat(descriptor)
@@ -81,7 +88,7 @@ def read_json(path: Path) -> object:
             return json.loads(data)
         except RecursionError:
             raise ValueError("JSON de instancia demasiado anidado.") from None
-    raise OperationError(f"Archivo de instancia inestable: {path.name}.")
+    raise JsonSnapshotBusy(f"Archivo de instancia inestable: {path.name}. Reintenta la consulta.")
 
 
 def write_json(path: Path, value: object) -> None:
