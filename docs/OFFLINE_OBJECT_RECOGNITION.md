@@ -1,10 +1,11 @@
 # Reconocimiento experimental por ejemplos
 
 La herramienta local aprende etiquetas de objetos inanimados a partir de
-recortes autorizados. Usa `ObjectPrototypes` sin modificarlo, no necesita
-COCO y recompone el catálogo en memoria en cada ejecución. El detector, la
+recortes autorizados. Usa `ObjectPrototypes` y no necesita COCO. Los modos
+de ejemplos y lotes construyen prototipos en memoria; el modo `catalog`
+permite guardar y recuperar sus sumas y recuentos. El detector, la
 asociación geométrica, el seguimiento y los formatos compartidos siguen
-independientes. No se guardan imágenes, embeddings ni prototipos.
+independientes. No se guardan imágenes ni embeddings individuales.
 
 ## Probar
 
@@ -161,6 +162,71 @@ SANVIC_RECOGNITION_MODEL=/ruta/local/mobilenetv3_small_100_Opset17.onnx \
   python -m pytest -q tests/test_offline_object_recognition.py
 ```
 
+### Catálogo persistente
+
+[DEC-M-RECOGNITION-CATALOG r1](https://github.com/SantiagoMB7766/Sanvic/commit/e9ae36ead89fed3a1655958c7028dba88cd92996)
+añade un modo local experimental para macOS y Linux. Desde la raíz del
+repositorio y con el entorno de Sanvic activo, indica los pesos ONNX
+aprobados y tres recortes PNG/JPEG locales de objetos inanimados:
+
+```bash
+MODEL=/ruta/local/mobilenetv3_small_100_Opset17.onnx
+EXAMPLE=/ruta/local/botella-ejemplo.jpg
+MORE=/ruta/local/otra-botella.jpg
+QUERY=/ruta/local/botella-consulta.jpg
+DIR=$(mktemp -d "$HOME/sanvic-recognition.XXXXXX")
+CAT="$DIR/objetos.json"
+
+python -m tools.recognition_lab catalog --file "$CAT" create
+python -m tools.recognition_lab catalog --file "$CAT" add --revision 0 \
+  --weights "$MODEL" --example "botella=$EXAMPLE"
+python -m tools.recognition_lab catalog --file "$CAT" list
+python -m tools.recognition_lab catalog --file "$CAT" add --revision 1 \
+  --weights "$MODEL" --example "botella=$MORE"
+python -m tools.recognition_lab catalog --file "$CAT" classify \
+  --weights "$MODEL" --image "$QUERY" --min-similarity 0.30 --min-margin 0.08
+python -m tools.recognition_lab catalog --file "$CAT" delete --revision 2 botella
+python -m tools.recognition_lab catalog --file "$CAT" recover --output "$DIR/recuperado.json"
+python -m tools.recognition_lab catalog --file "$DIR/recuperado.json" list
+```
+
+Cada invocación usa un proceso nuevo. `add` acepta varios `--example
+ETIQUETA=ARCHIVO` en una única transacción; cada etiqueta nueva se crea al
+darle su primer ejemplo. Consulta `list` para obtener la revisión de la
+siguiente mutación. Usa instancias y vistas distintas: el catálogo no
+guarda identidades de ejemplo para detectar duplicados entre sesiones.
+Los umbrales del ejemplo son diagnósticos; la consulta puede abstenerse.
+
+El JSON guarda solo identificación y compatibilidad del extractor, revisión,
+etiqueta, recuento y suma float64 original (hasta 64 categorías, 64 ejemplos
+por categoría, 1.024 valores por suma y 2 MiB por archivo). No guarda fotos,
+rutas, ejemplos únicos ni probabilidades. La suma no se renormaliza al
+restaurarla; una suma cancelada se conserva y no puntúa mientras su norma
+sea ≤ `1e-12 × count`. Se tolera redondeo de hasta `1e-12 × count` en la
+cota superior de la norma.
+
+Usa un directorio privado propio (modo `0700`) en un sistema de archivos
+local que soporte `flock`, reemplazo atómico y `fsync`. El bloqueo se
+mantiene hasta el final de la transacción; no borres `.recognition.lock`
+ni edites o muevas los archivos manualmente mientras se usan. El temporal
+privado se sincroniza antes de publicar y luego se sincroniza el
+directorio. Ante error de finalización tras publicar, comprueba la revisión
+antes de reintentar. Las pruebas inyectan fallos; no reproducen un corte
+eléctrico real. Una terminación brusca puede dejar un temporal privado
+inactivo; no se usa como revisión ni como copia de recuperación. Los
+temporales pueden acumularse con interrupciones repetidas: r1 no aplica
+una cuota de almacenamiento conjunta ni los limpia automáticamente.
+
+`recover` valida `objetos.json.previous` y escribe una copia con otro
+nombre en el mismo directorio, sin alterar el original ni la copia
+anterior. La lectura ordinaria rechaza los archivos inválidos. Borrar una
+etiqueta afecta al catálogo activo; la copia anterior puede conservarla y
+una recuperación explícita puede reintroducirla.
+La validación de la copia comprueba su formato y extractor; no acredita
+que pertenezca a la historia del catálogo activo. La recuperación de r1
+presupone un directorio privado que conserva la copia publicada por el
+propio catálogo, sin sustituciones manuales por copias de otro origen.
+
 ### SEM-01: recortes reales de desarrollo
 
 Se reutilizaron cuatro fotos BeerBB (CC BY-SA 4.0, cajas fuente, un grupo;
@@ -225,3 +291,18 @@ puede aportar si hay cajas aptas con clase errónea; un clasificador de
 recortes no recupera por sí solo un objeto sin caja. Comparar ambos en
 las mismas cajas, con referencias revisadas y distractores, antes de
 promover el laboratorio.
+
+Para el contraste está preparado un lote local de 12 originales YCB de
+seis instancias, con hoja ciega sin cajas ni etiquetas propuestas. Antes
+de inferir, completar la revisión humana de escena (cajas exhaustivas de
+Bottle, distractores, casos dudosos y decisión de admisión) y congelar la
+referencia. Sobre las mismas imágenes, conservar exports completos de
+ambos detectores y emparejar cajas sin exigir clase. Para cada caja de
+referencia revisada, conservar la etiqueta de la detección emparejada y el
+resultado del clasificador sobre ese recorte de referencia, con apoyo de
+instancias de otro grupo. Medir aparte la reclasificación sobre el recorte
+exacto de la caja del detector, cuando exista; incluir distractores
+revisados. Usar `recognition_diagnosis` solo en escenas admitidas con cero
+o una botella; separar las demás y no declararlas negativas. Reportar
+cajas ausentes o insuficientes, errores de clase y abstenciones; un acierto
+sobre una caja de referencia no acredita que el detector la localizara.

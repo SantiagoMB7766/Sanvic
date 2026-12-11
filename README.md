@@ -20,6 +20,7 @@ Detectar un objeto no permite concluir que se ha producido un hurto, una agresi�
 | Motor ligero | Cambios entre fotogramas, muestreo adaptativo y preprocesado dentro de 320 × 320 por defecto. Compensación global de luz y reset por hueco opcionales. |
 | Datos retenidos | Búfer JPEG con límites de edad, bytes e ítems; colas acotadas de metadatos de episodios y objetos. |
 | Objetos | Adaptadores CPU OpenCV DNN para exports concretos YOLOX-S y NanoDet FP32 opt-in; tamaño y SHA-256 verificados antes del parser. Cajas, clase y score, sin identidades. |
+| Reconocimiento de recortes | [Catálogo local experimental](docs/OFFLINE_OBJECT_RECOGNITION.md#catálogo-persistente) para aprender categorías, guardarlas y reconocer en otro proceso con MobileNetV3-Small. Solo laboratorio en macOS/Linux; falta contraste con referencias revisadas antes de valorar su uso en el motor. |
 | Inferencia selectiva | Por defecto sobre frames seleccionados, con máximo independiente de 1 inferencia/s. Ráfaga opcional con créditos compartidos, pico y enfriamiento; se solicita un hilo a OpenCV por defecto. |
 | Episodios | Quietud, corte por huecos de captura y cierre en el último fotograma observado. |
 | Alertas sintéticas | Cola Python acotada con deduplicación, confirmación o descarte manual y auditoría en memoria. [Ejemplo, límites y contrato](docs/decisions/0019-synthetic-alerts.md). |
@@ -166,6 +167,10 @@ aprende de recortes y evalúa por lote. En SEM-01 de desarrollo reconoció
 diez distractores con el catálogo original a 0,30/0,08. El siguiente paso
 es conseguir referencias de caja revisadas y contrastar el detector y el
 reconocedor sobre las mismas localizaciones, con nuevos grupos reservados.
+La [fase 4 de laboratorio](docs/VISUAL_CORPUS_004.md) amplió el catálogo en
+memoria a 17 clases y preparó 375 referencias. La mejora con 172 ejemplos
+fue menor en YCB y no recuperó aciertos en KITchen; falta revisión
+independiente y un test sellado antes de elegir umbrales.
 
 El segundo adaptador y la comparación aislada ya están implementados y medidos en [EXPERIMENTO_009.md](docs/EXPERIMENTO_009.md). NanoDet consume menos CPU/RSS en ese ensayo, pero pierde detecciones al punto operativo fijado; se conserva YOLOX-S. La herramienta de [auditoría de corpus](docs/CORPUS.md) ya está implementada y probada con datos sintéticos. El siguiente entregable es anotar y revisar las imágenes públicas ya adquiridas, importar la colección CVAT y ampliar fuentes/contextos con grupos y particiones revisados antes de inferir; ver [estado y comandos](docs/PUBLIC_CORPUS_001.md). La auditoría inicial ya refleja los 16 huecos existentes. Mantener separación entre admisión, detección, recall por frame y entrega de alertas. Los umbrales y la cadencia por defecto siguen iguales.
 
