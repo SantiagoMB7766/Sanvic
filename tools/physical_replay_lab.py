@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+from dataclasses import asdict
 from fractions import Fraction
 import hashlib
 import json
@@ -16,7 +17,7 @@ from zipfile import BadZipFile, ZipFile
 import cv2
 import numpy as np
 
-from sanvic.offline_physical_replay import replay_image_geometry
+from sanvic.offline_physical_replay import compare_image_reference, replay_image_geometry
 from sanvic.resources import peak_rss_bytes
 
 
@@ -88,7 +89,22 @@ def geometry_profile(path: Path) -> dict:
         cap.release()
 
 
-def run_package(package: Path) -> dict:
+def read_reference(path: Path) -> tuple[str, ...]:
+    with path.open('rb') as source:
+        raw = source.read(65537)
+    if len(raw) > 65536:
+        raise ValueError('reference_size')
+    record = json.loads(raw)
+    if (type(record) is not dict or record.get('profile') != 'image_projection_manual_v1'
+            or type(record.get('labels')) is not list or len(record['labels']) != 33
+            or any(type(label) is not str or label not in
+                   ('positive', 'negative', 'straddling', 'unknown') for label in record['labels'])):
+        raise ValueError('reference_profile')
+    return tuple(record['labels'])
+
+
+def run_package(package: Path, *, reference: Path | None = None) -> dict:
+    labels = read_reference(reference) if reference is not None else None
     cv2.setNumThreads(1)
     cv2.ocl.setUseOpenCL(False)
     with TemporaryDirectory(prefix='sanvic-replay-') as tmp:
@@ -125,7 +141,7 @@ def run_package(package: Path) -> dict:
                                        min_area_ratio=.75)
         wall, cpu = perf_counter_ns()-wall, process_time_ns()-cpu
         timings = sorted(r.duration_ns for r in report.rows)
-        return dict(kind='image_geometry_diagnostic', complete=report.complete,
+        result = dict(kind='image_geometry_diagnostic', complete=report.complete,
                     reason=report.reason, frames=len(report.rows), expected_frames=len(expected),
                     adjacent_hypotheses=sum(r.adjacent_hypothesis for r in report.rows),
                     side_counts=dict(Counter(r.side for r in report.rows)),
@@ -139,14 +155,18 @@ def run_package(package: Path) -> dict:
                     environment=dict(system=platform.system(), machine=platform.machine(),
                                      python=platform.python_version(), opencv=cv2.__version__,
                                      numpy=np.__version__, opencv_threads=cv2.getNumThreads()))
+        if labels is not None:
+            result['reference_agreement'] = asdict(compare_image_reference(report, labels))
+        return result
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('package', type=Path, help='Private local demo ZIP')
+    parser.add_argument('--reference', type=Path, help='Optional private manual image reference JSON')
     args = parser.parse_args()
     try:
-        result = run_package(args.package)
+        result = run_package(args.package, reference=args.reference)
     except (OSError, ValueError, TypeError, KeyError, BadZipFile, cv2.error, RuntimeError):
         print(json.dumps({'kind': 'image_geometry_diagnostic', 'reason': 'invalid_or_unreadable_package',
                           'physical_event_emitted': False}))

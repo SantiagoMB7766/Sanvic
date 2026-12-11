@@ -129,3 +129,65 @@ def replay_image_geometry(
               or ('interrupted_image_geometry' if interrupted else None)
               or ('image_bracket_only' if bracket is not None else 'no_unique_image_bracket'))
     return ReplayReport(tuple(rows), complete, reason, coverage, bracket)
+
+
+@dataclass(frozen=True, slots=True)
+class ReferenceAgreement:
+    known: int
+    unknown: int
+    matches: int
+    disagreements: int
+    omissions: int
+    bracket_status: str
+
+
+def compare_image_reference(report: ReplayReport, labels: tuple[str, ...]) -> ReferenceAgreement:
+    """Score manual image-plane labels AFTER replay, never as predictions.
+
+    Unknown labels do not establish absence or continuity. Missing predictions
+    count as omissions on known labels, including an unprocessed tail. A
+    consistent bracket is not physical contact, identity or calibrated error.
+    """
+    allowed = ('positive', 'negative', 'straddling', 'unknown')
+    if (type(report) is not ReplayReport or type(labels) is not tuple
+            or not 1 <= len(labels) <= 256
+            or any(type(label) is not str or label not in allowed for label in labels)
+            or len(report.rows) > len(labels)
+            or (report.complete and len(report.rows) != len(labels))
+            or any(row.index != i for i, row in enumerate(report.rows))):
+        raise ValueError('Invalid image reference')
+    matches = disagreements = omissions = unknown = 0
+    runs: list[tuple[str, int, int]] = []
+    for i, label in enumerate(labels):
+        if label == 'unknown':
+            unknown += 1
+            continue
+        if runs and runs[-1][0] == label:
+            runs[-1] = (label, runs[-1][1], i)
+        else:
+            runs.append((label, i, i))
+        bounds = report.rows[i].bounds if i < len(report.rows) else None
+        if bounds is None:
+            omissions += 1
+            continue
+        lo, hi = bounds
+        predicted = 'positive' if lo > 0 else 'negative' if hi < 0 else 'straddling'
+        if predicted == label:
+            matches += 1
+        else:
+            disagreements += 1
+    status = 'not_established'
+    pattern = tuple(run[0] for run in runs)
+    if pattern in (('positive', 'straddling', 'negative'),
+                   ('negative', 'straddling', 'positive')):
+        status = 'inconsistent'
+        if report.complete and report.image_bracket is not None:
+            start, touch, end = report.image_bracket
+            if (0 <= start < touch < end < len(report.rows)
+                    and report.rows[start].side == pattern[0]
+                    and report.rows[end].side == pattern[2]
+                    and start <= runs[0][2] and end >= runs[2][1]):
+                status = 'consistent'
+    elif unknown == 0 and pattern in (('positive',), ('negative',)):
+        status = 'no_crossing_observed' if report.image_bracket is None else 'unexpected_bracket'
+    return ReferenceAgreement(len(labels)-unknown, unknown, matches, disagreements, omissions, status)

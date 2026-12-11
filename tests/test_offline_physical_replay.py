@@ -94,3 +94,52 @@ def test_multiple_crossings():
 def test_invalid_schedule(schedule):
     with pytest.raises(ValueError):
         replay_image_geometry([], expected_ns=schedule, **PROFILE)
+
+
+@pytest.mark.parametrize('xs,labels', [
+    ((37, 31, 25, 19, 13), ('positive', 'unknown', 'straddling', 'unknown', 'negative')),
+    ((13, 19, 25, 31, 37), ('negative', 'unknown', 'straddling', 'unknown', 'positive')),
+])
+def test_reference_agreement_with_unknowns(xs, labels):
+    from sanvic.offline_physical_replay import compare_image_reference
+
+    agreement = compare_image_reference(run(xs), labels)
+    assert (agreement.known, agreement.unknown, agreement.matches,
+            agreement.disagreements, agreement.omissions) == (3, 2, 3, 0, 0)
+    assert agreement.bracket_status == 'consistent'
+
+
+def test_reference_disagreement_and_omissions_include_tail():
+    from sanvic.offline_physical_replay import compare_image_reference
+
+    report = run((37, None, 25, 19, 13), (0, 40, 81))
+    agreement = compare_image_reference(report, ('negative', 'positive', 'straddling',
+                                                  'unknown', 'positive'))
+    assert (agreement.known, agreement.unknown, agreement.matches,
+            agreement.disagreements, agreement.omissions) == (4, 1, 0, 1, 3)
+    assert agreement.bracket_status == 'not_established'
+
+
+def test_reference_does_not_restore_lost_bracket():
+    from sanvic.offline_physical_replay import compare_image_reference
+
+    report = run((37, 31, None, 19, 13))
+    agreement = compare_image_reference(report, ('positive', 'straddling', 'straddling',
+                                                  'straddling', 'negative'))
+    assert agreement.omissions == 1 and agreement.bracket_status == 'inconsistent'
+    assert report.image_bracket is None
+
+
+def test_reference_all_one_side():
+    from sanvic.offline_physical_replay import compare_image_reference
+
+    agreement = compare_image_reference(run((37, 38, 39)), ('positive',)*3)
+    assert agreement.matches == 3 and agreement.bracket_status == 'no_crossing_observed'
+
+
+@pytest.mark.parametrize('labels', [(), ('invalid',)*3, ('positive',)*2, ['positive']*3])
+def test_invalid_reference(labels):
+    from sanvic.offline_physical_replay import compare_image_reference
+
+    with pytest.raises(ValueError):
+        compare_image_reference(run((37, 38, 39)), labels)

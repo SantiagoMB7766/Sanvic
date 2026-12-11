@@ -48,3 +48,23 @@ def test_unexpected_member(tmp_path):
     with pytest.raises(ValueError, match='package_members'):
         read_package(package(tmp_path, extras=('../unexpected',)), tmp_path / 'video.mp4')
     assert not (tmp_path / 'unexpected').exists()
+
+
+def test_read_reference(tmp_path):
+    from tools.physical_replay_lab import read_reference
+
+    path = tmp_path / 'reference.json'
+    path.write_text(json.dumps({'profile': 'image_projection_manual_v1', 'labels': ['unknown']*33}))
+    assert read_reference(path) == ('unknown',)*33
+
+
+@pytest.mark.parametrize('record', [dict(profile='physical', labels=['unknown']*33),
+                                    dict(profile='image_projection_manual_v1', labels=['unknown']*32),
+                                    dict(profile='image_projection_manual_v1', labels=[None]*33)])
+def test_invalid_reference_file(tmp_path, record):
+    from tools.physical_replay_lab import read_reference
+
+    path = tmp_path / 'reference.json'
+    path.write_text(json.dumps(record))
+    with pytest.raises(ValueError):
+        read_reference(path)
