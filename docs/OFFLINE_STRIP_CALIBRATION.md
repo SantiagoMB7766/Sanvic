@@ -1,8 +1,12 @@
 # Calibración condicional desde anclas con incertidumbre externa
 
-Dependencia de #245, preparación offline R2 para #48. No ejecuta escena,
-no cambia el proveedor, no certifica una calibración física ni altera
-criterios. Sin modificaciones de interfaces existentes.
+Preparación offline R2 para #48, [#245](https://github.com/SantiagoMB7766/Sanvic/pull/245)
+integrada en `691f8e8` (16/16 controles),
+[#246](https://github.com/SantiagoMB7766/Sanvic/pull/246) integrada en
+`5801e49` (12/12 controles del head sincronizado). Árboles validados e
+integrados idénticos. No ejecuta escena, no cambia el proveedor, no
+certifica una calibración física ni altera criterios. Sin modificaciones
+de interfaces existentes.
 
 calibrate_strip recibe cuatro intersecciones ordenadas de la franja y
 dos líneas transversales, errores absolutos externos por coordenada,
@@ -35,6 +39,38 @@ error_mm, compatibles como parámetros para PlaneProjection; no un
 indicador de calibration_verified. La activación exige cotejo y evidencia
 externa de todos los supuestos, incluida incertidumbre y huella física.
 
+## Conexión con el contrato existente
+
+Una vez aportados los intervalos externos de las cuatro referencias y la
+anchura, el dominio y una cota justificada de los demás errores físicos,
+la construcción de parámetros es directa (esquema, no comando de demo):
+
+```python
+from sanvic.offline_strip_calibration import calibrate_strip
+from sanvic.offline_plane_projection import PlaneProjection
+
+calibration = calibrate_strip(
+    corners, corner_errors, width_mm, width_error_mm, domain,
+    other_error_mm=other_error_mm,
+)
+projection = PlaneProjection(
+    calibration.coefficients, calibration.domain, calibration.error_mm,
+)
+```
+
+La llamada existente a `evaluate_physical_pipeline` acepta esa proyección.
+No basta el cálculo para declarar `calibration_verified=True`: debe existir
+cotejo físico independiente de la validez de las incertidumbres y supuestos,
+ID de calibración y escala física conforme al perfil aprobado. El proveedor
+continúa siendo responsable de `PlaneEvidence` por observación: regiones de
+extremos reales sobre el plano, apoyo, huella y continuidad corroborados;
+desconocidos se abstienen. La referencia de evaluación no se entrega al
+proveedor. No completar variables faltantes con ceros, dimensiones nominales
+ni anotaciones reservadas. Conservar `calibration_verified=False` si falta
+alguna precondición. El productor físico completo y la medición integral
+siguen sujetos a DEC-S-PRODUCER-MEASURE r1 y al acuerdo conjunto de escena;
+esta explicación no altera contratos, ni propone un nuevo modo de ejecución.
+
 ## Comprobaciones
 
 16 pruebas focales en Linux/Python 3.13.5/pytest 9.0.2 (0,16 s), compileall
@@ -44,7 +80,7 @@ posiciones por familia: 2.916 comparaciones de coeficientes y 4.374 de
 proyección. Incluye ajuste exacto, redondeo, incertidumbre grande, datos
 no finitos, geometría inválida, dominio y anchura inválidos. Dependencia
 #245 exacta por SHA de blob. No suite completa ni lock/auditoría/Ruff
-locales; CI y merge de dependencia pendientes.
+locales en el ensayo original; posteriormente CI completa aprobada en ambas PR.
 
 La primera variante sin normalización rechazó incluso una incertidumbre
 pequeña del caso rectangular; se corrigió el condicionamiento antes de
