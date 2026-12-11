@@ -25,7 +25,7 @@ Detectar un objeto no permite concluir que se ha producido un hurto, una agresi�
 | Alertas sintéticas | Cola Python acotada con deduplicación, confirmación o descarte manual y auditoría en memoria. [Ejemplo, límites y contrato](docs/decisions/0019-synthetic-alerts.md). |
 | Backend sintético | API local v1 con revisión autorizada, SQLite, auditoría persistente y retención verificable. [Arranque, OpenAPI y ejemplos](docs/BACKEND.md). |
 | Consola sintética | Interfaz local para consulta, revisión manual y auditoría con datos exclusivamente sintéticos. [Demostración y capturas](docs/FRONTEND.md). |
-| Operación local | [Demostración unificada](docs/UNIFIED_DEMO.md) y [manual de instalación, servicios y diagnóstico](docs/LOCAL_OPS.md) de la consola sintética en una instancia aislada. |
+| Operación local | [Demostración unificada](docs/UNIFIED_DEMO.md) de la consola sintética, con arranque de una copia SQLite restaurada y cotejo HTTP; [manual de instalación, servicios y diagnóstico](docs/LOCAL_OPS.md). |
 | Presencia anotada | Evaluador temporal incremental con cobertura, primera observación y censura; barrido de fase/duración/fondo y contraste neuronal acotado. |
 | Matemáticas | IoU temporal y espacial; emparejamiento de cardinalidad máxima; métricas por evento y evaluación incremental de objetos por clase y sesión (precisión, recall y F1 micro). |
 | Calidad | Benchmark aislado y medición de carga concurrente sobre bases desechables; instalación con versiones y hashes fijados; pytest, Ruff y pip-audit estricto. CI en Linux 3.11/3.12 y configuración de comprobación macOS 3.12. |
