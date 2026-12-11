@@ -41,20 +41,21 @@ models/private/
 *.log
 *.db
 *.sqlite*
-*.mp4
-*.avi
-*.mkv
-*.mov
-*.webm
-*.h264
-*.h265
-*.jpg
-*.jpeg
-*.png
+# Media and archives can contain private recordings. Match every ASCII case.
+*.[mM][pP]4
+*.[aA][vV][iI]
+*.[mM][kK][vV]
+*.[mM][oO][vV]
+*.[wW][eE][bB][mM]
+*.[hH]264
+*.[hH]265
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
 !docs/screenshots/sanvic-frontend/*.png
-*.webp
-*.wav
-*.mp3
+*.[wW][eE][bB][pP]
+*.[wW][aA][vV]
+*.[mM][pP]3
 *.onnx
 *.pt
 *.pth
@@ -62,10 +63,10 @@ models/private/
 *.tflite
 *.engine
 *.tmp
-*.zip
-*.tar.gz
+*.[zZ][iI][pP]
+*.[tT][aA][rR].[gG][zZ]
 
 # Object annotations/inference exports may contain private observations.
-*.jsonl
+*.[jJ][sS][oO][nN][lL]
 !examples/objects/reference.jsonl
 !examples/objects/predictions.jsonl
