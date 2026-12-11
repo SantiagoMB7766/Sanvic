@@ -12,6 +12,15 @@ ops status
 
 El lanzador exige un directorio nuevo. Abre la URL que imprime. Para retomar una instalación ya preparada, `ops start`; para añadir ejemplos, `ops seed --count 3`. Si otro proceso toma un puerto entre la asignación y el arranque, el gestor lo rechaza sin detener nada ajeno.
 
+Para preparar la consola y una SQLite vacía para una demostración que necesita partir de cero, usa un directorio nuevo y añade `--empty`:
+
+```bash
+demo="$HOME/.local/share/sanvic-demo-vacia"
+python3.12 -m tools.unified_demo --state-dir "$demo" --empty
+```
+
+Consulta y detén la instancia con `ops status` y `ops stop`, usando ese mismo `demo`. El modo vacío solo omite la carga de ejemplos; no recibe vídeo ni activa un productor.
+
 ## Consulta, revisión y auditoría
 
 En macOS, usa `set +x` y `ops token reader | pbcopy` para pegar la credencial en **Solo consulta** y explorar la cola. Cierra sesión, selecciona **Revisión** y repite con `ops token reviewer | pbcopy`; abre una alerta pendiente y confirma o descarta la muestra. Para **Auditoría**, usa `ops token audit | pbcopy`, y comprueba la revisión registrada. Limpia el portapapeles al terminar (`printf '' | pbcopy`). En otros sistemas, usa el portapapeles local equivalente o muestra el token solo en una terminal privada sin captura. No habilites trazas ni redirijas los tokens a archivos. El token de ingesta solo lo necesita `seed`. Para renovar credenciales de 24 horas: `ops stop`, `ops renew`, `ops start`.
@@ -39,7 +48,9 @@ La restauración se verifica en un directorio independiente. Observa disponibili
 python3.12 -m tools.unified_demo --verify
 ```
 
-Instala en un directorio temporal nuevo, usa el backend y frontend reales por HTTP y contrasta autenticación, permisos, consulta, revisión y auditoría. Verifica una copia, restaura fuera de la instancia y compara los datos tras reiniciar. Activa un build estático compatible, escribe una alerta adicional y hace rollback del frontend, comprobando que quedan las nueve alertas. Retira temporalmente solo el `index.html` de la instancia desechable y lo repone cuando el watchdog inicia la recuperación; comprueba el código técnico, la recuperación HTTP y que alertas y auditoría no cambian. Finalmente verifica parada y puertos liberados. Los tests Playwright existentes siguen cubriendo interacción en navegador.
+Instala en un directorio temporal nuevo, usa el backend y frontend reales por HTTP y contrasta autenticación, permisos, consulta, revisión y auditoría. Verifica una copia y la restaura en una segunda SQLite de la instancia desechable, sin sobrescribir la original. Tras reiniciar con la original, activa un build estático compatible, escribe una alerta adicional y hace rollback del frontend, comprobando que quedan las nueve alertas. Retira temporalmente solo el `index.html` de la instancia desechable y lo repone cuando el watchdog inicia la recuperación; comprueba el código técnico, la recuperación HTTP y que alertas y auditoría no cambian.
+
+Al final arranca el servicio con la SQLite restaurada y coteja por HTTP las ocho alertas, el detalle revisado y la auditoría del momento de la copia. La novena alerta, posterior a la copia, solo estaba en la original. El comando comprueba la parada y liberación de puertos y elimina el estado temporal. Los tests Playwright existentes cubren la interacción en navegador.
 
 ## Salud técnica y contrato
 
