@@ -1,0 +1,189 @@
+"""Conservative metric projection of externally established plane extrema."""
+
+from dataclasses import dataclass, field
+from fractions import Fraction
+from math import isfinite, nextafter
+
+from .offline_physical_decision import FootprintEnvelope
+
+
+Rect = tuple[float, float, float, float]
+
+
+def _ratio(value: float) -> Fraction:
+    if type(value) not in (int, float):
+        raise ValueError('Invalid projection number')
+    try:
+        finite = isfinite(value)
+    except OverflowError:
+        finite = False
+    if not finite:
+        raise ValueError('Invalid projection number')
+    return Fraction(value)
+
+
+def _rect(rect: Rect) -> tuple[Fraction, ...]:
+    if type(rect) is not tuple or len(rect) != 4:
+        raise ValueError('Invalid plane rectangle')
+    x0, y0, x1, y1 = map(_ratio, rect)
+    if not 0 <= x0 <= x1 or not 0 <= y0 <= y1:
+        raise ValueError('Invalid plane rectangle')
+    return x0, y0, x1, y1
+
+
+def _corners(rect: tuple[Fraction, ...]):
+    x0, y0, x1, y1 = rect
+    return ((x0, y0), (x0, y1), (x1, y0), (x1, y1))
+
+
+def _outward(value: Fraction, *, lower: bool) -> float:
+    result = float(value)
+    if (lower and Fraction(result) > value) or (not lower and Fraction(result) < value):
+        result = nextafter(result, -float('inf') if lower else float('inf'))
+    if not isfinite(result):
+        raise ValueError('Unrepresentable metric bound')
+    return result
+
+
+@dataclass(frozen=True, slots=True)
+class PlaneProjection:
+    """Signed metric distance (a*x+b*y+c)/(d*x+e*y+f), in millimetres.
+
+    Parameters and a uniform absolute error bound must come from an external
+    calibrated plane and remain valid throughout the declared pixel domain.
+    No fitting, certification, silhouette mapping, or statistical calibration.
+    The denominator must be positive everywhere in the closed domain.
+    """
+
+    coefficients: tuple[float, float, float, float, float, float]
+    domain: Rect
+    error_mm: float
+    _coeff: tuple[Fraction, ...] = field(init=False, repr=False)
+    _domain: tuple[Fraction, ...] = field(init=False, repr=False)
+    _error: Fraction = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        if type(self.coefficients) is not tuple or len(self.coefficients) != 6:
+            raise ValueError('Invalid projection coefficients')
+        coeff = tuple(map(_ratio, self.coefficients))
+        domain = _rect(self.domain)
+        error = _ratio(self.error_mm)
+        if error < 0 or domain[0] == domain[2] or domain[1] == domain[3]:
+            raise ValueError('Invalid projection domain or error')
+        d, e, f = coeff[3:]
+        if any(d*x + e*y + f <= 0 for x, y in _corners(domain)):
+            raise ValueError('Projection pole or nonpositive denominator')
+        object.__setattr__(self, '_coeff', coeff)
+        object.__setattr__(self, '_domain', domain)
+        object.__setattr__(self, '_error', error)
+
+    def project_interval(self, rect: Rect) -> tuple[float, float] | None:
+        """Exact corner extrema for a linear-fractional function, then widen.
+
+        Return None outside the calibrated domain; no extrapolation/clipping.
+        Rational operations interpret stored binary floats exactly. Outward
+        conversion and the external error bound preserve interval containment.
+        """
+        x0, y0, x1, y1 = region = _rect(rect)
+        u0, v0, u1, v1 = self._domain
+        if not (u0 <= x0 <= x1 <= u1 and v0 <= y0 <= y1 <= v1):
+            return None
+        a, b, c, d, e, f = self._coeff
+        values = tuple((a*x+b*y+c)/(d*x+e*y+f) for x, y in _corners(region))
+        try:
+            return (_outward(min(values)-self._error, lower=True),
+                    _outward(max(values)+self._error, lower=False))
+        except (OverflowError, ValueError):
+            return None
+
+    def footprint_from_extrema(self, lower: Rect, upper: Rect) -> FootprintEnvelope | None:
+        """Map independently localized physical min/max extrema, not a box.
+
+        Each region must contain the corresponding actual extremum on the
+        support plane. This function does not verify that evidence. If their
+        signed order is not guaranteed, abstain instead of swapping endpoints.
+        """
+        lo = self.project_interval(lower)
+        hi = self.project_interval(upper)
+        if lo is None or hi is None or lo[1] > hi[0]:
+            return None
+        return FootprintEnvelope(lo[0], lo[1], hi[0], hi[1])
+
+
+def nominal_strip_coefficients(
+    corners: tuple[tuple[float, float], ...], width_mm: float, domain: Rect,
+) -> tuple[float, float, float, float, float, float]:
+    """Fit nominal transverse distance to four ordered strip intersections.
+
+    Corners: left/top, right/top, right/bottom, left/bottom. Both strip
+    edges and the two transverse lines must be coplanar parallel pairs in
+    the physical scene; they need not be orthogonal. Width is perpendicular
+    distance between the strip edges. The unknown longitudinal spacing is
+    an arbitrary auxiliary unit, not a tile measurement. This is a fit,
+    not verified calibration. A separate error bound for PlaneProjection
+    must include measurement, distortion, model and coefficient rounding.
+    Reject singular geometry or a projective pole anywhere in domain.
+    """
+    region = _rect(domain)
+    u0, v0, u1, v1 = region
+    width = _ratio(width_mm)
+    if (not 1 <= width <= 1_000_000 or u0 == u1 or v0 == v1
+            or max(region) > 1_000_000 or type(corners) is not tuple or len(corners) != 4):
+        raise ValueError('Invalid strip calibration input')
+    points = []
+    for point in corners:
+        if type(point) is not tuple or len(point) != 2:
+            raise ValueError('Invalid strip intersection')
+        x, y = map(_ratio, point)
+        if not (u0 <= x <= u1 and v0 <= y <= v1):
+            raise ValueError('Intersection outside domain')
+        points.append((x, y))
+    turns = []
+    for i in range(4):
+        x, y = points[i]
+        a, b = points[(i+1) % 4]
+        c, d = points[(i+2) % 4]
+        turns.append((a-x)*(d-b)-(b-y)*(c-a))
+    if not (all(t > 0 for t in turns) or all(t < 0 for t in turns)):
+        raise ValueError('Strip intersections must form an ordered convex quadrilateral')
+
+    # Homography with h33=1: eight equations in eight unknowns. Solve once
+    # per proposed calibration, not per frame. Use exact input rationals.
+    zero = Fraction(0)
+    one = Fraction(1)
+    half = width / 2
+    targets = ((-half, zero), (half, zero), (half, one), (-half, one))
+    matrix = []
+    for (x, y), (s, t) in zip(points, targets, strict=True):
+        matrix.append([x, y, one, zero, zero, zero, -s*x, -s*y, s])
+        matrix.append([zero, zero, zero, x, y, one, -t*x, -t*y, t])
+    for i in range(8):
+        pivot = next((j for j in range(i, 8) if matrix[j][i]), None)
+        if pivot is None:
+            raise ValueError('Singular strip calibration')
+        matrix[i], matrix[pivot] = matrix[pivot], matrix[i]
+        divisor = matrix[i][i]
+        matrix[i] = [v/divisor for v in matrix[i]]
+        for j in range(8):
+            if j != i and (factor := matrix[j][i]):
+                matrix[j] = [v-factor*w for v, w in zip(matrix[j], matrix[i], strict=True)]
+    a, b, c, _, _, _, d, e = (row[-1] for row in matrix)
+    denominators = [d*x+e*y+1 for x, y in _corners(region)]
+    if all(v < 0 for v in denominators):
+        a, b, c, d, e, one = -a, -b, -c, -d, -e, -one
+    elif not all(v > 0 for v in denominators):
+        raise ValueError('Strip calibration pole in domain')
+    try:
+        coeff = tuple(float(v) for v in (a, b, c, d, e, one))
+    except OverflowError as error:
+        raise ValueError('Unrepresentable strip calibration') from error
+    exact = tuple(map(_ratio, coeff))
+    if any(exact[3]*x+exact[4]*y+exact[5] <= 0 for x, y in _corners(region)):
+        raise ValueError('Rounded strip calibration pole in domain')
+    # Reject a fit whose rounded coefficients no longer represent the anchors.
+    a, b, c, d, e, f = exact
+    for (x, y), (target, _) in zip(points, targets, strict=True):
+        residual = abs((a*x+b*y+c)/(d*x+e*y+f)-target)
+        if residual > width / 1_000_000_000:
+            raise ValueError('Rounded strip calibration loses anchor fit')
+    return coeff
