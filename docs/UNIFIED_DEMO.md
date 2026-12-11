@@ -21,6 +21,25 @@ python3.12 -m tools.unified_demo --state-dir "$demo" --empty
 
 Consulta y detén la instancia con `ops status` y `ops stop`, usando ese mismo `demo`. El modo vacío solo omite la carga de ejemplos; no recibe vídeo ni activa un productor.
 
+## Replay experimental
+
+Arranca la instancia vacía anterior, define `ops` con ese directorio y ejecuta:
+
+```bash
+set +x
+port=$(ops status | python3.12 -c 'import json,sys; print(json.load(sys.stdin)["services"]["backend"]["port"])')
+python3.12 -m tools.experimental_event_demo B --port "$port"
+python3.12 -m tools.experimental_event_demo C --port "$port"
+replay() {
+  SANVIC_INGEST_TOKEN="$(ops token ingest)" python3.12 -m tools.experimental_event_demo A --port "$port"
+}
+replay
+```
+
+B (movimiento de un lado) y C (oclusión después de un candidato) informan el motivo y no envían nada. A genera un cruce y devuelve HTTP 201. En la consola, entra como **Revisión** y guarda una decisión en la alerta **experimental-replay / 0**. Para D, ejecuta `ops restart` y repite `replay`: HTTP 200, mismo `alert_id`, una alerta y una revisión en auditoría. El comando usa la misma identidad y el mismo cuerpo para repetir A en esa instancia; usa una SQLite nueva para volver a ver el 201. Al terminar, ejecuta `ops stop`.
+
+El núcleo experimental recibe geometría generada y solo su `event` elegible se proyecta al fixture v1. El reloj y la cobertura corresponden al caso sintético, sin vídeo, inferencia ni confirmación de un cruce físico.
+
 ## Consulta, revisión y auditoría
 
 En macOS, usa `set +x` y `ops token reader | pbcopy` para pegar la credencial en **Solo consulta** y explorar la cola. Cierra sesión, selecciona **Revisión** y repite con `ops token reviewer | pbcopy`; abre una alerta pendiente y confirma o descarta la muestra. Para **Auditoría**, usa `ops token audit | pbcopy`, y comprueba la revisión registrada. Limpia el portapapeles al terminar (`printf '' | pbcopy`). En otros sistemas, usa el portapapeles local equivalente o muestra el token solo en una terminal privada sin captura. No habilites trazas ni redirijas los tokens a archivos. El token de ingesta solo lo necesita `seed`. Para renovar credenciales de 24 horas: `ops stop`, `ops renew`, `ops start`.

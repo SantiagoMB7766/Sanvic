@@ -34,6 +34,8 @@ Detectar un objeto no permite concluir que se ha producido un hurto, una agresi�
 
 El backend y la consola operan con eventos sintéticos. La línea de infraestructura incluye [artefactos locales](docs/LOCAL_ARTIFACT.md), [inventario de distribución](docs/DISTRIBUTION_INVENTORY.md), [estabilidad prolongada](docs/LOCAL_STABILITY_3600.md) y el [perfil de contrato congelable](docs/MVP_CONTRACT_FREEZE.md); no equivalen a un piloto real ni a aprobación de todos los contratos. El [laboratorio de copias cifradas](docs/AGE_BACKUP_LAB.md) es opt-in y no cifra la base activa.
 
+El [replay experimental A–D](docs/UNIFIED_DEMO.md#replay-experimental) conecta el núcleo de cruce con el adaptador y la consola usando geometría generada. El siguiente paso físico requiere referencia independiente de contacto y continuidad y verificar los límites de recursos en el host previsto.
+
 El [ensayo sintético de 24 h](docs/LOCAL_SOAK.md#ensayo-de-24-horas--10-de-diciembre-de-2026) terminó con SQLite íntegra y errores de autenticación; la caducidad y la diferencia entre relojes se reproducen con pruebas aceleradas. La siguiente integración se prepara con fixtures sintéticos y los contratos vigentes; las mediciones de reloj, huecos y presupuesto de historial por perfil siguen pendientes.
 
 ## Instalación y prueba básica
