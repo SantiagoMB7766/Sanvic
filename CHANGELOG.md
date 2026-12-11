@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Reconocimiento de laboratorio: estudio agrupado DINOv2-Small con 53 clases de desarrollo, un único embedding en memoria por recorte y evaluación pareada a cortes congelados. Informe por clase, grupo y procedencia, con diagnósticos de recorte y resolución en KITchen.
 - Reconocimiento de laboratorio: banco local de DINOv2-Small y MobileNetV3-Small con comparación agrupada de embeddings, prototipos y recursos. DINOv2 requiere un entorno aislado y pesos locales explícitos.
 - Preparación Aorus/Windows 11: preflight sintético aislado de la composición física, procedencia local y memoria residente del proceso propio mediante Win32, con fallos explícitos. Sin fuentes reales, HTTP, cambios de runtime o criterios; validación nativa del host pendiente.
 - Reconocimiento de laboratorio: adquisición acotada de Commons y Amazon Berkeley Objects, revisión y proyección al evaluador existente, con un catálogo experimental de 17 clases y contrastes de desarrollo por procedencia.
