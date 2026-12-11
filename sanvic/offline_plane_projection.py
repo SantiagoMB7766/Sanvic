@@ -58,7 +58,7 @@ class PlaneProjection:
     coefficients: tuple[float, float, float, float, float, float]
     domain: Rect
     error_mm: float
-    _coeff: tuple[Fraction, ...] = field(init=False, repr=False)
+    _coeff: tuple[int, ...] = field(init=False, repr=False)
     _domain: tuple[Fraction, ...] = field(init=False, repr=False)
     _error: Fraction = field(init=False, repr=False)
 
@@ -73,7 +73,11 @@ class PlaneProjection:
         d, e, f = coeff[3:]
         if any(d*x + e*y + f <= 0 for x, y in _corners(domain)):
             raise ValueError('Projection pole or nonpositive denominator')
-        object.__setattr__(self, '_coeff', coeff)
+        # int/float inputs are dyadic rationals, so their denominators divide
+        # the largest denominator. A common positive scale cancels in P/Q.
+        scale = max(v.denominator for v in coeff)
+        scaled = tuple(v.numerator * (scale // v.denominator) for v in coeff)
+        object.__setattr__(self, '_coeff', scaled)
         object.__setattr__(self, '_domain', domain)
         object.__setattr__(self, '_error', error)
 
@@ -89,7 +93,14 @@ class PlaneProjection:
         if not (u0 <= x0 <= x1 <= u1 and v0 <= y0 <= y1 <= v1):
             return None
         a, b, c, d, e, f = self._coeff
-        values = tuple((a*x+b*y+c)/(d*x+e*y+f) for x, y in _corners(region))
+        # Clear the pixel-coordinate denominators before evaluating each
+        # ratio. Only the final four quotients need Fraction normalization.
+        values = []
+        for x, y in _corners(region):
+            sx = x.numerator * y.denominator
+            sy = y.numerator * x.denominator
+            unit = x.denominator * y.denominator
+            values.append(Fraction(a*sx+b*sy+c*unit, d*sx+e*sy+f*unit))
         try:
             return (_outward(min(values)-self._error, lower=True),
                     _outward(max(values)+self._error, lower=False))
