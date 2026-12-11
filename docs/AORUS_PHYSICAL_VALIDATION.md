@@ -4,7 +4,7 @@ Host elegido por Santiago el 11/12/2026. La preparación puede ejecutarse
 sin nueva escena: no abre cámara, archivos de vídeo, modelos, API ni consola.
 No descarga datos ni sustituye las validaciones acreditadas.
 
-## Comprobación sintética disponible
+## Comprobación sintética disponible (referencia histórica)
 
 Desde un checkout actualizado de Sanvic con Python de Windows de 64 bits y
 el entorno existente, abre PowerShell en la carpeta del proyecto:
@@ -63,15 +63,31 @@ no cambian. Tiempo CPU y pared describen únicamente los cinco controles
 sintéticos; energía queda `null`. El JSON no contiene rutas, medios,
 coordenadas de la escena, nombre del equipo, usuario o detecciones reales.
 
-La ejecución nativa Windows permanece **pendiente**. En desarrollo se
-comprueban layout de DWORD/SIZE_T, firmas con dobles de API, contadores
-superiores a 32 bits, errores, ausencia e incoherencia de mediciones; esos
-tests no sustituyen ejecutar la llamada en el Aorus. Hay una prueba focal
-nativa que se omite explícitamente fuera de Windows:
+La ejecución nativa del preflight en el Aorus quedó **acreditada el
+11/12/2026** mediante el informe entregado por Santiago: SHA declarado
+`c02a494`, árbol local limpio, Windows 11 AMD64, Python 3.12.10, cinco
+controles aprobados y fuentes cerradas. `win32_working_set` disponible,
+residente/pico posterior 42.520.576 B (40,55 MiB), pared 6.268.300 ns,
+CPU 0 ns reportado (no estimación válida del coste real), energía null.
+No se publicó el informe privado. No repetir el preflight por rutina:
+no acredita vídeo, productor completo ni presupuesto físico. Se mantiene
+la prueba focal nativa para futuras regresiones de código/entorno, omitida
+fuera de Windows; no se solicita ejecutarla otra vez ahora:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q tests/test_physical_host_preflight.py
 ```
+
+## Conexión matemática preparada (sin ejecución)
+
+[#245](https://github.com/SantiagoMB7766/Sanvic/pull/245) y
+[#246](https://github.com/SantiagoMB7766/Sanvic/pull/246) están integradas
+en `691f8e8` y `5801e49`. La [calibración condicional](OFFLINE_STRIP_CALIBRATION.md)
+produce los parámetros de `PlaneProjection`; falta justificar las cotas
+externas, la huella y la continuidad. No pasar `calibration_verified=True`
+solo porque el cálculo devuelve un resultado. La propuesta de medición
+integral DEC-S-PRODUCER-MEASURE r1 sigue pendiente de conformidad de Miguel
+(consultar ambas memorias vivas); no modifica los límites de esta guía.
 
 ## Puertas para el productor físico completo
 
