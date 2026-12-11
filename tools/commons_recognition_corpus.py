@@ -52,10 +52,16 @@ _CATEGORIES = {
     "reloj": ("Wristwatches", "Analog clocks"),
     "mando": ("Remote controls", "Television remote controls"),
     "llaves": ("Keys", "Keyrings"),
+    "portatil": ("Laptop computers", "Laptops in use"),
+    "cargador": ("Laptop power supplies", "USB chargers", "Mobile phone chargers"),
+    "gafas": ("Eyeglasses", "Spectacles", "Sunglasses"),
+    "caja": ("Cardboard boxes", "Corrugated fiberboard boxes"),
+    "cable": ("USB cables", "Electrical cables", "USB-C cables"),
+    "jarra": ("Pitchers (containers)", "Water pitchers"),
 }
-_LABELS = (*_CATEGORIES, "cartera", "paraguas", "zapato", "pelota", "caja", "gafas",
-           "cable", "portatil", "cargador", "bolso", "jarra", "rotulador", "herramienta",
-           "distractor")
+_LABELS = (*_CATEGORIES, "cartera", "paraguas", "zapato", "pelota", "bolso", "rotulador",
+           "herramienta", "distractor")
+_MAX_PAGES = 3
 _IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png"}
 _REVIEW_FIELDS = ["id", "label", "instance", "partition", "crop"]
 
@@ -125,7 +131,7 @@ def _eligible(page: dict, label: str, category: str) -> dict | None:
     }
 
 
-def _discover(root: Path, label: str, category: str) -> list[dict]:
+def _discover(root: Path, label: str, category: str, pages: int) -> list[dict]:
     params = {
         "action": "query", "generator": "categorymembers", "gcmtitle": f"Category:{category}",
         "gcmtype": "file", "gcmlimit": 100, "prop": "info|imageinfo",
@@ -133,14 +139,26 @@ def _discover(root: Path, label: str, category: str) -> list[dict]:
         "iiextmetadatafilter": "LicenseShortName|LicenseUrl|Artist|Credit|Restrictions",
         "iiextmetadatalanguage": "en", "formatversion": 2, "format": "json", "maxlag": 5,
     }
-    data = _fetch(f"{_API}?{urlencode(params)}", _LIMIT)
-    result = json.loads(data)
-    if "error" in result:
-        raise ValueError(result["error"].get("code", "Commons API error"))
-    evidence = root / "metadata" / f"{label}-{_CATEGORIES[label].index(category)}.json"
-    evidence.write_bytes(data)
-    return [row for page in result.get("query", {}).get("pages", [])
-            if (row := _eligible(page, label, category)) is not None]
+    rows = []
+    stem = f"{label}-{_CATEGORIES[label].index(category)}"
+    for index in range(pages):
+        data = _fetch(f"{_API}?{urlencode(params)}", _LIMIT)
+        result = json.loads(data)
+        if "error" in result:
+            raise ValueError(result["error"].get("code", "Commons API error"))
+        name = f"{stem}-{index + 1}" if index else stem
+        (root / "metadata" / f"{name}.json").write_bytes(data)
+        rows.extend(row for page in result.get("query", {}).get("pages", [])
+                    if (row := _eligible(page, label, category)) is not None)
+        continuation = result.get("continue")
+        if continuation is None or index + 1 == pages:
+            break
+        if (type(continuation) is not dict or set(continuation) != {"continue", "gcmcontinue"}
+                or any(type(value) is not str or not 1 <= len(value) <= 1024
+                       for value in continuation.values())):
+            raise ValueError("invalid Commons category continuation")
+        params.update(continuation)
+    return rows
 
 
 def _identity(text: str) -> str:
@@ -174,8 +192,11 @@ def _download(root: Path, row: dict) -> dict:
     return _store_candidate(root, row, payload, _verified_image(row, payload))
 
 
-def acquire(root: Path, labels: list[str], per_label: int, earlier: list[dict]) -> int:
+def acquire(root: Path, labels: list[str], per_label: int, earlier: list[dict], *,
+            pages_per_category: int = 1) -> int:
     """Create a new quarantine with originals and complete per-file evidence."""
+    if type(pages_per_category) is not int or not 1 <= pages_per_category <= _MAX_PAGES:
+        raise ValueError(f"expected 1–{_MAX_PAGES} Commons pages per category")
     root.mkdir(mode=0o700)
     (root / "metadata").mkdir()
     (root / "originals").mkdir()
@@ -190,7 +211,7 @@ def acquire(root: Path, labels: list[str], per_label: int, earlier: list[dict]) 
             options = []
             for category in _CATEGORIES[label]:
                 try:
-                    options.extend(_discover(root, label, category))
+                    options.extend(_discover(root, label, category, pages_per_category))
                 except (OSError, ValueError) as error:
                     if isinstance(error, HTTPError) and error.code in {429, 503}:
                         raise
@@ -452,6 +473,8 @@ def main(argv: list[str] | None = None) -> int:
     collect.add_argument("root", type=Path)
     collect.add_argument("--labels", nargs="+", choices=tuple(_CATEGORIES), required=True)
     collect.add_argument("--per-label", type=int, default=24)
+    collect.add_argument("--pages-per-category", type=int, choices=range(1, _MAX_PAGES + 1),
+                         default=1, help="disciplined discovery depth; default is one page")
     collect.add_argument("--skip-from", action="append", type=Path, default=[],
                          help="skip originals in earlier quarantines; repeatable")
     sheets = commands.add_parser("sheets")
@@ -472,7 +495,9 @@ def main(argv: list[str] | None = None) -> int:
             if not 1 <= args.per_label <= 36:
                 parser.error("--per-label must be between 1 and 36")
             earlier = [row for folder in args.skip_from for row in _read_candidates(folder)]
-            return 0 if acquire(args.root, labels, args.per_label, earlier) else 2
+            count = acquire(args.root, labels, args.per_label, earlier,
+                            pages_per_category=args.pages_per_category)
+            return 0 if count else 2
         if args.command == "sheets":
             review_sheets(args.root)
         elif args.command == "prepare":
