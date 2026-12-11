@@ -1,5 +1,15 @@
 # Roadmap
 
+## Corte de integración — 11 de diciembre de 2026
+
+Corte comprobado sobre `88929e4` (11 de diciembre). [#222](https://github.com/SantiagoMB7766/Sanvic/pull/222), [#229](https://github.com/SantiagoMB7766/Sanvic/pull/229) y [#228](https://github.com/SantiagoMB7766/Sanvic/pull/228) integradas: restauración de copia, demo local vacía y exclusión de medios privados con extensiones de cualquier caja.
+
+**Prioridad: primera demostración de un cruce físico ([#48](https://github.com/SantiagoMB7766/Sanvic/issues/48)).** [#230](https://github.com/SantiagoMB7766/Sanvic/pull/230) aporta un productor experimental exclusivamente sintético; [revisión independiente de Miguel](https://github.com/SantiagoMB7766/Sanvic/pull/230#issuecomment-7617934791): 134 pruebas focales y 10 sondas propias aprobadas sobre `f2be722`. Sincronizado a `142aed9` con los tres blobs revisados intactos; CI nueva y autorización antes de integrar. [#231](https://github.com/SantiagoMB7766/Sanvic/pull/231) demuestra geometría generada → adaptador v1 → API local → SQLite → consola: A 201 y revisión, B/C sin alta y D 200 tras reinicio con identidad y revisión conservadas (resultados de Miguel, CI aprobada en `3af7baa`; falta cotejo focal independiente de Santiago y base/CI/autorización vigentes). Ambas PR son candidatas, no código integrado ni validación física.
+
+La [enmienda experimental r2](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7617914905) acepta un tramo autorizado de 33 observaciones consecutivas, con resolución conservadora 43.333.334 ns, hueco máximo 80 ms, ventana de cruce 2 s y margen .08, sin extrapolación. Pendientes: confirmar apoyo durante todo el cruce, referencia independiente de ocupación/contacto y continuidad, congelar geometría/escala y medir el productor completo en el host previsto (RSS pico ≤512 MiB y cierre ≤2 s tras retorno nativo). No activar vídeo ni POST físico hasta satisfacer condiciones y cotejo R3. No solicitar repetir las grabaciones existentes por defecto.
+
+**8/25 (32 %) sin cambios.** Cerrar primero la demostración acotada; mantener C03–C05, M01–M03, T02–T04, I01/I02 y restantes criterios pendientes conforme al [registro de Santiago](SANTIAGO_PROGRESS.json). No declarar piloto ni cambiar objetivos por una demo.
+
 ## Corte de integración — 10 de diciembre de 2026
 
 [#197](https://github.com/SantiagoMB7766/Sanvic/pull/197) incorpora T01 al registro: Santiago está en 8/25 (32 %), con T02 y C03–C05 pendientes. [#200](https://github.com/SantiagoMB7766/Sanvic/pull/200) y [#202](https://github.com/SantiagoMB7766/Sanvic/pull/202) aportan cruce y asociación experimentales offline; las pruebas hasta [#208](https://github.com/SantiagoMB7766/Sanvic/pull/208) no validan eficacia ni continuidad del objeto.
