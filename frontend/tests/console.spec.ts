@@ -171,6 +171,58 @@ test('fixture compartido por el adaptador: ingesta, revisión y auditoría tras 
   await expect(row).toContainText('Revisión 1')
 })
 
+test('replay experimental A–D: productor, revisión y reenvío tras reinicio', async ({ page, backend, request }) => {
+  const coverage = [{ start_ns: 0, end_ns: 80_000_000 }]
+  const readAlerts = async () => {
+    const response = await request.get('http://127.0.0.1:18080/api/v1/alerts', {
+      headers: { Authorization: `Bearer ${backend.token.reader}` },
+    })
+    expect(response.status()).toBe(200)
+    return (await response.json()).items
+  }
+  for (const [scenario, reason] of [['B', 'no_candidate'], ['C', 'interrupted_geometry']] as const) {
+    expect(backend.replayExperimental(scenario)).toMatchObject({
+      exitCode: 0, report: { producer_reason: reason, geometry_coverage: coverage, results: [] },
+    })
+    expect(backend.sqliteCounts()).toEqual({ events: 0, reviews: 0 })
+  }
+  await page.goto('/')
+  await login(page, backend.token.reviewer)
+  await expect(page.getByRole('button', { name: /^Ver detalle/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+
+  const created = backend.replayExperimental('A')
+  expect(created).toMatchObject({
+    exitCode: 0,
+    report: { producer_reason: 'one_candidate', geometry_coverage: coverage,
+      results: [{ result: 'sent', http_status: 201 }] },
+  })
+  const initial = await readAlerts()
+  expect(initial).toHaveLength(1)
+  const { event_id, alert_id } = initial[0]
+  expect(backend.sqliteCounts()).toEqual({ events: 1, reviews: 0 })
+  await login(page, backend.token.reviewer)
+  await page.getByRole('button', { name: `Ver detalle de ${event_id}` }).click()
+  await expect(page.getByText('experimental-replay / 0', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Preparar decisión' }).click()
+  await page.getByRole('button', { name: 'Enviar decisión' }).click()
+  await expect(page.getByRole('status')).toContainText('Decisión guardada')
+
+  await backend.restart()
+  expect(backend.replayExperimental('A')).toMatchObject({
+    exitCode: 0, report: { results: [{ result: 'sent', http_status: 200, alert_id }] },
+  })
+  expect(await readAlerts()).toMatchObject([
+    { event_id, alert_id, state: 'confirmed_observation', revision: 1 },
+  ])
+  expect(backend.sqliteCounts()).toEqual({ events: 1, reviews: 1 })
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+  await login(page, backend.token.auditor, 'audit')
+  const rows = page.getByRole('table').getByRole('row')
+  await expect(rows).toHaveCount(2)
+  await expect(rows.filter({ hasText: alert_id })).toContainText('Revisión 1')
+})
+
 test('respuesta incierta bloquea reenvíos hasta verificar el detalle', async ({ page, backend }) => {
   await backend.seed(1)
   await page.goto('/')

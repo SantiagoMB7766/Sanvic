@@ -16,6 +16,8 @@ export const test = base.extend<{
     token: Record<'writer' | 'reader' | 'reviewer' | 'auditor' | 'peer' | 'eraser', string>
     seed: (count: number, scenario?: string) => Promise<void>
     deliverFixture: (fixture: unknown, role?: 'writer' | 'reader') => { exitCode: number | null; results: unknown[] }
+    replayExperimental: (scenario: 'A' | 'B' | 'C') => { exitCode: number | null; report: unknown }
+    sqliteCounts: () => { events: number; reviews: number }
     restart: () => Promise<void>
   }
 }>({
@@ -72,6 +74,24 @@ export const test = base.extend<{
           })
           if (run.error) throw new Error('No terminó la CLI del adaptador sintético')
           return { exitCode: run.status, results: JSON.parse(run.stdout).results }
+        },
+        replayExperimental(scenario) {
+          const run = spawnSync(python, ['-m', 'tools.experimental_event_demo', scenario, '--port', '18080'], {
+            ...options, timeout: 10_000,
+            env: { ...process.env, SANVIC_INGEST_TOKEN: token.writer },
+          })
+          if (run.error || !run.stdout) throw new Error('No terminó el replay experimental')
+          return { exitCode: run.status, report: JSON.parse(run.stdout) }
+        },
+        sqliteCounts() {
+          return JSON.parse(execFileSync(python, ['-c', [
+            'import json, sqlite3, sys',
+            'from pathlib import Path',
+            'with sqlite3.connect(Path(sys.argv[1]).as_uri() + "?mode=ro", uri=True) as db:',
+            '    events = db.execute("SELECT COUNT(*) FROM events").fetchone()[0]',
+            '    reviews = db.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]',
+            'print(json.dumps(dict(events=events, reviews=reviews)))',
+          ].join('\n'), db], options))
         },
         async restart() { await stop(); await start() },
       })
