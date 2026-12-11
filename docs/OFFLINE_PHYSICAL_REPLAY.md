@@ -1,0 +1,28 @@
+# Replay geométrico de vídeo — preparación física #48
+
+Candidato offline 11/12/2026, apilado exclusivamente sobre #233. No activa el productor físico, no modifica #230/#231 y no genera evento/fixture/POST. La declaración del fundador de que la botella estuvo apoyada en el suelo todo el desplazamiento se conserva como evidencia externa, no entrada de inferencia. Revisión visual directa de los 33 frames consecutivos: un objeto íntegro visible, recorrido derecha→izquierda, franja roja fija. Se observa solapamiento con la línea central; método visual separado de HSV, pero clip y resultados previos ya conocidos, sin segundo revisor ciego ni cota espacial calibrada. Falta referencia positiva independiente completa de ocupación/continuidad y acuerdo R3 para activar. El suelo no debe confundirse con la mesa del perfil previo: aclarar superficie y excepción si corresponde, sin cambiar criterios unilateralmente.
+
+## Núcleo y límites
+
+`replay_image_geometry` recibe un iterable local de pares (PTS relativo en ns, BGR uint8) y la secuencia de PTS preflightada, estrictamente creciente y de 1–256 muestras. Se coteja cada PTS observado con la agenda, nunca se sustituye por la agenda; no se estima el reloj a partir de FPS. Reutiliza `project_color` de #233. La comparación de hipótesis adyacentes requiere hueco <=80 ms, solapamiento horizontal positivo, paso de centro <=32 px y razón de áreas min/max >=.75 en este ensayo. Estos son filtros diagnósticos, no probabilidad ni identidad, y no reemplazan la verificación física. No hay correlación cross-session, reidentificación ni personas. Retiene metadatos de hasta 256 filas, no fotogramas. No reclama cobertura de cola posterior, ni usa un frame faltante como negativo. Cierra el iterable si ofrece close; un fallo de procesamiento/cierre propaga error, no genera candidato. Una fuente agotada no certifica por sí sola EOF de decodificador.
+
+Candidato de imagen exclusivamente si secuencia completa sin interrupciones y un único cambio de lado con proyección observada que incluye cero y ventana <=2 s. Se conservan índice, PTS, límites, área, motivo, hipótesis adyacente y coste. `image_coverage_ns` suma exclusivamente pares adyacentes admitidos; no cobertura física. El retorno no contiene `event` ni campo de contacto o continuidad física. No se altera el contrato temporal o el núcleo sintético; no trasladar una geometría de imagen a OfflineCrossing como atestación.
+
+## Ensayo privado reproducible
+
+Recuperar paquete privado de demo autorizado y verificar CRC/hash del derivado frente a su expediente. Comprobar el mapeo completo de los 33 PTS, original 70–102 inclusivos, 720×700 BGR. Congelar el perfil de #233 usando el centro de la franja roja en el cuarto inferior del primer frame, escala max(x, ancho-x), hue [90,135], S>=80, V>=40, área 300..50000, padding 2, margen .08. El perfil se elaboró con el mismo clip conocido, no test reservado. No publicar la posición ni hash privado. Abrir local con CAP_FFMPEG; un generador lee frames, obtiene CAP_PROP_POS_MSEC, convierte por ratio binario exacto a ns con redondeo al par, yield (ns,frame), libera referencia antes de leer el siguiente y release en finally. Pasar expected_ns desde expediente y medir ventana de reloj monotónico/CPU/RSS del proceso. Verificar resultado contra revisión visual separada; no introducir etiquetas o contacto humano como predicciones.
+
+Resultados de tres procesos Linux x86_64, Python 3.13.5, OpenCV 4.13.0, NumPy 2.3.5, 1 hilo OpenCV efectivo, OpenCL off. 33/33 PTS y observaciones, 32/32 hipótesis adyacentes, cobertura de imagen 1,335 s, sin cola, mismo bracket de imagen en los tres: lado inicial 376,666667 ms, proyección sobre línea 501,666667 ms, lado opuesto 793,333333 ms (duración 416,666666 ms). No se declara cruce físico acreditado ni precisión; no hubo evento.
+
+| Medida | P1 | P2 | P3 |
+|---|---:|---:|---:|
+| p50 paso geométrico (ms) | 5.151 | 4.906 | 4.862 |
+| p95 paso geométrico (ms) | 6.165 | 7.284 | 6.044 |
+| Pared captura + replay + cierre (ms) | 206.758 | 210.239 | 225.025 |
+| CPU misma ventana (ms) | 471.268 | 314.934 | 496.754 |
+| RSS pico proceso (MiB) | 137.492 | 137.633 | 136.836 |
+| release captura (ms) | .643 | .691 | .859 |
+
+RSS incluye preparación previa; CPU/pared excluyen verificación del expediente y congelación inicial. No se midió host objetivo, inferencia neuronal ni entrega de alerta; CPU puede exceder pared por hilos nativos. No son métricas del productor físico completo ni SLA. No guardar nuevos medios en Git.
+
+Pruebas: 14/14 nuevas y 19/19 de #233, compileall, hashes de código/tests cotejados con fuentes ejecutadas; entorno sin checkout/lock completo por DNS. CI requerida. Dos expectativas iniciales de bracket sintético corregidas por cálculo explícito de margen/padding, no se cambió algoritmo para acomodarlas. No cierre T02–T04/I01/I02 ni criterio nuevo. Siguiente: cotejo de referencia positiva independiente, ratificar escena y perfil, integrar #230/#231/#233 autorizadas, productor físico con incertidumbre y medida en host previsto.
