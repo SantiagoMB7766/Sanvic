@@ -89,6 +89,94 @@ solo porque el cálculo devuelve un resultado. La propuesta de medición
 integral DEC-S-PRODUCER-MEASURE r1 sigue pendiente de conformidad de Miguel
 (consultar ambas memorias vivas); no modifica los límites de esta guía.
 
+## Portabilidad matemática acreditada
+
+El 11/12/2026 Santiago aportó la salida PowerShell sobre `311e04ce58cfdea932bf0e0496504f56c20fb0d6`:
+33/33 pruebas de #245/#246/#249 en 0,53 s tras actualización fast-forward.
+No repetir. El tiempo es el de pytest, no una medida de vídeo o latencia.
+
+## Diagnóstico aislado del códec nativo (sin escena)
+
+Comprobar una dependencia distinta: escritura y lectura MP4 con FFmpeg
+sobre nueve matrices uniformes 64×64 a 25 Hz. No contiene objetos,
+referencias, personas, cámara, medios privados, inferencia ni evaluación
+de acontecimientos. Archivo temporal generado y eliminado por el proceso.
+El criterio de este diagnóstico es contar nueve frames en orden y forma
+correctos, media de intensidad dentro de 8 niveles de la entrada (códec
+con pérdidas), posiciones reportadas 0..320 ms con tolerancia de 1 ms y
+limpieza del archivo. Estos límites son del patrón técnico, no T01.
+
+Desde el entorno existente en PowerShell, en la raíz del proyecto:
+
+```powershell
+@'
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import perf_counter
+import cv2
+import numpy as np
+
+levels = tuple(range(16, 209, 24))
+with TemporaryDirectory(prefix='sanvic-codec-') as tmp:
+    path = str(Path(tmp) / 'pattern.mp4')
+    start = perf_counter()
+    writer = cv2.VideoWriter(path, cv2.CAP_FFMPEG, cv2.VideoWriter_fourcc(*'mp4v'), 25.0, (64, 64))
+    try:
+        if not writer.isOpened():
+            raise RuntimeError('MP4 writer unavailable')
+        for level in levels:
+            writer.write(np.full((64, 64, 3), level, dtype=np.uint8))
+    finally:
+        writer.release()
+    encoded_ms = (perf_counter() - start) * 1000
+    start = perf_counter()
+    cap = cv2.VideoCapture(path, cv2.CAP_FFMPEG)
+    observed, positions = [], []
+    try:
+        if not cap.isOpened():
+            raise RuntimeError('FFmpeg reader unavailable')
+        backend = cap.getBackendName()
+        for _ in range(len(levels) + 1):
+            ok, frame = cap.read()
+            if not ok:
+                break
+            if frame.shape != (64, 64, 3) or frame.dtype != np.uint8:
+                raise RuntimeError('Unexpected decoded frame')
+            observed.append(round(float(frame.mean()), 3))
+            positions.append(cap.get(cv2.CAP_PROP_POS_MSEC))
+    finally:
+        cap.release()
+    decoded_ms = (perf_counter() - start) * 1000
+    passed = len(observed) == len(levels) and all(abs(a-b) <= 8 for a,b in zip(observed, levels))
+    timestamps_ok = len(positions) == len(levels) and all(abs(t - i*40) <= 1 for i,t in enumerate(positions))
+    report = dict(opencv=cv2.__version__, backend=backend, expected=len(levels), decoded=len(observed),
+                  mean_levels=observed, positions_ms=positions, pattern_passed=passed,
+                  timestamps_passed=timestamps_ok, encode_ms=round(encoded_ms, 3),
+                  decode_and_release_ms=round(decoded_ms, 3))
+report['temporary_file_removed'] = not Path(path).exists()
+print(json.dumps(report, indent=2, allow_nan=False))
+raise SystemExit(0 if passed and timestamps_ok and report['temporary_file_removed'] else 2)
+'@ | .\.venv\Scripts\python.exe -
+$LASTEXITCODE
+```
+
+Salida 0 y los tres booleanos true: diagnóstico correcto. Si el códec no
+está disponible, no sustituir silenciosamente backend ni instalar paquetes;
+conservar el error. La prueba también depende del codificador local y
+no demuestra decodificación del perfil H.264 de la escena, resolución real,
+PTS físicos, comportamiento ante truncamiento ni presupuesto del productor.
+Los tiempos incluyen apertura/cierre del escritor y lector respectivamente,
+no compararlos como rendimiento de Windows frente a Linux. No se fuerza
+ningún cambio de hilos/defaults.
+
+Comprobación de desarrollo: Linux, Python 3.13.5, OpenCV 4.13.0,
+NumPy 2.3.5, mismo script `90f10efa5ba5bd3a1982bb65cda13537122f6132`
+por hash de blob, 9/9, posiciones exactas y limpieza correcta. Pared de
+codificación 10,547 ms y lectura/cierre 10,127 ms en esa ejecución,
+no benchmark repetido. Aorus pendiente de resultado. No ejecutar nueva
+escena ni alterar el contrato o la decisión R3 pendiente.
+
 ## Puertas para el productor físico completo
 
 | Antes de ejecutar | Evidencia necesaria |
