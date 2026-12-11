@@ -173,6 +173,12 @@ La [fase 4 de laboratorio](docs/VISUAL_CORPUS_004.md) amplió el catálogo en
 memoria a 17 clases y preparó 375 referencias. La mejora con 172 ejemplos
 fue menor en YCB y no recuperó aciertos en KITchen; falta revisión
 independiente y un test sellado antes de elegir umbrales.
+La [fase 5](docs/EXPERIMENTO_RECONOCIMIENTO_005.md) amplió el catálogo
+persistente a 29 clases. El [banco de la fase 6](docs/EXPERIMENTO_RECONOCIMIENTO_006.md)
+compara DINOv2-Small con MobileNet y tres reglas de clasificación sobre los
+mismos recortes. DINOv2 mejora la ordenación, con mayor coste en CPU y un
+déficit persistente en KITchen. Se mantiene MobileNet por defecto; el
+siguiente contraste requiere más grupos con recortes de escenas reales.
 
 El segundo adaptador y la comparación aislada ya están implementados y medidos en [EXPERIMENTO_009.md](docs/EXPERIMENTO_009.md). NanoDet consume menos CPU/RSS en ese ensayo, pero pierde detecciones al punto operativo fijado; se conserva YOLOX-S. La herramienta de [auditoría de corpus](docs/CORPUS.md) ya está implementada y probada con datos sintéticos. El siguiente entregable es anotar y revisar las imágenes públicas ya adquiridas, importar la colección CVAT y ampliar fuentes/contextos con grupos y particiones revisados antes de inferir; ver [estado y comandos](docs/PUBLIC_CORPUS_001.md). La auditoría inicial ya refleja los 16 huecos existentes. Mantener separación entre admisión, detección, recall por frame y entrega de alertas. Los umbrales y la cadencia por defecto siguen iguales.
 
