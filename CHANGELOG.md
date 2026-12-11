@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Reconocimiento de laboratorio: adquisición acotada de Commons y Amazon Berkeley Objects, revisión y proyección al evaluador existente, con un catálogo experimental de 17 clases y contrastes de desarrollo por procedencia.
 - Reconocimiento offline (#51): catálogo local versionado para enseñar, listar, clasificar, eliminar y recuperar categorías desde la CLI experimental. Conserva sumas y recuentos, con revisión esperada, bloqueo y publicación atómica.
 - SEM-01 (#51): evaluación local de recortes por lotes con grupos, confusiones y abstenciones; diagnóstico offline por clase separa errores espaciales y semánticos sobre exports completos.
 - #48: replay experimental sintético A–D, del núcleo de cruce a una alerta local revisable con reenvío idempotente.
