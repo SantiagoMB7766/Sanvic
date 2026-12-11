@@ -157,7 +157,10 @@ def main() -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--state-dir", type=Path, help="directorio nuevo para conservar la demostración")
     mode.add_argument("--verify", action="store_true", help="verificar con estado temporal y detener")
+    parser.add_argument("--empty", action="store_true", help="arrancar --state-dir sin cargar alertas de ejemplo")
     args = parser.parse_args()
+    if args.empty and args.state_dir is None:
+        parser.error("--empty requiere --state-dir")
     os.umask(0o077)
     try:
         if args.verify:
@@ -170,11 +173,12 @@ def main() -> int:
             config = prepare(state, verify=False)
             services.start(state)
             try:
-                count = services.seed(state, config.backend_port, 8)
+                count = 0 if args.empty else services.seed(state, config.backend_port, 8)
             except BaseException:
                 services.stop(state)
                 raise
-            print(f"Consola: http://{services.LOOPBACK}:{config.frontend_port} · {count} eventos sintéticos")
+            contents = "cola vacía" if args.empty else f"{count} eventos sintéticos"
+            print(f"Consola: http://{services.LOOPBACK}:{config.frontend_port} · {contents}")
     except (OSError, ValueError, OperationError, subprocess.SubprocessError) as error:
         print(f"No se completó el ciclo de demostración: {error}", file=sys.stderr)
         return 1

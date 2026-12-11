@@ -12,6 +12,15 @@ ops status
 
 El lanzador exige un directorio nuevo. Abre la URL que imprime. Para retomar una instalación ya preparada, `ops start`; para añadir ejemplos, `ops seed --count 3`. Si otro proceso toma un puerto entre la asignación y el arranque, el gestor lo rechaza sin detener nada ajeno.
 
+Para preparar la consola y una SQLite vacía para una demostración que necesita partir de cero, usa un directorio nuevo y añade `--empty`:
+
+```bash
+demo="$HOME/.local/share/sanvic-demo-vacia"
+python3.12 -m tools.unified_demo --state-dir "$demo" --empty
+```
+
+Consulta y detén la instancia con `ops status` y `ops stop`, usando ese mismo `demo`. El modo vacío solo omite la carga de ejemplos; no recibe vídeo ni activa un productor.
+
 ## Consulta, revisión y auditoría
 
 En macOS, usa `set +x` y `ops token reader | pbcopy` para pegar la credencial en **Solo consulta** y explorar la cola. Cierra sesión, selecciona **Revisión** y repite con `ops token reviewer | pbcopy`; abre una alerta pendiente y confirma o descarta la muestra. Para **Auditoría**, usa `ops token audit | pbcopy`, y comprueba la revisión registrada. Limpia el portapapeles al terminar (`printf '' | pbcopy`). En otros sistemas, usa el portapapeles local equivalente o muestra el token solo en una terminal privada sin captura. No habilites trazas ni redirijas los tokens a archivos. El token de ingesta solo lo necesita `seed`. Para renovar credenciales de 24 horas: `ops stop`, `ops renew`, `ops start`.
