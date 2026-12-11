@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Reconocimiento de escenas offline: CLI DINOv2 por caja de un export de detección, con resultados separados, abstención, tiempos por recorte y PNG anotado opcional. Catálogo experimental rebalanceado y diagnóstico de cajas en dos escenas de desarrollo.
 - Reconocimiento de laboratorio: catálogo persistente DINOv2-Small de encuadre completo, importación por lotes de desarrollo y verificación de paridad tras reabrir. Mantiene el formato y la CLI anterior para MobileNet.
 - Reconocimiento de laboratorio: estudio agrupado DINOv2-Small con 53 clases de desarrollo, un único embedding en memoria por recorte y evaluación pareada a cortes congelados. Informe por clase, grupo y procedencia, con diagnósticos de recorte y resolución en KITchen.
 - Reconocimiento de laboratorio: banco local de DINOv2-Small y MobileNetV3-Small con comparación agrupada de embeddings, prototipos y recursos. DINOv2 requiere un entorno aislado y pesos locales explícitos.
