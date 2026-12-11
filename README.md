@@ -166,6 +166,10 @@ aprende de recortes y evalúa por lote. En SEM-01 de desarrollo reconoció
 diez distractores con el catálogo original a 0,30/0,08. El siguiente paso
 es conseguir referencias de caja revisadas y contrastar el detector y el
 reconocedor sobre las mismas localizaciones, con nuevos grupos reservados.
+La [fase 4 de laboratorio](docs/VISUAL_CORPUS_004.md) amplió el catálogo en
+memoria a 17 clases y preparó 375 referencias. La mejora con 172 ejemplos
+fue menor en YCB y no recuperó aciertos en KITchen; falta revisión
+independiente y un test sellado antes de elegir umbrales.
 
 El segundo adaptador y la comparación aislada ya están implementados y medidos en [EXPERIMENTO_009.md](docs/EXPERIMENTO_009.md). NanoDet consume menos CPU/RSS en ese ensayo, pero pierde detecciones al punto operativo fijado; se conserva YOLOX-S. La herramienta de [auditoría de corpus](docs/CORPUS.md) ya está implementada y probada con datos sintéticos. El siguiente entregable es anotar y revisar las imágenes públicas ya adquiridas, importar la colección CVAT y ampliar fuentes/contextos con grupos y particiones revisados antes de inferir; ver [estado y comandos](docs/PUBLIC_CORPUS_001.md). La auditoría inicial ya refleja los 16 huecos existentes. Mantener separación entre admisión, detección, recall por frame y entrega de alertas. Los umbrales y la cadencia por defecto siguen iguales.
 
