@@ -227,6 +227,19 @@ def _examples(
         yield label, extractor.extract(image)
 
 
+def _import_examples(
+    extractor: _ImageExtractor, rows: list[_BatchRow],
+) -> Iterator[tuple[str, np.ndarray]]:
+    seen: set[bytes] = set()
+    for row in rows:
+        payload = _read_local(row.path, _MAX_IMAGE_BYTES)
+        digest = hashlib.sha256(payload).digest()
+        if digest in seen:
+            raise ValueError(f"{row.id}: duplicate image bytes in the import transaction")
+        seen.add(digest)
+        yield row.label, extractor.extract(_decode_image(payload))
+
+
 def _set_opencv() -> None:
     cv2.setNumThreads(1)
     cv2.ocl.setUseOpenCL(False)
@@ -302,9 +315,8 @@ def _catalog_main(argv: list[str]) -> int:
                 raise ValueError("offset must identify an example row")
             _set_opencv()
             extractor = _catalog_extractor(args.weights, dino=True)
-            snapshot = catalog.add(args.revision, (
-                (row.label, extractor.extract(_decode_image(_read_local(row.path, _MAX_IMAGE_BYTES))))
-                for row in rows[args.offset:args.offset + MAX_EXAMPLES]
+            snapshot = catalog.add(args.revision, _import_examples(
+                extractor, rows[args.offset:args.offset + MAX_EXAMPLES],
             ))
         elif args.operation == "delete":
             snapshot = catalog.delete(args.revision, args.label)

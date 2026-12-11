@@ -45,7 +45,8 @@ catalog classify --weights "$DINO" --image "$QUERY" \
 ```
 
 La importación recorre solo las filas `example`, en el orden del CSV:
-307 altas en cinco transacciones. No vuelve a importar consultas. Si
+307 altas en cinco transacciones. No vuelve a importar consultas y
+rechaza bytes repetidos dentro de un bloque, incluso bajo otra ruta. Si
 se interrumpe, consultar la revisión y los recuentos antes de retomar el
 siguiente bloque con el mismo CSV y los mismos recortes. No repetir un
 bloque ya publicado.

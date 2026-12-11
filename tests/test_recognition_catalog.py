@@ -387,11 +387,17 @@ def test_dino_cli_import_is_chunked_and_classifies_after_reopen(catalog, monkeyp
     ) + "query,query,new,cup,query.jpg\n")
     read_local = recognition_lab._read_local
     monkeypatch.setattr(dinov2_lab, "DinoV2Embedding", Extractor)
-    monkeypatch.setattr(recognition_lab, "_read_local", lambda path, limit:
-                        read_local(path, limit) if path == manifest else path.name)
-    monkeypatch.setattr(recognition_lab, "_decode_image", lambda item:
-                        vector(0, 1, dimension=384) if item in ("i0.jpg", "i1.jpg", "query.jpg")
-                        else vector(1, dimension=384))
+
+    def read_manifest_or_crop(path, limit):
+        return read_local(path, limit) if path == manifest else path.name.encode()
+
+    def decode(payload):
+        if payload in (b"i0.jpg", b"i1.jpg", b"query.jpg"):
+            return vector(0, 1, dimension=384)
+        return vector(1, dimension=384)
+
+    monkeypatch.setattr(recognition_lab, "_read_local", read_manifest_or_crop)
+    monkeypatch.setattr(recognition_lab, "_decode_image", decode)
 
     def cli(*arguments):
         assert recognition_lab.main(base + list(arguments)) == 0
@@ -399,6 +405,14 @@ def test_dino_cli_import_is_chunked_and_classifies_after_reopen(catalog, monkeyp
 
     cli("create")
     command = ["import", *weights, "--batch", str(manifest)]
+    with monkeypatch.context() as context:
+        context.setattr(recognition_lab, "_read_local", lambda path, limit:
+                        b"i0.jpg" if path.name == "i1.jpg" else read_manifest_or_crop(path, limit))
+        with pytest.raises(SystemExit) as failure:
+            recognition_lab.main(base + [*command, "--revision", "0"])
+        assert failure.value.code == 2
+        assert "duplicate image bytes" in capsys.readouterr().err
+    assert cli("list") == {"revision": 0, "categories": {}}
     assert cli(*command, "--revision", "0")["categories"] == {"bottle": 62, "cup": 2}
     assert cli(*command, "--offset", "64", "--revision", "1")["categories"] == {"bottle": 63, "cup": 2}
     classify = ["classify", *weights, "--image", "query.jpg",
