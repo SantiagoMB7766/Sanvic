@@ -45,8 +45,9 @@ catalog classify --weights "$DINO" --image "$QUERY" \
 ```
 
 La importación recorre solo las filas `example`, en el orden del CSV:
-307 altas en cinco transacciones. No vuelve a importar consultas y
-rechaza bytes repetidos dentro de un bloque, incluso bajo otra ruta. Si
+307 altas en cinco transacciones. Omite las consultas. Tanto `import`
+como `add` en DINOv2 rechazan bytes repetidos dentro de la transacción,
+incluso bajo otra ruta. Si
 se interrumpe, consultar la revisión y los recuentos antes de retomar el
 siguiente bloque con el mismo CSV y los mismos recortes. No repetir un
 bloque ya publicado.
@@ -103,3 +104,69 @@ la escala relativa, el material y el punto de vista pueden influir;
 los controles correlacionados de un solo montaje no permiten separar
 esas causas. El diagnóstico prioriza refuerzos de vaso, libro y
 teléfono, y ejemplos difíciles para botella/taza/vaso.
+
+## Ampliación y contraste de desarrollo
+
+Se adquirieron 204 fotos candidatas de Commons (218.997.895 bytes de
+originales). La revisión conservó 84 instancias o familias en 82
+grupos; 71 fotos (70 grupos, 56 en contexto) entraron al estudio:
+50 ejemplos y 21 consultas. El expediente local conserva atribución,
+licencia y recorte. Se añadieron `bolsa_papel`, `carro_compra`, `cesta`,
+`colador`, `cono_trafico`, `envase_carton`, `escoba`, `extintor`,
+`regleta`, `salero` y `termometro`, cada una con dos o más grupos de
+soporte y una consulta en otro grupo. Los grupos reducen fugas
+conocidas, pero no prueban independencia.
+
+Para reproducir el paso de 53 a 64, usar el CSV local `EXPANDED` con
+los mismos 307 ejemplos como prefijo en idéntico orden. Aplicar sobre
+una copia de la revisión 5, en el directorio privado, y cotejar:
+
+```bash
+catalog import --weights "$DINO" --batch "$EXPANDED" --offset 307 --revision 5
+python -m tools.dino_corpus_study --weights "$DINO" --stage expanded="$EXPANDED" \
+  --verify-catalog "expanded=$DINO_DIR/objects.json" \
+  --similarity 0.49145429360033016 --margin 0.15954938658274787
+```
+
+La revisión 6 persistió **64 categorías / 357 ejemplos / 505.292 bytes**.
+Coincidieron las sumas, los recuentos y **255/255 predicciones** tras
+reabrir. La recuperación de la revisión 5 a un archivo nuevo devolvió
+exactamente los bytes originales de las 53 categorías.
+
+| Catálogo sobre las 234 consultas históricas | Aciertos / errores de clase / FA: coseno | Aciertos / errores de clase / FA: ambos cortes |
+|---|---:|---:|
+| 53 original (reproducción exacta) | 121 / 6 / 7 | 99 / 1 / 3 |
+| 53 reforzado | 124 / 7 / 8 | 99 / 2 / 4 |
+| 64 ampliado | 124 / 8 / 11 | 96 / 2 / 6 |
+| 64 sin ocho fotografías de estudio de vasos | 125 / 7 / 10 | 96 / 1 / 5 |
+
+Hay 191 conocidos y 43 desconocidos según las referencias históricas.
+En consultas nuevas: 9/17 aciertos aceptados y 0/4 FA por coseno; en
+las 11 clases nuevas, 7 primeras candidatas correctas y 5 aceptadas.
+El catálogo ampliado ensaya cobertura; el aumento de falsas
+aceptaciones no justifica sustituir la referencia de 53 por defecto.
+
+**Escenas y recortes parciales.** El refuerzo recuperó un acierto de
+libro, uno de teléfono y uno de lata. Vaso conservó 3/8 aciertos: en
+los cuatro vasos de KITchen, opacos o de color y vistos desde arriba,
+la primera candidata sigue siendo incorrecta. Once de sus catorce
+ejemplos originales eran vasos transparentes aislados; añadir vistas
+de materiales distintos y retirar ocho fotos de estudio redujo un error
+de clase y una FA globales frente a 64, pero no resolvió esos cuatro
+casos. En 73 consultas pareadas, recortar artificialmente el 25 %
+derecho cambió los aciertos por coseno de 36→34; con el soporte
+rebalanceado, 37→36. Es truncamiento artificial, no un ensayo
+independiente de oclusión.
+
+**Confusiones de envase.** `envase_carton` adelantó a cuatro cajas
+históricas, con un error aceptado. Entre los desconocidos históricos
+de KITchen recibió dos aceptaciones por coseno: la auditoría del
+recorte y SKU confirmó un cartón de leche y una caja seca de
+galletas. Se conservó la matriz histórica; reclasificar aparte los
+dos envases de bebida identificados (leche y bebida de fruta) dejaría
+una FA de 13 desconocidos y tres aciertos de 15 conocidos en KITchen.
+Retirar el ejemplo de envase visto de frente y conservar tres vistas
+con indicios de forma redujo las FA históricas de 11 a 10 por coseno
+y de 6 a 5 con ambos cortes, pero perdió el acierto de la nueva
+consulta de envase. Se conserva como diagnóstico, sin ajustar cortes
+ni abrir el test reservado.

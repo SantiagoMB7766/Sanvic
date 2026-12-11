@@ -412,6 +412,13 @@ def test_dino_cli_import_is_chunked_and_classifies_after_reopen(catalog, monkeyp
             recognition_lab.main(base + [*command, "--revision", "0"])
         assert failure.value.code == 2
         assert "duplicate image bytes" in capsys.readouterr().err
+        with pytest.raises(SystemExit) as failure:
+            recognition_lab.main(base + [
+                "add", *weights, "--revision", "0",
+                "--example", "cup=i0.jpg", "--example", "bottle=i1.jpg",
+            ])
+        assert failure.value.code == 2
+        assert "duplicate image bytes" in capsys.readouterr().err
     assert cli("list") == {"revision": 0, "categories": {}}
     assert cli(*command, "--revision", "0")["categories"] == {"bottle": 62, "cup": 2}
     assert cli(*command, "--offset", "64", "--revision", "1")["categories"] == {"bottle": 63, "cup": 2}

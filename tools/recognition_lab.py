@@ -10,7 +10,7 @@ import re
 import stat
 import sys
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Protocol
@@ -216,28 +216,27 @@ def _run_batch(
     }, 2 if counts["invalid_image"] else 0
 
 
-def _examples(
-    extractor: _ImageExtractor, specifications: list[str],
-) -> Iterator[tuple[str, np.ndarray]]:
+def _example_paths(specifications: list[str]) -> Iterator[tuple[str, Path]]:
     for specification in specifications:
         label, separator, path = specification.partition("=")
         if not separator or not path:
             raise ValueError("expected --example LABEL=FILE")
-        image = _decode_image(_read_local(Path(path), _MAX_IMAGE_BYTES))
-        yield label, extractor.extract(image)
+        yield label, Path(path)
 
 
-def _import_examples(
-    extractor: _ImageExtractor, rows: list[_BatchRow],
+def _embed_examples(
+    extractor: _ImageExtractor, examples: Iterable[tuple[str, Path]],
+    *, check_duplicates: bool = False,
 ) -> Iterator[tuple[str, np.ndarray]]:
     seen: set[bytes] = set()
-    for row in rows:
-        payload = _read_local(row.path, _MAX_IMAGE_BYTES)
-        digest = hashlib.sha256(payload).digest()
-        if digest in seen:
-            raise ValueError(f"{row.id}: duplicate image bytes in the import transaction")
-        seen.add(digest)
-        yield row.label, extractor.extract(_decode_image(payload))
+    for label, path in examples:
+        payload = _read_local(path, _MAX_IMAGE_BYTES)
+        if check_duplicates:
+            digest = hashlib.sha256(payload).digest()
+            if digest in seen:
+                raise ValueError("duplicate image bytes in the learning transaction")
+            seen.add(digest)
+        yield label, extractor.extract(_decode_image(payload))
 
 
 def _set_opencv() -> None:
@@ -305,7 +304,9 @@ def _catalog_main(argv: list[str]) -> int:
                 add.error(f"provide at most {_MAX_EXAMPLES} examples")
             _set_opencv()
             extractor = _catalog_extractor(args.weights, dino=dino)
-            snapshot = catalog.add(args.revision, _examples(extractor, args.example))
+            snapshot = catalog.add(args.revision, _embed_examples(
+                extractor, _example_paths(args.example), check_duplicates=dino,
+            ))
         elif args.operation == "import":
             rows, _ = _read_batch(args.batch, max_examples=MAX_CLASSES * MAX_EXAMPLES)
             counts = Counter(row.label for row in rows)
@@ -315,8 +316,9 @@ def _catalog_main(argv: list[str]) -> int:
                 raise ValueError("offset must identify an example row")
             _set_opencv()
             extractor = _catalog_extractor(args.weights, dino=True)
-            snapshot = catalog.add(args.revision, _import_examples(
-                extractor, rows[args.offset:args.offset + MAX_EXAMPLES],
+            chunk = rows[args.offset:args.offset + MAX_EXAMPLES]
+            snapshot = catalog.add(args.revision, _embed_examples(
+                extractor, ((row.label, row.path) for row in chunk), check_duplicates=True,
             ))
         elif args.operation == "delete":
             snapshot = catalog.delete(args.revision, args.label)
@@ -375,7 +377,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         extractor = MobileNetEmbedding(args.weights)
         catalog = ObjectPrototypes(extractor.dimension, max_examples=_MAX_EXAMPLES)
-        for label, embedding in _examples(extractor, args.example):
+        for label, embedding in _embed_examples(extractor, _example_paths(args.example)):
             catalog.add(label, embedding)
     except (ValueError, OSError, cv2.error) as error:
         parser.error(str(error))

@@ -180,8 +180,12 @@ mismos recortes. DINOv2 mejora la ordenación, con mayor coste en CPU y un
 déficit persistente en KITchen. La [fase 7](docs/EXPERIMENTO_RECONOCIMIENTO_007.md)
 amplía DINOv2 a 53 clases de desarrollo. Al corte congelado acepta 5 de
 las 16 consultas nuevas de las clases incorporadas y ninguna de las 20
-vistas nuevas de KITchen. Se mantiene MobileNet por defecto; el siguiente
-contraste requiere escenas independientes para clases débiles y distractores cercanos.
+vistas nuevas de KITchen. La [fase 8](docs/EXPERIMENTO_RECONOCIMIENTO_008.md)
+mantiene la referencia persistente de 53 clases y ensaya un catálogo
+de 64. DINOv2 es la línea activa, con MobileNet compatible. La ampliación
+recuperó algunos aciertos pero aumentó las falsas aceptaciones; el
+siguiente contraste requiere escenas independientes, vasos opacos y
+distractores de envases y cajas.
 
 El segundo adaptador y la comparación aislada ya están implementados y medidos en [EXPERIMENTO_009.md](docs/EXPERIMENTO_009.md). NanoDet consume menos CPU/RSS en ese ensayo, pero pierde detecciones al punto operativo fijado; se conserva YOLOX-S. La herramienta de [auditoría de corpus](docs/CORPUS.md) ya está implementada y probada con datos sintéticos. El siguiente entregable es anotar y revisar las imágenes públicas ya adquiridas, importar la colección CVAT y ampliar fuentes/contextos con grupos y particiones revisados antes de inferir; ver [estado y comandos](docs/PUBLIC_CORPUS_001.md). La auditoría inicial ya refleja los 16 huecos existentes. Mantener separación entre admisión, detección, recall por frame y entrega de alertas. Los umbrales y la cadencia por defecto siguen iguales.
 
