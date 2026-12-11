@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 from urllib.error import HTTPError
+from urllib.parse import parse_qs, urlsplit
 
 import cv2
 import numpy as np
@@ -52,8 +53,8 @@ def test_commons_fails_closed_on_uncertain_provenance(key: str, value: str) -> N
 def test_commons_stops_on_throttle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     requests = []
 
-    def discover(*args):
-        requests.append(args[-1])
+    def discover(_root, _label, category, _pages):
+        requests.append(category)
         raise HTTPError("https://commons.wikimedia.org", 429, "Too Many Requests",
                         {"Retry-After": "120"}, None)
 
@@ -63,6 +64,39 @@ def test_commons_stops_on_throttle(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert requests == ["Mugs"]
     report = json.loads((root / "acquisition.json").read_text())
     assert report["throttled"] == {"status": 429, "retry_after": "120"}
+
+
+def test_commons_follows_only_requested_pages_and_keeps_raw_evidence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (tmp_path / "metadata").mkdir()
+    tokens = []
+
+    def fetch(url, byte_limit):
+        assert byte_limit == 1024**2
+        token = parse_qs(urlsplit(url).query).get("gcmcontinue")
+        tokens.append(token)
+        page = _page()
+        page["pageid"] += len(tokens)
+        return json.dumps({
+            "continue": {"continue": "gcmcontinue||", "gcmcontinue": f"file|{len(tokens)}"},
+            "query": {"pages": [page]},
+        }).encode()
+
+    monkeypatch.setattr(commons, "_fetch", fetch)
+    rows = commons._discover(tmp_path, "taza", "Mugs", 2)
+    assert tokens == [None, ["file|1"]]
+    assert [row["id"] for row in rows] == ["c14", "c15"]
+    assert sorted(p.name for p in (tmp_path / "metadata").iterdir()) == [
+        "taza-0-2.json", "taza-0.json",
+    ]
+
+
+def test_commons_refuses_unbounded_paginated_discovery(tmp_path: Path) -> None:
+    root = tmp_path / "new"
+    with pytest.raises(ValueError, match="pages per category"):
+        commons.acquire(root, ["taza"], 5, [], pages_per_category=4)
+    assert not root.exists()
 
 
 def _record(root: Path, ident: str, seed: int, owner: str) -> dict:
