@@ -21,6 +21,7 @@ Detectar un objeto no permite concluir que se ha producido un hurto, una agresi�
 | Datos retenidos | Búfer JPEG con límites de edad, bytes e ítems; colas acotadas de metadatos de episodios y objetos. |
 | Objetos | Adaptadores CPU OpenCV DNN para exports concretos YOLOX-S y NanoDet FP32 opt-in; tamaño y SHA-256 verificados antes del parser. Cajas, clase y score, sin identidades. |
 | Reconocimiento de recortes | [Catálogo local DINOv2-Small](docs/EXPERIMENTO_RECONOCIMIENTO_008.md): aprender, guardar y reconocer en otro proceso. Solo laboratorio en macOS/Linux. [Compatibilidad MobileNetV3-Small](docs/OFFLINE_OBJECT_RECOGNITION.md#catálogo-persistente) conservada. |
+| Reconocimiento de una escena | [CLI offline DINOv2](docs/EXPERIMENTO_RECONOCIMIENTO_009.md): clasifica cada recorte propuesto por un export de detección y genera JSON y un PNG anotado, preservando la etiqueta del detector y las abstenciones. |
 | Inferencia selectiva | Por defecto sobre frames seleccionados, con máximo independiente de 1 inferencia/s. Ráfaga opcional con créditos compartidos, pico y enfriamiento; se solicita un hilo a OpenCV por defecto. |
 | Episodios | Quietud, corte por huecos de captura y cierre en el último fotograma observado. |
 | Alertas sintéticas | Cola Python acotada con deduplicación, confirmación o descarte manual y auditoría en memoria. [Ejemplo, límites y contrato](docs/decisions/0019-synthetic-alerts.md). |
