@@ -26,3 +26,15 @@ Resultados de tres procesos Linux x86_64, Python 3.13.5, OpenCV 4.13.0, NumPy 2.
 RSS incluye preparación previa; CPU/pared excluyen verificación del expediente y congelación inicial. No se midió host objetivo, inferencia neuronal ni entrega de alerta; CPU puede exceder pared por hilos nativos. No son métricas del productor físico completo ni SLA. No guardar nuevos medios en Git.
 
 Pruebas: 14/14 nuevas y 19/19 de #233, compileall, hashes de código/tests cotejados con fuentes ejecutadas; entorno sin checkout/lock completo por DNS. CI requerida. Dos expectativas iniciales de bracket sintético corregidas por cálculo explícito de margen/padding, no se cambió algoritmo para acomodarlas. No cierre T02–T04/I01/I02 ni criterio nuevo. Siguiente: cotejo de referencia positiva independiente, ratificar escena y perfil, integrar #230/#231/#233 autorizadas, productor físico con incertidumbre y medida en host previsto.
+
+## Ejecución local reproducible (CLI)
+
+Desde la rama de laboratorio, entorno instalado según README/lock, descargar **privadamente** el ZIP autorizado de Drive y ejecutar:
+
+```bash
+python -m tools.physical_replay_lab /ruta/local/paquete-demo.zip
+```
+
+No introducir el ZIP en Git. La CLI limita a 16 MiB el paquete y el total descomprimido, exige los tres miembros conocidos, CRC, perfil del clip y SHA-256 interno del vídeo; el hash interno comprueba consistencia con el expediente, no autenticidad frente a un atacante que cambie ambos. Extrae solo vídeo a un directorio temporal con limpieza al salir, sin persistir fotogramas. Usa PTS reales, perfil congelado de #233 y devuelve exclusivamente métricas agregadas y tiempos relativos; código 0 = bracket de imagen, 1 = sin bracket completo, 2 = paquete/ejecución inválidos. En plataformas sin RSS medible por la función existente devuelve null: no interpretar como cero. No es un parser para ZIP no confiables ni productor físico activado. No POST, evento, datos crudos, hashes o coordenadas en salida.
+
+Tres ejecuciones CLI locales sobre el paquete original: 33/33 PTS, 32/32 hipótesis adyacentes, bracket idéntico. p50 por frame 5,074/5,233/5,108 ms, p95 6,050/10,617/12,122 ms; pared 211,665/230,575/250,378 ms; CPU 453,097/376,543/526,437 ms; RSS pico 144375808/144494592/144531456 B; release 0,745/0,664/0,584 ms. Mismo Linux de desarrollo, un hilo OpenCV efectivo, sin host objetivo. 7 pruebas nuevas de paquete, 40/40 focales combinadas, compileall. Las medidas excluyen preparación de paquete/perfil de CPU/pared e incluyen la preparación en RSS. No se repiten ni sustituyen pruebas E2E acreditadas.
