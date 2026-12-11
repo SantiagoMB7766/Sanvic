@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Preparación Aorus/Windows 11: preflight sintético aislado de la composición física, procedencia local y memoria residente del proceso propio mediante Win32, con fallos explícitos. Sin fuentes reales, HTTP, cambios de runtime o criterios; validación nativa del host pendiente.
 - Reconocimiento de laboratorio: adquisición acotada de Commons y Amazon Berkeley Objects, revisión y proyección al evaluador existente, con un catálogo experimental de 17 clases y contrastes de desarrollo por procedencia.
 - Reconocimiento offline (#51): catálogo local versionado para enseñar, listar, clasificar, eliminar y recuperar categorías desde la CLI experimental. Conserva sumas y recuentos, con revisión esperada, bloqueo y publicación atómica.
 - SEM-01 (#51): evaluación local de recortes por lotes con grupos, confusiones y abstenciones; diagnóstico offline por clase separa errores espaciales y semánticos sobre exports completos.
