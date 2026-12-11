@@ -20,7 +20,7 @@ Detectar un objeto no permite concluir que se ha producido un hurto, una agresi�
 | Motor ligero | Cambios entre fotogramas, muestreo adaptativo y preprocesado dentro de 320 × 320 por defecto. Compensación global de luz y reset por hueco opcionales. |
 | Datos retenidos | Búfer JPEG con límites de edad, bytes e ítems; colas acotadas de metadatos de episodios y objetos. |
 | Objetos | Adaptadores CPU OpenCV DNN para exports concretos YOLOX-S y NanoDet FP32 opt-in; tamaño y SHA-256 verificados antes del parser. Cajas, clase y score, sin identidades. |
-| Reconocimiento de recortes | [Catálogo local experimental](docs/OFFLINE_OBJECT_RECOGNITION.md#catálogo-persistente) para aprender categorías, guardarlas y reconocer en otro proceso con MobileNetV3-Small. Solo laboratorio en macOS/Linux; falta contraste con referencias revisadas antes de valorar su uso en el motor. |
+| Reconocimiento de recortes | [Catálogo local DINOv2-Small](docs/EXPERIMENTO_RECONOCIMIENTO_008.md): aprender, guardar y reconocer en otro proceso. Solo laboratorio en macOS/Linux. [Compatibilidad MobileNetV3-Small](docs/OFFLINE_OBJECT_RECOGNITION.md#catálogo-persistente) conservada. |
 | Inferencia selectiva | Por defecto sobre frames seleccionados, con máximo independiente de 1 inferencia/s. Ráfaga opcional con créditos compartidos, pico y enfriamiento; se solicita un hilo a OpenCV por defecto. |
 | Episodios | Quietud, corte por huecos de captura y cierre en el último fotograma observado. |
 | Alertas sintéticas | Cola Python acotada con deduplicación, confirmación o descarte manual y auditoría en memoria. [Ejemplo, límites y contrato](docs/decisions/0019-synthetic-alerts.md). |

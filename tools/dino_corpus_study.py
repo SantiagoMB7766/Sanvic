@@ -12,7 +12,8 @@ from pathlib import Path
 import numpy as np
 
 from sanvic.object_prototypes import ObjectPrototypes
-from sanvic.offline_object_recognition import InsufficientDetail, InvalidCrop
+from sanvic.offline_object_recognition import InsufficientDetail, InvalidCrop, recognize
+from sanvic.recognition_catalog import CatalogSnapshot, RecognitionCatalog
 from tools.dinov2_lab import MODEL_ID, MODEL_SHA256, DinoV2Embedding
 from tools.recognition_lab import _BatchRow, _decode_image, _read_batch, _read_local, _set_opencv
 from tools.visual_embedding_benchmark import _rank, _summary, _unit_rows
@@ -126,7 +127,7 @@ def _outcomes(rows: list[dict], similarity: float, margin: float) -> dict:
 
 def _stage(
     examples: list[_Image], queries: list[_Image], cache: _Embeddings,
-    similarity: float, margin: float,
+    similarity: float, margin: float, *, snapshot: CatalogSnapshot | None = None,
 ) -> dict:
     prototypes = ObjectPrototypes(cache.extractor.dimension, max_examples=512)
     support_groups = defaultdict(set)
@@ -148,12 +149,25 @@ def _stage(
                 dict(candidate=None, runner_up=None, similarity=None, margin=None, genuine_gap=None))
         rows.append({"id": item.row.id, "group": item.row.group,
                      "expected": item.row.label, **rank})
-    return {
+    report = {
         "example_counts": prototypes.counts(),
         "example_groups": len({item.row.group for item in examples}),
         "example_groups_by_label": {label: len(groups) for label, groups in support_groups.items()},
         **_outcomes(rows, similarity, margin),
     }
+    if snapshot is not None:
+        restored = snapshot.prototypes
+        if restored.counts() != prototypes.counts() or restored.sums() != sums:
+            raise ValueError("persisted counts or sums differ from the study stage")
+        cuts = {"min_similarity": similarity, "min_margin": margin}
+        for vector in rankable:
+            if recognize(restored, vector, **cuts) != recognize(prototypes, vector, **cuts):
+                raise ValueError("persisted prediction differs from the in-memory prediction")
+        report["persistent_parity"] = {
+            "revision": snapshot.revision, "compared_predictions": len(rankable),
+            "unrankable_queries": len(query_vectors) - len(rankable),
+        }
+    return report
 
 
 def main() -> int:
@@ -162,6 +176,8 @@ def main() -> int:
     parser.add_argument("--stage", action="append", required=True, metavar="NAME=CSV")
     parser.add_argument("--similarity", type=float, required=True)
     parser.add_argument("--margin", type=float, required=True)
+    parser.add_argument("--verify-catalog", metavar="NAME=FILE",
+                        help="compare a persisted DINOv2 catalog against the named stage")
     args = parser.parse_args()
     if not (math.isfinite(args.similarity) and -1 <= args.similarity <= 1
             and math.isfinite(args.margin) and 0 <= args.margin <= 2):
@@ -170,9 +186,17 @@ def main() -> int:
         parser.error("provide at most six grouped development stages")
     try:
         stages = _read_stages(args.stage)
+        name_to_verify = None
+        snapshot = None
+        if args.verify_catalog is not None:
+            name_to_verify, separator, path = args.verify_catalog.partition("=")
+            if not separator or name_to_verify not in stages or not path:
+                raise ValueError("verify-catalog requires an existing stage name and catalog file")
+            snapshot = RecognitionCatalog(Path(path), extractor="dinov2-small").load()
         _set_opencv()
         cache = _Embeddings(DinoV2Embedding(args.weights, letterbox=True))
-        outputs = {name: _stage(*stage, cache, args.similarity, args.margin)
+        outputs = {name: _stage(*stage, cache, args.similarity, args.margin,
+                               snapshot=snapshot if name == name_to_verify else None)
                    for name, stage in stages.items()}
     except (OSError, ValueError, ImportError) as error:
         parser.error(str(error))

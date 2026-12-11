@@ -13,6 +13,7 @@ from collections import Counter
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Protocol
 
 import cv2
 import numpy as np
@@ -27,13 +28,22 @@ from sanvic.offline_object_recognition import (
     RecognitionResult,
     recognize,
 )
-from sanvic.recognition_catalog import CatalogSnapshot, RecognitionCatalog
+from sanvic.recognition_catalog import (
+    DINOV2_ID, DINOV2_REVISION, DINOV2_SHA256, MAX_CLASSES, MAX_EXAMPLES,
+    CatalogSnapshot, RecognitionCatalog,
+)
 
 _MAX_IMAGE_BYTES = 8 * 1024**2
 _MAX_EXAMPLES = 64
 _MAX_QUERIES = 512
 _MAX_MANIFEST_BYTES = 128 * 1024
 _UNKNOWN = "unknown"
+
+
+class _ImageExtractor(Protocol):
+    dimension: int
+
+    def extract(self, crop: np.ndarray) -> np.ndarray: ...
 
 
 def _read_local(path: Path, limit: int) -> bytes:
@@ -207,7 +217,7 @@ def _run_batch(
 
 
 def _examples(
-    extractor: MobileNetEmbedding, specifications: list[str],
+    extractor: _ImageExtractor, specifications: list[str],
 ) -> Iterator[tuple[str, np.ndarray]]:
     for specification in specifications:
         label, separator, path = specification.partition("=")
@@ -236,6 +246,7 @@ def _catalog_main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="python -m tools.recognition_lab catalog",
                                      description="Manage a private local recognition catalog")
     parser.add_argument("--file", type=Path, required=True, help="catalog JSON in a private directory")
+    parser.add_argument("--extractor", choices=("mobilenet", "dinov2-small"), default="mobilenet")
     operations = parser.add_subparsers(dest="operation", required=True)
     operations.add_parser("create", help="create an empty catalog")
     operations.add_parser("list", help="list categories, counts and current revision")
@@ -243,6 +254,11 @@ def _catalog_main(argv: list[str]) -> int:
     add.add_argument("--revision", type=int, required=True)
     add.add_argument("--weights", type=Path, required=True)
     add.add_argument("--example", action="append", required=True, metavar="LABEL=FILE")
+    import_batch = operations.add_parser("import", help="teach up to 64 DINOv2 examples from a CSV")
+    import_batch.add_argument("--revision", type=int, required=True)
+    import_batch.add_argument("--weights", type=Path, required=True)
+    import_batch.add_argument("--batch", type=Path, required=True)
+    import_batch.add_argument("--offset", type=int, default=0, help="zero-based offset in example rows")
     delete = operations.add_parser("delete", help="remove a whole category")
     delete.add_argument("--revision", type=int, required=True)
     delete.add_argument("label")
@@ -253,15 +269,20 @@ def _catalog_main(argv: list[str]) -> int:
     recover = operations.add_parser("recover", help="copy the previous revision to a new file")
     recover.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
+    dino = args.extractor == "dinov2-small"
+    if args.operation == "import" and not dino:
+        import_batch.error("select --extractor dinov2-small")
     snapshot: CatalogSnapshot
     try:
-        catalog = RecognitionCatalog(args.file)
+        catalog = RecognitionCatalog(args.file, extractor=args.extractor)
         if args.operation == "classify":
             _check_thresholds(classify, args)
             snapshot = catalog.load()
             _set_opencv()
-            extractor = MobileNetEmbedding(args.weights)
+            extractor = _catalog_extractor(args.weights, dino=dino)
             report, status = _query(extractor, snapshot.prototypes, args)
+            if dino:
+                report.update(model=f"{DINOV2_ID}@{DINOV2_REVISION}", model_sha256=DINOV2_SHA256)
             print(json.dumps({"revision": snapshot.revision, **report}, allow_nan=False))
             return status
         if args.operation == "create":
@@ -270,18 +291,39 @@ def _catalog_main(argv: list[str]) -> int:
             if len(args.example) > _MAX_EXAMPLES:
                 add.error(f"provide at most {_MAX_EXAMPLES} examples")
             _set_opencv()
-            extractor = MobileNetEmbedding(args.weights)
+            extractor = _catalog_extractor(args.weights, dino=dino)
             snapshot = catalog.add(args.revision, _examples(extractor, args.example))
+        elif args.operation == "import":
+            rows, _ = _read_batch(args.batch, max_examples=MAX_CLASSES * MAX_EXAMPLES)
+            counts = Counter(row.label for row in rows)
+            if len(counts) > MAX_CLASSES or max(counts.values()) > MAX_EXAMPLES:
+                raise ValueError("manifest exceeds the class or per-class example budget")
+            if not 0 <= args.offset < len(rows):
+                raise ValueError("offset must identify an example row")
+            _set_opencv()
+            extractor = _catalog_extractor(args.weights, dino=True)
+            snapshot = catalog.add(args.revision, (
+                (row.label, extractor.extract(_decode_image(_read_local(row.path, _MAX_IMAGE_BYTES))))
+                for row in rows[args.offset:args.offset + MAX_EXAMPLES]
+            ))
         elif args.operation == "delete":
             snapshot = catalog.delete(args.revision, args.label)
         elif args.operation == "recover":
             snapshot = catalog.recover(args.output)
         else:
             snapshot = catalog.load()
-    except (ValueError, OSError, cv2.error, RuntimeError) as error:
+    except (ValueError, OSError, cv2.error, RuntimeError, ImportError, csv.Error) as error:
         parser.error(str(error))
     print(json.dumps({"revision": snapshot.revision, "categories": snapshot.prototypes.counts()}))
     return 0
+
+
+def _catalog_extractor(weights: Path, *, dino: bool) -> _ImageExtractor:
+    if dino:
+        from tools.dinov2_lab import DinoV2Embedding
+
+        return DinoV2Embedding(weights, letterbox=True)
+    return MobileNetEmbedding(weights)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -335,7 +377,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _query(
-    extractor: MobileNetEmbedding, catalog: ObjectPrototypes, args: argparse.Namespace,
+    extractor: _ImageExtractor, catalog: ObjectPrototypes, args: argparse.Namespace,
     *, compare: Path | None = None,
 ) -> tuple[dict, int]:
     status = 0
