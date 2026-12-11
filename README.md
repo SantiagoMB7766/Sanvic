@@ -160,6 +160,13 @@ Optimización matemática: [IoU espacial](docs/EXPERIMENTO_012.md), [NMS por cla
 
 ## Siguiente paso y autoinstrucciones de continuidad
 
+Reconocimiento semántico: el [laboratorio offline](docs/OFFLINE_OBJECT_RECOGNITION.md)
+aprende de recortes y evalúa por lote. En SEM-01 de desarrollo reconoció
+3 de 4 vistas de botella y se abstuvo en las dos vistas de taza y en los
+diez distractores con el catálogo original a 0,30/0,08. El siguiente paso
+es conseguir referencias de caja revisadas y contrastar el detector y el
+reconocedor sobre las mismas localizaciones, con nuevos grupos reservados.
+
 El segundo adaptador y la comparación aislada ya están implementados y medidos en [EXPERIMENTO_009.md](docs/EXPERIMENTO_009.md). NanoDet consume menos CPU/RSS en ese ensayo, pero pierde detecciones al punto operativo fijado; se conserva YOLOX-S. La herramienta de [auditoría de corpus](docs/CORPUS.md) ya está implementada y probada con datos sintéticos. El siguiente entregable es anotar y revisar las imágenes públicas ya adquiridas, importar la colección CVAT y ampliar fuentes/contextos con grupos y particiones revisados antes de inferir; ver [estado y comandos](docs/PUBLIC_CORPUS_001.md). La auditoría inicial ya refleja los 16 huecos existentes. Mantener separación entre admisión, detección, recall por frame y entrega de alertas. Los umbrales y la cadencia por defecto siguen iguales.
 
 1. Consultar main, PR, ramas e issues actuales; leer este README, [AGENTS.md](AGENTS.md) y el [protocolo de colaboración](docs/COLABORACION.md). El repositorio es la fuente de verdad.
