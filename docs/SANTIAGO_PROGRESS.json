@@ -185,8 +185,8 @@
   ],
   "last_review": {
     "date": "2026-12-11",
-    "main_checked": "2acc70650c21ecd707949c375ff4e635ce456c4d",
-    "branch": "docs/santi-demo-status-20261211",
+    "main_checked": "4dd5518ca2088acc4bcd84b03360a7d075bcf09f",
+    "branch": "perf/santi-plane-exact-20261211",
     "integrated_before": 32,
     "integrated_after": 32,
     "prepared_points": 0,
@@ -202,14 +202,13 @@
       "C02",
       "T01"
     ],
-    "reason": "#237 ajuste transversal nominal desde franja y juntas, 12 focales nuevas. Cotejo parcial #238, 17 sondas. Sin nuevo criterio.",
-    "checks": "12/12 checks en #232, #237 c60ee2f y #238 4542083 antes de cambios. #237 3e4c0ba: 12 focales y compileall locales, módulo exacto, sustituto FootprintEnvelope no utilizado; 100 ajustes p50 0,871 ms, sin calibración real ni host. #238 núcleo exacto, 17 sondas, metadatos extractor sustituidos, no CLI completa.",
+    "reason": "#240/#241/#245/#246/#248/#249 integradas; #250 integrada con 12/12 y árbol exacto; preflight 5/5, matemática 33/33 y códec 9/9 acreditados por fundador. Optimización exacta de proyección candidata, sin criterios nuevos.",
+    "checks": "12/12 nuevas focales y compileall; 2566 comparaciones contra referencia y 4096/4096 byte-exactas contra módulo base. Mediana 5+5 procesos CPU 179,288→78,561 ms/4096, inicialización +6,73 %. Import auxiliar no ejercitado sustituido; sin checkout/lock completo, CLI, Ruff ni auditoría local; CI requerida.",
     "coordination": {
-      "notes": "RES-S-CALIBRATION-CHECK-20261211, RES-S-CATALOG-CHECK-20261211; medidas existentes y ajuste nominal condicional; #238 cotejo parcial, dos límites registrados, no merge. README diferido a conciliación con catálogo Miguel. Fuentes externas propuestas en #51 sin descargas."
+      "notes": "RES-S-252-SYNC-20261211; #250 integrada, #251 de Miguel requiere autorización/sincronización propias. Mantener 53 como referencia semántica, no acoplar ni repetir escenas. Propuesta de compactación bilateral pendiente."
     },
     "remaining_blockers": [
-      "#233/#235/#237: revisión y autorización aplicable, CI/base vigentes",
-      "#48: referencia coplanar adicional, calibración y huella/continuidad corroboradas, proveedor físico independiente, evaluación y recursos en host previsto",
+      "#48: referencia física independiente, cota/huella/continuidad corroboradas, proveedor y evaluación integral en Aorus, acuerdo de escena",
       "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
       "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
     ]
@@ -1482,6 +1481,66 @@
         "#48: cota física y huella/continuidad corroboradas, proveedor real validado, evaluación independiente y recursos en host previsto",
         "#238: CI vigente y autorización de integración; cotejo técnico bilateral satisfecho",
         "C03–C05/M01–M03 y T02–T04/I01–I03/O01–O03/R01–R02 conservan criterios; no piloto"
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "main_checked": "d062cb9c439b3d7869b75520d89085e865a84b04",
+      "branch": "perf/santi-plane-exact-20261211",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "#240/#241/#245/#246/#248/#249 integradas; preflight 5/5, matemática 33/33 y códec 9/9 acreditados por fundador. Optimización exacta de proyección candidata, sin criterios nuevos.",
+      "checks": "12/12 nuevas focales y compileall; 2566 comparaciones contra referencia y 4096/4096 byte-exactas contra módulo base. Mediana 5+5 procesos CPU 179,288→78,561 ms/4096, inicialización +6,73 %. Import auxiliar no ejercitado sustituido; sin checkout/lock completo, CLI, Ruff ni auditoría local; CI requerida.",
+      "coordination": {
+        "notes": "RES-S-PLANE-EXACT-PERF-20261211; #250 abierta, #251 de Miguel sin autorización específica. Mantener 53 como referencia semántica; no acoplar ni repetir escenas. Propuesta de compactación bilateral pendiente."
+      },
+      "remaining_blockers": [
+        "#48: referencia física independiente, cota/huella/continuidad corroboradas, proveedor y evaluación integral en Aorus, acuerdo de escena",
+        "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
+        "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "main_checked": "4dd5518ca2088acc4bcd84b03360a7d075bcf09f",
+      "branch": "perf/santi-plane-exact-20261211",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "#240/#241/#245/#246/#248/#249 integradas; #250 integrada con 12/12 y árbol exacto; preflight 5/5, matemática 33/33 y códec 9/9 acreditados por fundador. Optimización exacta de proyección candidata, sin criterios nuevos.",
+      "checks": "12/12 nuevas focales y compileall; 2566 comparaciones contra referencia y 4096/4096 byte-exactas contra módulo base. Mediana 5+5 procesos CPU 179,288→78,561 ms/4096, inicialización +6,73 %. Import auxiliar no ejercitado sustituido; sin checkout/lock completo, CLI, Ruff ni auditoría local; CI requerida.",
+      "coordination": {
+        "notes": "RES-S-252-SYNC-20261211; #250 integrada, #251 de Miguel requiere autorización/sincronización propias. Mantener 53 como referencia semántica, no acoplar ni repetir escenas. Propuesta de compactación bilateral pendiente."
+      },
+      "remaining_blockers": [
+        "#48: referencia física independiente, cota/huella/continuidad corroboradas, proveedor y evaluación integral en Aorus, acuerdo de escena",
+        "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
+        "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
       ]
     }
   ]
