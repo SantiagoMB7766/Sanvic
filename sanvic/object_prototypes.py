@@ -50,8 +50,7 @@ class ObjectPrototypes:
         return vector
 
     def add(self, label: str, features: np.ndarray) -> None:
-        if not isinstance(label, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", label):
-            raise ValueError("invalid object label")
+        self._validate_label(label)
         count = self._counts.get(label, 0)
         if count == 0 and len(self._sums) >= self.max_classes:
             raise ValueError("class budget exceeded")
@@ -64,6 +63,47 @@ class ObjectPrototypes:
             self._sums[label] = unit
         self._counts[label] = count + 1
         self._norms[label] = float(np.linalg.norm(self._sums[label]))
+
+    @staticmethod
+    def _validate_label(label: str) -> None:
+        if not isinstance(label, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", label):
+            raise ValueError("invalid object label")
+
+    def counts(self) -> dict[str, int]:
+        """Return a copy of the label counts in deterministic order."""
+        return dict(sorted(self._counts.items()))
+
+    def sums(self) -> dict[str, list[float]]:
+        """Export copies of the original sums, without unit normalization."""
+        return {label: self._sums[label].tolist() for label in sorted(self._sums)}
+
+    def restore_sum(self, label: str, count: int, total: np.ndarray) -> None:
+        """Restore one validated aggregate without treating it as one example."""
+        self._validate_label(label)
+        if label in self._counts or len(self._counts) >= self.max_classes:
+            raise ValueError("duplicate label or class budget exceeded")
+        if type(count) is not int or not 1 <= count <= self.max_examples:
+            raise ValueError("invalid example count")
+        if total.shape != (self.dimension,) or total.dtype != np.float64:
+            raise ValueError("invalid aggregate shape or dtype")
+        total = total.copy()
+        # Allow rounding in normalization and repeated float64 addition.
+        upper = count * (1.0 + 1e-12)
+        if not np.isfinite(total).all() or np.max(np.abs(total)) > upper:
+            raise ValueError("invalid aggregate values")
+        norm = float(np.linalg.norm(total))
+        if norm > upper:
+            raise ValueError("aggregate norm exceeds example count")
+        self._sums[label] = total
+        self._counts[label] = count
+        self._norms[label] = norm
+
+    def delete(self, label: str) -> None:
+        """Remove a category and its entire accumulated weight."""
+        self._validate_label(label)
+        if label not in self._counts:
+            raise ValueError("unknown object label")
+        del self._sums[label], self._counts[label], self._norms[label]
 
     def predict(self, features: np.ndarray, *, min_similarity: float = 0.8,
                 min_margin: float = 0.1) -> PrototypeResult:

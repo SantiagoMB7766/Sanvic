@@ -8,7 +8,9 @@ import json
 import os
 import re
 import stat
+import sys
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -25,6 +27,7 @@ from sanvic.offline_object_recognition import (
     RecognitionResult,
     recognize,
 )
+from sanvic.recognition_catalog import CatalogSnapshot, RecognitionCatalog
 
 _MAX_IMAGE_BYTES = 8 * 1024**2
 _MAX_EXAMPLES = 64
@@ -201,16 +204,97 @@ def _run_batch(
     }, 2 if counts["invalid_image"] else 0
 
 
+def _examples(
+    extractor: MobileNetEmbedding, specifications: list[str],
+) -> Iterator[tuple[str, np.ndarray]]:
+    for specification in specifications:
+        label, separator, path = specification.partition("=")
+        if not separator or not path:
+            raise ValueError("expected --example LABEL=FILE")
+        image = _decode_image(_read_local(Path(path), _MAX_IMAGE_BYTES))
+        yield label, extractor.extract(image)
+
+
+def _set_opencv() -> None:
+    cv2.setNumThreads(1)
+    cv2.ocl.setUseOpenCL(False)
+
+
+def _add_thresholds(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--min-similarity", type=float, required=True)
+    parser.add_argument("--min-margin", type=float, required=True)
+
+
+def _check_thresholds(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    if not (-1 <= args.min_similarity <= 1 and 0 <= args.min_margin <= 2):
+        parser.error("thresholds must be finite and in their cosine ranges")
+
+
+def _catalog_main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="python -m tools.recognition_lab catalog",
+                                     description="Manage a private local recognition catalog")
+    parser.add_argument("--file", type=Path, required=True, help="catalog JSON in a private directory")
+    operations = parser.add_subparsers(dest="operation", required=True)
+    operations.add_parser("create", help="create an empty catalog")
+    operations.add_parser("list", help="list categories, counts and current revision")
+    add = operations.add_parser("add", help="teach new categories or add examples")
+    add.add_argument("--revision", type=int, required=True)
+    add.add_argument("--weights", type=Path, required=True)
+    add.add_argument("--example", action="append", required=True, metavar="LABEL=FILE")
+    delete = operations.add_parser("delete", help="remove a whole category")
+    delete.add_argument("--revision", type=int, required=True)
+    delete.add_argument("label")
+    classify = operations.add_parser("classify", help="classify a local image crop")
+    classify.add_argument("--weights", type=Path, required=True)
+    classify.add_argument("--image", type=Path, required=True)
+    _add_thresholds(classify)
+    recover = operations.add_parser("recover", help="copy the previous revision to a new file")
+    recover.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args(argv)
+    snapshot: CatalogSnapshot
+    try:
+        catalog = RecognitionCatalog(args.file)
+        if args.operation == "classify":
+            _check_thresholds(classify, args)
+            snapshot = catalog.load()
+            _set_opencv()
+            extractor = MobileNetEmbedding(args.weights)
+            report, status = _query(extractor, snapshot.prototypes, args)
+            print(json.dumps({"revision": snapshot.revision, **report}, allow_nan=False))
+            return status
+        if args.operation == "create":
+            snapshot = catalog.create()
+        elif args.operation == "add":
+            if len(args.example) > _MAX_EXAMPLES:
+                add.error(f"provide at most {_MAX_EXAMPLES} examples")
+            _set_opencv()
+            extractor = MobileNetEmbedding(args.weights)
+            snapshot = catalog.add(args.revision, _examples(extractor, args.example))
+        elif args.operation == "delete":
+            snapshot = catalog.delete(args.revision, args.label)
+        elif args.operation == "recover":
+            snapshot = catalog.recover(args.output)
+        else:
+            snapshot = catalog.load()
+    except (ValueError, OSError, cv2.error, RuntimeError) as error:
+        parser.error(str(error))
+    print(json.dumps({"revision": snapshot.revision, "categories": snapshot.prototypes.counts()}))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["catalog"]:
+        return _catalog_main(argv[1:])
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.epilog = "For persistent recognition, use the catalog subcommand: catalog --help."
     parser.add_argument("--weights", type=Path, required=True)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--example", action="append", metavar="LABEL=FILE")
     mode.add_argument("--batch", type=Path, metavar="CSV", help="evaluate grouped labeled crops")
     parser.add_argument("--image", type=Path)
     parser.add_argument("--compare", type=Path, help="optionally compare the query with this crop")
-    parser.add_argument("--min-similarity", type=float, required=True)
-    parser.add_argument("--min-margin", type=float, required=True)
+    _add_thresholds(parser)
     args = parser.parse_args(argv)
     if args.batch is not None and (args.image is not None or args.compare is not None):
         parser.error("--image and --compare apply only with --example")
@@ -218,10 +302,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--example requires --image")
     if args.example and len(args.example) > _MAX_EXAMPLES:
         parser.error(f"provide at most {_MAX_EXAMPLES} examples")
-    if not (-1 <= args.min_similarity <= 1 and 0 <= args.min_margin <= 2):
-        parser.error("thresholds must be finite and in their cosine ranges")
-    cv2.setNumThreads(1)
-    cv2.ocl.setUseOpenCL(False)
+    _check_thresholds(parser, args)
+    _set_opencv()
     if args.batch is not None:
         try:
             examples, queries = _read_batch(args.batch)
@@ -237,14 +319,23 @@ def main(argv: list[str] | None = None) -> int:
     try:
         extractor = MobileNetEmbedding(args.weights)
         catalog = ObjectPrototypes(extractor.dimension, max_examples=_MAX_EXAMPLES)
-        for example in args.example:
-            label, separator, path = example.partition("=")
-            if not separator or not path:
-                raise ValueError("expected --example LABEL=FILE")
-            catalog.add(label, extractor.extract(_decode_image(_read_local(Path(path), _MAX_IMAGE_BYTES))))
+        for label, embedding in _examples(extractor, args.example):
+            catalog.add(label, embedding)
     except (ValueError, OSError, cv2.error) as error:
         parser.error(str(error))
 
+    try:
+        report, status = _query(extractor, catalog, args, compare=args.compare)
+    except (ValueError, OSError, cv2.error) as error:
+        parser.error(str(error))
+    print(json.dumps(report, allow_nan=False))
+    return status
+
+
+def _query(
+    extractor: MobileNetEmbedding, catalog: ObjectPrototypes, args: argparse.Namespace,
+    *, compare: Path | None = None,
+) -> tuple[dict, int]:
     status = 0
     pair_similarity = None
     try:
@@ -261,26 +352,25 @@ def main(argv: list[str] | None = None) -> int:
             result = RecognitionResult(None, None, None, None, "invalid_image")
             status = 2
         except (ValueError, cv2.error) as error:
-            parser.error(f"query crop or model output: {error}")
+            raise ValueError(f"query crop or model output: {error}") from error
         else:
             result = recognize(catalog, vector, min_similarity=args.min_similarity,
                                min_margin=args.min_margin)
-            if args.compare is not None:
+            if compare is not None:
                 try:
-                    other = extractor.extract(_decode_image(_read_local(args.compare, _MAX_IMAGE_BYTES)))
+                    other = extractor.extract(_decode_image(_read_local(compare, _MAX_IMAGE_BYTES)))
                 except (ValueError, OSError, cv2.error) as error:
-                    parser.error(f"comparison image: {error}")
+                    raise ValueError(f"comparison image: {error}") from error
                 pair_similarity = float(np.clip(np.dot(vector, other), -1.0, 1.0))
 
-    print(json.dumps({
+    return {
         "model": MODEL_ID,
         "model_sha256": MODEL_SHA256,
         "embedding_dimension": extractor.dimension,
         **asdict(result),
         "abstained": result.label is None,
         "pair_similarity": pair_similarity,
-    }, allow_nan=False))
-    return status
+    }, status
 
 
 if __name__ == "__main__":

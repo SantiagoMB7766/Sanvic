@@ -13,6 +13,8 @@ from .object_prototypes import ObjectPrototypes
 MODEL_ID = "mobilenetv3_small_100.lamb_in1k/onnx-op17/letterbox224-v1"
 MODEL_SHA256 = "6bfccfd39c49295c353ee96da83eaa47b1a4f2fbbfc300f39779ca8dee9c73b7"
 MODEL_BYTES = 10_178_712
+PREPROCESSING_VERSION = "letterbox224-v1"
+NORMALIZATION_VERSION = "imagenet-rgb-and-unit-l2-v1"
 _FEATURE_LAYER = "onnx_node!/flatten/Flatten"
 _SIDE = 224
 _MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
