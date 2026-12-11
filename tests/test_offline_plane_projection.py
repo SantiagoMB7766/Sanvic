@@ -3,7 +3,7 @@ from fractions import Fraction
 import pytest
 
 from sanvic.offline_physical_decision import PhysicalObservation, evaluate_physical_evidence
-from sanvic.offline_plane_projection import PlaneProjection
+from sanvic.offline_plane_projection import PlaneProjection, nominal_strip_coefficients
 from sanvic.temporal import ObservationRef, SessionClock
 
 
@@ -97,3 +97,54 @@ def test_integration_with_physical_decision(reverse):
                                    max_crossing_ns=200, close_reason='source_closed')
     assert r.candidate.direction == (1 if reverse else -1)
     assert r.verified_coverage[0].duration_ns == 80
+
+
+def _nominal_value(coeff, x, y):
+    a, b, c, d, e, f = coeff
+    return (a*x+b*y+c)/(d*x+e*y+f)
+
+
+def test_nominal_affine_oblique():
+    # Parallel transverse lines need not be perpendicular to the strip.
+    p = nominal_strip_coefficients(((10, 10), (50, 20), (50, 90), (10, 80)),
+                                   160, (0, 0, 100, 100))
+    assert _nominal_value(p, 30, 40) == pytest.approx(0, abs=1e-12)
+    assert _nominal_value(p, 10, 75) == pytest.approx(-80)
+    assert _nominal_value(p, 50, 5) == pytest.approx(80)
+
+
+def test_nominal_perspective():
+    corners = ((10, 20), (110, 20), (88, 96), (8, 96))
+    p = nominal_strip_coefficients(corners, 160, (0, 0, 120, 110))
+    for i in range(11):
+        for j in range(11):
+            u, v = i/10, j/10
+            x, y = (10+100*u)/(1+.25*v), (20+100*v)/(1+.25*v)
+            assert _nominal_value(p, x, y) == pytest.approx(160*u-80, abs=1e-10)
+    # Synthetic error budget includes coefficient rounding; not real calibration.
+    lo, hi = PlaneProjection(p, (0, 0, 120, 110), 1+1e-10).project_interval((60, 20, 60, 20))
+    assert lo <= -1 and hi >= 1
+
+
+@pytest.mark.parametrize('corners', [
+    ((10, 20), (110, 20), (8, 96), (88, 96)),
+    ((10, 20), (10, 20), (88, 96), (8, 96)),
+    ((10, 20), (110, 20), (50, 21), (8, 96)),
+    ((10, 20), (110, 20), (88, 96), (8, 200)),
+])
+def test_bad_quad(corners):
+    with pytest.raises(ValueError):
+        nominal_strip_coefficients(corners, 160, (0, 0, 120, 110))
+
+
+@pytest.mark.parametrize('width', [0, -1, .5, True, float('inf')])
+def test_bad_width(width):
+    with pytest.raises(ValueError):
+        nominal_strip_coefficients(((10, 20), (110, 20), (88, 96), (8, 96)),
+                                   width, (0, 0, 120, 110))
+
+
+def test_pole_in_extended_domain():
+    with pytest.raises(ValueError, match='pole'):
+        nominal_strip_coefficients(((10, 20), (110, 20), (88, 96), (8, 96)),
+                                   160, (0, 0, 120, 500))

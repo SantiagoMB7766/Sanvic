@@ -108,3 +108,82 @@ class PlaneProjection:
         if lo is None or hi is None or lo[1] > hi[0]:
             return None
         return FootprintEnvelope(lo[0], lo[1], hi[0], hi[1])
+
+
+def nominal_strip_coefficients(
+    corners: tuple[tuple[float, float], ...], width_mm: float, domain: Rect,
+) -> tuple[float, float, float, float, float, float]:
+    """Fit nominal transverse distance to four ordered strip intersections.
+
+    Corners: left/top, right/top, right/bottom, left/bottom. Both strip
+    edges and the two transverse lines must be coplanar parallel pairs in
+    the physical scene; they need not be orthogonal. Width is perpendicular
+    distance between the strip edges. The unknown longitudinal spacing is
+    an arbitrary auxiliary unit, not a tile measurement. This is a fit,
+    not verified calibration. A separate error bound for PlaneProjection
+    must include measurement, distortion, model and coefficient rounding.
+    Reject singular geometry or a projective pole anywhere in domain.
+    """
+    region = _rect(domain)
+    u0, v0, u1, v1 = region
+    width = _ratio(width_mm)
+    if (not 1 <= width <= 1_000_000 or u0 == u1 or v0 == v1
+            or max(region) > 1_000_000 or type(corners) is not tuple or len(corners) != 4):
+        raise ValueError('Invalid strip calibration input')
+    points = []
+    for point in corners:
+        if type(point) is not tuple or len(point) != 2:
+            raise ValueError('Invalid strip intersection')
+        x, y = map(_ratio, point)
+        if not (u0 <= x <= u1 and v0 <= y <= v1):
+            raise ValueError('Intersection outside domain')
+        points.append((x, y))
+    turns = []
+    for i in range(4):
+        x, y = points[i]
+        a, b = points[(i+1) % 4]
+        c, d = points[(i+2) % 4]
+        turns.append((a-x)*(d-b)-(b-y)*(c-a))
+    if not (all(t > 0 for t in turns) or all(t < 0 for t in turns)):
+        raise ValueError('Strip intersections must form an ordered convex quadrilateral')
+
+    # Homography with h33=1: eight equations in eight unknowns. Solve once
+    # per proposed calibration, not per frame. Use exact input rationals.
+    zero = Fraction(0)
+    one = Fraction(1)
+    half = width / 2
+    targets = ((-half, zero), (half, zero), (half, one), (-half, one))
+    matrix = []
+    for (x, y), (s, t) in zip(points, targets, strict=True):
+        matrix.append([x, y, one, zero, zero, zero, -s*x, -s*y, s])
+        matrix.append([zero, zero, zero, x, y, one, -t*x, -t*y, t])
+    for i in range(8):
+        pivot = next((j for j in range(i, 8) if matrix[j][i]), None)
+        if pivot is None:
+            raise ValueError('Singular strip calibration')
+        matrix[i], matrix[pivot] = matrix[pivot], matrix[i]
+        divisor = matrix[i][i]
+        matrix[i] = [v/divisor for v in matrix[i]]
+        for j in range(8):
+            if j != i and (factor := matrix[j][i]):
+                matrix[j] = [v-factor*w for v, w in zip(matrix[j], matrix[i], strict=True)]
+    a, b, c, _, _, _, d, e = (row[-1] for row in matrix)
+    denominators = [d*x+e*y+1 for x, y in _corners(region)]
+    if all(v < 0 for v in denominators):
+        a, b, c, d, e, one = -a, -b, -c, -d, -e, -one
+    elif not all(v > 0 for v in denominators):
+        raise ValueError('Strip calibration pole in domain')
+    try:
+        coeff = tuple(float(v) for v in (a, b, c, d, e, one))
+    except OverflowError as error:
+        raise ValueError('Unrepresentable strip calibration') from error
+    exact = tuple(map(_ratio, coeff))
+    if any(exact[3]*x+exact[4]*y+exact[5] <= 0 for x, y in _corners(region)):
+        raise ValueError('Rounded strip calibration pole in domain')
+    # Reject a fit whose rounded coefficients no longer represent the anchors.
+    a, b, c, d, e, f = exact
+    for (x, y), (target, _) in zip(points, targets, strict=True):
+        residual = abs((a*x+b*y+c)/(d*x+e*y+f)-target)
+        if residual > width / 1_000_000_000:
+            raise ValueError('Rounded strip calibration loses anchor fit')
+    return coeff
