@@ -1,5 +1,9 @@
 # Roadmap
 
+## Corte de cierre — 11 de diciembre de 2026
+
+Prioridad física: [#240](https://github.com/SantiagoMB7766/Sanvic/pull/240) compone #233/#235/#237 en un único candidato R3, con agenda íntegra, proveedor físico independiente, proyección incierta y abstención de sesión. Suite local completa 2.672 aprobadas/5 omitidas; no repetir las validaciones del vídeo. Ajuste nominal de franja 160 mm+juntas conservado, aún sin cota de huella física. Alternativa mínima de demo definida para acuerdo conjunto si no se recupera evidencia suficiente; no captura autorizada ni sustitución de Bottle/T01. Cotejo técnico de #238 completado, pendiente CI/autorización; #239 de Miguel permanece separado de la prioridad física. Siguiente: cotejo de #240, decisión de escena, proveedor validado y host previsto, usando los límites ya acordados. Santiago 8/25 (32 %), sin nuevos criterios.
+
 ## Corte de integración — 11 de diciembre de 2026
 
 Corte comprobado sobre `2acc706` (11 de diciembre); #236 integrada, #238 catálogo persistente candidato de Miguel, revisión R3 pendiente. [#222](https://github.com/SantiagoMB7766/Sanvic/pull/222), [#229](https://github.com/SantiagoMB7766/Sanvic/pull/229) y [#228](https://github.com/SantiagoMB7766/Sanvic/pull/228) integradas: restauración de copia, demo local vacía y exclusión de medios privados con extensiones de cualquier caja.
