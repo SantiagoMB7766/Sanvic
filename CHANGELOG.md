@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Reconocimiento offline (#51): catálogo local versionado para enseñar, listar, clasificar, eliminar y recuperar categorías desde la CLI experimental. Conserva sumas y recuentos, con revisión esperada, bloqueo y publicación atómica.
 - SEM-01 (#51): evaluación local de recortes por lotes con grupos, confusiones y abstenciones; diagnóstico offline por clase separa errores espaciales y semánticos sobre exports completos.
 - #48: replay experimental sintético A–D, del núcleo de cruce a una alerta local revisable con reenvío idempotente.
 - #94: el soak efímero usa un reloj monotónico que incluye suspensión en macOS/Linux, omite tandas vencidas y revalida la vigencia de las credenciales en el trabajador antes de enviar, contabilizando `omitted_operations`; conserva informe si se agota la vigencia o aparece un 401, sin renovar ni reintentar. Si en una tanda coinciden un 401 y omisiones por vigencia, prevalece `authentication_failed`.
