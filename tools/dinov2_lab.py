@@ -9,9 +9,10 @@ from sanvic.images import bgr_frame_size
 from sanvic.offline_object_recognition import (
     InsufficientDetail, InvalidCrop, _prepare_input,
 )
+from sanvic.recognition_catalog import DINOV2_DIMENSION, DINOV2_ID, DINOV2_REVISION, DINOV2_SHA256
 
-MODEL_ID = "facebook/dinov2-small@ed25f3a31f01632728cabb09d1542f84ab7b0056"
-MODEL_SHA256 = "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1"
+MODEL_ID = f"{DINOV2_ID}@{DINOV2_REVISION}"
+MODEL_SHA256 = DINOV2_SHA256
 MODEL_BYTES = 88_249_960
 _MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 _STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
@@ -44,7 +45,7 @@ def _center_crop_input(crop: np.ndarray) -> np.ndarray:
 class DinoV2Embedding:
     """A serial, process-local extractor; no downloads or catalog access."""
 
-    dimension = 384
+    dimension = DINOV2_DIMENSION
 
     def __init__(self, path: Path, *, letterbox: bool = False) -> None:
         payload = _verified_model_bytes(path, MODEL_BYTES, MODEL_SHA256)

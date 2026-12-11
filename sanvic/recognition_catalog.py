@@ -1,4 +1,4 @@
-"""Private local persistence for the experimental MobileNet recognition lab."""
+"""Private local persistence for the experimental recognition lab."""
 
 import json
 import os
@@ -37,6 +37,31 @@ _EXTRACTOR = {
     "preprocessing_version": PREPROCESSING_VERSION,
     "normalization": NORMALIZATION_VERSION,
 }
+DINOV2_ID = "facebook/dinov2-small"
+DINOV2_REVISION = "ed25f3a31f01632728cabb09d1542f84ab7b0056"
+DINOV2_SHA256 = "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1"
+DINOV2_DIMENSION = 384
+
+
+@dataclass(frozen=True)
+class _CatalogFormat:
+    schema: int
+    dimension: int
+    identity: dict[str, str | int]
+
+
+_FORMATS = {
+    "mobilenet": _CatalogFormat(1, _DIMENSION, _EXTRACTOR),
+    "dinov2-small": _CatalogFormat(2, DINOV2_DIMENSION, {
+        "id": DINOV2_ID,
+        "model_revision": DINOV2_REVISION,
+        "sha256": DINOV2_SHA256,
+        "dimension": DINOV2_DIMENSION,
+        "preprocessing_version": PREPROCESSING_VERSION,
+        "output": "last_hidden_state.cls.fp32-v1",
+        "normalization": NORMALIZATION_VERSION,
+    }),
+}
 
 
 @dataclass(frozen=True)
@@ -45,8 +70,8 @@ class CatalogSnapshot:
     prototypes: ObjectPrototypes
 
 
-def _new_prototypes() -> ObjectPrototypes:
-    return ObjectPrototypes(_DIMENSION, max_classes=MAX_CLASSES, max_examples=MAX_EXAMPLES)
+def _new_prototypes(dimension: int) -> ObjectPrototypes:
+    return ObjectPrototypes(dimension, max_classes=MAX_CLASSES, max_examples=MAX_EXAMPLES)
 
 
 def _unique_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -68,7 +93,7 @@ def _bounded_int(token: str) -> int:
     return int(token)
 
 
-def _decode(payload: bytes) -> CatalogSnapshot:
+def _decode(payload: bytes, profile: _CatalogFormat) -> CatalogSnapshot:
     try:
         data = json.loads(payload.decode("utf-8"), object_pairs_hook=_unique_pairs,
                           parse_constant=_reject_constant, parse_int=_bounded_int)
@@ -78,25 +103,26 @@ def _decode(payload: bytes) -> CatalogSnapshot:
         "schema_version", "revision", "extractor", "categories",
     }:
         raise ValueError("invalid catalog schema")
-    if type(data["schema_version"]) is not int or data["schema_version"] != 1:
+    if type(data["schema_version"]) is not int or data["schema_version"] != profile.schema:
         raise ValueError("unsupported catalog schema version")
     revision = data["revision"]
     if type(revision) is not int or not 0 <= revision <= _MAX_REVISION:
         raise ValueError("invalid catalog revision")
     extractor = data["extractor"]
-    if (type(extractor) is not dict or extractor.keys() != _EXTRACTOR.keys()
+    identity = profile.identity
+    if (type(extractor) is not dict or extractor.keys() != identity.keys()
             or any(type(extractor[key]) is not type(value) or extractor[key] != value
-                   for key, value in _EXTRACTOR.items())):
+                   for key, value in identity.items())):
         raise ValueError("incompatible catalog extractor")
     categories = data["categories"]
     if type(categories) is not dict or len(categories) > MAX_CLASSES:
         raise ValueError("invalid catalog categories")
-    prototypes = _new_prototypes()
+    prototypes = _new_prototypes(profile.dimension)
     for label, entry in categories.items():
         if type(entry) is not dict or entry.keys() != {"count", "sum"}:
             raise ValueError("invalid category record")
         total = entry["sum"]
-        if (type(total) is not list or len(total) != _DIMENSION
+        if (type(total) is not list or len(total) != profile.dimension
                 or any(type(value) not in (int, float) or not -65 <= value <= 65
                        for value in total)):
             raise ValueError("invalid catalog sum")
@@ -104,12 +130,12 @@ def _decode(payload: bytes) -> CatalogSnapshot:
     return CatalogSnapshot(revision, prototypes)
 
 
-def _encode(snapshot: CatalogSnapshot) -> bytes:
+def _encode(snapshot: CatalogSnapshot, profile: _CatalogFormat) -> bytes:
     counts = snapshot.prototypes.counts()
     payload = json.dumps({
-        "schema_version": 1,
+        "schema_version": profile.schema,
         "revision": snapshot.revision,
-        "extractor": _EXTRACTOR,
+        "extractor": profile.identity,
         "categories": {
             label: {"count": counts[label], "sum": total}
             for label, total in snapshot.prototypes.sums().items()
@@ -202,23 +228,27 @@ def _publish(fd: int, name: str, payload: bytes, *, replace: bool) -> None:
 class RecognitionCatalog:
     """A revisioned catalog in a private local directory; no implicit recovery."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, *, extractor: str = "mobilenet") -> None:
         if not path.name.endswith(".json") or path.name == ".json":
             raise ValueError("catalog file name must end in .json")
         self.path = path
         self._backup = path.name + ".previous"
+        if extractor not in _FORMATS:
+            raise ValueError("unsupported catalog extractor")
+        self._extractor = extractor
+        self._format = _FORMATS[extractor]
 
     def create(self) -> CatalogSnapshot:
         """Publish an empty catalog at revision zero, exclusively."""
-        snapshot = CatalogSnapshot(0, _new_prototypes())
+        snapshot = CatalogSnapshot(0, _new_prototypes(self._format.dimension))
         with _locked_directory(self.path.parent) as fd:
             _require_absent(fd, self._backup)
-            _publish(fd, self.path.name, _encode(snapshot), replace=False)
+            _publish(fd, self.path.name, _encode(snapshot, self._format), replace=False)
         return snapshot
 
     def load(self) -> CatalogSnapshot:
         with _locked_directory(self.path.parent) as fd:
-            return _decode(_read(fd, self.path.name))
+            return _decode(_read(fd, self.path.name), self._format)
 
     def add(self, expected: int, examples: Iterable[tuple[str, np.ndarray]]) -> CatalogSnapshot:
         """Learn a bounded batch atomically, starting at the expected revision."""
@@ -242,30 +272,30 @@ class RecognitionCatalog:
     ) -> CatalogSnapshot:
         with _locked_directory(self.path.parent) as fd:
             previous = _read(fd, self.path.name)
-            snapshot = _decode(previous)
+            snapshot = _decode(previous, self._format)
             if type(expected) is not int or expected != snapshot.revision:
                 raise ValueError(f"stale catalog revision; current revision is {snapshot.revision}")
             if snapshot.revision == _MAX_REVISION:
                 raise ValueError("catalog revision exhausted")
             try:
-                _decode(_read(fd, self._backup))
+                _decode(_read(fd, self._backup), self._format)
             except FileNotFoundError:
                 pass
             change(snapshot.prototypes)
             updated = CatalogSnapshot(snapshot.revision + 1, snapshot.prototypes)
-            payload = _encode(updated)
+            payload = _encode(updated, self._format)
             _publish(fd, self._backup, previous, replace=True)
             _publish(fd, self.path.name, payload, replace=True)
             return updated
 
     def recover(self, destination: Path) -> CatalogSnapshot:
         """Copy the validated previous revision to a new name in the same directory."""
-        target = RecognitionCatalog(destination)
+        target = RecognitionCatalog(destination, extractor=self._extractor)
         if target.path.parent != self.path.parent or target.path.name == self.path.name:
             raise ValueError("recovery requires a different catalog name in the same directory")
         with _locked_directory(self.path.parent) as fd:
             payload = _read(fd, self._backup)
-            snapshot = _decode(payload)
+            snapshot = _decode(payload, self._format)
             _require_absent(fd, target._backup)
             _publish(fd, target.path.name, payload, replace=False)
             return snapshot
