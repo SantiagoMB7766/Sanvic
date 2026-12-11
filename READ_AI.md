@@ -673,3 +673,5 @@ Santiago: cotejo final R3 #188 `b900215` reservado (RES-S-R3-CORRECTION-FINAL-20
 - Santiago fundador: confirma apoyo continuo en suelo durante todo cruce del último vídeo. Registro de procedencia independiente de la predicción, no convertirlo en clasificación del algoritmo. #233 12/12. Se prepara replay físico offline diagnóstico, sin activación ni POST y sin alterar criterios. Miguel no disponible; respetar límites.
 
 - #235 publicada en borrador fd475ab, revisión pendiente. 14/14 nuevas y 19/19 previas. En tres replays privados 33/33 PTS, 32/32 hipótesis adyacentes, cobertura de imagen 1,335 s, bracket idéntico 416,666666 ms. Apoyo confirmado por fundador; sin prueba independiente completa, sin evento/POST ni medida en host objetivo.
+
+- #232 actualizada ad6b90e, cuatro rutas de documentación, criterio/estado/historia preservados; #235 prepara CLI reproducible de laboratorio local (no productor activado).
