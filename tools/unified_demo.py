@@ -74,10 +74,13 @@ def verify_cycle(state: Path, config: Config) -> dict:
         audit = json.loads(request("/api/v1/audit", role="audit"))["items"]
         require(len(audit) == 1 and audit[0]["alert_id"] == reviewed["alert_id"], "Auditoría.")
 
+        alerts_at_backup = json.loads(request("/api/v1/alerts", role="reader"))["items"]
         saved = backup.create(state, config, label="verificacion-sintetica")
         require(backup.verify(state, saved["name"])["events"] == 8, "Verificación de copia.")
         services.stop(state)
-        restored = backup.restore(state, config, saved["name"], target=state.parent / "restored.sqlite3")
+        # Restore under a different name in this disposable instance, without replacing the original.
+        recovery_config = replace(config, database="restored.sqlite3")
+        restored = backup.restore(state, recovery_config, saved["name"])
         require((restored["restored_events"], restored["restored_reviews"]) == (8, 1), "Restauración aislada.")
         services.start(state)
         require(json.loads(request(detail, role="reader")) == reviewed, "Persistencia tras arranque.")
@@ -131,11 +134,21 @@ def verify_cycle(state: Path, config: Config) -> dict:
         require(report["recent_technical_errors"].get("unresponsive_frontend") == 1, "Atribución del fallo.")
         require([entry["outcome"] for entry in report["updates"]["entries"]] == ["activated", "rolled_back"],
                 "Historial de actualización.")
+
+        services.stop(state)
+        write_json(state / "config.json", asdict(recovery_config))
+        services.start(state)
+        recovered_alerts = json.loads(request("/api/v1/alerts", role="reader"))["items"]
+        require(recovered_alerts == alerts_at_backup, "La copia arrancada no coincide con la cola al copiar.")
+        require(json.loads(request(detail, role="reader")) == reviewed, "La copia arrancada perdió la revisión.")
+        recovered_audit = json.loads(request("/api/v1/audit", role="audit"))["items"]
+        require(recovered_audit == audit, "La copia arrancada perdió la auditoría.")
     finally:
         services.stop(state)
     with services.available_ports(config):
         require(not services.running(state), "El supervisor sigue activo.")
-    return {"events": len(after), "reviews": 1, "restored_events": 8, "restored_reviews": 1,
+    return {"events": len(after), "reviews": 1,
+            "restored_events": len(recovered_alerts), "restored_reviews": len(recovered_audit),
             "sqlite": "ok", "watchdog_restarts": 1, "frontend_rollback": True, "ports_released": True}
 
 
