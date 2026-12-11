@@ -8,6 +8,8 @@ Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
 
 ## Corte actual — 2026-12-11
 
+- **Santiago · #252 integrada** en `c028dec82deab34ab0a454913b2309b92edb6c4e`, head `163738e` y árbol idéntico `23eddbc7`, 12/12 controles, autorización expresa Santiago, reglas de main intactas. Evidencia previa conservada sin repetir, 8/25 oficial. Miguel reserva laboratorio de etapas y escenas semánticas, sin solapar optimización geométrica offline.
+
 - **Santiago · #252 sincronizada:** `163738e14aced11609b2dd1462a411365d595729` sobre `4dd5518ca2088acc4bcd84b03360a7d075bcf09f`; ocho rutas propias, código/tests exactos respecto a `bd27c8e9`, guía Aorus integrada preservada, tres docs de estado conciliadas, 25 criterios y estados intactos. Nueva CI del head 0/11 success al corte; reserva liberada. #251 de Miguel no tocada; requiere sincronización por su línea. No pruebas nuevas ni merge físico.
 
 - **Santiago · #250 integrada** en `4dd5518ca2088acc4bcd84b03360a7d075bcf09f`, head `36ef43f9`, 12/12 (verify CI relanzado con éxito), árbol idéntico `7285154e56c110b798cd9d86b600f395413704e4`; solo guía Aorus. Preserva 5/5, 33/33, 9/9 acreditadas, sin ejecución física ni progreso nuevo. #252 se sincroniza preservando código/test; #251 no se modifica.
