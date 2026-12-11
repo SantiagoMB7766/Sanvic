@@ -177,8 +177,11 @@ La [fase 5](docs/EXPERIMENTO_RECONOCIMIENTO_005.md) amplió el catálogo
 persistente a 29 clases. El [banco de la fase 6](docs/EXPERIMENTO_RECONOCIMIENTO_006.md)
 compara DINOv2-Small con MobileNet y tres reglas de clasificación sobre los
 mismos recortes. DINOv2 mejora la ordenación, con mayor coste en CPU y un
-déficit persistente en KITchen. Se mantiene MobileNet por defecto; el
-siguiente contraste requiere más grupos con recortes de escenas reales.
+déficit persistente en KITchen. La [fase 7](docs/EXPERIMENTO_RECONOCIMIENTO_007.md)
+amplía DINOv2 a 53 clases de desarrollo. Al corte congelado acepta 5 de
+las 16 consultas nuevas de las clases incorporadas y ninguna de las 20
+vistas nuevas de KITchen. Se mantiene MobileNet por defecto; el siguiente
+contraste requiere escenas independientes para clases débiles y distractores cercanos.
 
 El segundo adaptador y la comparación aislada ya están implementados y medidos en [EXPERIMENTO_009.md](docs/EXPERIMENTO_009.md). NanoDet consume menos CPU/RSS en ese ensayo, pero pierde detecciones al punto operativo fijado; se conserva YOLOX-S. La herramienta de [auditoría de corpus](docs/CORPUS.md) ya está implementada y probada con datos sintéticos. El siguiente entregable es anotar y revisar las imágenes públicas ya adquiridas, importar la colección CVAT y ampliar fuentes/contextos con grupos y particiones revisados antes de inferir; ver [estado y comandos](docs/PUBLIC_CORPUS_001.md). La auditoría inicial ya refleja los 16 huecos existentes. Mantener separación entre admisión, detección, recall por frame y entrega de alertas. Los umbrales y la cadencia por defecto siguen iguales.
 
