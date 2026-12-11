@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- SEM-01 (#51): evaluación local de recortes por lotes con grupos, confusiones y abstenciones; diagnóstico offline por clase separa errores espaciales y semánticos sobre exports completos.
 - #48: replay experimental sintético A–D, del núcleo de cruce a una alerta local revisable con reenvío idempotente.
 - #94: el soak efímero usa un reloj monotónico que incluye suspensión en macOS/Linux, omite tandas vencidas y revalida la vigencia de las credenciales en el trabajador antes de enviar, contabilizando `omitted_operations`; conserva informe si se agota la vigencia o aparece un 401, sin renovar ni reintentar. Si en una tanda coinciden un 401 y omisiones por vigencia, prevalece `authentication_failed`.
 - Demostración local: `tools.unified_demo --verify` arranca la SQLite restaurada y coteja por HTTP las alertas, la revisión y la auditoría del punto de copia.
