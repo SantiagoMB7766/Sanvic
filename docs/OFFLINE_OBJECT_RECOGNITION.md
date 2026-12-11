@@ -213,13 +213,19 @@ privado se sincroniza antes de publicar y luego se sincroniza el
 directorio. Ante error de finalización tras publicar, comprueba la revisión
 antes de reintentar. Las pruebas inyectan fallos; no reproducen un corte
 eléctrico real. Una terminación brusca puede dejar un temporal privado
-inactivo; no se usa como revisión ni como copia de recuperación.
+inactivo; no se usa como revisión ni como copia de recuperación. Los
+temporales pueden acumularse con interrupciones repetidas: r1 no aplica
+una cuota de almacenamiento conjunta ni los limpia automáticamente.
 
 `recover` valida `objetos.json.previous` y escribe una copia con otro
 nombre en el mismo directorio, sin alterar el original ni la copia
 anterior. La lectura ordinaria rechaza los archivos inválidos. Borrar una
 etiqueta afecta al catálogo activo; la copia anterior puede conservarla y
 una recuperación explícita puede reintroducirla.
+La validación de la copia comprueba su formato y extractor; no acredita
+que pertenezca a la historia del catálogo activo. La recuperación de r1
+presupone un directorio privado que conserva la copia publicada por el
+propio catálogo, sin sustituciones manuales por copias de otro origen.
 
 ### SEM-01: recortes reales de desarrollo
 
