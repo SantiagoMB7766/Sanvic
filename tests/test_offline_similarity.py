@@ -79,3 +79,27 @@ def test_full_support_short_circuit(monkeypatch):
     monkeypatch.setattr(module, '_fit', counted)
     assert fit().inliers == tuple(range(5))
     assert calls == [2, 5]
+
+
+@pytest.mark.parametrize('robust', [True, False])
+def test_pair_span_short_circuit(monkeypatch, robust):
+    original = np.linalg.norm
+    calls = []
+
+    def counted(a, *args, **kwargs):
+        if a.ndim == 1:
+            calls.append(1)
+        return original(a, *args, **kwargs)
+
+    monkeypatch.setattr(np.linalg, 'norm', counted)
+    assert fit(robust=robust).inliers == tuple(range(5))
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize('robust', [True, False])
+def test_first_pair_ineligible(robust):
+    x = np.array([[0., 0.], [1., 0.], [20., 0.], [0., 20.]])
+    y = x @ M[:, :2].T + M[:, 2]
+    result = fit(x, y, robust=robust)
+    assert result.inliers == tuple(range(4))
+    np.testing.assert_allclose(result.matrix, M, atol=1e-12)

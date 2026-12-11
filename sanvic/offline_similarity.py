@@ -1,7 +1,7 @@
 """Bounded offline similarity consensus; never evidence of physical identity."""
 
 from dataclasses import dataclass
-from itertools import combinations
+from itertools import chain, combinations
 from math import hypot
 
 import numpy as np
@@ -59,14 +59,17 @@ def fit_similarity(source: np.ndarray, target: np.ndarray, *, tolerance_px: floa
         return SimilarityFit(None, (), 'insufficient_support')
     if len(np.unique(x, axis=0)) != n or len(np.unique(y, axis=0)) != n:
         return SimilarityFit(None, (), 'duplicate_points')
-    pairs = [(i, j) for i, j in combinations(range(n), 2)
-             if np.linalg.norm(x[i] - x[j]) >= min_span_px]
-    if not pairs:
+    pairs = ((i, j) for i, j in combinations(range(n), 2)
+             if np.linalg.norm(x[i] - x[j]) >= min_span_px)
+    first = next(pairs, None)
+    if first is None:
         return SimilarityFit(None, (), 'insufficient_span')
     if robust:
         best: set[tuple[int, ...]] = set()
         size = 0
-        for i, j in pairs:
+        eligible: list[tuple[int, int]] = []
+        for i, j in chain((first,), pairs):
+            eligible.append((i, j))
             m = _fit(x[[i, j]], y[[i, j]])
             if m is None:
                 continue
@@ -84,7 +87,7 @@ def fit_similarity(source: np.ndarray, target: np.ndarray, *, tolerance_px: floa
         ids = next(iter(best))
     else:
         ids = tuple(range(n))
-    if not any(i in ids and j in ids for i, j in pairs):
+    if robust and len(ids) != n and not any(i in ids and j in ids for i, j in eligible):
         return SimilarityFit(None, (), 'insufficient_span')
     m = _fit(x[list(ids)], y[list(ids)])
     if m is None:
