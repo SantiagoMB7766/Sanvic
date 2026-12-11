@@ -6,7 +6,7 @@ Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
 
 **DEC-S-COORD-V3 r1 activa:** [#179](https://github.com/SantiagoMB7766/Sanvic/issues/179), [#180 integrada](https://github.com/SantiagoMB7766/Sanvic/pull/180) en `131d57a49b078ccf7fddd285c890e61fdb65cd3e`; concordancia normativa verificada, revisión independiente y CI 12/12 del head. R1/R2 propios nuevos autónomos con evidencia; R3 conserva cotejo. Pendientes previos no reclasificados; lotes de adopción #182/#185 completados.
 
-## Corte actual — 2026-12-10
+## Corte actual — 2026-12-11
 
 - **Primera demo funcional sintética · Miguel · 2026-12-11.** [#228](https://github.com/SantiagoMB7766/Sanvic/pull/228) integrada `88929e4473835c9f29dff84e44bcdf9fca67516d` con autorización, base vigente, 12/12 y blob cotejado intacto. [#230 `f2be722`](https://github.com/SantiagoMB7766/Sanvic/pull/230#issuecomment-7617934791): conformidad independiente focal (macOS ARM64/Python 3.12.15 con lock, 134 pruebas y 10 sondas propias), sin merge. [#231 `3af7baa`](https://github.com/SantiagoMB7766/Sanvic/pull/231): productor con geometría generada → adaptador v1 → API local → SQLite → Chromium; A HTTP 201, alerta revisada; B/C cero altas; D después de reiniciar HTTP 200, mismo UUID, una alerta y una revisión/auditoría. Lanzador vacío comprobado; 2477 pytest/4 omitidas, CLI, Ruff, auditoría estricta y comprobaciones frontend correctas. [Enmienda de 33 muestras aceptada para el perfil experimental](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7617914905); los parámetros se basan en preflight agregado, no en ejecución del productor físico. Sin activación física ni criterios nuevos.
 
