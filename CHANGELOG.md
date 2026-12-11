@@ -9,6 +9,7 @@
 - Reconocimiento offline (#51): catálogo local versionado para enseñar, listar, clasificar, eliminar y recuperar categorías desde la CLI experimental. Conserva sumas y recuentos, con revisión esperada, bloqueo y publicación atómica.
 - SEM-01 (#51): evaluación local de recortes por lotes con grupos, confusiones y abstenciones; diagnóstico offline por clase separa errores espaciales y semánticos sobre exports completos.
 - #48: replay experimental sintético A–D, del núcleo de cruce a una alerta local revisable con reenvío idempotente.
+- Proyección métrica offline: enteros de escala común para evaluar extremos exactos, conservando redondeo exterior y abstención; regresión por bytes y microensayo pareado sin cambios del productor físico.
 - #94: el soak efímero usa un reloj monotónico que incluye suspensión en macOS/Linux, omite tandas vencidas y revalida la vigencia de las credenciales en el trabajador antes de enviar, contabilizando `omitted_operations`; conserva informe si se agota la vigencia o aparece un 401, sin renovar ni reintentar. Si en una tanda coinciden un 401 y omisiones por vigencia, prevalece `authentication_failed`.
 - Demostración local: `tools.unified_demo --verify` arranca la SQLite restaurada y coteja por HTTP las alertas, la revisión y la auditoría del punto de copia.
 - Evaluación agrupada offline (#51): regenerar informes de sesión desde predicciones, verificar admisiones y huellas entre pasadas, conciliar cobertura y calcular deltas descriptivos por grupo; sin nuevos criterios ni cambios de runtime.

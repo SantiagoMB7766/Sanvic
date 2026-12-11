@@ -2,7 +2,7 @@
 
 Prototipo de visión artificial local para investigar acontecimientos observables en vídeo. Proyecto empresarial y base de investigación del TFG de Matemáticas e Ingeniería de Software.
 
-## Estado actual — 9 de diciembre de 2026
+## Estado actual — 11 de diciembre de 2026
 
 Sanvic procesa vídeo local, identifica cambios visuales, los agrupa en episodios temporales y puede ejecutar un detector neuronal de objetos. La red es opcional: requiere un modelo local aprobado y no se descarga nada durante la ejecución.
 
@@ -38,7 +38,7 @@ El backend y la consola operan con eventos sintéticos. La línea de infraestruc
 
 El [replay experimental A–D](docs/UNIFIED_DEMO.md#replay-experimental) conecta el núcleo de cruce con el adaptador y la consola usando geometría generada. El siguiente paso físico requiere referencia independiente de contacto y continuidad y verificar los límites de recursos en el host previsto.
 
-El host elegido para esa validación es el Aorus con Windows 11 de Santiago. El [preflight local](docs/AORUS_PHYSICAL_VALIDATION.md) comprueba la composición con matrices generadas y prepara medición nativa de memoria, sin abrir cámara, vídeos ni HTTP. Su resultado no acredita una escena o el presupuesto del productor completo; la ejecución nativa y la evidencia física siguen pendientes.
+El host elegido es el Aorus con Windows 11 de Santiago. El [preflight local](docs/AORUS_PHYSICAL_VALIDATION.md) de #241 está acreditado por el fundador (5/5, memoria Win32 disponible); también constan 33 pruebas matemáticas nativas y 9/9 comprobaciones aisladas del códec ([#250](https://github.com/SantiagoMB7766/Sanvic/pull/250)). No repetirlas ni ejecutar otra escena sin acuerdo conjunto. No acreditan el productor completo: siguen pendientes proveedor independiente, incertidumbre/calibración física, huella y continuidad verificadas, integración y presupuesto en host. La composición offline [#240](https://github.com/SantiagoMB7766/Sanvic/pull/240) y las calibraciones condicionales #245/#246 están integradas. La [proyección exacta optimizada](docs/OFFLINE_PHYSICAL_DECISION.md#optimización-exacta-de-proyección--11122026) conserva los intervalos en 4.096/4.096 casos pareados y reduce CPU aislada un 56,18 % con calibración reutilizada; no es una medida de fluidez real ni de energía.
 
 El [ensayo sintético de 24 h](docs/LOCAL_SOAK.md#ensayo-de-24-horas--10-de-diciembre-de-2026) terminó con SQLite íntegra y errores de autenticación; la caducidad y la diferencia entre relojes se reproducen con pruebas aceleradas. La siguiente integración se prepara con fixtures sintéticos y los contratos vigentes; las mediciones de reloj, huecos y presupuesto de historial por perfil siguen pendientes.
 
