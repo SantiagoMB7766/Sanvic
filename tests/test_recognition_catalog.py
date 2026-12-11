@@ -22,8 +22,8 @@ def catalog(tmp_path):
     return RecognitionCatalog(directory / "objects.json")
 
 
-def vector(*coordinates):
-    result = np.zeros(1024)
+def vector(*coordinates, dimension=1024):
+    result = np.zeros(dimension)
     result[:len(coordinates)] = coordinates
     return result
 
@@ -53,17 +53,21 @@ def test_round_trip_preserves_weight_and_prediction(catalog):
     assert catalog.load().revision == 3
 
 
-def test_ties_and_cancellation_survive_restart(catalog):
+@pytest.mark.parametrize(("extractor", "dimension"), [("mobilenet", 1024), ("dinov2-small", 384)])
+def test_ties_and_cancellation_survive_restart(catalog, extractor, dimension):
+    catalog = RecognitionCatalog(catalog.path, extractor=extractor)
+    horizontal, vertical, opposite = (vector(*values, dimension=dimension)
+                                      for values in ((1,), (0, 1), (0, -1)))
     catalog.create()
-    catalog.add(0, [("left", vector(1)), ("right", vector(1)),
-                    ("cancelled", vector(0, 1)), ("cancelled", vector(0, -1))])
+    catalog.add(0, [("left", horizontal), ("right", horizontal),
+                    ("cancelled", vertical), ("cancelled", opposite)])
     loaded = catalog.load().prototypes
-    tied = loaded.predict(vector(1), min_similarity=0, min_margin=0)
+    tied = loaded.predict(horizontal, min_similarity=0, min_margin=0)
     assert tied.label is None and tied.margin == 0
     assert loaded.counts()["cancelled"] == 2
-    assert loaded.sums()["cancelled"] == vector(0).tolist()
-    catalog.add(1, [("cancelled", vector(0, 1))])
-    assert catalog.load().prototypes.predict(vector(0, 1)).label == "cancelled"
+    assert loaded.sums()["cancelled"] == vector(0, dimension=dimension).tolist()
+    catalog.add(1, [("cancelled", vertical)])
+    assert catalog.load().prototypes.predict(vertical).label == "cancelled"
 
 
 @pytest.mark.parametrize("change", [
@@ -175,24 +179,30 @@ def test_linked_directory_and_hard_link_are_rejected(catalog):
         catalog.load()
 
 
-def test_competing_process_is_rejected_inside_transaction(catalog):
+@pytest.mark.parametrize(("extractor", "dimension"), [("mobilenet", 1024), ("dinov2-small", 384)])
+def test_competing_process_is_rejected_inside_transaction(catalog, extractor, dimension):
+    catalog = RecognitionCatalog(catalog.path, extractor=extractor)
     catalog.create()
 
     def examples():
         result = subprocess.run(
             [sys.executable, "-m", "tools.recognition_lab", "catalog",
-             "--file", str(catalog.path), "delete", "--revision", "0", "bottle"],
+             "--file", str(catalog.path), "--extractor", extractor,
+             "delete", "--revision", "0", "bottle"],
             capture_output=True, text=True, timeout=20,
         )
         assert result.returncode == 2 and "directory is busy" in result.stderr
-        yield "bottle", vector(1)
+        yield "bottle", vector(1, dimension=dimension)
 
     assert catalog.add(0, examples()).revision == 1
 
 
 @pytest.mark.parametrize("stage", ["backup_file", "backup_dir", "primary_file", "primary_dir"])
-def test_sync_failure_reports_publication_state(catalog, monkeypatch, stage):
+@pytest.mark.parametrize(("extractor", "dimension"), [("mobilenet", 1024), ("dinov2-small", 384)])
+def test_sync_failure_reports_publication_state(catalog, monkeypatch, stage, extractor, dimension):
+    catalog = RecognitionCatalog(catalog.path, extractor=extractor)
     catalog.create()
+    batch = [("bottle", vector(1, dimension=dimension))]
     real_sync = os.fsync
     stages = iter(["backup_file", "backup_dir", "primary_file", "primary_dir"])
 
@@ -206,15 +216,15 @@ def test_sync_failure_reports_publication_state(catalog, monkeypatch, stage):
         with pytest.raises(OSError, match=(
             "was published" if stage.endswith("_dir") else "injected sync failure"
         )):
-            catalog.add(0, [("bottle", vector(1))])
+            catalog.add(0, batch)
     published = stage == "primary_dir"
     assert catalog.load().revision == int(published)
     assert not list(catalog.path.parent.glob("*.tmp"))
     if published:
         with pytest.raises(ValueError, match="stale"):
-            catalog.add(0, [("bottle", vector(1))])
+            catalog.add(0, batch)
     else:
-        assert catalog.add(0, [("bottle", vector(1))]).revision == 1
+        assert catalog.add(0, batch).revision == 1
 
 
 def test_replace_failure_preserves_primary(catalog, monkeypatch):
@@ -294,3 +304,126 @@ def test_cli_lifecycle_and_missing_model(catalog, monkeypatch, capsys):
     assert cli("recover", "--output", str(catalog.path.with_name("recover.json"))) == {
         "revision": 1, "categories": {"bottle": 1},
     }
+
+
+@pytest.mark.parametrize(("writer", "reader", "dimension"), [
+    ("mobilenet", "dinov2-small", 1024), ("dinov2-small", "mobilenet", 384),
+])
+def test_no_cross_extractor_open_update_or_recovery(catalog, writer, reader, dimension):
+    catalog = RecognitionCatalog(catalog.path, extractor=writer)
+    catalog.create()
+    catalog.add(0, [("bottle", vector(1, dimension=dimension))])
+    incompatible = RecognitionCatalog(catalog.path, extractor=reader)
+    recovery = catalog.path.with_name("recovered.json")
+    for operation in (incompatible.load, lambda: incompatible.delete(1, "bottle"),
+                      lambda: incompatible.recover(recovery)):
+        with pytest.raises(ValueError, match="schema version"):
+            operation()
+    assert not recovery.exists()
+    assert catalog.load().prototypes.counts() == {"bottle": 1}
+
+
+@pytest.mark.parametrize("field", [
+    "id", "model_revision", "sha256", "dimension", "preprocessing_version", "output", "normalization",
+])
+def test_dino_rejects_each_mismatched_identity_field(catalog, field):
+    dino = RecognitionCatalog(catalog.path, extractor="dinov2-small")
+    dino.create()
+    data = json.loads(dino.path.read_bytes())
+    assert data["schema_version"] == 2
+    data["extractor"][field] = "altered"
+    dino.path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="incompatible catalog extractor"):
+        dino.load()
+
+
+def test_dino_full_capacity_saved_and_recovered(catalog):
+    dino = RecognitionCatalog(catalog.path, extractor="dinov2-small")
+    dino.create()
+    rng = np.random.default_rng(42)
+    examples = [(f"object_{i}", rng.normal(size=384)) for i in range(64)]
+    with pytest.raises(ValueError, match="one update"):
+        dino.add(0, [*examples, examples[0]])
+    trained = dino.add(0, examples)
+    for revision in range(1, 64):
+        trained = dino.add(revision, examples)
+    assert dino.path.stat().st_size < storage.MAX_BYTES
+    reopened = RecognitionCatalog(dino.path, extractor="dinov2-small").load()
+    assert reopened.prototypes.sums() == trained.prototypes.sums()
+    assert reopened.prototypes.counts() == dict.fromkeys((label for label, _ in examples), 64)
+    for label, query in examples:
+        assert reopened.prototypes.predict(query) == trained.prototypes.predict(query)
+        assert reopened.prototypes.predict(query).label == label
+    with pytest.raises(ValueError, match="class budget"):
+        dino.add(64, [("overflow", examples[0][1])])
+    with pytest.raises(ValueError, match="example budget"):
+        dino.add(64, examples[:1])
+    deleted = dino.delete(64, examples[0][0])
+    assert examples[0][0] not in deleted.prototypes.counts()
+    corrupt = b"{broken"
+    dino.path.write_bytes(corrupt)
+    recovered = dino.recover(dino.path.with_name("recovered.json"))
+    assert recovered.revision == 64 and recovered.prototypes.sums() == reopened.prototypes.sums()
+    assert dino.path.read_bytes() == corrupt
+
+
+def test_dino_cli_import_is_chunked_and_classifies_after_reopen(catalog, monkeypatch, capsys):
+    from tools import dinov2_lab
+
+    class Extractor:
+        dimension = 384
+
+        def __init__(self, _weights, *, letterbox):
+            assert letterbox is True
+
+        def extract(self, image):
+            return image
+
+    base = ["catalog", "--file", str(catalog.path), "--extractor", "dinov2-small"]
+    weights = ["--weights", "model"]
+    manifest = catalog.path.with_name("development.csv")
+    manifest.write_text("id,split,group,label,path\n" + "".join(
+        f"i{i},example,g{i},{'cup' if i < 2 else 'bottle'},i{i}.jpg\n" for i in range(65)
+    ) + "query,query,new,cup,query.jpg\n")
+    read_local = recognition_lab._read_local
+    monkeypatch.setattr(dinov2_lab, "DinoV2Embedding", Extractor)
+
+    def read_manifest_or_crop(path, limit):
+        return read_local(path, limit) if path == manifest else path.name.encode()
+
+    def decode(payload):
+        if payload in (b"i0.jpg", b"i1.jpg", b"query.jpg"):
+            return vector(0, 1, dimension=384)
+        return vector(1, dimension=384)
+
+    monkeypatch.setattr(recognition_lab, "_read_local", read_manifest_or_crop)
+    monkeypatch.setattr(recognition_lab, "_decode_image", decode)
+
+    def cli(*arguments):
+        assert recognition_lab.main(base + list(arguments)) == 0
+        return json.loads(capsys.readouterr().out)
+
+    cli("create")
+    command = ["import", *weights, "--batch", str(manifest)]
+    with monkeypatch.context() as context:
+        context.setattr(recognition_lab, "_read_local", lambda path, limit:
+                        b"i0.jpg" if path.name == "i1.jpg" else read_manifest_or_crop(path, limit))
+        with pytest.raises(SystemExit) as failure:
+            recognition_lab.main(base + [*command, "--revision", "0"])
+        assert failure.value.code == 2
+        assert "duplicate image bytes" in capsys.readouterr().err
+        with pytest.raises(SystemExit) as failure:
+            recognition_lab.main(base + [
+                "add", *weights, "--revision", "0",
+                "--example", "cup=i0.jpg", "--example", "bottle=i1.jpg",
+            ])
+        assert failure.value.code == 2
+        assert "duplicate image bytes" in capsys.readouterr().err
+    assert cli("list") == {"revision": 0, "categories": {}}
+    assert cli(*command, "--revision", "0")["categories"] == {"bottle": 62, "cup": 2}
+    assert cli(*command, "--offset", "64", "--revision", "1")["categories"] == {"bottle": 63, "cup": 2}
+    classify = ["classify", *weights, "--image", "query.jpg",
+                "--min-similarity", "0.5", "--min-margin", "0.1"]
+    prediction = cli(*classify)
+    assert prediction["model"] == dinov2_lab.MODEL_ID and prediction["label"] == "cup"
+    assert cli(*classify) == prediction

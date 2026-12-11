@@ -174,8 +174,11 @@ Comprobación de desarrollo: Linux, Python 3.13.5, OpenCV 4.13.0,
 NumPy 2.3.5, mismo script `90f10efa5ba5bd3a1982bb65cda13537122f6132`
 por hash de blob, 9/9, posiciones exactas y limpieza correcta. Pared de
 codificación 10,547 ms y lectura/cierre 10,127 ms en esa ejecución,
-no benchmark repetido. Aorus pendiente de resultado. No ejecutar nueva
-escena ni alterar el contrato o la decisión R3 pendiente.
+no benchmark repetido. Aorus acreditado por salida aportada por Santiago: OpenCV 4.14.0,
+FFMPEG, nueve de nueve matrices con medias dentro de tolerancia, posiciones
+0..320 ms exactas y limpieza correcta. Encode 117,631 ms y lectura/cierre
+26,647 ms en una ejecución; no consta nuevo SHA local ni código de salida.
+No repetir. No ejecutar nueva escena ni alterar contrato o decisión R3.
 
 ## Puertas para el productor físico completo
 

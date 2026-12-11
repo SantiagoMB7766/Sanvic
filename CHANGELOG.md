@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- Reconocimiento de laboratorio: catálogo persistente DINOv2-Small de encuadre completo, importación por lotes de desarrollo y verificación de paridad tras reabrir. Mantiene el formato y la CLI anterior para MobileNet.
 - Reconocimiento de laboratorio: estudio agrupado DINOv2-Small con 53 clases de desarrollo, un único embedding en memoria por recorte y evaluación pareada a cortes congelados. Informe por clase, grupo y procedencia, con diagnósticos de recorte y resolución en KITchen.
 - Reconocimiento de laboratorio: banco local de DINOv2-Small y MobileNetV3-Small con comparación agrupada de embeddings, prototipos y recursos. DINOv2 requiere un entorno aislado y pesos locales explícitos.
 - Preparación Aorus/Windows 11: preflight sintético aislado de la composición física, procedencia local y memoria residente del proceso propio mediante Win32, con fallos explícitos. Sin fuentes reales, HTTP, cambios de runtime o criterios; validación nativa del host pendiente.
