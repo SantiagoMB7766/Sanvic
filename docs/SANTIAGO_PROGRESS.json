@@ -202,14 +202,14 @@
       "C02",
       "T01"
     ],
-    "reason": "Corte de documentación sin cambio de criterios: #222/#228/#229 integradas; #230 sincronizada conservando los tres blobs revisados; #231 candidata sintética, no integración física.",
-    "checks": "API GitHub: árbol actual y referencias/CI de candidatos consultados; #230 head anterior cotejado por Miguel (134+10); #231 CI satisfactoria en 3af7baa. DNS local impide checkout/ejecución Playwright. No se atribuyen pruebas nuevas ni CI de una futura integración.",
+    "reason": "#230/#233 12/12; #231 rerun 10/10 E2E, sin cierre R3 definitivo. Fundador confirma apoyo continuo en suelo; #235 replay geométrico offline, no activación ni criterio nuevo.",
+    "checks": "API GitHub: #230/#232/#233 12/12 en heads previos, #231 rerun 10/10 E2E. #235: 14/14 nuevas y 19/19 previas focales y compileall, 3 pasadas 33/33 PTS, 32/32 hipótesis adyacentes, bracket de imagen 416,666666 ms. No ejecución del productor completo, no host objetivo ni nueva CI atribuida.",
     "coordination": {
-      "notes": "DEC-M-048-OPS r2; enmienda de 33 observaciones aceptada, RES-S-DEMO-DOCS-20261211. Sin activación física ni cambio de contratos."
+      "notes": "DEC-M-048-OPS r2; declaración de apoyo continuo en suelo; RES-S-PHYSICAL-REPLAY-PREP-20261211 y RES-S-DEMO-DOCS-REFRESH-20261211. DEC-S-AI-OWNERSHIP r1 y DEC-M-OBJECT-SEMANTICS r1 aceptadas; cambio normativo futuro R3. No alterar criterios/contratos."
     },
     "remaining_blockers": [
-      "#48/#230/#231: integración autorizada y controles vigentes; cotejo focal independiente del arnés",
-      "Primera demo física: confirmar apoyo, referencia independiente de contacto/ocupación/continuidad, geometría/escala y recursos del productor en host previsto",
+      "#48/#230/#231: integración autorizada y controles vigentes; resolver cotejo R3 del arnés",
+      "#233/#235: cotejo y autorización aplicable; completar referencia independiente de contacto/ocupación/continuidad, ratificar superficie y perfil físico y medir productor completo en host previsto",
       "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
       "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
     ]
@@ -1265,6 +1265,37 @@
         "#52: implementación temporal y evaluación, predeclarar tolerancia/ventana y presupuesto antes de test",
         "#149: retest físico y estabilidad prolongada",
         "#48/#56/#57/#58: integración, condiciones operativas, piloto y preparación final"
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "main_checked": "88929e4473835c9f29dff84e44bcdf9fca67516d",
+      "branch": "docs/santi-demo-status-20261211",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "Corte de documentación sin cambio de criterios: #222/#228/#229 integradas; #230 sincronizada conservando los tres blobs revisados; #231 candidata sintética, no integración física.",
+      "checks": "API GitHub: árbol actual y referencias/CI de candidatos consultados; #230 head anterior cotejado por Miguel (134+10); #231 CI satisfactoria en 3af7baa. DNS local impide checkout/ejecución Playwright. No se atribuyen pruebas nuevas ni CI de una futura integración.",
+      "coordination": {
+        "notes": "DEC-M-048-OPS r2; enmienda de 33 observaciones aceptada, RES-S-DEMO-DOCS-20261211. Sin activación física ni cambio de contratos."
+      },
+      "remaining_blockers": [
+        "#48/#230/#231: integración autorizada y controles vigentes; cotejo focal independiente del arnés",
+        "Primera demo física: confirmar apoyo, referencia independiente de contacto/ocupación/continuidad, geometría/escala y recursos del productor en host previsto",
+        "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
+        "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
       ]
     }
   ]
