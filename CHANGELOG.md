@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- #48: replay experimental sintético A–D, del núcleo de cruce a una alerta local revisable con reenvío idempotente.
 - #94: el soak efímero usa un reloj monotónico que incluye suspensión en macOS/Linux, omite tandas vencidas y revalida la vigencia de las credenciales en el trabajador antes de enviar, contabilizando `omitted_operations`; conserva informe si se agota la vigencia o aparece un 401, sin renovar ni reintentar. Si en una tanda coinciden un 401 y omisiones por vigencia, prevalece `authentication_failed`.
 - Demostración local: `tools.unified_demo --verify` arranca la SQLite restaurada y coteja por HTTP las alertas, la revisión y la auditoría del punto de copia.
 - Evaluación agrupada offline (#51): regenerar informes de sesión desde predicciones, verificar admisiones y huellas entre pasadas, conciliar cobertura y calcular deltas descriptivos por grupo; sin nuevos criterios ni cambios de runtime.
