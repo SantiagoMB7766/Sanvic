@@ -39,6 +39,60 @@ falta de detalle) devuelve estado 0. Una consulta inválida devuelve JSON
 con `reason: "invalid_image"` y estado 2. Un fallo de modelo, ejemplos o
 comparación solicitada produce un error de CLI sin resultado parcial.
 
+### Evaluar un lote local
+
+Preparar un CSV UTF-8 junto a los recortes, con rutas relativas a la carpeta
+del CSV. `group` debe incluir todas las vistas de una instancia y los orígenes
+o sesiones relacionados; usar el grupo más amplio si la independencia es
+dudosa. `unknown` marca explícitamente un distractor fuera del catálogo.
+
+```csv
+id,split,group,label,path
+b1,example,mesa_a,botella,recortes/botella-a.png
+t1,example,mesa_a,taza,recortes/taza-a.png
+b2,query,mesa_b,botella,recortes/botella-b.jpg
+n1,query,mesa_b,unknown,recortes/lata-b.jpg
+```
+
+```bash
+python -m tools.recognition_lab --weights /ruta/local/mobilenetv3_small_100_Opset17.onnx \
+  --batch /ruta/local/lote.csv --min-similarity 0.30 --min-margin 0.08
+```
+
+El JSON incluye etiqueta esperada, candidata y aceptada, coseno, margen,
+motivo y resultado por consulta; además, soporte por categoría, grupos,
+matriz de confusión, cobertura sobre todas las consultas y precisión entre
+aceptadas (`null` si no hubo ninguna). Los recuentos omiten las celdas con
+cero. Una consulta inválida aparece aparte y devuelve 2; no se cuenta como
+rechazo correcto. Un ejemplo inválido invalida el lote. Se rechazan IDs,
+rutas y bytes duplicados, grupos que cruzan los dos lados y rutas que salen
+de la carpeta del CSV; esto no detecta variantes visuales ni certifica que
+los grupos sean independientes. Límites: 64 ejemplos y 512 consultas. El
+informe sale por stdout: guardar los CSV y JSON en un directorio privado.
+Separar los CSV de desarrollo y validation; el test reservado no se abre
+para elegir ejemplos, umbrales o modelos.
+
+### Diagnosticar los detectores sin repetir inferencia
+
+Sobre referencias **revisadas y exhaustivas para la clase objetivo** y
+exports JSONL completos, ejecutar una vez por detector. Usar cero o una caja
+objetivo por imagen en la referencia; una fila vacía declara ausencia
+verificada de esa clase. Conservar todas las clases en las predicciones.
+
+```bash
+python -m tools.recognition_diagnosis --class-id 39 --min-iou 0.5 \
+  --score-threshold 0.4 --annotations /ruta/local/bottle-reviewed.jsonl \
+  --predictions /ruta/local/yolox.jsonl
+```
+
+Separa falta de export, ausencia de cajas por encima del score, cajas sin
+solape, solape insuficiente y confusión entre cajas bien localizadas. Elige
+por IoU, luego score y orden del export, sin usar la clase; registra si también
+hay una caja admisible de la clase correcta. Un solape bajo puede corresponder
+a otro objeto: es una señal espacial, no prueba de una detección del blanco.
+Los frames sin referencia quedan sin puntuar. El informe no sustituye al
+[comparador por grupos](COMPARE_GROUPED_OBJECTS.md) ni calcula mAP.
+
 ## Modelo y frontera de integración
 
 MobileNetV3-Small se eligió por disponibilidad de un export FP32 para CPU
@@ -87,8 +141,8 @@ El segundo punto se eligió **después** de observar el mismo lote; solo
 demuestra el recorrido. Similitudes de las dos consultas de botella:
 0,369 y 0,473. Una comparación entre dos recortes de botellas dio 0,410,
 frente a 0,086 entre una botella y grava. No se estimó generalización,
-precisión comercial, rechazo de distractores difíciles ni calibración.
-El próximo ensayo requiere instancias/grupos separados y distractores reales.
+precisión comercial, rechazo de distractores difíciles ni calibración en ese
+primer ensayo.
 
 Apple M3 ARM64/macOS 27.2.1, Python 3.12.15, NumPy 2.5.5, OpenCV 4.14.0.
 Tres procesos: 30 extracciones calientes por proceso (preparación y red,
@@ -106,3 +160,68 @@ Para comprobar la red exacta de forma opt-in, sin descargar pesos en CI:
 SANVIC_RECOGNITION_MODEL=/ruta/local/mobilenetv3_small_100_Opset17.onnx \
   python -m pytest -q tests/test_offline_object_recognition.py
 ```
+
+### SEM-01: recortes reales de desarrollo
+
+Se reutilizaron cuatro fotos BeerBB (CC BY-SA 4.0, cajas fuente, un grupo;
+cantidad de instancias físicas no certificada) y los recortes de taza (CC0)
+y reloj (dominio público declarado) del 002, en dos grupos de procedencia.
+Se añadieron 12 vistas de seis instancias de los archivos Berkeley RGB
+[YCB](https://ycb-benchmarks.s3.amazonaws.com/index.html), Calli et al.,
+CC BY 4.0 (solo seis prefijos HTTP acotados, 48 MiB transferidos, miembros y
+huellas registrados localmente). Cuatro recortes de dos fotogramas de
+[KITchen, revisión `2f635db`](https://github.com/KITchen-Dataset/KITchen/tree/2f635dbb74e95ff9c5e3e06eec01e6fd013923e6)
+venían del visor `train` (Younes y Asfour, CC BY-SA 4.0 explícita para las
+imágenes; blobs fuente cotejados). Se separó YCB por origen de KITchen y
+se mantuvieron juntas todas las vistas de cada instancia. Se revisó
+visualmente cada recorte antes de ejecutar el clasificador. Son etiquetas
+de recorte de desarrollo, no referencias exhaustivas de escena ni revisión
+humana independiente. No se usaron Open Images, COCO ni el corpus 001 sin
+referencias. No hay validation ni se abrió test.
+
+Las 16 consultas corresponden a diez objetos seleccionados en dos grupos:
+cuatro vistas de dos botellas plásticas, dos de una taza, y diez consultas
+de siete distractores (tres tipos de lata, copa, dos vasos sin asa y cartón
+con tapón). Se aprendieron botella, taza y reloj; reloj tuvo cero consultas.
+Con margen 0,08, las etiquetas y recortes permanecieron fijos:
+
+| Catálogo / coseno mínimo | Ejemplos / grupos | Aciertos / 6 conocidos | Rechazos correctos / 10 desconocidos | Falsas aceptaciones | Cobertura | Precisión aceptadas |
+|---|---:|---:|---:|---:|---:|---:|
+| Original / 0,60 | 4 / 3 | 0 | 10 | 0 | 0/16 | — |
+| Original / 0,30 | 4 / 3 | 3 | 10 | 0 | 3/16 | 3/3 |
+| Dos fotos BeerBB extra / 0,60 | 6 / 3 | 0 | 10 | 0 | 0/16 | — |
+| Dos fotos BeerBB extra / 0,30 | 6 / 3 | 2 | 9 | 1 | 3/16 | 2/3 |
+| Sustituir una BeerBB por PET de otra fuente / 0,30 | 4 / 4 | 3 | 10 | 0 | 3/16 | 3/3 |
+
+La sustitución fue un contraste exploratorio posterior en las mismas
+consultas. Usó [*Plastic Water Bottle.jpg*](https://commons.wikimedia.org/wiki/File:Plastic_Water_Bottle.jpg)
+de Kykywinks, obra propia CC BY-SA 4.0, original cotejado con el SHA-1 de
+Commons. Aumentó el coseno en 3/4 vistas de botella, sin recuperar la cuarta.
+Las cuatro botellas originales dieron cosenos 0,280–0,377 y las dos
+vistas de taza 0,188–0,253; el candidato original era correcto en 6/6.
+Esto explica por qué 0,60 rechazó incluso los recortes válidos aquí: el
+coseno de un extractor ImageNet genérico y una media por categoría no
+alcanza ese valor con este cambio de forma/material/vista y apoyo escaso.
+El experimento no aísla la causa ni calibra el coseno como probabilidad.
+
+Matriz a 0,30, por filas esperadas: original y sustitución
+`botella→botella 3, abstención 1; taza→abstención 2; unknown→abstención 10`;
+ampliado `botella→botella 2, abstención 2; taza→abstención 2;
+unknown→botella 1, abstención 9`. Sin otro error en consultas aceptadas.
+Con la ampliación, una lata de tomate llegó a 0,309 y una vista de taza
+pasó a candidata botella pero se abstuvo. A 0,60 las 16 consultas se
+abstuvieron. No hay evidencia para cambiar el algoritmo, instalar otro
+extractor o escoger umbrales definitivos. Las primeras cuatro condiciones
+reusaron 22 embeddings en un proceso local (mediana caliente 5,34 ms de
+extracción, sin decode, macOS ARM64/Python 3.12.15/OpenCV 4.14.0; ocho
+hilos reportados). No es un perfil de latencia de alertas ni de producción.
+
+**Detectores:** el [diagnóstico histórico](CORPUS_BOTTLE_REVIEW.md#diagnóstico-de-desarrollo)
+con IoU 0,5 y score 0,4 conserva 10/10 admisiones; YOLOX-S `4/0/0` y
+NanoDet `2/0/2` TP/FP/FN de Bottle. Los exports sin proyección no quedaron
+disponibles: los 2 FN podrían ser ausencia, mala localización o clase
+incorrecta. No se repitieron forwards de detectores. Una reclasificación
+puede aportar si hay cajas aptas con clase errónea; un clasificador de
+recortes no recupera por sí solo un objeto sin caja. Comparar ambos en
+las mismas cajas, con referencias revisadas y distractores, antes de
+promover el laboratorio.
