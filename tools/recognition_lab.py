@@ -70,7 +70,9 @@ class _BatchRow:
     path: Path
 
 
-def _read_batch(path: Path) -> tuple[list[_BatchRow], list[_BatchRow]]:
+def _read_batch(
+    path: Path, *, max_examples: int = _MAX_EXAMPLES,
+) -> tuple[list[_BatchRow], list[_BatchRow]]:
     source = io.StringIO(_read_local(path, _MAX_MANIFEST_BYTES).decode("utf-8"), newline="")
     reader = csv.reader(source, strict=True)
     if next(reader, None) != ["id", "split", "group", "label", "path"]:
@@ -104,8 +106,8 @@ def _read_batch(path: Path) -> tuple[list[_BatchRow], list[_BatchRow]]:
         splits[split].append(_BatchRow(ident, group, label, image))
 
     examples, queries = splits["example"], splits["query"]
-    if not 1 <= len(examples) <= _MAX_EXAMPLES or not 1 <= len(queries) <= _MAX_QUERIES:
-        raise ValueError(f"expected 1–{_MAX_EXAMPLES} examples and 1–{_MAX_QUERIES} queries")
+    if not 1 <= len(examples) <= max_examples or not 1 <= len(queries) <= _MAX_QUERIES:
+        raise ValueError(f"expected 1–{max_examples} examples and 1–{_MAX_QUERIES} queries")
     labels = {row.label for row in examples}
     if any(row.label not in labels and row.label != _UNKNOWN for row in queries):
         raise ValueError("query labels must be learned labels or explicitly unknown")
