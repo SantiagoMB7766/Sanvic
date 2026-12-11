@@ -11,24 +11,43 @@ class RectangularMask:
         if (type(mask) is not np.ndarray or mask.dtype != np.bool_ or mask.ndim != 2
                 or not all(1 <= n <= 111 for n in mask.shape)):
             raise ValueError("Expected bounded boolean mask")
-        rectangles: list[tuple[int, int, int, int]] = []
-        for y, row in enumerate(mask):
-            xs = np.flatnonzero(row)
-            if not xs.size:
-                continue
-            x0, x1 = int(xs[0]), int(xs[-1]) + 1
-            if x1 - x0 != xs.size:
+        # Small masks avoid the fixed cost of vectorized reductions.
+        if mask.shape[0] < 40:
+            rectangles: list[tuple[int, int, int, int]] = []
+            for y, row in enumerate(mask):
+                xs = np.flatnonzero(row)
+                if not xs.size:
+                    continue
+                x0, x1 = int(xs[0]), int(xs[-1]) + 1
+                if x1 - x0 != xs.size:
+                    raise ValueError("Mask row has multiple runs")
+                if rectangles and rectangles[-1][1:] == (y, x0, x1):
+                    y0 = rectangles[-1][0]
+                    rectangles[-1] = (y0, y + 1, x0, x1)
+                else:
+                    rectangles.append((y, y + 1, x0, x1))
+            if not rectangles:
+                raise ValueError("Empty mask")
+            self.rectangles = tuple(rectangles)
+            self.count = sum((y1-y0)*(x1-x0) for y0, y1, x0, x1 in rectangles)
+        else:
+            counts = np.count_nonzero(mask, axis=1)
+            rows = np.flatnonzero(counts)
+            if not rows.size:
+                raise ValueError("Empty mask")
+            starts = mask.argmax(axis=1)[rows]
+            stops = mask.shape[1] - mask[:, ::-1].argmax(axis=1)[rows]
+            if np.any(stops - starts != counts[rows]):
                 raise ValueError("Mask row has multiple runs")
-            if rectangles and rectangles[-1][1:] == (y, x0, x1):
-                y0 = rectangles[-1][0]
-                rectangles[-1] = (y0, y + 1, x0, x1)
-            else:
-                rectangles.append((y, y + 1, x0, x1))
-        if not rectangles:
-            raise ValueError("Empty mask")
+            # Equal runs can merge only when their original rows are adjacent.
+            cuts = np.flatnonzero((np.diff(rows) != 1)
+                                  | (np.diff(starts) != 0) | (np.diff(stops) != 0)) + 1
+            first = np.concatenate(([0], cuts))
+            last = np.concatenate((cuts - 1, [rows.size - 1]))
+            self.rectangles = tuple(zip(rows[first].tolist(), (rows[last] + 1).tolist(),
+                                        starts[first].tolist(), stops[first].tolist(), strict=True))
+            self.count = int(counts.sum())
         self.shape = mask.shape
-        self.rectangles = tuple(rectangles)
-        self.count = sum((y1-y0)*(x1-x0) for y0, y1, x0, x1 in rectangles)
 
 
 class IntegralMoments:
