@@ -8,6 +8,8 @@ Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
 
 ## Corte actual — 2026-12-11
 
+- **Santiago · #253 soporte geométrico exacto:** `ef3c6be43bd1646ab3901e9590784b5b7f7fe0b4` sobre `c028dec82deab34ab0a454913b2309b92edb6c4e`; 52/52 pruebas focales, 23 nuevas, 1.728 vistas, compileall, código/base/tests exactos. CPU mediana -21,93 a -77,34% en nueve casos >=40 filas; rama pequeña preservada, 8x8 llena +3,109 us. Sin RSS/energía/FPS, no runtime. CI pendiente, DNS directo impide suite global local. #252 integrada, 32% oficial sin criterio nuevo. Documentación técnica nueva `docs/MASK_RUNS_OPTIMIZATION.md`; reservas liberadas, compactación r2 y productor pendientes de acuerdo. No repetir escena/host ni tocar Miguel.
+
 - **Santiago · #252 integrada** en `c028dec82deab34ab0a454913b2309b92edb6c4e`, head `163738e` y árbol idéntico `23eddbc7`, 12/12 controles, autorización expresa Santiago, reglas de main intactas. Evidencia previa conservada sin repetir, 8/25 oficial. Miguel reserva laboratorio de etapas y escenas semánticas, sin solapar optimización geométrica offline.
 
 - **Santiago · #252 sincronizada:** `163738e14aced11609b2dd1462a411365d595729` sobre `4dd5518ca2088acc4bcd84b03360a7d075bcf09f`; ocho rutas propias, código/tests exactos respecto a `bd27c8e9`, guía Aorus integrada preservada, tres docs de estado conciliadas, 25 criterios y estados intactos. Nueva CI del head 0/11 success al corte; reserva liberada. #251 de Miguel no tocada; requiere sincronización por su línea. No pruebas nuevas ni merge físico.
