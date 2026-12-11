@@ -38,3 +38,21 @@ python -m tools.physical_replay_lab /ruta/local/paquete-demo.zip
 No introducir el ZIP en Git. La CLI limita a 16 MiB el paquete y el total descomprimido, exige los tres miembros conocidos, CRC, perfil del clip y SHA-256 interno del vídeo; el hash interno comprueba consistencia con el expediente, no autenticidad frente a un atacante que cambie ambos. Extrae solo vídeo a un directorio temporal con limpieza al salir, sin persistir fotogramas. Usa PTS reales, perfil congelado de #233 y devuelve exclusivamente métricas agregadas y tiempos relativos; código 0 = bracket de imagen, 1 = sin bracket completo, 2 = paquete/ejecución inválidos. En plataformas sin RSS medible por la función existente devuelve null: no interpretar como cero. No es un parser para ZIP no confiables ni productor físico activado. No POST, evento, datos crudos, hashes o coordenadas en salida.
 
 Tres ejecuciones CLI locales sobre el paquete original: 33/33 PTS, 32/32 hipótesis adyacentes, bracket idéntico. p50 por frame 5,074/5,233/5,108 ms, p95 6,050/10,617/12,122 ms; pared 211,665/230,575/250,378 ms; CPU 453,097/376,543/526,437 ms; RSS pico 144375808/144494592/144531456 B; release 0,745/0,664/0,584 ms. Mismo Linux de desarrollo, un hilo OpenCV efectivo, sin host objetivo. 7 pruebas nuevas de paquete, 40/40 focales combinadas, compileall. Las medidas excluyen preparación de paquete/perfil de CPU/pared e incluyen la preparación en RSS. No se repiten ni sustituyen pruebas E2E acreditadas.
+
+## Optimización exacta de componentes conexos (11/12)
+
+Se conserva la máscara HSV completa; solo se recorta el rectángulo mínimo que contiene **todos** sus píxeles no nulos antes de etiquetar componentes 8-conexos. Eliminar únicamente filas/columnas exteriores nulas preserva conectividad, áreas y extents, incluidas manchas pequeñas y distractores lejanos. Se trasladan coordenadas al frame original antes de validar bordes. Máscara vacía: abstención sin etiquetado. Máscara densa: puede ocupar todo el frame, no se afirma ahorro universal. HSV/umbral se siguen calculando sobre el frame completo. No se altera el criterio, padding, perfil, reloj, contrato ni incertidumbre.
+
+Cotejo local: base de #233 blob 54e403f y candidato exacto, 250 máscaras pseudoaleatorias (semilla 42, prueba contra etiquetado de frame completo), prueba de distractor lejano; paridad exacta de bounds/motivo/área en los 33 frames del clip autorizado. 42/42 focales combinadas, compileall. Rectángulo mediano 28.080 de 504.000 px (5,57 %), rango 27.280–29.760; superficie de etiquetas int32 2.016.000 → 112.320 B mediana (−94,43 % del array, no RSS). Mismo clip de desarrollo, no calidad física ni independencia de test.
+
+Comparación de procesos aislados, orden base/candidato/candidato/base/base/candidato, misma CLI/paquete/entorno, un hilo OpenCV. Medianas de tres pasadas por variante; tiempos de pared/CPU de ventana captura+replay+cierre, RSS proceso incluye preparación:
+
+| Métrica | Base | Candidato | Reducción |
+|---|---:|---:|---:|
+| p50 paso ns | 5439825 | 1943522 | 64,27 % |
+| p95 paso ns | 7405199 | 2478588 | 66,53 % |
+| Pared ns | 230550791 | 108210934 | 53,06 % |
+| CPU ns | 489492650 | 378587452 | 22,66 % |
+| RSS pico B | 144347136 | 142344192 | 1,39 % |
+
+Pasadas base p50: 5701159/4847181/5439825 ns; candidato 2158375/1943522/1812564 ns. Los seis recorridos preservan exactamente estado/motivo, 33 frames, 32 pares, recuentos de lados, cobertura 1335000000 ns y bracket 376666667/501666667/793333333 ns. No se midió energía (CPU es indicador, no julios), host objetivo ni productor físico. No afirmar FPS operativo, precisión ni ahorro universal. No se publican medios privados. Sin dependencias nuevas. CI nueva requerida.

@@ -53,7 +53,13 @@ def project_color(
     mask = cv2.inRange(hsv, (hue[0], saturation_min, value_min),
                        (hue[1], 255, 255))
     del hsv
-    _, labels, stats, centers = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    # Crop only the bounding rectangle of ALL foreground pixels. Removing
+    # exterior zero rows/columns preserves every 8-connected component.
+    ox, oy, rw, rh = cv2.boundingRect(mask)
+    if rw == 0 or rh == 0:
+        return ColorGeometry(None, "no_component")
+    _, labels, stats, centers = cv2.connectedComponentsWithStats(
+        mask[oy:oy+rh, ox:ox+rw], connectivity=8)
     del labels, centers, mask
     eligible = np.flatnonzero(stats[1:, cv2.CC_STAT_AREA] >= min_area) + 1
     if eligible.size == 0:
@@ -61,6 +67,8 @@ def project_color(
     if eligible.size != 1:
         return ColorGeometry(None, "ambiguous_components")
     x, y, w, h, area = (int(v) for v in stats[int(eligible[0])])
+    x += ox
+    y += oy
     if area > max_area:
         return ColorGeometry(None, "area_limit", area)
     if (x-padding_px <= 0 or y-padding_px <= 0

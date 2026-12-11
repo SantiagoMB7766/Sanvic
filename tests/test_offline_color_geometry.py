@@ -84,3 +84,38 @@ def test_invalid_profile(change):
 def test_invalid_frame(image):
     with pytest.raises(ValueError):
         project_color(image, **PROFILE)
+
+
+def test_exact_sparse_crop_parity():
+    import cv2
+
+    rng = np.random.default_rng(42)
+    for _ in range(250):
+        image = frame()
+        for _ in range(int(rng.integers(0, 12))):
+            x, y = int(rng.integers(0, 60)), int(rng.integers(0, 40))
+            w, h = int(rng.integers(1, 21)), int(rng.integers(1, 21))
+            image[y:y+h, x:x+w] = (255, 0, 0)
+        mask = cv2.inRange(cv2.cvtColor(image, cv2.COLOR_BGR2HSV),
+                           (90, 80, 40), (135, 255, 255))
+        _, _, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+        eligible = stats[1:][stats[1:, cv2.CC_STAT_AREA] >= 4]
+        if len(eligible) != 1:
+            expected = (None, 'no_component' if not len(eligible) else 'ambiguous_components', None)
+        else:
+            x, y, w, h, area = (int(v) for v in eligible[0])
+            if area > 500:
+                expected = (None, 'area_limit', area)
+            elif x-1 <= 0 or y-1 <= 0 or x+w+1 >= 60 or y+h+1 >= 40:
+                expected = (None, 'border', area)
+            else:
+                expected = (((x-1-30)/30, (x+w+1-30)/30), 'image_hypothesis', area)
+        result = project_color(image, **PROFILE)
+        assert (result.bounds, result.reason, result.area_px) == expected
+
+
+def test_far_distractor_is_not_cropped_out():
+    image = frame()
+    image[4:8, 4:8] = (255, 0, 0)
+    image[20:32, 47:56] = (255, 0, 0)
+    assert project_color(image, **PROFILE).reason == 'ambiguous_components'
