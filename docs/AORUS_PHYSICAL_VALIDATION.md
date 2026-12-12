@@ -86,8 +86,9 @@ en `691f8e8` y `5801e49`. La [calibración condicional](OFFLINE_STRIP_CALIBRATIO
 produce los parámetros de `PlaneProjection`; falta justificar las cotas
 externas, la huella y la continuidad. No pasar `calibration_verified=True`
 solo porque el cálculo devuelve un resultado. La propuesta de medición
-integral DEC-S-PRODUCER-MEASURE r1 sigue pendiente de conformidad de Miguel
-(consultar ambas memorias vivas); no modifica los límites de esta guía.
+integral DEC-S-PRODUCER-MEASURE r1 recibió conformidad técnica de Miguel
+([memoria viva, revisión de cierre](https://github.com/SantiagoMB7766/Sanvic/blob/0e6a1f55470af0526c3ee0b4bd3f338f5703650e/READ_BEFORE_WRITE.md)); solo el diseño de medición, no la escena ni la activación.
+No modifica los límites de esta guía.
 
 ## Portabilidad matemática acreditada
 
@@ -179,6 +180,17 @@ FFMPEG, nueve de nueve matrices con medias dentro de tolerancia, posiciones
 0..320 ms exactas y limpieza correcta. Encode 117,631 ms y lectura/cierre
 26,647 ms en una ejecución; no consta nuevo SHA local ni código de salida.
 No repetir. No ejecutar nueva escena ni alterar contrato o decisión R3.
+
+## Ensayo aislado de etapas nativo — 12/12/2026
+
+Aorus acreditado por salida aportada por Santiago, HEAD declarado `6969215`:
+120/120 PNG generados e inferencias YOLOX-S, un hilo, OpenCL off,
+0 propuestas neuronales y 120 polígonos fixture. 57,296 s pared,
+56,203 s CPU y 312.500.224 B de pico residente. Inferencia 98,47 % de
+pared. El [comparador #256](AORUS_STAGE_COMPARE.md) integrado concilia
+ambas ventanas; no repetir esta prueba de un hilo por rutina. No hay
+medición de captura real, pantalla, energía, proveedor físico ni cierre
+del productor completo. No sumar picos ni concluir cumplimiento de 512 MiB.
 
 ## Puertas para el productor físico completo
 
