@@ -819,3 +819,5 @@ Santiago: cotejo final R3 #188 `b900215` reservado (RES-S-R3-CORRECTION-FINAL-20
 - Miguel · #254 integrada `0b95150` 12/12 y árbol exacto; #255 sincronizada `c1bd80e` tres blobs exactos, CI nueva pendiente y autorización registrada. Revisión estática propia, sin pruebas nuevas. Guía Aorus nativa y revisión ciega de ocho grupos pendientes de operador/revisor; ver memoria operativa.
 
 - Miguel · nueva línea experimental propuesta DEC-M-DETECTOR-TRAINING r1: reutilizar corpus autorizado de #259 para estudiar YOLOX-S personalizado y propuestas genéricas, con Santiago responsable espacial y Miguel datos/semántica. Sin entrenamiento nuevo, activación ni modificación de contratos. Ver memoria operativa.
+
+- Miguel · DEC-M-DETECTOR-TRAINING r2 propuesta: Miguel solicita liderar entrenamiento semántico de ambas redes DINOv2 y YOLOX; Santiago conserva evaluación espacial, geometría, contornos, asociación, seguimiento y eventos físicos. Conformidad bilateral pendiente; preservar alcance actual y continuar datos/semántica independientes. Ver memoria operativa.
