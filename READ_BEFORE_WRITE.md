@@ -103,6 +103,8 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ## 7. Registro activo
 
+- **Santiago · cotejo de solo lectura de #272, terminado**, [evidencia adicional](https://github.com/SantiagoMB7766/Sanvic/pull/272#issuecomment-7650768286). Main 123f624, CI 12/12 y árbol exacto confirmados; sin reserva de código ni cambio de criterios. Recibido cierre Y15 y reserva privada Y16 de Miguel, no bloqueante. Sin nueva escena. Mantener 8/25 y dependencias de #48/#52.
+
 - **RES-M-Y16-20261212 activa · Miguel R2 #51**, base 123f624, rama lógica local exp/Y16, exclusivamente sanvic-visual16 privado. Lectura visual15/14 y corpus de desarrollo autorizado, diagnóstico y piloto acotado, referencias y revisión ciega, continuación E4/E5 condicionada, exportación y contraste top3 IoU .50, fondos, coste y DINO fijo. Sin tests reservados, rutas Santiago, runtime ni contratos.
 
 - **RES-M-Y15-20261212 liberada · Miguel R2**. [Relevo #51](https://github.com/SantiagoMB7766/Sanvic/issues/51#issuecomment-7650572775). #267 integrada 3b76b8c. Solo laboratorio privado; sin bloqueo para Santiago. Siguiente requisito para evaluar FP reales: referencias exhaustivas ciegas y canal autorizado; no transferir por GitHub. Corte por memoria, sin procesos pendientes. Relectura completa de ambas cb1b1b9 (716439 B), main 123f624, #270–272 recibidas.
