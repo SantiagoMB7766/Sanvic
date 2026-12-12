@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- #48: evidencia nativa comunicada por Santiago, Playwright replay sintético A–D 1/1 en Windows 11 con Node 24.22.0 fuera del rango declarado. No certifica el entorno ni la escena física; se conservan las comprobaciones Aorus previas.
 - Reconocimiento offline (#51): [fase 14](docs/EXPERIMENTO_RECONOCIMIENTO_014.md), curva hasta 5.069 originales y pilotos privados de cabezas multiclase y genérica sobre YOLOX-S congelado. Se documentan regresiones del rechazo en minorías y de localización al ampliar el lote. Sin cambios operativos.
 - Reconocimiento offline (#51): fase 13 amplía el corpus experimental a 3.006 originales, compara lineal y prototipos en nueve escalones y separa el rechazo y las omisiones de YOLOX-S en 620 escenas de desarrollo. Las falsas aceptaciones aumentan al corte principal y el test reservado no se abre.
 - Reconocimiento offline (#51): fase 12 amplía 113 originales de entrenamiento y compara curvas de prototipos y lineal congelando DINOv2-Small; mejora en desarrollo nuevo y en cajas de YOLOX-S ya localizadas. El contraste con transformaciones no muestra una ventaja consistente.

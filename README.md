@@ -2,7 +2,9 @@
 
 Prototipo de visión artificial local para investigar acontecimientos observables en vídeo. Proyecto empresarial y base de investigación del TFG de Matemáticas e Ingeniería de Software.
 
-## Estado actual — 11 de diciembre de 2026
+## Estado actual — 12 de diciembre de 2026
+
+**12/12 · base `3b76b8c`.** El fundador acredita 1/1 de Playwright en Aorus/Windows 11 (replay sintético A–D, 4,7 s de prueba, 8,1 s total), con Node 24.22.0 fuera del rango declarado `^26.14.0`. Se confirma el recorrido sintético de productor/API/revisión/reenvío tras reinicio, no la certificación del entorno ni una escena física. [Detalle y límites](docs/AORUS_PHYSICAL_VALIDATION.md#recorrido-sintético-api-y-consola--12122026). #262–#269 integradas; proveedor de contacto y contraste espacial de #268/#269 disponibles. Pendientes: huella, apoyo, calibración e identidad corroborados, referencias independientes, acuerdo conjunto de escena y medición integral. No repetir preflight 5/5, códec 9/9, matemáticas 33/33, laboratorio 120/120 ni este replay por rutina. 8/25 (32 %), T02–T04 e I02 pendientes.
 
 Sanvic procesa vídeo local, identifica cambios visuales, los agrupa en episodios temporales y puede ejecutar un detector neuronal de objetos. La red es opcional: requiere un modelo local aprobado y no se descarga nada durante la ejecución.
 

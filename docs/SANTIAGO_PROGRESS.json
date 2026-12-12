@@ -185,8 +185,8 @@
   ],
   "last_review": {
     "date": "2026-12-12",
-    "main_checked": "a4c278faa364e7e940075ba94f71ea3e3862954a",
-    "branch": "feat/52-santi-contact",
+    "main_checked": "3b76b8c1efe3ca9c40d10d5a2416e777bdd7a0b1",
+    "branch": "docs/48-santi-aorus-playwright",
     "integrated_before": 32,
     "integrated_after": 32,
     "prepared_points": 0,
@@ -202,13 +202,13 @@
       "C02",
       "T01"
     ],
-    "reason": "#264, #266 y #265 integradas. Proveedor geométrico condicional y evaluación separada de decisiones físicas. Sin huella corroborada en Bottle ni escena autorizada.",
-    "checks": "85 pruebas nuevas, 192 focales. Contención por enumeración en 32 máscaras × 3 radios. Paridad de 1000 polígonos, reducción CPU 17,10–95,64 % frente a envolvente con todos los píxeles en cinco máscaras generadas. No mide eficacia física.",
+    "reason": "Integradas #262–#269 según GitHub y memorias vivas. Replay sintético A–D 1/1 del fundador en Aorus; no criterio nuevo ni escena física.",
+    "checks": "Salida aportada por Santiago: Playwright 1/1, 4,7 s test, 8,1 s total, Node 24.22.0 fuera de ^26.14.0. Test remoto d45b2cf2 cotejado. Preflight 5/5, códec 9/9, matemáticas 33/33 y laboratorio 120/120 preservados. Sin ejecución nueva ni certificación de entorno.",
     "coordination": {
-      "notes": "RES-S-CONTACT-20261212. Miguel retira objeción al doble fallo en 0d221eb, #265 integrada a4c278f con árbol exacto. Visual14 congelado localmente, sin transferencia ni autorización de integrar #267."
+      "notes": "RES-S-AORUS-PLAYWRIGHT-20261212; #267 integrada, RES-M-Y15 limitado a laboratorio privado. #51 confirma 1031 imágenes/1025 grupos; adjudicación y canal autorizado pendientes."
     },
     "remaining_blockers": [
-      "#48/#52: predicción física independiente de contacto con cota bidireccional, calibración y continuidad corroboradas, referencias por grupos, acuerdo de escena, recorrido API/consola y medición integral Aorus",
+      "#48/#52: huella, apoyo, calibración/cota e identidad corroborados, referencias independientes, acuerdo de escena, medición integral Aorus y entorno Node declarado; replay sintético Windows 1/1 acreditado",
       "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
       "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
     ]
@@ -1689,6 +1689,36 @@
       },
       "remaining_blockers": [
         "#48/#52: predicción física independiente de contacto con cota bidireccional, calibración y continuidad corroboradas, referencias por grupos, acuerdo de escena, recorrido API/consola y medición integral Aorus",
+        "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
+        "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
+      ]
+    },
+    {
+      "date": "2026-12-12",
+      "main_checked": "3b76b8c1efe3ca9c40d10d5a2416e777bdd7a0b1",
+      "branch": "docs/48-santi-aorus-playwright",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "Integradas #262–#269 según GitHub y memorias vivas. Replay sintético A–D 1/1 del fundador en Aorus; no criterio nuevo ni escena física.",
+      "checks": "Salida aportada por Santiago: Playwright 1/1, 4,7 s test, 8,1 s total, Node 24.22.0 fuera de ^26.14.0. Test remoto d45b2cf2 cotejado. Preflight 5/5, códec 9/9, matemáticas 33/33 y laboratorio 120/120 preservados. Sin ejecución nueva ni certificación de entorno.",
+      "coordination": {
+        "notes": "RES-S-AORUS-PLAYWRIGHT-20261212; #267 integrada, RES-M-Y15 limitado a laboratorio privado. #51 confirma 1031 imágenes/1025 grupos; adjudicación y canal autorizado pendientes."
+      },
+      "remaining_blockers": [
+        "#48/#52: huella, apoyo, calibración/cota e identidad corroborados, referencias independientes, acuerdo de escena, medición integral Aorus y entorno Node declarado; replay sintético Windows 1/1 acreditado",
         "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
         "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
       ]
