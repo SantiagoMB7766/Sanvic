@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- #48/#52: recuperación privada del original y expediente candidato, integridad y 33/33 mapeos PTS exactos; sin nueva escena ni evidencia independiente de contacto físico.
 - #48/#52: concilia cierre #273, conformidad condicional de la alternativa física y recuperación del expediente existente; sin nuevas escenas, validaciones ni criterios.
 - #52: [cotas exactas de revisión parcial](docs/OFFLINE_REVIEW_BOUNDS.md), utilidad estadística offline con proporciones micro/macro y cobertura; sin cambios operativos.
 - #52: [cotas dirigidas y perfil de radios](docs/OFFLINE_CONTACT_BOUNDS.md) condicionados a incertidumbre externa de referencia, histogramas por grupo y omisiones explícitas, sin cambio operativo ni nuevos criterios.
