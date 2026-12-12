@@ -2,7 +2,15 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Estado vigente — 11 de diciembre de 2026
+## Estado vigente — 12 de diciembre de 2026
+
+**Corte comprobado sobre main `2e36965` (12/12):** [#256](https://github.com/SantiagoMB7766/Sanvic/pull/256) integrada con 12/12 checks del head `905f989` y árbol idéntico. El [ensayo nativo Aorus](AORUS_STAGE_COMPARE.md) aportado por Santiago acredita 120/120 inferencias sobre PNG generado, cero propuestas neuronales, 120 polígonos de fixture, 57,296 s pared y 312.500.224 B pico residente; inferencia 98,47 % del tiempo, 2,094 FPS integrales. No mide calidad, energía ni productor físico. 25/25 focales del comparador y compileall locales, sin checkout completo por DNS; CI del head aprobada.
+
+[#252](https://github.com/SantiagoMB7766/Sanvic/pull/252) y [#253](https://github.com/SantiagoMB7766/Sanvic/pull/253) integradas: proyección exacta con CPU aislada −56,18 %, extracción de tramos de máscara con reducción CPU del 21,93 al 77,34 % en nueve perfiles vectorizados; caso pequeño 8×8 lleno +3,109 µs. Ver [proyección](OFFLINE_PHYSICAL_DECISION.md) y [máscaras](MASK_RUNS_OPTIMIZATION.md); no extrapolar al FPS del Aorus. #254 (laboratorio de etapas), #255, #257 y #258 (semántica experimental) integradas. #259 de Miguel, fase 13, 12/12 en su head anterior; no autorización de integración y base avanzada. Mantener separación semántica/física y test reservado cerrado.
+
+**Prioridad #48:** conservar preflight 5/5, matemáticas 33/33, códec 9/9 y ensayo de etapas 120/120 ya acreditados. DEC-S-PRODUCER-MEASURE r1 aceptada por Miguel para el diseño de medición; la alternativa mínima r1 es condicional, no autoriza escena. Falta proveedor independiente, calibración/cota/huella/continuidad corroboradas, recorrido sintético API/consola en Windows y evaluación integral según límites vigentes. No repetir escena sin acuerdo conjunto. [Validación Aorus](AORUS_PHYSICAL_VALIDATION.md). **8/25, 32 %, 0 puntos preparados, 68 pendientes.** Sin nuevos criterios ni cambios de defaults, interfaces o protecciones.
+
+## Cortes históricos — 11 de diciembre de 2026
 
 **Corte posterior sobre main `4dd5518` (11/12):** #240/#241, #245/#246/#248/#249/#250 y #247 integradas. Aorus preflight nativo 5/5, 33 pruebas matemáticas y códec 9/9 acreditados por fundador; sin repetición. #250 documenta códec (12/12 controles, árbol exacto) y #251 es laboratorio semántico de Miguel pendiente de autorización específica. Productor físico no acreditado: calibración/huella/continuidad externas, proveedor, medición integral y acuerdo de escena pendientes. La optimización exacta de proyección documentada en [OFFLINE_PHYSICAL_DECISION](OFFLINE_PHYSICAL_DECISION.md) mantiene 4.096/4.096 intervalos y reduce CPU aislada 56,18 % con calibración reutilizada; 12 focales nuevas, sin webcam, cambios de contrato o criterio. 32 % (8/25), 0 preparados, 68 pendientes. CI del candidato requerida.
 
