@@ -61,3 +61,35 @@ Diagnóstico de vídeo privado autorizado ya existente: recuperado por conector 
 ## Recuperación de recursos
 
 El código, las instrucciones, el origen exacto del peso, tamaño/hash y evidencia reproducible se mantienen en GitHub. No incluir vídeos privados ni rutas/IDs de Drive en el repositorio público. La API autenticada de GitHub funcionó incluso sin DNS directo en el entorno de ejecución; el conector Drive también permitió recuperar bytes del original, no solo listar metadatos. Los 23 originales siguen privados. La falta de modelo local se resolvió con el adjunto del fundador, no con modificación del repositorio. El adjunto no garantiza disponibilidad entre entornos futuros: conservar copia verificada en Aorus y proponer espejo versionado del peso público (release con licencias/atribución y checksum o almacén privado autorizado) antes de distribución. El conector disponible no ofrece creación/subida de assets de release ni transferencia del archivo local a blob sin bytes de entrada; no simular una publicación. Verificar licencia del artefacto exacto y acuerdo de distribución con Miguel, mantener el modelo fuera de historial Git ordinario; usar el origen fijado de DETECTORES.md y validar SHA-256 al recuperar. No cambiar protecciones, permisos, CI, ni copiar binarios privados. No se requiere nueva captura.
+
+
+## Diagnóstico de percepción y coste — 12/12/2026
+
+Se reutilizó el ONNX adjunto verificado (35.858.002 B, SHA-256 c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063) y el mismo original privado recuperado anteriormente (digest coincide con referencia local congelada). No nueva captura ni descarga de medios. Adaptador detection.py íntegro blob fc2ef46832c7d70684b66d0f3153748cb7babe85, sin cambios de código ni de ajustes. DNS directo a GitHub sigue fallando, API funcional. No se hallaron pesos adicionales ONNX/PT/PTH/safetensors en /mnt/data ni en los dos laboratorios temporales inspeccionados; Y17 y NanoDet no contrastados en esta sesión. El relevo #278 indica E5 Y17 como candidato, no promoción, y regresiones en material nuevo; no sustituir COCO ni abrir reservas. 37/37 pruebas focales repetidas en 0,14 s sobre reconstrucción parcial del mismo código.
+
+### Contraste exploratorio de escala y orientación
+
+Plan local congelado antes de ejecutar: mismos 5 fotogramas revisados (3 parciales, 2 completos), 103 decodificados, umbral 0,40 y NMS 0,50 originales, un hilo y OpenCL off; una inferencia de calentamiento con foto CC0 de taza. Cuatro perfiles: original, giro 180°, cuatro regiones fijas de ceil(0,6 ancho) × ceil(0,6 alto) ancladas en las cuatro esquinas (20% de solape de la dimensión original), regiones + giro 180° de cada región. Orden cíclico por frame, coordenadas invertidas y trasladadas a imagen original, sin utilizar anotaciones para seleccionar regiones. Sin fusión entre regiones ni criterio de detección espacial independiente: contar presencia de clase esperada por frame, no TP por caja, y no considerar otras propuestas como FP adjudicados. Sin ajustar parámetros tras el resultado. Secuencia diagnóstica del mismo clip, no muestra independiente ni estimación poblacional.
+
+| Perfil | Presencia esperada | Vistas completas | Otras propuestas brutas | Llamadas en 5 frames | Mediana pared aprox. ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original | 0/5 | 0/2 | 0 | 5 | 497,9 |
+| Giro 180° | 1/5 | 1/2 | 1 | 5 | 507,8 |
+| 4 regiones | 0/5 | 0/2 | 8 | 20 | 1991,0 |
+| 4 regiones + giro | 2/5 | 2/2 | 10 | 20 | 1945,9 |
+
+Las tres vistas parciales siguieron omitidas en todos los perfiles. En cada vista completa con regiones+giro hubo dos propuestas de la clase esperada antes de fusión. No acreditar identidad, localización, contacto, continuidad ni precisión. Los tiempos se recuperaron de la salida de consola redondeada a 0,1 ms: original 532,7/498,1/477,0/482,3/497,9; giro 532,7/507,8/503,5/486,0/512,0; regiones 2040,5/1994,5/1899,2/1946,5/1991,0; regiones+giro 1971,1/1945,9/1913,2/1927,0/1988,4. Coste aprox. 3,91 veces original en regiones+giro. El control de foto CC0 conservó taza/mesa en original (0,836/0,521); giro produjo dos cucharas (0,872/0,435); regiones produjo dos tazas y mesa; regiones+giro produjo taza, mesa, copa y dos cucharas. El proceso agotó el timeout después del control de foto, antes del negativo factorial completo y del JSON final. Se preserva solo la salida realmente observada; no afirmar negativos, CPU/RSS factoriales ni paridad espacial no obtenida. No repetir ese barrido para completar datos de bajo valor. Hipótesis de sensibilidad a orientación/escala, no causalidad aislada ni mejora general. No incorporar regiones o rotación global al runtime.
+
+### Coste de hilos en inferencia
+
+Tres procesos separados, Linux x86_64, Python 3.13.5, OpenCV 4.13.0, NumPy 2.3.5, afinidad 5 CPU lógicas, cuota cgroup 4 CPU, OpenCL off. Misma foto CC0 coffee.png, mismo detector/settings, un calentamiento, tres repeticiones medidas, una imagen negra fuera de medición; sin decodificación ni medición integral. Los resultados (clases, scores y cajas) coincidieron exactamente entre repeticiones y los tres perfiles para esa foto; negro vacío en los tres. No es una prueba de equivalencia en corpus.
+
+| Hilos | Pared mediana ms | CPU mediana ms | RSS pico proceso B |
+| ---: | ---: | ---: | ---: |
+| 1 | 503,419859 | 503,414071 | 410525696 |
+| 2 | 296,484283 | 534,615040 | 410509312 |
+| 4 | 201,259545 | 680,862315 | 410664960 |
+
+Pared/CPU ns por repetición: 1 hilo 493709068/493413464, 503419859/503414071, 534570243/534274459; 2 hilos 296484283/534615040, 304141613/554028796, 283248888/524176444; 4 hilos 201259545/680862315, 187216191/618612042, 203647605/695453302. Cuatro hilos: ~2,50x velocidad pared, ~35,25% CPU adicional; dos hilos ~1,70x y ~6,20% CPU adicional. RSS es pico de proceso, no memoria incremental del detector. Sin medida de energía, latencia bajo carga, concurrencia, cámara, ni host Aorus. No modificar defaults globales, presupuesto ni contratos; comparar primero con corpus representativo y recursos concurrentes, y acordar cambios R3 cuando proceda.
+
+Decisión: no promover ningún perfil exploratorio. Enviar resultados agregados a Miguel, priorizar contraste ciego existente sobre nuevas categorías y fondos (relevo #278, herramientas #269/#273). El peso aprobado sigue disponible en el entorno actual, no se ha creado espejo permanente ni se han publicado binarios: sigue pendiente capacidad de subida de assets y autorización de distribución. No hay criterio nuevo acreditado, 8/25 y 48 históricos preservados.
