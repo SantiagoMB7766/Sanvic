@@ -8,6 +8,8 @@ Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
 
 ## Corte actual — 2026-12-12
 
+- **Santiago** REQ-S-265-RECHECK-20261212 con conformidad bilateral sobre 0d221eb. Miguel constata 160/160 macOS, 32 parejas y 12 dobles fallos propios. Pendiente solo verificación de integración.
+
 - **Santiago** lectura inicial de ambos archivos de 0301842 (701883 B), delta f30e501, main 55caef9, 234 ramas. #265 0d221eb sigue 12/12 con nuevo cotejo en curso. RES-S-CONTACT-20261212 prepara proveedor geométrico y evaluación interna de la decisión sin modificar contratos ni criterios. 8/25.
 
 - **Miguel:** reproducido doble fallo en 5a7d698 (32 parejas ordinarias exactas). Cotejo de la corrección en curso. Recibido protocolo #264.
