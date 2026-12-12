@@ -243,9 +243,19 @@ def _rank_candidates(
     # final score threshold. Keep the dense path to avoid a large gather.
     eligible = np.flatnonzero(raw[:, 4] >= threshold)
     sparse = eligible.size < len(raw) // 2
-    rows = raw[eligible] if sparse else raw
-    classes = np.argmax(rows[:, 5:], axis=1)
-    scores = rows[:, 4] * rows[np.arange(len(rows)), classes + 5]
+    if sparse and type(raw) is np.ndarray:
+        if not eligible.size:
+            # Multiplication on floating arrays returns native byte order.
+            return eligible, np.empty_like(eligible), np.empty(0, dtype=raw.dtype.newbyteorder("="))
+        # Gather only class columns into contiguous rows. Gathering all 85
+        # columns then slicing off geometry can make argmax copy them again.
+        class_rows = raw[:, 5:][eligible]
+        classes = np.argmax(class_rows, axis=1)
+        scores = raw[eligible, 4] * class_rows[np.arange(len(eligible)), classes]
+    else:
+        rows = raw[eligible] if sparse else raw
+        classes = np.argmax(rows[:, 5:], axis=1)
+        scores = rows[:, 4] * rows[np.arange(len(rows)), classes + 5]
     indices = np.flatnonzero(scores >= threshold)
     indices = _stable_top_k(scores, indices, top_k)
     return (eligible[indices] if sparse else indices, classes[indices], scores[indices])
