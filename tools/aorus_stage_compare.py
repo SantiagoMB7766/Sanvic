@@ -48,6 +48,10 @@ def summarize(report):
     if (_integer(report['inferences']) != neural
             or _integer(report['inferences_omitted']) != frames - neural):
         raise ValueError('Inconsistent inference counts')
+    proposals = _integer(report['detector_proposals'])
+    polygons = _integer(report['fixture_polygons'])
+    if polygons > frames or (neural == 0 and proposals != 0):
+        raise ValueError('Inconsistent output counts')
     calls = (1, int(neural > 0), frames, neural, frames, frames, 1)
     if set(report['stages']) != set(STAGES):
         raise ValueError('Unexpected stages')
@@ -66,6 +70,8 @@ def summarize(report):
                 raise ValueError('Time attributed to uncalled stage')
             row[clock] = value
             row[clock + '_share_percent'] = 100 * value / total if total else None
+        row['mean_wall_ns'] = row['wall_ns'] / count if count else None
+        row['cpu_zero_not_interpretable'] = count > 0 and row['cpu_ns'] == 0
         stages[name] = row
     residual = {}
     for clock, total in totals.items():
@@ -80,7 +86,12 @@ def summarize(report):
     peak_before, peak_after = _memory(before), _memory(after)
     if peak_before is not None and peak_after is not None and peak_after < peak_before:
         raise ValueError('Process lifetime peak decreased')
-    return {'frames': frames, 'threads_requested': report['opencv_threads_requested'],
+    return {'frames': frames, 'frames_omitted': 0, 'inferences': neural,
+            'inferences_omitted': frames - neural,
+            'detector_proposals': proposals, 'fixture_polygons': polygons,
+            'frames_per_second': frames * 1_000_000_000 / totals['wall_ns'],
+            'inferences_per_second': neural * 1_000_000_000 / totals['wall_ns'],
+            'threads_requested': report['opencv_threads_requested'],
             'threads_effective': report['opencv_threads_effective'],
             'totals_ns': totals, 'stages': stages, 'residual': residual,
             'cpu_clock_resolution_ns': report['cpu_clock_resolution_ns'],
@@ -105,6 +116,8 @@ def compare(before, after, *, same_host_revision=False):
                        else None for clock in ('wall_ns', 'cpu_ns')}
     memory_a, memory_b = a['peak_resident_bytes'], b['peak_resident_bytes']
     return {'before': a, 'after': b, 'stage_reduction_percent': delta,
+            'output_counts_match': all(a[key] == b[key] for key in
+                                       ('detector_proposals', 'fixture_polygons')),
             'wall_reduction_percent': _reduction(a['totals_ns']['wall_ns'], b['totals_ns']['wall_ns']),
             'cpu_reduction_percent': _reduction(a['totals_ns']['cpu_ns'], b['totals_ns']['cpu_ns'])
             if a['totals_ns']['cpu_ns'] and b['totals_ns']['cpu_ns'] else None,

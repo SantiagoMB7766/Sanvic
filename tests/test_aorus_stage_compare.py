@@ -16,7 +16,8 @@ def fixture():
                 source='generated_png_in_memory', presentation='offscreen_fixture_overlay',
                 frames_requested=120, frames=120, frames_omitted=0, source_closed=True,
                 physical_budget_validated=False, inference='yolox-s', inferences=120,
-                inferences_omitted=0, opencl=False, cpu_clock_resolution_ns=100,
+                inferences_omitted=0, detector_proposals=0, fixture_polygons=120,
+                opencl=False, cpu_clock_resolution_ns=100,
                 opencv_threads_requested=1, opencv_threads_effective=1,
                 wall_ns=sum(wall)+50, cpu_ns=sum(cpu)+25,
                 wall_unattributed_ns=50, cpu_unattributed_ns=25,
@@ -102,7 +103,15 @@ def test_no_weights_profile():
         for clock in ('wall_ns','cpu_ns'):
             r[clock] -= row[clock]['total']
             row[clock]['total'] = 0
-    assert summarize(r)['stages']['inference']['calls'] == 0
+    result = summarize(r)
+    assert result['stages']['inference']['calls'] == 0
+    assert result['stages']['inference']['mean_wall_ns'] is None
+    assert not result['stages']['inference']['cpu_zero_not_interpretable']
+    assert result['inferences_per_second'] == 0
+    assert result['inferences_omitted'] == 120
+    r['detector_proposals'] = 1
+    with pytest.raises(ValueError, match='output counts'):
+        summarize(r)
 
 
 def test_cli_accepts_utf8_bom(tmp_path,capsys):
@@ -110,3 +119,48 @@ def test_cli_accepts_utf8_bom(tmp_path,capsys):
     p.write_text(json.dumps(fixture()),encoding='utf-8-sig')
     assert main([str(p)]) == 0
     assert json.loads(capsys.readouterr().out)['frames'] == 120
+
+
+def test_native_aorus_report_aggregates():
+    # Aggregate timings supplied by the founder, not a physical scene.
+    r = fixture()
+    r.update(wall_ns=57_296_108_900, cpu_ns=56_203_125_000,
+             wall_unattributed_ns=2_925_400, cpu_unattributed_ns=0,
+             cpu_clock_resolution_ns=100.0)
+    wall = (12_133_300, 106_379_400, 54_434_000, 56_420_401_000,
+            645_827_200, 23_577_000, 30_431_600)
+    cpu = (0, 62_500_000, 78_125_000, 55_453_125_000, 593_750_000, 0, 15_625_000)
+    for name, w, c in zip(STAGES, wall, cpu, strict=True):
+        r['stages'][name]['wall_ns']['total'] = w
+        r['stages'][name]['cpu_ns']['total'] = c
+    r['memory_before'].update(current_resident_bytes=40_247_296, peak_resident_bytes=40_611_840)
+    r['memory_after'].update(current_resident_bytes=48_893_952, peak_resident_bytes=312_500_224)
+    result = summarize(r)
+    assert result['frames_per_second'] == pytest.approx(2.09438, abs=0.00001)
+    assert result['inferences_per_second'] == result['frames_per_second']
+    assert result['detector_proposals'] == 0 and result['fixture_polygons'] == 120
+    assert result['stages']['inference']['wall_ns_share_percent'] == pytest.approx(98.47161, abs=0.0001)
+    assert result['stages']['inference']['mean_wall_ns'] == pytest.approx(470_170_008.333)
+    assert result['stages']['prepare']['cpu_zero_not_interpretable']
+    assert result['stages']['presentation']['cpu_zero_not_interpretable']
+    assert not result['stages']['inference']['cpu_zero_not_interpretable']
+    assert result['peak_resident_bytes'] == 312_500_224
+    assert not result['physical_budget_validated']
+    assert result['energy'] is None
+
+
+@pytest.mark.parametrize('key, value', [('detector_proposals', -1),
+                                        ('fixture_polygons', 121),
+                                        ('fixture_polygons', True)])
+def test_invalid_output_counts(key, value):
+    r = fixture()
+    r[key] = value
+    with pytest.raises(ValueError):
+        summarize(r)
+
+
+def test_compare_surfaces_output_count_difference():
+    a, b = fixture(), fixture()
+    assert compare(a, b, same_host_revision=True)['output_counts_match']
+    b['detector_proposals'] = 1
+    assert not compare(a, b, same_host_revision=True)['output_counts_match']
