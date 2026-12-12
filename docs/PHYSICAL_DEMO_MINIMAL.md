@@ -1,8 +1,11 @@
 # Composición física y alternativa mínima — revisión 1
 
-Propuesta de Santiago para #48, 11/12/2026. **Pendiente de conformidad de
-Miguel y autorización conjunta de la escena.** No activa vídeo, productor
-operativo, fixture ni HTTP; no modifica T01 ni `santiago-mvp-v1`.
+Propuesta de Santiago para #48, 11/12/2026. **Conformidad técnica condicional de
+Miguel recibida; autorización conjunta de la escena pendiente.** Ver
+[conformidad registrada en coordinación](https://github.com/SantiagoMB7766/Sanvic/blob/5b688685f9529249a7e0646feed356d540c923a0/READ_BEFORE_WRITE.md)
+y [seguimiento #48](https://github.com/SantiagoMB7766/Sanvic/issues/48#issuecomment-7651065802).
+No activa vídeo, productor operativo, fixture ni HTTP; no modifica T01 ni
+`santiago-mvp-v1`.
 
 ## Entregable de código
 
@@ -42,6 +45,41 @@ en todo el dominio, extremos de huella corroborados y continuidad positiva
 independiente. El residuo de ajuste de bordes no sustituye esa cota. Tampoco
 el diámetro de la botella permite usar su silueta elevada como contacto.
 No se declara imposible recuperar esa evidencia; al corte no está disponible.
+
+## Recuperar y revisar el expediente existente (12/12/2026)
+
+La comprobación de solo lectura posterior a #273 (main `450c1d7`) localizó
+la carpeta del proyecto y sus tres subcarpetas, pero tanto los listados
+directos paginados como la búsqueda de archivos devolvieron cero medios
+visibles. No demuestra eliminación, falta de autorización original ni
+inexistencia de las referencias. No se ha leído ni reprocesado el vídeo.
+Santiago debe comprobar la ubicación o restaurar el acceso privado al clip
+ya autorizado y su expediente, sin publicar rutas, hashes privados o medios
+en GitHub y sin volver a grabar por este motivo.
+
+Al recuperar el acceso, inventariar primero la evidencia **ya existente**,
+separando lo corroborado, lo nominal y lo desconocido:
+
+| Evidencia | Cotejo antes de usarla |
+|---|---|
+| Medio y expediente | Correspondencia con el clip de 33 PTS, versión/procedencia y autorización local; mantener grupo y partición. |
+| Referencias geométricas | Coordenadas y medidas coplanares disponibles, tolerancias externas, dominio y cota independiente de los errores físicos restantes. No deducirlos del residuo de ajuste ni inventar la dimensión de la baldosa. |
+| Contacto, apoyo e identidad | Evidencia separada de silueta, color y score; extremos físicos de contacto y continuidad corroborados o desconocidos. No usar la referencia reservada como entrada del predictor. |
+| Evaluación | Referencia independiente, alineación y oportunidades predeclaradas; conservar omisiones, ambigüedades, grupos y adjudicación, sin reajustar con el test. |
+
+Si el material no acredita esas precondiciones, mantener la abstención
+física y registrar qué evidencia falta. No se necesita otro ensayo sintético
+para demostrar esa ausencia. Si las cotas y la huella no pueden recuperarse,
+la alternativa mínima r1 sigue siendo una decisión conjunta de escena, no una
+autorización de captura ni sustitución de Bottle/T01. Solo una vez satisfechas
+las precondiciones y el acuerdo aplicable se plantea el cotejo del productor
+y la medición integral conforme a DEC-S-PRODUCER-MEASURE r1.
+
+La referencia de imagen existente (30 determinadas concordantes y 3
+desconocidas) sigue siendo de desarrollo; las 33 observaciones no son 33
+sesiones independientes. Las utilidades de evaluación de #268–#273 permiten
+conservar incertidumbre y omisiones, pero no aportan por sí mismas las
+referencias físicas. No cambia ningún criterio de aceptación.
 
 ## DEC-S-PHYSICAL-MINIMAL r1 — alternativa para aprobar
 

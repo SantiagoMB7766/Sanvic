@@ -185,8 +185,8 @@
   ],
   "last_review": {
     "date": "2026-12-12",
-    "main_checked": "123f6243c24c07f7ccec56e6a113c4f872680ec3",
-    "branch": "feat/52-santi-review-bounds",
+    "main_checked": "450c1d742e2e31b065f76a7b5e386a5790c9e38c",
+    "branch": "docs/48-santi-physical-evidence-intake",
     "integrated_before": 32,
     "integrated_after": 32,
     "prepared_points": 0,
@@ -202,13 +202,13 @@
       "C02",
       "T01"
     ],
-    "reason": "#272 integrada. Utilidad genérica de revisión parcial con cotas racionales exactas micro/macro, cobertura y proporción entre revisados. Sin nuevo criterio.",
-    "checks": "18/18 focales (0,09 s), compileall; 361 pares, 1681 completados binarios, extremos exactos frente a oráculo. Comparación CPU aislada con enumeración de conteos, no runtime. Sin checkout/lock, suite global, CLI, Ruff ni auditoría local; CI exigida.",
+    "reason": "#273 integrada. Conciliación documental de la dependencia de evidencia física; no hay nuevos criterios acreditados.",
+    "checks": "API: 12/12 controles de c57f273, árbol 102a2ee idéntico a main, cero PR abiertas al inicio; las tres carpetas privadas devuelven cero archivos en listados directos y búsqueda, sin recuperación del medio. Comprobación estructural de JSON y preservación de 25 criterios y 46 registros. Sin nueva ejecución local de pytest/CLI/Ruff/auditoría, escena ni prueba física; DNS Git directo exit 128. CI documental requerida.",
     "coordination": {
-      "notes": "RES-S-REVIEW-BOUNDS-20261212; Y16 de Miguel en laboratorio privado, Y15 cerrado. Evidencia Aorus y #262–#272 conservadas."
+      "notes": "RES-S-PHYSICAL-INTAKE-20261212; Y16 cerrado y RES-M-Y17-20261212 privado, no solapamiento. Conformidad técnica condicional DEC-S-PHYSICAL-MINIMAL r1 sin aprobación de escena."
     },
     "remaining_blockers": [
-      "#48/#52: huella, apoyo, calibración/cota e identidad corroborados, referencias independientes, acuerdo de escena, medición integral Aorus y entorno Node declarado; replay sintético Windows 1/1 acreditado",
+      "#48/#52: acceso privado al clip/expediente existente; cota externa, huella, apoyo e identidad/continuidad corroborados y referencias independientes; acuerdo de escena y medición integral Aorus; conservar replay sintético acreditado y registrar entorno Node cuando proceda",
       "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
       "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
     ]
@@ -1809,6 +1809,36 @@
       },
       "remaining_blockers": [
         "#48/#52: huella, apoyo, calibración/cota e identidad corroborados, referencias independientes, acuerdo de escena, medición integral Aorus y entorno Node declarado; replay sintético Windows 1/1 acreditado",
+        "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
+        "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
+      ]
+    },
+    {
+      "date": "2026-12-12",
+      "main_checked": "450c1d742e2e31b065f76a7b5e386a5790c9e38c",
+      "branch": "docs/48-santi-physical-evidence-intake",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "#273 integrada. Conciliación documental de la dependencia de evidencia física; no hay nuevos criterios acreditados.",
+      "checks": "API: 12/12 controles de c57f273, árbol 102a2ee idéntico a main, cero PR abiertas al inicio; las tres carpetas privadas devuelven cero archivos en listados directos y búsqueda, sin recuperación del medio. Comprobación estructural de JSON y preservación de 25 criterios y 46 registros. Sin nueva ejecución local de pytest/CLI/Ruff/auditoría, escena ni prueba física; DNS Git directo exit 128. CI documental requerida.",
+      "coordination": {
+        "notes": "RES-S-PHYSICAL-INTAKE-20261212; Y16 cerrado y RES-M-Y17-20261212 privado, no solapamiento. Conformidad técnica condicional DEC-S-PHYSICAL-MINIMAL r1 sin aprobación de escena."
+      },
+      "remaining_blockers": [
+        "#48/#52: acceso privado al clip/expediente existente; cota externa, huella, apoyo e identidad/continuidad corroborados y referencias independientes; acuerdo de escena y medición integral Aorus; conservar replay sintético acreditado y registrar entorno Node cuando proceda",
         "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
         "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
       ]

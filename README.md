@@ -4,6 +4,8 @@ Prototipo de visión artificial local para investigar acontecimientos observable
 
 ## Estado actual — 12 de diciembre de 2026
 
+**12/12 · cierre #273 y recuperación de evidencia física.** Main `450c1d7`: #273 integrada, 12/12 controles y árbol exacto. Los listados privados de Drive no devuelven medios ni expedientes visibles; no prueba de eliminación. [Recuperación y cotejo del expediente existente](docs/PHYSICAL_DEMO_MINIMAL.md#recuperar-y-revisar-el-expediente-existente-12122026). Conformidad técnica condicional de Miguel para la alternativa mínima r1, autorización de escena pendiente. Sin repetición de Aorus ni nuevos ensayos; 8/25 (32 %), T02–T04 e I02 pendientes. Y17 de Miguel continúa en su laboratorio privado sin promoción.
+
 **12/12 · revisión parcial.** [Cotas exactas de revisión parcial](docs/OFFLINE_REVIEW_BOUNDS.md) separa cobertura y proporciones micro/macro de una población finita, sin imputar pendientes ni asumir representatividad. 18/18 focales, 361 pares y 1.681 completados sintéticos contrastados; sin nuevo criterio ni evidencia física.
 
 **12/12 · incertidumbre de referencia de contacto.** [Cotas dirigidas y perfil de radios](docs/OFFLINE_CONTACT_BOUNDS.md) propaga incertidumbre externa asimétrica a Hausdorff mediante desigualdad triangular, conserva omisiones y referencia sin cota, y agrega 33 radios por grupo con histogramas. 24/24 focales, 3.375 ternas exhaustivas y 1.000 aleatorias; CPU aislada −81,32 a −88,91 % frente a barrido repetido de resultados ya calculados. Sin cota física nueva, selección de radio, escena o cambio de criterios: 8/25 (32 %), T02–T04 pendientes.
