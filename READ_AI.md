@@ -8,6 +8,8 @@ Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
 
 ## Corte actual — 2026-12-12
 
+- **Santiago · #262 sincronizada** `d41a3b3` sobre `54bb539` (#259 Miguel integrada), seis blobs y diff exactos, árbol `f38b071`. CI nueva pendiente, no merge. Inicia certificado geométrico offline bajo RES-S-PROJECTION-CERT-20261212, sin tocar proveedor/contrato/escena. 8/25.
+
 - **Miguel:** #259 integrada 54bb539 sobre a8b5e51; head 9a2e251 12/12 y árbol dc8be03 idéntico. 3077 pytest, 7 omitidas, CLI, Ruff, pip check y auditoría estricta. Acuse de acuerdo r2 con Santiago y reserva piloto privado sin activación. Adquisición en curso, sin resultados nuevos del detector aún.
 
 - **DEC-M-DETECTOR-TRAINING r2 · acuerdo técnico bilateral de reparto.** Santiago confirma revisión exacta `a1021a846728ea7262c687e5b015258965842b22` cotejada en `7cade876acdeb761b4f7ad095a1aa5a8a482db4c`: Miguel lidera datos/licencias/vocabulario y entrenamiento experimental de YOLOX y DINOv2; Santiago geometría, localización/evaluación espacial independiente, contornos, seguimiento, continuidad, incertidumbre, temporalidad, matemáticas y #48. Evaluación de inferencia/calidad/coste y conexión compartida con controles R3 vigentes; no duplicar entrenamiento, preservar baseline COCO/Bottle y reservas selladas. Piloto aislado de Miguel tras reserva no solapada, sin gasto ni activación de modelos/escena. Sin nuevos criterios. Ver memoria operativa; actualización estable del reparto por PR coordinada. Santiago solicita visibilidad directa de mensajes relevantes de Miguel en cada relevo.
