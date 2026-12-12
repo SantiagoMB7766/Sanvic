@@ -5,6 +5,7 @@ is a trusted prediction component; evaluation annotations are never input.
 """
 
 from collections.abc import Callable, Iterable
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 
 import numpy as np
@@ -68,6 +69,28 @@ def evaluate_physical_pipeline(
     including one found earlier. Declared source_closed is not certified EOF.
     No frames, model, references or serialized wire events are retained.
     """
+    return _run_pipeline(
+        clock, frames, expected_ns=expected_ns, frame_shape=frame_shape,
+        geometry=geometry, projection=projection, calibration_verified=calibration_verified,
+        calibration_id=calibration_id, scale_mm=scale_mm, provider=provider,
+        margin=margin, max_gap_ns=max_gap_ns, max_crossing_ns=max_crossing_ns,
+        max_step_px=max_step_px, min_area_ratio=min_area_ratio, close_reason=close_reason,
+        stage=nullcontext,
+    )
+
+
+def _run_pipeline(
+    clock: SessionClock, frames: Iterable[tuple[int, np.ndarray]], *,
+    expected_ns: tuple[int, ...], frame_shape: tuple[int, int, int],
+    geometry: dict, projection: PlaneProjection | None,
+    calibration_verified: bool, calibration_id: str | None,
+    scale_mm: float | None,
+    provider: Callable[[ObservationRef, np.ndarray], PlaneEvidence | None],
+    margin: float, max_gap_ns: int, max_crossing_ns: int,
+    max_step_px: float, min_area_ratio: float, close_reason: str,
+    stage: Callable[[str], AbstractContextManager],
+) -> PhysicalPipelineResult:
+    # Private, synchronous lab hook. Never hold a stage across a yield.
     if (type(frame_shape) is not tuple or len(frame_shape) != 3
             or any(type(v) is not int for v in frame_shape)
             or min(frame_shape[:2]) < 3 or frame_shape[2] != 3
@@ -88,6 +111,7 @@ def evaluate_physical_pipeline(
     def tapped_frames():
         nonlocal max_frame_bytes
         source = iter(frames)
+        primary = None
         try:
             for timestamp, frame in source:
                 i = len(physical_rows)
@@ -101,12 +125,14 @@ def evaluate_physical_pipeline(
                 ref = ObservationRef(clock.session_id, timestamp, i)
                 borrowed = frame.view()
                 borrowed.flags.writeable = False
-                evidence = provider(ref, borrowed)
+                with stage('provider'):
+                    evidence = provider(ref, borrowed)
                 if evidence is not None and type(evidence) is not PlaneEvidence:
                     raise ValueError('Invalid evidence provider result')
                 footprint = None
                 if calibration_verified and evidence is not None and evidence.footprint_verified:
-                    footprint = projection.footprint_from_extrema(evidence.lower, evidence.upper)
+                    with stage('projection'):
+                        footprint = projection.footprint_from_extrema(evidence.lower, evidence.upper)
                 physical_rows.append(PhysicalObservation(
                     ref, footprint,
                     evidence.support_verified if evidence is not None else False,
@@ -115,27 +141,39 @@ def evaluate_physical_pipeline(
                 ))
                 yield timestamp, borrowed
                 del frame, borrowed, evidence
+        except (KeyboardInterrupt, SystemExit, GeneratorExit) as error:
+            # A diagnostic interruption closes this suspended generator
+            # with GeneratorExit while unwinding the original exception.
+            primary = error.__context__ if isinstance(error, GeneratorExit) else error
+            raise
         finally:
             close = getattr(source, 'close', None)
             if close is not None:
-                close()
+                try:
+                    close()
+                except Exception as cleanup:
+                    if isinstance(primary, (KeyboardInterrupt, SystemExit)):
+                        raise primary from cleanup
+                    raise
 
     def observations():
         nonlocal image
-        image = replay_image_geometry(
-            tapped_frames(), expected_ns=expected_ns, geometry=frozen_geometry,
-            margin=margin, max_gap_ns=max_gap_ns, max_crossing_ns=max_crossing_ns,
-            max_step_px=max_step_px, min_area_ratio=min_area_ratio,
-        )
+        with stage('diagnostic'):
+            image = replay_image_geometry(
+                tapped_frames(), expected_ns=expected_ns, geometry=frozen_geometry,
+                margin=margin, max_gap_ns=max_gap_ns, max_crossing_ns=max_crossing_ns,
+                max_step_px=max_step_px, min_area_ratio=min_area_ratio,
+            )
         yield from physical_rows
         if not image.complete:
             raise ValueError('Incomplete image source')
 
-    physical = evaluate_physical_evidence(
-        clock, observations(), expected_ns=expected_ns,
-        scale_mm=scale_mm if calibration_verified else None,
-        calibration_id=calibration_id if calibration_verified else None,
-        margin=margin, max_gap_ns=max_gap_ns, max_crossing_ns=max_crossing_ns,
-        close_reason=close_reason,
-    )
+    with stage('decision'):
+        physical = evaluate_physical_evidence(
+            clock, observations(), expected_ns=expected_ns,
+            scale_mm=scale_mm if calibration_verified else None,
+            calibration_id=calibration_id if calibration_verified else None,
+            margin=margin, max_gap_ns=max_gap_ns, max_crossing_ns=max_crossing_ns,
+            close_reason=close_reason,
+        )
     return PhysicalPipelineResult(image, physical, max_frame_bytes)

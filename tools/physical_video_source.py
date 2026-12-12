@@ -78,14 +78,24 @@ class PhysicalVideoSource:
                 raise ValueError('FFmpeg source did not open')
             if self._time('backend', self._cap.getBackendName) != 'FFMPEG':
                 raise ValueError('Unexpected video backend')
-        except BaseException:
+        except BaseException as error:
             self._failure = 'open_failed'
-            self.close()
+            self._close_after(error)
             raise
         return self
 
+    def _close_after(self, primary: BaseException | None) -> None:
+        try:
+            self.close()
+        except Exception as cleanup:
+            # A regular cleanup error must not turn a user interruption
+            # into an ordinary source failure swallowed by the replay.
+            if isinstance(primary, (KeyboardInterrupt, SystemExit)):
+                raise primary from cleanup
+            raise
+
     def __exit__(self, exc_type, exc, tb):
-        self.close()
+        self._close_after(exc)
         return False
 
     def __iter__(self):
@@ -126,10 +136,10 @@ class PhysicalVideoSource:
                     raise ValueError('Unexpected video position')
                 self._yielded += 1
                 return timestamp, frame
-        except BaseException:
+        except BaseException as error:
             if self._failure is None:
                 self._failure = 'read_failed'
-            self.close()
+            self._close_after(error)
             raise
         raise StopIteration
 
