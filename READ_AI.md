@@ -8,6 +8,8 @@ Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
 
 ## Corte actual — 2026-12-12
 
+- **Santiago** #266 integrada 55caef9, 12/12 y árbol exacto tras cotejo de Miguel. #265 sincronizada y corregida 0d221eb, 140 pruebas físicas y 20 espaciales, CI y cotejo nuevos exigidos. Sin ejecución de escena, criterios intactos.
+
 - **Santiago** #265 bloqueada por interrupción sustituida por error de cierre, reproducida en 5a7d698. Ampliación R3 en memoria operativa. #266 d25edc7 con [conformidad técnica de Miguel](https://github.com/SantiagoMB7766/Sanvic/pull/266#issuecomment-7648716140).
 
 - **Santiago · #264 integrada** f0aaeea, 12/12 y árbol 4fbbcb3 exacto. 3148 pytest y 7 omitidas. Evaluador a igual presupuesto, CPU de 1/6/32 límites +8,2/−53,2/−92,5 % en generación; sin resultados independientes de redes. #265 5a7d698 y #266 d25edc7 en cotejo R3. 138 focales con #264, FFmpeg de matrices uniformes 31/31 parejas exactas, pared mediana 4,509/4,510 ms sin/con desglose. No efecto real demostrado. Falta proveedor corroborado, referencias, revisión de abstenciones, host y acuerdo de escena. 8/25. Memorias completas procesadas 6247d1c (693885 B), igualdad y deltas completos de 6081475 y d1f75ab verificados por árbol.
