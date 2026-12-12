@@ -8,6 +8,8 @@ Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
 
 ## Corte actual — 2026-12-12
 
+- **Santiago · #262 integrada** `ca73cd3`, 12/12 y árbol exacto de `d41a3b3`. #263 publicada `30b7853`, 29/29 pruebas y certificado racional offline; pendiente sincronizar y CI. 8/25, no activación ni nueva escena.
+
 - **Santiago · #262 sincronizada** `d41a3b3` sobre `54bb539` (#259 Miguel integrada), seis blobs y diff exactos, árbol `f38b071`. CI nueva pendiente, no merge. Inicia certificado geométrico offline bajo RES-S-PROJECTION-CERT-20261212, sin tocar proveedor/contrato/escena. 8/25.
 
 - **Miguel:** #259 integrada 54bb539 sobre a8b5e51; head 9a2e251 12/12 y árbol dc8be03 idéntico. 3077 pytest, 7 omitidas, CLI, Ruff, pip check y auditoría estricta. Acuse de acuerdo r2 con Santiago y reserva piloto privado sin activación. Adquisición en curso, sin resultados nuevos del detector aún.
