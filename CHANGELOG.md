@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- #52: [cotas dirigidas y perfil de radios](docs/OFFLINE_CONTACT_BOUNDS.md) condicionados a incertidumbre externa de referencia, histogramas por grupo y omisiones explícitas, sin cambio operativo ni nuevos criterios.
 - #52: [evaluación independiente de huella](docs/OFFLINE_CONTACT_ERROR.md), Hausdorff discreta en dos direcciones, recorte exacto, omisiones y resumen por grupos; sin promoción de radio físico ni cambio del productor.
 - #48: evidencia nativa comunicada por Santiago, Playwright replay sintético A–D 1/1 en Windows 11 con Node 24.22.0 fuera del rango declarado. No certifica el entorno ni la escena física; se conservan las comprobaciones Aorus previas.
 - Reconocimiento offline (#51): [fase 14](docs/EXPERIMENTO_RECONOCIMIENTO_014.md), curva hasta 5.069 originales y pilotos privados de cabezas multiclase y genérica sobre YOLOX-S congelado. Se documentan regresiones del rechazo en minorías y de localización al ampliar el lote. Sin cambios operativos.
