@@ -187,3 +187,27 @@ def test_cancelled_native_call_releases_capture(tmp_path, monkeypatch, stage):
     assert cap.release_calls == 1
     assert stream.report()['source_closed']
     assert not stream.report()['schedule_complete']
+
+
+@pytest.mark.parametrize('where', ['open', 'read', 'body'])
+@pytest.mark.parametrize('failure', ['raises', 'still_open'])
+def test_double_failure_keeps_original_interrupt(tmp_path, monkeypatch, where, failure):
+    stream, cap = source(tmp_path, monkeypatch, close_error=failure)
+    primary = KeyboardInterrupt()
+
+    def interrupt(*args):
+        if where == "open":
+            cap.opened = True  # interrupted after native allocation
+        raise primary
+
+    if where != 'body':
+        monkeypatch.setattr(cap, where, interrupt)
+    with pytest.raises(KeyboardInterrupt) as caught:
+        with stream:
+            next(stream)
+            interrupt()
+    assert caught.value is primary
+    assert isinstance(caught.value.__cause__, OSError if failure == 'raises' else RuntimeError)
+    assert cap.release_calls == 1
+    assert stream.report()['failure'] == 'close_failed'
+    assert not stream.report()['source_closed']
