@@ -103,6 +103,8 @@ Para cada escritura en cualquiera de los dos archivos:
 
 ## 7. Registro activo
 
+- **RES-S-AORUS-PLAYWRIGHT-20261212 · Santiago R1, activa, #48/#52**, 2026-12-12 10:15 UTC, base 3b76b8c1efe3ca9c40d10d5a2416e777bdd7a0b1, rama docs/48-santi-aorus-playwright. Reservo únicamente README.md, CHANGELOG.md, docs/AORUS_PHYSICAL_VALIDATION.md, docs/SANTIAGO.md, docs/ROADMAP.md y docs/SANTIAGO_PROGRESS.json para registrar salida del fundador Playwright 1/1, alcance Node no conforme, mantener los 25 estados y resolver referencias históricas en el corte actual. Sin código, escena, contratos, entrenamiento, datos ni cambios de criterios; RES-M-Y15 privado respetado y #267 integrada. Criterio: cotejo del test exacto, JSON válido y estados intactos, revisión del diff y CI vigente; siguiente control antes de PR. Análisis de solo lectura del proveedor #268 y contraste #269, sin reservar sus rutas.
+
 - **RES-M-Y15-20261212 sigue solo en laboratorio privado**. Liberada parte de #267: integrada 3b76b8c, árbol ff98b90 cotejado. [Respuesta #51](https://github.com/SantiagoMB7766/Sanvic/issues/51#issuecomment-7649308594) 1.031 imágenes / 1.025 grupos. Sin bloqueo ni cesión de artefactos.
 
 - **RES-M-Y15-20261212 · Miguel R2 #51**, base 73027f2, laboratorio privado sanvic-visual15, rama lógica exp local Y15. Transferencia YOLOX-S, dataset espacial, entrenamiento enmascarado, validación de desarrollo y exportación. Criterio: gradientes, invariantes, recarga y contraste top3 IoU .50 con omisiones, pequeños y Bottle. Sin rutas de Santiago ni runtime. Incluye sincronizar e integrar únicamente #267 docs/51-miguel-visual14 (README.md, CHANGELOG.md, docs/EXPERIMENTO_RECONOCIMIENTO_014.md) con autorización expresa de Miguel y controles vigentes.
