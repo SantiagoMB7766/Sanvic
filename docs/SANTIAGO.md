@@ -4,6 +4,8 @@ Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar c
 
 ## Estado vigente — 12 de diciembre de 2026
 
+**12/12 · revisión parcial.** [Cotas exactas de revisión parcial](OFFLINE_REVIEW_BOUNDS.md) separa cobertura y proporciones micro/macro de una población finita, sin imputar pendientes ni asumir representatividad. 18/18 focales, 361 pares y 1.681 completados sintéticos contrastados; sin nuevo criterio ni evidencia física.
+
 **12/12 · incertidumbre de referencia de contacto.** [Cotas dirigidas y perfil de radios](OFFLINE_CONTACT_BOUNDS.md) propaga incertidumbre externa asimétrica a Hausdorff mediante desigualdad triangular, conserva omisiones y referencia sin cota, y agrega 33 radios por grupo con histogramas. 24/24 focales, 3.375 ternas exhaustivas y 1.000 aleatorias; CPU aislada −81,32 a −88,91 % frente a barrido repetido de resultados ya calculados. Sin cota física nueva, selección de radio, escena o cambio de criterios: 8/25 (32 %), T02–T04 pendientes.
 
 **12/12 · evaluación independiente de huella.** [Error de contacto](OFFLINE_CONTACT_ERROR.md) calcula Hausdorff L-infinito discreta exacta en dos direcciones y conserva omisiones y denominador por grupo. 25/25 focales, 3.969 pares exhaustivos y 300 aleatorios; CPU aislada −95,50 a −97,60 % en dos regiones compactas frente a transformada completa. No extrapolar a huella real, inferencia o presupuesto Aorus; falta predicción y referencia física corroboradas. T02–T04, I02 y 8/25 sin cambios.
