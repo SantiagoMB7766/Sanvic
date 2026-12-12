@@ -81,6 +81,39 @@ sesiones independientes. Las utilidades de evaluación de #268–#273 permiten
 conservar incertidumbre y omisiones, pero no aportan por sí mismas las
 referencias físicas. No cambia ningún criterio de aceptación.
 
+## Recuperación confirmada del candidato (12/12/2026)
+
+Seguimiento posterior a #274 (main `cda9f2f`, CI 12/12): el enlace directo
+privado aportado por Santiago permite acceder al original y comprobar su
+integridad. El listado directo de la raíz de Mi unidad devuelve los 23
+archivos históricos (13 vídeos y 10 ZIP); los listados de las subcarpetas y
+la búsqueda por padre no eran representativos de la disponibilidad. No se
+han movido archivos, cambiado permisos ni publicado medios o identificadores
+privados. No se establece por qué el inventario no se veía en la búsqueda.
+
+Se recuperó el expediente candidato y se cotejaron localmente los bytes del
+original y el derivado con sus hashes archivados y los hashes Drive de los
+archivos descargados. FFprobe confirma 103 frames originales y 33 derivados,
+base temporal 1/600 s y correspondencia íntegra de los índices originales
+70..102 (base cero) con los 33 PTS relativos y nanosegundos registrados.
+Separación entre observaciones de 40 a 43,333334 ms, última observación
+1,335 s; no atribuir cobertura a la duración final del paquete. El derivado
+tiene 720 × 700, un stream H.264, sin audio ni etiquetas personales observadas
+en los metadatos de formato consultados. La inspección visual de los 33
+fotogramas muestra el desplazamiento de la silueta de derecha a izquierda
+sobre la franja. Esto coteja procedencia, reloj e imagen, no la huella de
+contacto física, continuidad entre muestras ni la cota externa. No se
+ejecutó el productor, ni se hizo nueva inferencia, escena o ensayo Aorus.
+
+Los expedientes de cotejo histórico y estado temporal recuperados son de
+desarrollo, no referencias físicas independientes de este candidato. No usar
+sus anotaciones como entrada del predictor. Se mantiene la abstención física:
+el original/derivado y el ajuste nominal no aportan por sí mismos extremos
+de contacto corroborados ni tolerancias externas. Si no existen mediciones
+independientes archivadas adicionales, elevar la decisión conjunta sobre
+DEC-S-PHYSICAL-MINIMAL r1; no iniciar captura unilateral. T01 y los criterios
+T02–T04/I02 permanecen intactos.
+
 ## DEC-S-PHYSICAL-MINIMAL r1 — alternativa para aprobar
 
 Si ambas líneas concluyen que la escena anterior no permite acotar la huella,

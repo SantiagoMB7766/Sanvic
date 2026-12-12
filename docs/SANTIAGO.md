@@ -4,6 +4,8 @@ Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar c
 
 ## Estado vigente — 12 de diciembre de 2026
 
+**12/12 · recuperación privada confirmada.** #274 integrada en `cda9f2f`, 12/12 controles y árbol exacto. El acceso directo al original permitió localizar los 23 archivos en la raíz de Mi unidad y recuperar el expediente candidato. [Cotejo de procedencia y PTS](PHYSICAL_DEMO_MINIMAL.md#recuperación-confirmada-del-candidato-12122026): hashes coincidentes con expediente, 33/33 mapeos temporales exactos, derivado de un solo stream vídeo. La imagen muestra desplazamiento transversal, no certifica contacto/apoyo ni continuidad física. Falta referencia independiente, cota externa y acuerdo de escena; no repetir Aorus. 8/25 (32 %), T02–T04/I02 pendientes.
+
 **12/12 · cierre #273 y recuperación de evidencia física.** Main `450c1d7`: #273 integrada, 12/12 controles y árbol exacto. Los listados privados de Drive no devuelven medios ni expedientes visibles; no prueba de eliminación. [Recuperación y cotejo del expediente existente](PHYSICAL_DEMO_MINIMAL.md#recuperar-y-revisar-el-expediente-existente-12122026). Conformidad técnica condicional de Miguel para la alternativa mínima r1, autorización de escena pendiente. Sin repetición de Aorus ni nuevos ensayos; 8/25 (32 %), T02–T04 e I02 pendientes. Y17 de Miguel continúa en su laboratorio privado sin promoción.
 
 **12/12 · revisión parcial.** [Cotas exactas de revisión parcial](OFFLINE_REVIEW_BOUNDS.md) separa cobertura y proporciones micro/macro de una población finita, sin imputar pendientes ni asumir representatividad. 18/18 focales, 361 pares y 1.681 completados sintéticos contrastados; sin nuevo criterio ni evidencia física.
