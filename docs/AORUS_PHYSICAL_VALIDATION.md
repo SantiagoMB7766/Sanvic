@@ -192,6 +192,38 @@ ambas ventanas; no repetir esta prueba de un hilo por rutina. No hay
 medición de captura real, pantalla, energía, proveedor físico ni cierre
 del productor completo. No sumar picos ni concluir cumplimiento de 512 MiB.
 
+## Recorrido sintético API y consola — 12/12/2026
+
+Evidencia comunicada por Santiago desde Aorus/Windows 11 y PowerShell 5.1
+tras fast-forward hasta `3b76b8c` (SHA remoto consultado
+`3b76b8c1efe3ca9c40d10d5a2416e777bdd7a0b1`). No se dispone de una verificación independiente del
+árbol de trabajo local al finalizar. Desde `frontend` se ejecutó:
+
+```powershell
+npx.cmd --no-install playwright test tests/console.spec.ts -g "replay experimental A"
+```
+
+Salida aportada: 1 test, 1 worker, `ok 1` en 4.7 s;
+`1 passed (8.1s)`. Se cotejó el test remoto
+[`console.spec.ts:174`](https://github.com/SantiagoMB7766/Sanvic/blob/3b76b8c1efe3ca9c40d10d5a2416e777bdd7a0b1/frontend/tests/console.spec.ts#L174-L222)
+(blob `d45b2cf2fadb6b84a9ddd3af937aaeee65f2caed`):
+B/C sin candidatos persistidos, A con HTTP 201 y una alerta, revisión
+humana simulada en consola, reinicio y reenvío A con HTTP 200, misma
+identidad, una fila de evento y una de revisión, y auditoría de revisión 1.
+Es un único test de integración con fixtures generados, no cuatro
+escenas reales ni una segunda ejecución independiente.
+
+Node.js 24.22.0, fuera de `^26.14.0` declarado en
+[`frontend/package.json`](https://github.com/SantiagoMB7766/Sanvic/blob/3b76b8c1efe3ca9c40d10d5a2416e777bdd7a0b1/frontend/package.json).
+El Chromium Headless Shell se descargó; Winldd dio errores de conexión
+que no impidieron superar el test. No se acredita la instalación
+completa, el runtime Node declarado, el gestor operativo POSIX en Windows,
+la captura, la huella física, el presupuesto de recursos o I02.
+No repetir por rutina; si una modificación relevante o la certificación
+del entorno declarado exige repetir, justificarlo y separar ambas evidencias.
+Se conservan 5/5 preflight, 9/9 códec, 33/33 matemáticas y 120/120
+laboratorio de etapas ya acreditados. No autoriza nueva escena.
+
 ## Puertas para el productor físico completo
 
 | Antes de ejecutar | Evidencia necesaria |
@@ -200,7 +232,7 @@ del productor completo. No sumar picos ni concluir cumplimiento de 512 MiB.
 | Proveedor | Extremos físicos, calibración e incertidumbre y continuidad independientes de la referencia de evaluación. Un objeto dibujado, una caja o una silueta no lo acreditan. |
 | Perfil | Conservar el perfil acordado cuando aplica: ≤256 observaciones, resolución 43.333.334 ns, hueco 80 ms, ventana 2 s y margen .08. Si cambia la fuente, comprobar el reloj efectivo antes de adoptar parámetros. |
 | Medición completa | En un proceso nuevo de Windows, incluir decode, proveedor, proyección, decisión y cierre. Medir residente pico ≤512 MiB y cierre ≤2 s tras retorno nativo. Una llamada nativa bloqueada no tiene ese plazo garantizado. El preflight no mide decode/cierre nativo ni productor real. |
-| Integración | Miguel confirma arranque local del arnés/API/SQLite/consola en Windows, permisos e idempotencia. El gestor operativo documentado es POSIX; no ejecutar sus comandos como si estuvieran validados para Windows. Contratos y activación R3 intactos. |
+| Integración | Replay sintético API/SQLite/consola e idempotencia 1/1 comunicado por Santiago en Windows con Node fuera del rango declarado. Pendiente certificar entorno declarado y acordar recorrido del productor físico con Miguel. El gestor operativo documentado es POSIX; no ejecutar sus comandos como si estuvieran validados para Windows. Contratos y activación R3 intactos. |
 | Evaluación | Referencia independiente congelada, cobertura, omisiones, desconocidos y cola censurada; después A/B/C y D reutilizando A. No repetir grabaciones o validaciones ya acreditadas. |
 
 El informe declara siempre `physical_run_executed=false`,
