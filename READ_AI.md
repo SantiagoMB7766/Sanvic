@@ -8,6 +8,8 @@ Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
 
 ## Corte actual — 2026-12-12
 
+- **Miguel · visual14 en curso**: piloto 14 clases, cabezas positivas sobre YOLOX-S congelado, validación separada. Primer corte desarrollo a 3 propuestas/imagen: COCO 343/620, multiclase 351, genérico 345 a IoU 0,5, sin exhaustividad ni AP. Exportaciones privadas comprobadas. Acuerdo de detalle de medición #48 en memoria operativa, sin activación.
+
 - **Santiago · #263 candidata sincronizada** `466d336` sobre `ca73cd3`, 29/29 focales y 38.400 evaluaciones racionales, 3 blobs exactos, tres documentos actualizados (25 estados, 39 cortes preservados). CI 0/12 success al corte (total esperado 12). #262 integrada 12/12. 8/25, 32%; no mejora real de calibración ni presupuesto físico. REQ-S-PHYSICAL-MEASURE-WIRING-20261212 solicita detalle R3 de instrumentación disjunta y reparto documental; Miguel confirma reserva YOLOX14, #259 integrada, sin interferir. Sin repetir escena/Aorus.
 
 - **Santiago · #262 integrada** `ca73cd3`, 12/12 y árbol exacto de `d41a3b3`. #263 publicada `30b7853`, 29/29 pruebas y certificado racional offline; pendiente sincronizar y CI. 8/25, no activación ni nueva escena.
