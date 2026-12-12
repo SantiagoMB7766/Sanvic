@@ -44,13 +44,15 @@ class Capture:
             raise OSError('private')
 
 
-def run(path, monkeypatch, instrument, fault='', n=3):
+def run(path, monkeypatch, instrument, fault='', n=3, provider_error=None):
     cap = Capture(n + (fault == 'tail') - (fault == 'short'), fault)
     if monkeypatch is not None:
         monkeypatch.setattr(cv2, 'VideoCapture', lambda: cap)
     times = tuple(i*40_000_000 for i in range(n))
 
     def provider(ref, frame):
+        if provider_error is not None:
+            raise provider_error
         if frame.flags.writeable:
             raise RuntimeError('writable')
         if fault == 'provider' and ref.frame_index == n-1:
@@ -185,4 +187,35 @@ def test_interrupt_propagates_after_release(tmp_path, monkeypatch, instrument):
     monkeypatch.setattr(Capture, 'read', interrupt)
     with pytest.raises(KeyboardInterrupt):
         run(path, monkeypatch, instrument)
+    assert len(calls) == 1 and calls[0].releases == 1
+
+
+@pytest.mark.parametrize('instrument', [False, True])
+@pytest.mark.parametrize('where', ['open', 'read', 'provider', 'diagnostic'])
+@pytest.mark.parametrize('kind', [KeyboardInterrupt, SystemExit])
+def test_interrupt_and_broken_release(tmp_path, monkeypatch, instrument, where, kind):
+    import sanvic.offline_physical_replay as replay
+
+    path = tmp_path/'stub.mp4'
+    path.touch()
+    primary = kind()
+    calls = []
+    release = Capture.release
+
+    def broken_release(self):
+        calls.append(self)
+        release(self)
+
+    def interrupt(*args, **kwargs):
+        raise primary
+
+    monkeypatch.setattr(Capture, 'release', broken_release)
+    if where == 'diagnostic':
+        monkeypatch.setattr(replay, 'project_color', interrupt)
+    elif where != 'provider':
+        monkeypatch.setattr(Capture, where, interrupt)
+    with pytest.raises(kind) as caught:
+        run(path, monkeypatch, instrument, 'release',
+            provider_error=primary if where == 'provider' else None)
+    assert caught.value is primary and isinstance(caught.value.__cause__, OSError)
     assert len(calls) == 1 and calls[0].releases == 1

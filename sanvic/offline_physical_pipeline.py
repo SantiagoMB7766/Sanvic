@@ -111,6 +111,7 @@ def _run_pipeline(
     def tapped_frames():
         nonlocal max_frame_bytes
         source = iter(frames)
+        primary = None
         try:
             for timestamp, frame in source:
                 i = len(physical_rows)
@@ -140,10 +141,20 @@ def _run_pipeline(
                 ))
                 yield timestamp, borrowed
                 del frame, borrowed, evidence
+        except (KeyboardInterrupt, SystemExit, GeneratorExit) as error:
+            # A diagnostic interruption closes this suspended generator
+            # with GeneratorExit while unwinding the original exception.
+            primary = error.__context__ if isinstance(error, GeneratorExit) else error
+            raise
         finally:
             close = getattr(source, 'close', None)
             if close is not None:
-                close()
+                try:
+                    close()
+                except Exception as cleanup:
+                    if isinstance(primary, (KeyboardInterrupt, SystemExit)):
+                        raise primary from cleanup
+                    raise
 
     def observations():
         nonlocal image

@@ -31,7 +31,14 @@ instrument=False llama al punto de entrada público. instrument=True
 usa el mismo algoritmo con un observador privado síncrono. Se mantiene
 la semántica de close_reason, incluido cancelled. No se añade cancelación
 asíncrona de una llamada nativa. Una interrupción del proceso por
-KeyboardInterrupt se propaga tras intentar cerrar.
+KeyboardInterrupt o SystemExit se propaga tras intentar cerrar. Si el cierre
+lanza a la vez una excepción ordinaria, se conserva la interrupción original
+y se encadena el fallo de limpieza como causa. Se intenta liberar una vez.
+El [cotejo de Miguel](https://github.com/SantiagoMB7766/Sanvic/pull/265#issuecomment-7648716125)
+detectó que la primera versión ocultaba la interrupción al fallar release.
+Se reprodujo con ambos modos. Las 22 regresiones añadidas cubren la fuente,
+el cuerpo del contexto, el proveedor y el diagnóstico, incluido el cierre
+de un generador suspendido.
 
 Los dos relojes empiezan antes de construir el perfil y acaban después
 de cerrar la fuente y resolver la decisión. Cada cambio de etapa atribuye
@@ -63,7 +70,7 @@ fallida no prueba EOF. La ausencia de una excepción externa no acredita
 
 ## Evidencia generada
 
-118 pruebas focales en Linux x86_64 con Python 3.12.16, OpenCV 4.14.
+140 pruebas focales en Linux x86_64 con Python 3.12.16, OpenCV 4.14.
 Veinte perfiles con captura simulada, incluido fallo después de un cruce,
 1/256/257 observaciones, PTS, cola, cancelación, errores de lectura,
 apertura y liberación, ausencia de apoyo y de calibración. Se comparan
@@ -71,7 +78,7 @@ la decisión completa, los diagnósticos sin tiempos y el estado de la
 fuente. Comprobación adicional con relojes deterministas, dos interrupciones
 y FFmpeg mp4v real sobre tres matrices uniformes de 100×60 a 25 Hz.
 
-Microprueba de ese último caso, un hilo OpenCV y OpenCL desactivado,
+Microprueba de ese último caso en la revisión 5a7d698 previa al ajuste de doble fallo, un hilo OpenCV y OpenCL desactivado,
 una pareja de calentamiento y 31 parejas alternando orden en un proceso.
 Igualdad en las 31 parejas. Medianas y extremos en ms.
 
