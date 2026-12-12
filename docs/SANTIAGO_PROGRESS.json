@@ -185,8 +185,8 @@
   ],
   "last_review": {
     "date": "2026-12-12",
-    "main_checked": "a8b5e5110957f752bf55fd78c45ea22a3d2f97c6",
-    "branch": "feat/santi-physical-source-20261212",
+    "main_checked": "ca73cd365e16daabb6b0221d2c6fc8750ffc5242",
+    "branch": "feat/santi-projection-certificate-20261212",
     "integrated_before": 32,
     "integrated_after": 32,
     "prepared_points": 0,
@@ -202,10 +202,10 @@
       "C02",
       "T01"
     ],
-    "reason": "#260 integrada; #261 optimización exacta de ranking disperso YOLOX integrada con 12/12 y árbol exacto. #262 candidata prepara fuente de vídeo local de una pasada con agenda PTS y tiempos de llamadas nativas; no conexión ni productor físico acreditado.",
-    "checks": "204/204 focales del ranking, 800 perfiles con paridad exacta y compileall; CPU aislada E=128..4199 -9,86..17,27%, E=0 -47,10%, E=1 +1,66%. CI #261 12/12. Fuente #262 22/22 focales y compileall, tres matrices uniformes generadas FFmpeg/mp4v, código/tests cotejados con hashes. No checkout integral/lock/CLI/Ruff/auditoría locales por DNS/entorno, CI nueva requerida. No modelo real, nueva escena, vídeo privado, energía ni medición integral.",
+    "reason": "#259 de Miguel integrada y #262 integrada con 12/12 y árbol exacto. #263 certificado matemático offline candidato; sin calibración real ni cambio de criterios.",
+    "checks": "29/29 focales, compileall, 38.400 evaluaciones racionales de referencia, código/tests/dependencia cotejados con hashes. Cota depth 4: 0/7,921/24,115% min/med/max de reducción en 12 perfiles generados; caso analítico -88,24%, CPU 3,889 ms. DNS checkout directo falla, sin suite global/lock/CLI/Ruff/auditoría locales; CI nueva exigida.",
     "coordination": {
-      "notes": "RES-S-PHYSICAL-SOURCE-20261212; #259 Miguel 12/12 histórico, base desactualizada y sin autorización de integración. Mantener semántica y README/CHANGELOG ajenos, R3 de conexión/medición y acuerdo de escena. Conservar evidencia Aorus."
+      "notes": "RES-S-PROJECTION-CERT-20261212; DEC-M-DETECTOR-TRAINING r2 bilateral a70a137. Miguel datos y entrenamiento YOLOX/DINOv2; Santiago geometría, evaluación espacial, temporalidad y productor físico. Documentación estable por PR coordinada. No activar ni repetir escena."
     },
     "remaining_blockers": [
       "#48: referencia física independiente, cota/huella/continuidad corroboradas, proveedor y evaluación integral Aorus, conexión de fuente y recorrido API/consola Windows, acuerdo de escena",
@@ -1596,6 +1596,36 @@
       "checks": "204/204 focales del ranking, 800 perfiles con paridad exacta y compileall; CPU aislada E=128..4199 -9,86..17,27%, E=0 -47,10%, E=1 +1,66%. CI #261 12/12. Fuente #262 22/22 focales y compileall, tres matrices uniformes generadas FFmpeg/mp4v, código/tests cotejados con hashes. No checkout integral/lock/CLI/Ruff/auditoría locales por DNS/entorno, CI nueva requerida. No modelo real, nueva escena, vídeo privado, energía ni medición integral.",
       "coordination": {
         "notes": "RES-S-PHYSICAL-SOURCE-20261212; #259 Miguel 12/12 histórico, base desactualizada y sin autorización de integración. Mantener semántica y README/CHANGELOG ajenos, R3 de conexión/medición y acuerdo de escena. Conservar evidencia Aorus."
+      },
+      "remaining_blockers": [
+        "#48: referencia física independiente, cota/huella/continuidad corroboradas, proveedor y evaluación integral Aorus, conexión de fuente y recorrido API/consola Windows, acuerdo de escena",
+        "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
+        "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
+      ]
+    },
+    {
+      "date": "2026-12-12",
+      "main_checked": "ca73cd365e16daabb6b0221d2c6fc8750ffc5242",
+      "branch": "feat/santi-projection-certificate-20261212",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "#259 de Miguel integrada y #262 integrada con 12/12 y árbol exacto. #263 certificado matemático offline candidato; sin calibración real ni cambio de criterios.",
+      "checks": "29/29 focales, compileall, 38.400 evaluaciones racionales de referencia, código/tests/dependencia cotejados con hashes. Cota depth 4: 0/7,921/24,115% min/med/max de reducción en 12 perfiles generados; caso analítico -88,24%, CPU 3,889 ms. DNS checkout directo falla, sin suite global/lock/CLI/Ruff/auditoría locales; CI nueva exigida.",
+      "coordination": {
+        "notes": "RES-S-PROJECTION-CERT-20261212; DEC-M-DETECTOR-TRAINING r2 bilateral a70a137. Miguel datos y entrenamiento YOLOX/DINOv2; Santiago geometría, evaluación espacial, temporalidad y productor físico. Documentación estable por PR coordinada. No activar ni repetir escena."
       },
       "remaining_blockers": [
         "#48: referencia física independiente, cota/huella/continuidad corroboradas, proveedor y evaluación integral Aorus, conexión de fuente y recorrido API/consola Windows, acuerdo de escena",
