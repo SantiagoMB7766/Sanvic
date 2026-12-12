@@ -185,8 +185,8 @@
   ],
   "last_review": {
     "date": "2026-12-12",
-    "main_checked": "ca73cd365e16daabb6b0221d2c6fc8750ffc5242",
-    "branch": "feat/santi-projection-certificate-20261212",
+    "main_checked": "916dd8450d32e427e40ab08aec51d557caebd076",
+    "branch": "feat/51-santi-spatial",
     "integrated_before": 32,
     "integrated_after": 32,
     "prepared_points": 0,
@@ -202,10 +202,10 @@
       "C02",
       "T01"
     ],
-    "reason": "#259 de Miguel integrada y #262 integrada con 12/12 y árbol exacto. #263 certificado matemático offline candidato; sin calibración real ni cambio de criterios.",
-    "checks": "29/29 focales, compileall, 38.400 evaluaciones racionales de referencia, código/tests/dependencia cotejados con hashes. Cota depth 4: 0/7,921/24,115% min/med/max de reducción en 12 perfiles generados; caso analítico -88,24%, CPU 3,889 ms. DNS checkout directo falla, sin suite global/lock/CLI/Ruff/auditoría locales; CI nueva exigida.",
+    "reason": "#263 integrada con 12/12 y árbol idéntico. Evaluación espacial independiente preparada sin acceder a modelos ni datos reservados.",
+    "checks": "63 focales de evaluación espacial y cotas, 4096 grafos, 1600 conteos por enumeración y 2496 frente a referencia. CPU para 1/6/32 presupuestos +8,2/-53,2/-92,5 % en Linux. Ruff, CLI sintética, lock, pip check y auditoría estricta locales.",
     "coordination": {
-      "notes": "RES-S-PROJECTION-CERT-20261212; DEC-M-DETECTOR-TRAINING r2 bilateral a70a137. Miguel datos y entrenamiento YOLOX/DINOv2; Santiago geometría, evaluación espacial, temporalidad y productor físico. Documentación estable por PR coordinada. No activar ni repetir escena."
+      "notes": "RES-S-48-PAIR-20261212. Detalle de medición aceptado por Miguel en 6247d1c. Instrumentación y documentación de reparto r2 sujetas a cotejo independiente R3. Sin escena ni activación."
     },
     "remaining_blockers": [
       "#48: referencia física independiente, cota/huella/continuidad corroboradas, proveedor y evaluación integral Aorus, conexión de fuente y recorrido API/consola Windows, acuerdo de escena",
@@ -1626,6 +1626,36 @@
       "checks": "29/29 focales, compileall, 38.400 evaluaciones racionales de referencia, código/tests/dependencia cotejados con hashes. Cota depth 4: 0/7,921/24,115% min/med/max de reducción en 12 perfiles generados; caso analítico -88,24%, CPU 3,889 ms. DNS checkout directo falla, sin suite global/lock/CLI/Ruff/auditoría locales; CI nueva exigida.",
       "coordination": {
         "notes": "RES-S-PROJECTION-CERT-20261212; DEC-M-DETECTOR-TRAINING r2 bilateral a70a137. Miguel datos y entrenamiento YOLOX/DINOv2; Santiago geometría, evaluación espacial, temporalidad y productor físico. Documentación estable por PR coordinada. No activar ni repetir escena."
+      },
+      "remaining_blockers": [
+        "#48: referencia física independiente, cota/huella/continuidad corroboradas, proveedor y evaluación integral Aorus, conexión de fuente y recorrido API/consola Windows, acuerdo de escena",
+        "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
+        "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
+      ]
+    },
+    {
+      "date": "2026-12-12",
+      "main_checked": "916dd8450d32e427e40ab08aec51d557caebd076",
+      "branch": "feat/51-santi-spatial",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "#263 integrada con 12/12 y árbol idéntico. Evaluación espacial independiente preparada sin acceder a modelos ni datos reservados.",
+      "checks": "63 focales de evaluación espacial y cotas, 4096 grafos, 1600 conteos por enumeración y 2496 frente a referencia. CPU para 1/6/32 presupuestos +8,2/-53,2/-92,5 % en Linux. Ruff, CLI sintética, lock, pip check y auditoría estricta locales.",
+      "coordination": {
+        "notes": "RES-S-48-PAIR-20261212. Detalle de medición aceptado por Miguel en 6247d1c. Instrumentación y documentación de reparto r2 sujetas a cotejo independiente R3. Sin escena ni activación."
       },
       "remaining_blockers": [
         "#48: referencia física independiente, cota/huella/continuidad corroboradas, proveedor y evaluación integral Aorus, conexión de fuente y recorrido API/consola Windows, acuerdo de escena",
