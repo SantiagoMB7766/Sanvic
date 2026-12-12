@@ -8,6 +8,8 @@ Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
 
 ## Corte actual — 2026-12-12
 
+- **Santiago · #261** `1a0528d` ranking disperso exacto de YOLOX, 204/204 focales y compileall, 800 perfiles de paridad con dos referencias, CPU aislada −9,86..17,27% en E=128..4199; no ahorro integral, modelo real ni cambio de defaults. CI pendiente, reserva liberada. Próximo lote fuente local de una pasada bajo RES-S-PHYSICAL-SOURCE-20261212 sin escena; 8/25.
+
 - **Santiago · #260 integrada** `5aeb5a5`, head `a9a933e`, 12/12 y árbol idéntico `d6590e6`. #259 12/12 histórico, sin autorización Miguel y base desactualizada. Se inicia RES-S-YOLOX-SPARSE-20261212 para ranking exacto sin cambio de contrato; 8/25, 32%, no escena ni nuevas mediciones Aorus.
 
 - **Santiago · #260 documentación, reserva liberada.** [PR #260](https://github.com/SantiagoMB7766/Sanvic/pull/260) `a9a933e` sobre `2e36965`, árbol `d6590e6`: cuatro documentos de continuidad, roadmap, progreso y Aorus; 25 criterios/estados y 37 cortes anteriores intactos, JSON válido, 38.º corte añadido. CI 6/12 aprobados, seis en curso al cierre; sin integración hasta verificar todos y base vigente. #256 integrada, #259 de Miguel sin autorización específica y base avanzada. Próximo: cotejar #260, productor físico completo conforme a #48, sin repetir validaciones ya acreditadas ni ejecutar escena sin acuerdo conjunto. 8/25, 32%.
