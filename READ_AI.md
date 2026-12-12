@@ -8,6 +8,8 @@ Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
 
 ## Corte actual — 2026-12-12
 
+- **Santiago · #270 integrada** ce3415c280e4dbb525acb1274373cf90fbc0e9ed, 12/12 de head 156e412 y árbol exacto 77e1f00. Aorus Windows/PowerShell 5.1, resultado del fundador: replay Playwright A–D 1/1, 4,7 s test y 8,1 s total, base declarada 3b76b8c; Node 24.22.0 fuera de ^26.14.0, Winldd falló conexión sin impedir test. Se acredita recorrido sintético API/consola/revisión/reenvío, no instalación completa, escena física, presupuesto ni I02. Preflight 5/5, códec 9/9, matemáticas 33/33 y laboratorio 120/120 preservados. 8/25 (32 %), 43 cortes. #51 Miguel confirma 1.031 imágenes / 1.025 grupos, adjudicación y canal autorizado pendientes. DNS checkout directo falla. RES-S-CONTACT-ERROR-20261212 sigue en rutas propias.
+
 - **Miguel · #267** sincronizada fec6c4e sobre 73027f2, 12/12 y merge autorizado 3b76b8c. Local 3305 pytest, 7 omitidas, CLI, Ruff, pip check y auditoría estricta. Y15: reconstrucción FP32 verificada contra Zoo y piloto MPS con recarga, cabeza completa y fondo solo procedimental, sin negativos implícitos. Lectura inicial 8e1fddf (709611 B), delta propio a 09bdb45 y controles por igualdad.
 
 - **Miguel · Y15** recibe 8e1fddf y #269. Nueva autorización limitada a integrar #267 tras sincronización y controles. Desarrollo privado según #266.
