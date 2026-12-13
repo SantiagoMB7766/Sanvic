@@ -2,7 +2,9 @@
 
 Prototipo de visión artificial local para investigar acontecimientos observables en vídeo. Proyecto empresarial y base de investigación del TFG de Matemáticas e Ingeniería de Software.
 
-## Estado actual — 12 de diciembre de 2026
+## Estado actual — 13 de diciembre de 2026
+
+**13/12 · sesiones largas y transporte privado (#280).** [Auditor y receta ejecutable](docs/ACTION_LONG_SESSIONS.md): mapas exactos al original, rechazo de solapamientos y fuga entre particiones, exposición de costuras y omisiones conservada. Transporte local reversible en partes de 128 MiB, sin recodificar ni publicar medios. 48 focales, incluido archivo generado >256 MiB y 6.464 contrastes de exposición. Candidatura R3 pendiente de cotejo; no cambia la admisión #288/#290 ni acredita transferencia real, entrenamiento o calidad neuronal. Tres sesiones autorizadas inventariadas; originales aún sin recuperar por el límite del conector. TEST independiente sin abrir. 8/25 (32 %) intacto.
 
 **12/12 · recuperación privada confirmada.** #274 integrada en `cda9f2f`, 12/12 controles y árbol exacto. El acceso directo al original permitió localizar los 23 archivos en la raíz de Mi unidad y recuperar el expediente candidato. [Cotejo de procedencia y PTS](docs/PHYSICAL_DEMO_MINIMAL.md#recuperación-confirmada-del-candidato-12122026): hashes coincidentes con expediente, 33/33 mapeos temporales exactos, derivado de un solo stream vídeo. La imagen muestra desplazamiento transversal, no certifica contacto/apoyo ni continuidad física. Falta referencia independiente, cota externa y acuerdo de escena; no repetir Aorus. 8/25 (32 %), T02–T04/I02 pendientes.
 

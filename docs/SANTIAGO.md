@@ -2,7 +2,9 @@
 
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
-## Estado vigente — 12 de diciembre de 2026
+## Estado vigente — 13 de diciembre de 2026
+
+**13/12 · sesiones largas y transporte privado (#280).** [Auditor y receta ejecutable](ACTION_LONG_SESSIONS.md): mapas exactos al original, rechazo de solapamientos y fuga entre particiones, exposición de costuras y omisiones conservada. Transporte local reversible en partes de 128 MiB, sin recodificar ni publicar medios. 48 focales, incluido archivo generado >256 MiB y 6.464 contrastes de exposición. Candidatura R3 pendiente de cotejo; no cambia la admisión #288/#290 ni acredita transferencia real, entrenamiento o calidad neuronal. Tres sesiones autorizadas inventariadas; originales aún sin recuperar por el límite del conector. TEST independiente sin abrir. 8/25 (32 %) intacto.
 
 **12/12 · recuperación privada confirmada.** #274 integrada en `cda9f2f`, 12/12 controles y árbol exacto. El acceso directo al original permitió localizar los 23 archivos en la raíz de Mi unidad y recuperar el expediente candidato. [Cotejo de procedencia y PTS](PHYSICAL_DEMO_MINIMAL.md#recuperación-confirmada-del-candidato-12122026): hashes coincidentes con expediente, 33/33 mapeos temporales exactos, derivado de un solo stream vídeo. La imagen muestra desplazamiento transversal, no certifica contacto/apoyo ni continuidad física. Falta referencia independiente, cota externa y acuerdo de escena; no repetir Aorus. 8/25 (32 %), T02–T04/I02 pendientes.
 

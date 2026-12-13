@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "santiago-mvp-v1",
-  "updated_date": "2026-12-12",
+  "updated_date": "2026-12-13",
   "owner": "SantiagoMB7766",
   "scope": "Contribución de IA/visión al primer MVP: un contexto, un evento observable, una cámara, revisión humana; excluye infraestructura de Miguel e investigación futura abierta. T01 acordado e integrado en #197; validación física, criterios restantes y condiciones de piloto pendientes.",
   "baseline_commit": "dfa1d2d",
@@ -184,9 +184,9 @@
     }
   ],
   "last_review": {
-    "date": "2026-12-12",
-    "main_checked": "cda9f2fca345660ca3f29b02ee93741176acdc1a",
-    "branch": "docs/48-santi-private-recovery",
+    "date": "2026-12-13",
+    "main_checked": "e90f6b76fa49a35a6b3318365f6202a39c05a5b4",
+    "branch": "feat/santiago-long-session-evaluation",
     "integrated_before": 32,
     "integrated_after": 32,
     "prepared_points": 0,
@@ -202,15 +202,15 @@
       "C02",
       "T01"
     ],
-    "reason": "#274 integrada. Recuperación del archivo original y expediente candidato; procedencia y PTS corroborados, no nuevos criterios.",
-    "checks": "API: #274 12/12 y árbol exacto. Listado directo de raíz: 23 archivos históricos. Integridad local SHA-256 original y tres ZIP contra Drive; hashes de original/derivado contra expediente; FFprobe 33/33 mapeos PTS y ns exactos, inspección visual de 33 frames, stream vídeo único del derivado. No productor, inferencia, escena, nueva suite local ni optimización. CI documental requerida.",
+    "reason": "Candidatura R3: transporte privado reversible y auditoría independiente de segmentos largos. Sin nuevos criterios aceptados ni integración.",
+    "checks": "3563 aprobadas y 7 omitidas en suite completa, 114,64 s; 48 focales nuevas y 6464 contrastes exhaustivos de exposición. Generado >256 MiB recombinado exactamente en tres partes de hasta 128 MiB; recuperación/corrupciones/interrupción. Python 3.12.16 Linux con lock limpio, CLI sintética 12 s 300/58, Ruff, pip check y auditoría estricta del inventario completo sin vulnerabilidades conocidas. Sin vídeo real ni medida de calidad neuronal; CI remota y cotejo R3 pendientes.",
     "coordination": {
-      "notes": "RES-S-PRIVATE-RECOVERY-20261212; Y17 de Miguel privada, sin solapamiento. Pendiente cotejo independiente y acuerdo de escena r1."
+      "notes": "RES-S-LONG-SESSION-20261213; DEC-S-LONG-SESSION r1 propuesta a Miguel en #280; admite revisar candidato sin cambiar sus rutas. Referencias TEST sin abrir; no duplicar entrenamiento. Progreso mide criterios, no PR ni pruebas."
     },
     "remaining_blockers": [
-      "#48/#52: cota externa, huella, apoyo e identidad/continuidad corroborados y referencias independientes; acuerdo de escena y medición integral Aorus; conservar replay sintético acreditado y registrar entorno Node cuando proceda",
-      "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
-      "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
+      "Transferir bytes de tres originales mediante acceso privado existente; fragmentador listo, no transferencia real acreditada",
+      "Acuerdo/cotejo R3 de admisión por segmentos #288/#290, continuidad causal y exposición completa; referencias TEST independientes selladas antes de consultar scores",
+      "Contraste neuronal/geometría/alternativas con entradas y referencias compatibles, calidad y recursos de host objetivo; T02–T04/I02 y criterios restantes siguen pendientes"
     ]
   },
   "history": [
@@ -1871,6 +1871,36 @@
         "#48/#52: cota externa, huella, apoyo e identidad/continuidad corroborados y referencias independientes; acuerdo de escena y medición integral Aorus; conservar replay sintético acreditado y registrar entorno Node cuando proceda",
         "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
         "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
+      ]
+    },
+    {
+      "date": "2026-12-13",
+      "main_checked": "e90f6b76fa49a35a6b3318365f6202a39c05a5b4",
+      "branch": "feat/santiago-long-session-evaluation",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "Candidatura R3: transporte privado reversible y auditoría independiente de segmentos largos. Sin nuevos criterios aceptados ni integración.",
+      "checks": "3563 aprobadas y 7 omitidas en suite completa, 114,64 s; 48 focales nuevas y 6464 contrastes exhaustivos de exposición. Generado >256 MiB recombinado exactamente en tres partes de hasta 128 MiB; recuperación/corrupciones/interrupción. Python 3.12.16 Linux con lock limpio, CLI sintética 12 s 300/58, Ruff, pip check y auditoría estricta del inventario completo sin vulnerabilidades conocidas. Sin vídeo real ni medida de calidad neuronal; CI remota y cotejo R3 pendientes.",
+      "coordination": {
+        "notes": "RES-S-LONG-SESSION-20261213; DEC-S-LONG-SESSION r1 propuesta a Miguel en #280; admite revisar candidato sin cambiar sus rutas. Referencias TEST sin abrir; no duplicar entrenamiento. Progreso mide criterios, no PR ni pruebas."
+      },
+      "remaining_blockers": [
+        "Transferir bytes de tres originales mediante acceso privado existente; fragmentador listo, no transferencia real acreditada",
+        "Acuerdo/cotejo R3 de admisión por segmentos #288/#290, continuidad causal y exposición completa; referencias TEST independientes selladas antes de consultar scores",
+        "Contraste neuronal/geometría/alternativas con entradas y referencias compatibles, calidad y recursos de host objetivo; T02–T04/I02 y criterios restantes siguen pendientes"
       ]
     }
   ]
