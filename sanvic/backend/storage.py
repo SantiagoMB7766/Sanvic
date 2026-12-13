@@ -9,6 +9,7 @@ import sqlite3
 import time
 from uuid import uuid4
 
+from sanvic.action_events import ActionEvent
 from sanvic.alerts import (
     Alert, AlertError, Review, ReviewRequest, SyntheticEvent, SyntheticMetadata, read_clock_ns,
 )
@@ -45,6 +46,7 @@ _ALERTS = """
     SELECT events.*, reviews.seq AS review_seq, decision, principal, reason_code, reviewed_at_ns
     FROM events LEFT JOIN reviews ON reviews.event_seq = events.seq
 """
+_ACTION_KIND = "COALESCE(json_extract(events.event_json, '$.kind'), '') = 'observable_action'"
 _AUDIT = """
     SELECT reviews.seq AS review_seq, alert_id, decision, principal, reason_code, reviewed_at_ns
     FROM reviews JOIN events ON events.seq = reviews.event_seq
@@ -83,8 +85,11 @@ def _read_review(row: sqlite3.Row) -> Review:
 def _read_alert(row: sqlite3.Row) -> StoredAlert:
     try:
         data = json.loads(row["event_json"])
-        metadata = data.pop("metadata")
-        event = SyntheticEvent(**data, metadata=SyntheticMetadata(**metadata) if metadata is not None else None)
+        if data.get("kind") == "observable_action":
+            event = ActionEvent.model_validate(data)
+        else:
+            metadata = data.pop("metadata")
+            event = SyntheticEvent(**data, metadata=SyntheticMetadata(**metadata) if metadata is not None else None)
     except (ValueError, TypeError, KeyError, AttributeError):
         raise StorageError() from None
     review = _read_review(row) if row["review_seq"] is not None else None
@@ -161,7 +166,7 @@ class Repository:
         with self._transaction() as db:
             db.execute("SELECT seq FROM events LIMIT 1").fetchone()
 
-    def submit(self, event: SyntheticEvent) -> tuple[StoredAlert, bool]:
+    def submit(self, event: SyntheticEvent | ActionEvent) -> tuple[StoredAlert, bool]:
         with self._transaction(write=True) as db:
             row = db.execute(_ALERTS + " WHERE events.event_id = ?", (event.event_id,)).fetchone()
             if row is not None:
@@ -174,34 +179,36 @@ class Repository:
             alert_id, admitted_at_ns = uuid4().hex, read_clock_ns(self._clock)
             seq = db.execute(
                 "INSERT INTO events(event_id, alert_id, event_json, admitted_at_ns) VALUES (?, ?, ?, ?)",
-                (event.event_id, alert_id, json.dumps(asdict(event), separators=(",", ":")), admitted_at_ns),
+                (event.event_id, alert_id, event.model_dump_json() if isinstance(event, ActionEvent) else json.dumps(asdict(event), separators=(",", ":")), admitted_at_ns),
             ).lastrowid
             if seq is None:
                 raise StorageError()
             return StoredAlert(alert_id, seq, admitted_at_ns, Alert(event)), True
 
-    def _find(self, db: sqlite3.Connection, alert_id: str) -> StoredAlert:
-        row = db.execute(_ALERTS + " WHERE events.alert_id = ?", (alert_id,)).fetchone()
+    def _find(self, db: sqlite3.Connection, alert_id: str, *, actions: bool = False) -> StoredAlert:
+        kind = _ACTION_KIND if actions else f"NOT ({_ACTION_KIND})"
+        row = db.execute(_ALERTS + " WHERE events.alert_id = ? AND " + kind, (alert_id,)).fetchone()
         if row is None:
             raise AlertError("alert_not_found")
         return _read_alert(row)
 
-    def get(self, alert_id: str) -> StoredAlert:
+    def get(self, alert_id: str, *, actions: bool = False) -> StoredAlert:
         with self._transaction() as db:
-            return self._find(db, alert_id)
+            return self._find(db, alert_id, actions=actions)
 
-    def list_alerts(self, cursor: int, limit: int, *, pending_only: bool) -> list[StoredAlert]:
+    def list_alerts(self, cursor: int, limit: int, *, pending_only: bool, actions: bool = False) -> list[StoredAlert]:
         clause = "AND reviews.seq IS NULL" if pending_only else ""
+        kind = _ACTION_KIND if actions else f"NOT ({_ACTION_KIND})"
         with self._transaction() as db:
             rows = db.execute(
-                _ALERTS + " WHERE events.seq > ? " + clause + " ORDER BY events.seq LIMIT ?",
+                _ALERTS + " WHERE events.seq > ? AND " + kind + " " + clause + " ORDER BY events.seq LIMIT ?",
                 (cursor, limit),
             )
             return [_read_alert(row) for row in rows]
 
-    def review(self, request: ReviewRequest) -> StoredAlert:
+    def review(self, request: ReviewRequest, *, actions: bool = False) -> StoredAlert:
         with self._transaction(write=True) as db:
-            stored = self._find(db, request.alert_id)
+            stored = self._find(db, request.alert_id, actions=actions)
             if request.needs_transition(stored.alert):
                 db.execute(
                     """INSERT INTO reviews(event_seq, decision, principal, reason_code, reviewed_at_ns)
@@ -210,7 +217,7 @@ class Repository:
                      read_clock_ns(self._clock)),
                 )
                 # The review row is the audit record and the sole source of current state.
-                return self._find(db, request.alert_id)
+                return self._find(db, request.alert_id, actions=actions)
             return stored
 
     def audit(self, cursor: int, limit: int) -> list[Review]:
