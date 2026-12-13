@@ -169,3 +169,55 @@ def test_random_exact_cardinality_against_independent_oracle():
         assert out.counts.tp == oracle(a, b, num, den)
         assert out.counts.tp+out.counts.fn == len(a)
         assert out.counts.tp+out.counts.fp == len(b)
+
+
+def test_action_delivery_r1_cut_at_adjacent_pts_preserves_counts_without_transition():
+    ms = 1_000_000
+    width = 200 * ms
+    # The reader marks an explicit cut at width, not an observation-time gap.
+    # A single trial would merge adjacent coverage and invent a transition.
+    joined = trial([r(0, 0, width), r(1, width, 2 * width)],
+                   [p(0, 0, width, 100 * ms), p(1, width, 2 * width, 300 * ms)],
+                   duration=2 * width, observed=(Interval(0, width), Interval(width, 2 * width)))
+    assert evaluate_action_trial(joined).transitions == Counts(tp=1)
+    # Evaluation-local offsets only: the source PTS mapping remains external.
+    a = trial([r(0, 0, width)], [p(0, 0, width, 100 * ms)], duration=width, session='clip-a')
+    b = trial([r(1, 0, width)], [p(1, 0, width, 100 * ms)], duration=width, session='clip-b')
+    total, groups = evaluate_action_trials([a, b], iou_numerator=1, iou_denominator=1)
+    assert total.counts == Counts(tp=2, delays_ns=(100 * ms, 100 * ms))
+    assert total.transitions == Counts()
+    assert total.scheduled_ns == total.reviewed_ns == total.observed_ns == 2 * width
+    assert total.reviewed_observed_ns == 2 * width
+    assert groups == {'g': total}
+
+
+def test_action_delivery_r1_partition_keeps_omission_unknown_and_exposure():
+    ms = 1_000_000
+    width = 200 * ms
+    # An adjudicated action lost before valid closure stays in the denominator.
+    a = trial([r(0, 0, width)], duration=width, observed=(Interval(0, 100 * ms),), session='clip-a')
+    # An emitted candidate in an unreviewed block is unknown, not a known FP.
+    b = trial(pred=[p(1, 0, 100 * ms, 50 * ms)], duration=width, reviewed=(), session='clip-b')
+    total, groups = evaluate_action_trials([a, b])
+    assert total.counts == Counts(fn=1, unknown=1)
+    assert total.by_class[0] == Counts(fn=1)
+    assert total.by_class[1] == Counts(unknown=1)
+    assert total.scheduled_ns == 400 * ms
+    assert total.reviewed_ns == 200 * ms
+    assert total.observed_ns == 300 * ms
+    assert total.reviewed_observed_ns == 100 * ms
+    assert total.transitions == Counts()
+    assert groups == {'g': total}
+
+
+def test_action_delivery_r1_exclusive_endpoint_exact_above_js_safe_integer():
+    start = 2**53 + 1
+    confirmation = start + 100_000_000
+    end = start + 200_000_000
+    # The last admitted PTS may equal confirmation, but cannot be the exclusive end.
+    ref = [r(0, start, end)]
+    exact = trial(ref, [p(0, start, end, confirmation)], duration=end)
+    truncated = trial(ref, [p(0, start, end - 1, confirmation)], duration=end)
+    assert evaluate_action_trial(exact, iou_numerator=1, iou_denominator=1).counts == Counts(
+        tp=1, delays_ns=(100_000_000,))
+    assert evaluate_action_trial(truncated, iou_numerator=1, iou_denominator=1).counts == Counts(fp=1, fn=1)
