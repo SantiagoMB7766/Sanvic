@@ -2,7 +2,12 @@
 
 Prototipo de visión artificial local para investigar acontecimientos observables en vídeo. Proyecto empresarial y base de investigación del TFG de Matemáticas e Ingeniería de Software.
 
-## Estado actual — 12 de diciembre de 2026
+## Estado actual — 13 de diciembre de 2026
+
+**Demo local de acciones (#280).** Tras la [preparación inicial](docs/ACTION_DEMO.md),
+`.venv/bin/python -m tools.action_demo` abre un servicio local con productor, API v1,
+SQLite y consola. Probado en Chromium: levantar, revisar, reiniciar y reenviar sin duplicar.
+Puntuaciones sintéticas; pendientes cotejo R3 del puente y lector con modelo y clip autorizados.
 
 **12/12 · recuperación privada confirmada.** #274 integrada en `cda9f2f`, 12/12 controles y árbol exacto. El acceso directo al original permitió localizar los 23 archivos en la raíz de Mi unidad y recuperar el expediente candidato. [Cotejo de procedencia y PTS](docs/PHYSICAL_DEMO_MINIMAL.md#recuperación-confirmada-del-candidato-12122026): hashes coincidentes con expediente, 33/33 mapeos temporales exactos, derivado de un solo stream vídeo. La imagen muestra desplazamiento transversal, no certifica contacto/apoyo ni continuidad física. Falta referencia independiente, cota externa y acuerdo de escena; no repetir Aorus. 8/25 (32 %), T02–T04/I02 pendientes.
 

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { ArrowLeft, ClipboardCheck } from 'lucide-react'
 import { ApiError, errorMessage } from '../api/client'
-import type { Alert, Client, ReviewInput } from '../api/client'
+import type { ActionAlert, Alert, Client, ReviewInput } from '../api/client'
 import { formatUtc, interval, Notice, PageHeader, REASONS, Refresh, Status } from '../ui/components'
 import { useRemote } from '../ui/useRemote'
 
@@ -13,9 +13,15 @@ function isMissing(error: unknown) {
   return error instanceof ApiError && error.status === 404
 }
 
-function ReviewForm({ alert, client, onUpdate, onMissing }: {
-  alert: Alert; client: Client; onUpdate: (record: Alert, message: string) => void; onMissing: () => void
+export function ReviewForm<T extends Alert | ActionAlert>({ alert, client, onUpdate, onMissing }: {
+  alert: T
+  client: {
+    alert: (id: string, signal?: AbortSignal) => Promise<T>
+    review: (id: string, body: ReviewInput, signal?: AbortSignal) => Promise<T>
+  }
+  onUpdate: (record: T, message: string) => void; onMissing: () => void
 }) {
+  const titleId = useId()
   const [decision, setDecision] = useState<ReviewInput['decision']>('confirmed_observation')
   const [reason, setReason] = useState<ReviewInput['reason_code']>('visible_example')
   const [confirm, setConfirm] = useState(false)
@@ -70,8 +76,8 @@ function ReviewForm({ alert, client, onUpdate, onMissing }: {
     }
   }
 
-  return <section className="panel detail-panel" aria-labelledby="review-title">
-    <h2 id="review-title"><ClipboardCheck size={19} aria-hidden="true" /> Revisión manual</h2>
+  return <section className="panel detail-panel" aria-labelledby={titleId}>
+    <h2 id={titleId}><ClipboardCheck size={19} aria-hidden="true" /> Revisión manual</h2>
     <p className="muted">Decide sobre la observación sintética. La decisión queda registrada con tu credencial técnica.</p>
     {message && <Notice error>{message}</Notice>}
     <form onSubmit={event => { event.preventDefault(); if (!confirm && !blocked) setConfirm(true) }}>

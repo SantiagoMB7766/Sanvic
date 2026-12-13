@@ -14,6 +14,18 @@ const reviewed = { ...pending, state: decision.decision, revision: 1,
   review: { reason_code: decision.reason_code, reviewed_at_ns: '1000000000' } }
 
 describe('cliente de revisión sintética', () => {
+  it.each([9007199254740992, '09007199254740993', '9223372036854775808', '1e8'])(
+    'rechaza nanosegundos de acción no canónicos: %s', async start_ns => {
+      const event = { schema_version: 1, kind: 'observable_action', action: 'lift', block_index: '0',
+        start_ns, confirmation_ns: '9007199254740994', last_admitted_ns: '9007199254740994',
+        end_ns: '9007199254740995', duration_ns: '9007199254740996', close_reason: 'observed_background' }
+      const item = { ...pending, kind: 'action_alert', event, admitted_at_ns: '100' }
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
+        schema_version: 1, items: [item], next_cursor: null,
+      })))
+      await expect(createClient().actions('0')).rejects.toMatchObject({ status: 502 })
+    })
+
   it('conserva cursores exactos y usa la credencial solo en cabecera de una ruta local', async () => {
     const fetch = vi.fn().mockResolvedValue(Response.json(page))
     vi.stubGlobal('fetch', fetch)
