@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-M-280-ANNOT activa · Miguel R3 13/12** #280 `feat/miguel-280-annot` apilada en #288 a8534c11 (main e90f6b76). tools/action_annot*.py, tests/test_action_annot*.py, docs/ACTION_ANNOTATION.md, entradas propias README/CHANGELOG. Vista privada, persistencia y export contra #288 y comprobación aislada #289 6612528e solo lectura con generado. Aceptación: reabrir/corregir, PTS exactos, import/validate, referencias separadas y recuperación. Sin cambios compartidos ni integración; cotejo R3 antes de integrar.
+
 - **RES-M-280-E2E liberada · Miguel 13/12** [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7672933681) #288 a8534c11 R2 y #285 a5215e92 R3. CI en curso, sin merge. REQ-M-ACTION-INPUT-13 sigue abierta para datos reales, mapa, permisos y custodia independiente; ensayo generado completo.
 
 - **RES-M-284-SYNC liberada · Miguel R3** [#284 b4385f86](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7672113777) sobre e90f6b76, 12/12, parche exacto. Cotejo focal dbec4999 aplicable; borrador, integración sujeta a autorización y controles vigentes.
