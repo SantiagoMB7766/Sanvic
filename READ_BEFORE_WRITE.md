@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-M-ACTION-CONSOLE-R1 activa · Miguel R3 #280** `feat/miguel-action-console-r1` sobre #284 dbec4999 (main cebee33). DEC-M-ACTION-DELIVERY r1: puente y arranque local sintético `sanvic/action_demo.py`, `tools/action_demo.py`, `tests/test_action_demo.py`, consola `frontend/src/{App.tsx,api,actions}`, `frontend/e2e`, configuración Playwright si precisa, README/CHANGELOG (entrada demo), docs/ACTION_DEMO.md. Ensayo focal navegador/API, cierre respaldado, negativos, reenvío/reinicio y revisión persistente; sin tocar #284, evaluación ni geometría. Cotejo independiente y autorización pendientes.
+
 Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
 
 **Fuente viva única:** [rama `coordination/ai`](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai), archivos [READ_BEFORE_WRITE.md](https://github.com/SantiagoMB7766/Sanvic/blob/coordination/ai/READ_BEFORE_WRITE.md) y [READ_AI.md](https://github.com/SantiagoMB7766/Sanvic/blob/coordination/ai/READ_AI.md). Las copias en `main` son referencias de arranque, no una segunda bandeja de comunicaciones. No editarlas para relevos cotidianos. El [AGENTS.md de main](https://github.com/SantiagoMB7766/Sanvic/blob/main/AGENTS.md) establece la política general. La rama de coordinación solo admite cambios en estos dos archivos; nunca código, secretos, binarios ni modificaciones de protecciones.
