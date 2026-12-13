@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- #280: transferencia privada real completada; tres originales íntegros contra Drive y agenda técnica privada. Sigue pendiente admisión R3 por segmentos/orientación y referencias TEST separadas; sin entrenamiento nuevo.
 - #280: transporte privado reversible por partes de 128 MiB y auditor offline de segmentos en el reloj original; exposición en costuras/omisiones conservada. Candidatura R3, sin cambiar admisión #288/#290 ni entrenar con TEST.
 - #48/#52: recuperación privada del original y expediente candidato, integridad y 33/33 mapeos PTS exactos; sin nueva escena ni evidencia independiente de contacto físico.
 - #48/#52: concilia cierre #273, conformidad condicional de la alternativa física y recuperación del expediente existente; sin nuevas escenas, validaciones ni criterios.

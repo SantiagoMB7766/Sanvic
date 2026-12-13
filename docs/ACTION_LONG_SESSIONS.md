@@ -1,10 +1,66 @@
 # Sesiones largas, transporte privado y exposición original
 
+## Actualización de acceso real · 13/12
+
+La transferencia se completó por navegador autenticado tras intervención del
+fundador. Los tres archivos completos coinciden, por tamaño y SHA-256, con
+los metadatos de Drive consultados por separado. Los originales permanecen
+intactos. La fragmentación de #296 sigue como alternativa reutilizable; no
+fue necesaria para esta recuperación. El bloqueo actual es la admisión y la
+preparación, no la ausencia de archivos. No se generaron predicciones ni
+referencias semánticas TEST.
+
+El recorrido completo acredita 7.632 cuadros, recuentos declarados coincidentes,
+PTS estrictamente crecientes y ninguna marca de cuadro corrupto del decodificador.
+Cada fuente tiene una pista H.264 3840×2160, sin audio, base temporal 1/600
+y orientación de presentación −90°.
+
+| Partición declarada | Cuadros decodificados | Segmentos de hasta 256 cuadros |
+|---|---:|---:|
+| TRAIN | 2.893 | 12 |
+| DEV | 2.416 | 10 |
+| TEST | 2.323 | 10 |
+
+El plan incluye todos los índices una sola vez. Las 29 costuras abarcan
+1.208.333.330 ns entre cuadros y se conservan explícitamente. Esto es
+contabilidad temporal técnica: la cobertura revisada de acciones y la continuidad
+física todavía no están adjudicadas. No se fabrican referencias a partir del plan.
+Los inicios de los 32 segmentos caben en el límite first≤4.096; el bloqueo
+comprobado es parentesco repetido y orientación en #290, no ese límite para
+estas fuentes concretas.
+
+No se han creado BGR ni derivados de vídeo. A 1280×720, los 7.632 BGR
+sumarían 21.100.953.600 B (19,65 GiB antes de deduplicación), más metadatos
+y copias de vídeo. Se evita materializar esa expansión mientras no esté
+acordado el plan. Recorrido técnico único en Linux x86_64/Python 3.12.16
+y PyAV 19.1.0: 233,968 s de pared, 233,788 s de CPU y RSS máximo del
+proceso 113.872.896 B. No incluye descarga, hash previo, inferencia ni
+productor físico; no valida el presupuesto Aorus ni acredita ahorro comparativo.
+
+El diagnóstico técnico privado conserva ticks y base racional de todos los
+cuadros. La derivación de #290 rechaza orientación distinta de cero y repeticiones
+del original: no se elimina esa validación para admitir los archivos. Antes de
+entrenar requiere acuerdo R3 sobre normalización espacial explícita, mapas 1:1,
+segmentos y custodia. La revisión de grupos e independencia tampoco se deduce
+de un hash o de nombres TRAIN/DEV/TEST.
+
+DEC-S-LONG-SESSION **r2 propuesta** conserva r1 y añade normalización explícita
+de la orientación de presentación sin alterar número de cuadros, ticks ni
+deltas: registrar transformación espacial, dimensiones, huellas y correspondencia
+al original; contrastar todos los PTS y el cruce entre segmentos. Mantener el
+estado causal por original solo cuando exista soporte independiente; conservar
+en el denominador las omisiones, calentamiento y costuras. Miguel conserva
+implementación de importador/anotador/entrenamiento; Santiago custodia referencias
+y evaluación. Sin aceptación bilateral e implementación cotejada no se activa.
+
+Los apartados siguientes conservan la evidencia y límites de la candidatura
+anterior, incluido el estado de transferencia que tenía al publicarse #296.
+
 Estado 13/12/2026, #280. Candidatura R3 de transporte y auditoría offline;
 sin integración, nueva autorización de datos ni cambio de #288/#290.
 Las tres sesiones existentes están autorizadas para uso interno. La descarga
-directa supera el límite del conector de 256 MiB; el navegador alternativo
-carece de sesión autenticada. No se requieren nuevas grabaciones.
+directa supera el límite del conector de 256 MiB; la recuperación por navegador
+autenticado ya está acreditada arriba. No se requieren nuevas grabaciones.
 
 ## Transporte reversible, sin recodificación
 

@@ -186,7 +186,7 @@
   "last_review": {
     "date": "2026-12-13",
     "main_checked": "e90f6b76fa49a35a6b3318365f6202a39c05a5b4",
-    "branch": "feat/santiago-long-session-evaluation",
+    "branch": "docs/santi-real-intake-20261213",
     "integrated_before": 32,
     "integrated_after": 32,
     "prepared_points": 0,
@@ -202,15 +202,15 @@
       "C02",
       "T01"
     ],
-    "reason": "Candidatura R3: transporte privado reversible y auditoría independiente de segmentos largos. Sin nuevos criterios aceptados ni integración.",
-    "checks": "3563 aprobadas y 7 omitidas en suite completa, 114,64 s; 48 focales nuevas y 6464 contrastes exhaustivos de exposición. Generado >256 MiB recombinado exactamente en tres partes de hasta 128 MiB; recuperación/corrupciones/interrupción. Python 3.12.16 Linux con lock limpio, CLI sintética 12 s 300/58, Ruff, pip check y auditoría estricta del inventario completo sin vulnerabilidades conocidas. Sin vídeo real ni medida de calidad neuronal; CI remota y cotejo R3 pendientes.",
+    "reason": "Transferencia real resuelta: tres originales íntegros contra Drive y agenda técnica completa privada. Plan de 32 segmentos preparado, admisión R3 por orientación/parentesco y referencias TEST todavía pendientes. Sin nuevos criterios.",
+    "checks": "Tres tamaños y SHA-256 exactos contra metadatos de Drive. PyAV 19.1.0: 7632 cuadros, recuentos coincidentes, ticks/PTS crecientes, orientación -90, sin audio ni cuadros marcados corruptos; no certificado de EOF ni continuidad física. Plan: 32 segmentos, todos los índices una vez y 29 costuras conservadas. Sin nuevas pruebas de código: cinco rutas solo documentales sobre árbol de #296 con 3563/7 locales y 12/12 CI acreditados; CI del delta documental exigida.",
     "coordination": {
-      "notes": "RES-S-LONG-SESSION-20261213; DEC-S-LONG-SESSION r1 propuesta a Miguel en #280; admite revisar candidato sin cambiar sus rutas. Referencias TEST sin abrir; no duplicar entrenamiento. Progreso mide criterios, no PR ni pruebas."
+      "notes": "RES-S-REAL-INTAKE-20261213; #280 transferencia 7680662092 y propuesta DEC-S-LONG-SESSION r2 7680741668. No nuevas grabaciones, transformaciones, inferencia, entrenamiento ni scores TEST. Originales intactos y expediente técnico privado persistido; sin medios ni hashes privados en Git."
     },
     "remaining_blockers": [
-      "Transferir bytes de tres originales mediante acceso privado existente; fragmentador listo, no transferencia real acreditada",
-      "Acuerdo/cotejo R3 de admisión por segmentos #288/#290, continuidad causal y exposición completa; referencias TEST independientes selladas antes de consultar scores",
-      "Contraste neuronal/geometría/alternativas con entradas y referencias compatibles, calidad y recursos de host objetivo; T02–T04/I02 y criterios restantes siguen pendientes"
+      "Acuerdo y cotejo R3 de DEC-S-LONG-SESSION r2: orientación explícita, grupos/independencia, segmentos y continuidad/exposición; #296 conserva su cotejo pendiente",
+      "Referencias de acciones/exposición TEST todavía por adjudicar y sellar bajo custodia de Santiago antes de abrir scores; entrenamiento TRAIN/DEV a cargo de Miguel",
+      "Comparación de calidad y recursos con candidatos/entradas/referencias compatibles y host objetivo; criterios T02–T04/I02 y restantes pendientes"
     ]
   },
   "history": [
@@ -1901,6 +1901,36 @@
         "Transferir bytes de tres originales mediante acceso privado existente; fragmentador listo, no transferencia real acreditada",
         "Acuerdo/cotejo R3 de admisión por segmentos #288/#290, continuidad causal y exposición completa; referencias TEST independientes selladas antes de consultar scores",
         "Contraste neuronal/geometría/alternativas con entradas y referencias compatibles, calidad y recursos de host objetivo; T02–T04/I02 y criterios restantes siguen pendientes"
+      ]
+    },
+    {
+      "date": "2026-12-13",
+      "main_checked": "e90f6b76fa49a35a6b3318365f6202a39c05a5b4",
+      "branch": "docs/santi-real-intake-20261213",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "Transferencia real resuelta: tres originales íntegros contra Drive y agenda técnica completa privada. Plan de 32 segmentos preparado, admisión R3 por orientación/parentesco y referencias TEST todavía pendientes. Sin nuevos criterios.",
+      "checks": "Tres tamaños y SHA-256 exactos contra metadatos de Drive. PyAV 19.1.0: 7632 cuadros, recuentos coincidentes, ticks/PTS crecientes, orientación -90, sin audio ni cuadros marcados corruptos; no certificado de EOF ni continuidad física. Plan: 32 segmentos, todos los índices una vez y 29 costuras conservadas. Sin nuevas pruebas de código: cinco rutas solo documentales sobre árbol de #296 con 3563/7 locales y 12/12 CI acreditados; CI del delta documental exigida.",
+      "coordination": {
+        "notes": "RES-S-REAL-INTAKE-20261213; #280 transferencia 7680662092 y propuesta DEC-S-LONG-SESSION r2 7680741668. No nuevas grabaciones, transformaciones, inferencia, entrenamiento ni scores TEST. Originales intactos y expediente técnico privado persistido; sin medios ni hashes privados en Git."
+      },
+      "remaining_blockers": [
+        "Acuerdo y cotejo R3 de DEC-S-LONG-SESSION r2: orientación explícita, grupos/independencia, segmentos y continuidad/exposición; #296 conserva su cotejo pendiente",
+        "Referencias de acciones/exposición TEST todavía por adjudicar y sellar bajo custodia de Santiago antes de abrir scores; entrenamiento TRAIN/DEV a cargo de Miguel",
+        "Comparación de calidad y recursos con candidatos/entradas/referencias compatibles y host objetivo; criterios T02–T04/I02 y restantes pendientes"
       ]
     }
   ]
