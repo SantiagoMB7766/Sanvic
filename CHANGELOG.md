@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- #280: normalizador espacial independiente para matrices de presentación ortogonales completas, con permutación exacta de BGR y errores explícitos; cotejado con autorrotación FFmpeg sobre TRAIN. Sin activar admisión/entrenamiento ni modificar importador, lector o modelo.
 - #280: transferencia privada real completada; tres originales íntegros contra Drive y agenda técnica privada. Sigue pendiente admisión R3 por segmentos/orientación y referencias TEST separadas; sin entrenamiento nuevo.
 - #280: transporte privado reversible por partes de 128 MiB y auditor offline de segmentos en el reloj original; exposición en costuras/omisiones conservada. Candidatura R3, sin cambiar admisión #288/#290 ni entrenar con TEST.
 - #48/#52: recuperación privada del original y expediente candidato, integridad y 33/33 mapeos PTS exactos; sin nueva escena ni evidencia independiente de contacto físico.
