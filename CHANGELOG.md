@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- #280: editor local de intervalos, diagnóstico y mapa 1:1, borrador recuperable, export validado y referencias de test en custodia separada.
 - #280: inventario y receta de importación, tiempos por etapa y `--verify` del export temporal con replay ciego en proceso nuevo. Ensayo solo generado.
 - #288: importación local con `PhysicalVideoSource`, PTS e índices de origen, cortes explícitos, cobertura desconocida y test sin etiquetas.
 - #280: [entrada privada y cabeza temporal causal sobre DINOv2-Small](docs/ACTION_DINO.md); pendiente de clips autorizados y evaluación ciega.
