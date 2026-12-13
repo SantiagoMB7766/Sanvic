@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · consolidación autorizada R1/R2.** #289 integrada e2961780 y #295 564349a8 con árbol exacto y 12/12. Se reserva sincronización aditiva e integración #288/#293, manteniendo su alcance, código exacto y controles; sin cerrar pendientes R3 ni entrenar/abrir TEST. Confirmación del fundador: tres tomas independientes, unidad de grabación por partición; no diversidad/contexto o continuidad certificadas.
+
 - **Santiago · mantenimiento #295 reservado.** Desajuste Ruff extra/lock comprobado explícitamente; pip check no valida por sí solo todos los extras, precisión publicada en #295. RES-S-RUFF-295-20261213, sin cambios de CI ni reglas.
 
 - **Santiago · retoma #296–#299 y cierre de PR por dependencias.** Corte f32a12d1, main e90f6b76. Respuesta Miguel 7681298386 acepta r2; #299 e684894b requiere cotejo real antes de admisión. Expediente privado técnico recuperado intacto; entorno temporal nuevo, originales recuperados desde la misma sesión privada para verificar sus bytes, sin abrir TEST ni scores. Reserva RES-S-CLOCK-REAL-20261213; sin resultados nuevos ni incremento de criterios al reservar.
