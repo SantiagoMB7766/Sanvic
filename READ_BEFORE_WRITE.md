@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-M-ACTION-CONSOLE-R1 ampliación**: reutilizar `frontend/src/review/Review.tsx`, `frontend/tests/action.spec.ts` (directorio real en lugar de e2e) y `frontend/scripts/openapi.py` para generar tipos opt-in. Sin cambios del servidor #284.
+
 - **RES-M-ACTION-CONSOLE-R1 activa · Miguel R3 #280** `feat/miguel-action-console-r1` sobre #284 dbec4999 (main cebee33). DEC-M-ACTION-DELIVERY r1: puente y arranque local sintético `sanvic/action_demo.py`, `tools/action_demo.py`, `tests/test_action_demo.py`, consola `frontend/src/{App.tsx,api,actions}`, `frontend/e2e`, configuración Playwright si precisa, README/CHANGELOG (entrada demo), docs/ACTION_DEMO.md. Ensayo focal navegador/API, cierre respaldado, negativos, reenvío/reinicio y revisión persistente; sin tocar #284, evaluación ni geometría. Cotejo independiente y autorización pendientes.
 
 Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
