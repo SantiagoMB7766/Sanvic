@@ -46,15 +46,29 @@ def fixture() -> tuple[Sample | Interruption, ...]:
             frame(3, SCORES[1]), frame(4, SCORES[1]), "cut", frame(5, None))
 
 
-def deliver(stream: Iterable[Sample | Interruption], post: Callable[[ActionEvent], int]) -> list[dict]:
+@dataclass(frozen=True)
+class DemoFixture:
+    clip: str
+    context: str
+    duration: int
+    profile: ActionTimeSettings
+    model_hash: str
+    profile_hash: str
+
+
+SYNTHETIC = DemoFixture(CLIP, CONTEXT, DURATION, PROFILE, SOURCE_HASH, PROFILE_HASH)
+
+
+def deliver(stream: Iterable[Sample | Interruption], post: Callable[[ActionEvent], int],
+            *, demo: DemoFixture = SYNTHETIC) -> list[dict]:
     """Keep local evidence, including non-deliveries, separate from API events."""
-    producer = ActionProducer(PROFILE, DURATION)
+    producer = ActionProducer(demo.profile, demo.duration)
     evidence = []
     for item in chain(stream, (None,)):
         if item is None:
             result = producer.finish()
         elif isinstance(item, Sample):
-            if item.ref.session_id != CLIP:
+            if item.ref.session_id != demo.clip:
                 raise ValueError("Unexpected demo clip")
             result = producer.update(item.ref, item.scores, previous_cell=item.cell)
         else:
@@ -72,8 +86,8 @@ def deliver(stream: Iterable[Sample | Interruption], post: Callable[[ActionEvent
             continue
         event = ActionEvent(
             schema_version=1, kind="observable_action", action="lift" if run.action.label == 0 else "place",
-            clip_id=CLIP, context_id=CONTEXT, duration_ns=str(DURATION), **row,
-            end_ns=str(result.interval.end_ns), model_sha256=SOURCE_HASH, profile_sha256=PROFILE_HASH,
+            clip_id=demo.clip, context_id=demo.context, duration_ns=str(demo.duration), **row,
+            end_ns=str(result.interval.end_ns), model_sha256=demo.model_hash, profile_sha256=demo.profile_hash,
             close_reason={"change": "class_change", "uncertain": "observed_background"}[run.reason],
         )
         evidence.append(dict(event.model_dump(), frames=frames, http=post(event)))

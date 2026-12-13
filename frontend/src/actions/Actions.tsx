@@ -17,7 +17,7 @@ export function Actions({ client, mayReview }: { client: Client; mayReview: bool
   }
   return <>
     <PageHeader label="Revisión local" title="Acciones observables"
-      description="Puntuaciones sintéticas. Intervalos con fin exclusivo, sin vídeo ni inferencia neuronal."
+      description="Demo con datos generados. Intervalos con fin exclusivo, sin acceso a vídeo ni inferencia en directo."
       actions={<Refresh loading={loading} onClick={() => reload('')} />} />
     {message && <Notice>{message}</Notice>}
     {error && <Notice error>{error}</Notice>}

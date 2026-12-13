@@ -50,13 +50,11 @@ el productor reinicia el segmentador en las discontinuidades. El campo
 `model_sha256` identifica la receta sintética y sus pares de puntuaciones,
 no pesos. `profile_sha256` identifica orden y parámetros.
 
-El único vínculo clip/contexto autorizado es el del fixture. No hay acceso
+Cada arranque habilita exclusivamente el vínculo de su fixture. No hay acceso
 a medios. La autorización se comprueba al admitir; retirar un vínculo no
 revoca por sí mismo la lectura histórica. Antes de resolver medios habrá que
-aplicar permisos y retención también en la resolución. Faltan un checkpoint
-temporal verificable para ambas clases (versión, procedencia, licencia y hash)
-y un clip con autorización comprobada y referencias ciegas. El futuro lector
-deberá acreditar PTS y cobertura y reiniciar también el estado del modelo.
+aplicar permisos y retención también en la resolución. Falta un ensayo real
+con sesiones autorizadas, tiempos y cobertura acreditados y referencias ciegas.
 Esta prueba no mide reconocimiento neuronal ni eficacia real.
 
 Ensayo reproducible en estado desechable, tras el build y con Chromium
@@ -70,3 +68,27 @@ npm --prefix frontend run test:e2e -- action.spec.ts
 El primero incluye fondo, hueco, EOF, reset y cambio de clase. El segundo
 arranca dos procesos sucesivos y comprueba la revisión en navegador, el ID,
 la precisión de los tiempos y la auditoría única.
+
+## Replay neuronal generado, opt-in
+
+Desde `feat/miguel-action-console-r1`, tras generar y verificar el paquete de
+símbolos con la [receta de #288](https://github.com/SantiagoMB7766/Sanvic/pull/288)
+en su propio checkout, usar `OUT` absoluto de **ese ensayo generado**:
+
+```sh
+.venv/bin/python -m tools.action_demo --generated "$OUT"
+# Prueba de ambos arranques, con estado temporal:
+SANVIC_GENERATED_280="$OUT" npm --prefix frontend run test:e2e -- action.spec.ts
+```
+
+Solo se admite el `blind.json` exacto del ensayo (`0fb5c6d8…fafeca8c1`),
+que fija `head.json` y el mapa de c3. Otro entorno numérico o versión
+puede producir bytes distintos: no cambiar la huella para forzar la entrada.
+No se leen imágenes, referencias ni pesos. El productor vuelve a procesar
+las decisiones y puntuaciones admitidas de ese fixture; no se envían
+directamente los intervalos del JSON. Orden lift/place/background, ventana
+5, umbrales 0,70/0,20, mínimo 200 ms y dos observaciones, máximo 250 ms.
+El modelo se identifica por el SHA-256 del export. Se conservan 20 celdas
+y se entregan dos cierres por fondo (bloques 0 y 1). Reset y EOF no
+entregan. Repetir con `generated.db` separada conserva la revisión.
+Esta vía no habilita paquetes de vídeos reales ni resolución de medios.

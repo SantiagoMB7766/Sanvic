@@ -13,16 +13,19 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 import uvicorn
 
-from sanvic.action_demo import CLIP, CONTEXT, Sample, deliver, fixture
+from sanvic.action_demo import SYNTHETIC, Sample, deliver, fixture
 from sanvic.action_events import ActionEvent
 from sanvic.backend.api import create_app
 from sanvic.backend.config import Settings
+from tools.action_dino_demo import generated
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state", type=Path, default=Path.home() / ".sanvic-action-demo")
+    parser.add_argument("--generated", type=Path, help="Pinned generated #288 output only")
     args = parser.parse_args()
+    demo, stream = generated(args.generated) if args.generated else (SYNTHETIC, fixture())
     state = args.state
     state.mkdir(mode=0o700, exist_ok=True)
     if state.is_symlink() or state.stat().st_uid != os.getuid() or state.stat().st_mode & 0o077:
@@ -38,10 +41,10 @@ def main() -> None:
             "--identity", "writer:ingest", "--identity", "reader:reader",
             "--identity", "reviewer:reviewer", "--identity", "audit:admin",
         ]))
-        settings = Settings(state / "actions.db", credentials, action_contexts=((CLIP, CONTEXT),))
+        database = "generated.db" if args.generated else "actions.db"
+        settings = Settings(state / database, credentials, action_contexts=((demo.clip, demo.context),))
         app = create_app(settings)
         app.mount("/", StaticFiles(directory=dist, html=True))
-        stream = fixture()
         with TestClient(app, base_url="http://127.0.0.1") as api:
             def post(event: ActionEvent) -> int:
                 response = api.post("/api/v1/action-events", json=event.model_dump(),
@@ -49,7 +52,7 @@ def main() -> None:
                 response.raise_for_status()
                 return response.status_code
 
-            print(json.dumps({"synthetic": deliver(stream, post),
+            print(json.dumps({"generated" if args.generated else "synthetic": deliver(stream, post, demo=demo),
                               "coverage_ns": [[str(s.cell.start_ns), str(s.cell.end_ns)]
                                               for s in stream if isinstance(s, Sample) and s.cell]}))
         access = Path(work) / "access.json"
