@@ -1,8 +1,12 @@
 # Historial
+
+Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificación del paquete generado desde #289.
+
 ## En desarrollo
 - #280: inventario y receta de importación, tiempos por etapa y `--verify` del export temporal con replay ciego en proceso nuevo. Ensayo solo generado.
 - #288: importación local con `PhysicalVideoSource`, PTS e índices de origen, cortes explícitos, cobertura desconocida y test sin etiquetas.
 - #280: [entrada privada y cabeza temporal causal sobre DINOv2-Small](docs/ACTION_DINO.md); pendiente de clips autorizados y evaluación ciega.
+- Desarrollo: alinear Ruff 0.17.7 del extra `quality` con hashes del lock y documentación; conservar las demás versiones y reglas de análisis.
 - #48/#52: recuperación privada del original y expediente candidato, integridad y 33/33 mapeos PTS exactos; sin nueva escena ni evidencia independiente de contacto físico.
 - #48/#52: concilia cierre #273, conformidad condicional de la alternativa física y recuperación del expediente existente; sin nuevas escenas, validaciones ni criterios.
 - #52: [cotas exactas de revisión parcial](docs/OFFLINE_REVIEW_BOUNDS.md), utilidad estadística offline con proporciones micro/macro y cobertura; sin cambios operativos.
