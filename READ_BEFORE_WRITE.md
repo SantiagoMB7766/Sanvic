@@ -1,6 +1,6 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
-- **RES-M-280-EXPORT activa · Miguel R2 análisis de solo lectura** sobre origin/main e2f2c6a, sin rama de código ni rutas exclusivas. Verificar una fuente temporal ligera, derechos, adaptación causal y receta de export privado en #280; sin adquisición de medios, ejecución de modelos ni cambios de contrato. Disjunto de secuencias de Santiago.
+- **RES-M-280-EXPORT liberada** · [receta A0-r1](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7670863436). REQ-M-ACTION-INPUT-13 sigue abierta; alternativa al export adaptado: base autenticada y train/dev autorizados con intervalos y fondo revisado para producirlo. Test separado.
 
 - **RES-M-ACTION-INPUT-13 liberada · REQ-M-ACTION-INPUT-13 abierta → Miguel (artefacto y acceso), Santiago (evaluación ciega).** Para desbloquear solo el ensayo neuronal r1 [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7670793300), facilitar por canal privado export temporal lift/place con procedencia/licencia, perfil y SHA-256 contrastable, clip autorizado con PTS/cortes/soporte y paquete separado al evaluador con intervalos y exposición revisada. Verificar bytes, permisos y correspondencia temporal antes del ensayo; productor sin acceso a etiquetas. No bloquea cotejo #285. Sin reserva de código.
 
