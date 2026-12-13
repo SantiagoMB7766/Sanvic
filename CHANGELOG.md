@@ -3,6 +3,7 @@
 Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificación del paquete generado desde #289.
 
 ## En desarrollo
+- Desarrollo: alinear Ruff 0.17.7 del extra `quality` con hashes del lock y documentación; conservar las demás versiones y reglas de análisis.
 - #48/#52: recuperación privada del original y expediente candidato, integridad y 33/33 mapeos PTS exactos; sin nueva escena ni evidencia independiente de contacto físico.
 - #48/#52: concilia cierre #273, conformidad condicional de la alternativa física y recuperación del expediente existente; sin nuevas escenas, validaciones ni criterios.
 - #52: [cotas exactas de revisión parcial](docs/OFFLINE_REVIEW_BOUNDS.md), utilidad estadística offline con proporciones micro/macro y cobertura; sin cambios operativos.
