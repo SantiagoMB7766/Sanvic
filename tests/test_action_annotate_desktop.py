@@ -9,6 +9,24 @@ from tests.test_action_dino_generated import generate
 from tools.action_annotation import export, load
 
 
+def check_pending(editor, root: Path) -> None:
+    # A missing cell in the blind clip must not expose training labels.
+    editor.open(2)
+    editor.listing.selection_set(0)
+    editor.delete()
+    editor.open(0)
+    before = load(root/"annotation.json")
+    editor.pending()
+    assert editor.index == 2 and editor.i == editor.a == 0
+    assert "lift" not in editor.options and before == load(root/"annotation.json")
+    editor.seek(39)
+    editor.finish()
+    with patch("tkinter.messagebox.showinfo") as info:
+        editor.pending()
+        info.assert_called_once()
+    editor.open(0)
+
+
 def rehearse(root: Path) -> None:
     import tkinter as tk
 
@@ -51,6 +69,7 @@ def rehearse(root: Path) -> None:
     window.destroy()
     window = tk.Tk()
     editor = Editor(window, root, "producer")
+    check_pending(editor, root)
     editor.listing.selection_set(5)
     editor.edit()
     editor.seek(26)
@@ -69,6 +88,13 @@ def rehearse(root: Path) -> None:
     else:
         raise AssertionError("Missing video accepted")
     moved.rename(root/"c2.avi")
+    with (patch("tkinter.simpledialog.askstring", return_value="v1"),
+          patch("shutil.disk_usage") as usage,
+          patch("tkinter.messagebox.askyesno", return_value=False) as confirm):
+        usage.return_value.free = 1
+        editor.publish()
+        assert "Puede faltar espacio" in confirm.call_args.args[1]
+        assert not (root/"v1").exists()
     with (patch("tkinter.simpledialog.askstring", return_value="v1"),
           patch("tkinter.messagebox.askyesno", return_value=True),
           patch("tkinter.messagebox.showinfo")):

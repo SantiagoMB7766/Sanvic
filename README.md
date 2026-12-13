@@ -6,6 +6,7 @@ Prototipo de visión artificial local para investigar acontecimientos observable
 
 13/12 · [Anotación local de vídeo y custodia separada](docs/ACTION_ANNOTATION.md)
 (#280). Con Tk y PyAV opcional instalados, `.venv/bin/python -m tools.action_annotate "$HOME/Sanvic-anotacion"`.
+Pulsa **P** para buscar el primer hueco entre clips; comprueba el espacio antes de confirmar la versión.
 Ensayado con símbolos generados; faltan sesiones independientes autorizadas y cotejo R3.
 
 13/12 · [Candidato temporal levantar/depositar](docs/ACTION_DINO.md) (#280):

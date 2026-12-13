@@ -36,12 +36,16 @@ la exportación necesita espacio para copias de los vídeos y BGR sin comprimir.
    corresponda. **Corte**, **Reset** y **Sin cobertura** se ponen en el
    primer cuadro posterior, aunque el reloj siga. Adjudica los extremos
    dudosos como desconocidos; una acción no se puede cerrar a través de una
-   ruptura. **Pendiente** lleva al primer hueco. Doble clic en la lista para
+   ruptura. **P** lleva al primer hueco del clip o, si está completo, busca
+   en los siguientes y vuelve al principio. Omite el punto final opcional.
+   Doble clic en la lista para
    sustituir una marca (ajusta I, clase y O); selección simple para retirarla.
 4. Cada cambio confirmado reemplaza `annotation.json` de forma atómica.
    Repite el comando para retomar. Si moviste un vídeo, restaura los mismos
    bytes bajo el mismo nombre. **Exportar versión** → `v1` → confirma la
-   continuidad revisada entre cuadros donde no señalaste rupturas. Se comprueba
+   continuidad revisada entre cuadros donde no señalaste rupturas. Antes de
+   confirmar, compara el máximo para copias y BGR con el espacio libre. Deja
+   margen para metadatos y otros procesos; cancela si no cabe. Se comprueba
    el soporte causal de cinco cuadros, se vuelven a leer las fuentes y se
    ejecutan `import_clips` y `validate`. Solo se publica un lote completo.
    Si falta una clase, comprueba los primeros cuatro cuadros tras cada
