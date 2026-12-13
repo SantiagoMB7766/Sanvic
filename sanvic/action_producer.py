@@ -41,17 +41,20 @@ class ActionProducer:
         self._segmenter = ActionTimeSegmenter(settings)
         self._clip_session: str | None = None
         self._previous: ObservationRef | None = None
+        self._last_clip_pts: int | None = None
         self._block_index = 0
         self._finished = False
 
     def _boundary(self, ref: ObservationRef, cell: Interval | None) -> Boundary | None:
         if self._clip_session is not None and ref.session_id != self._clip_session:
             return "session_mixed"
+        if self._last_clip_pts is not None and ref.timestamp_ns <= self._last_clip_pts:
+            return "timestamp_conflict"
         previous = self._previous
         if previous is None:
             return None
         elapsed = ref.timestamp_ns - previous.timestamp_ns
-        if elapsed <= 0 or ref.frame_index <= previous.frame_index:
+        if ref.frame_index <= previous.frame_index:
             return "timestamp_conflict"
         if ref.frame_index != previous.frame_index + 1:
             return "frame_omitted"
@@ -102,15 +105,17 @@ class ActionProducer:
         if boundary in ("session_mixed", "timestamp_conflict"):
             return interrupted
         self._clip_session = ref.session_id
+        self._last_clip_pts = ref.timestamp_ns
+        if scores is not None:
+            best, second = sorted(scores, reverse=True)
+            if best < self._settings.min_score or best - second < self._settings.min_margin:
+                return self._break("uncertain_scores") or interrupted
+
         update = self._segmenter.update(ref, scores)
         self._previous = ref
         run = update.completed
         if run is None:
             return interrupted
-        if scores is not None and run.reason == "uncertain":
-            abstention = ActionAbstention(self._block_index, run, "uncertain_scores")
-            self._break("uncertain_scores")
-            return abstention
         return ActionCandidate(self._block_index, run, Interval(run.action.first.timestamp_ns, ref.timestamp_ns))
 
     def finish(self) -> ActionAbstention | None:

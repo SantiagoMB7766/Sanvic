@@ -68,3 +68,46 @@ def test_change_closes_first_action_and_cut_separates_later_block():
     assert second.block_index == first.block_index + 1
     assert second.run.action.label == 1
     assert second.interval == Interval(BASE + 300, BASE + 500)
+
+
+@pytest.mark.parametrize("scores", [(.9, .9), (.1, .1)])
+def test_uncertain_observation_breaks_block_after_completed_action(scores):
+    engine = producer()
+    feed(engine, 0, 0, (.9, .1))
+    feed(engine, 1, 100, (.9, .1), 0)
+    first = feed(engine, 2, 200, None, 100)
+    assert isinstance(first, ActionCandidate)
+
+    assert feed(engine, 3, 250, scores, 200) is None
+    assert feed(engine, 4, 300, (.1, .9), 250) is None
+    assert feed(engine, 5, 400, (.1, .9), 300) is None
+    next_action = feed(engine, 6, 500, None, 400)
+    assert isinstance(next_action, ActionCandidate)
+    assert next_action.block_index == first.block_index + 1
+    assert next_action.interval == Interval(BASE + 300, BASE + 500)
+
+
+@pytest.mark.parametrize("break_stream", [
+    lambda e: feed(e, 3, 150, None),
+    lambda e: e.interrupt("cut"),
+    lambda e: e.interrupt("reset"),
+    lambda e: feed(e, 3, 250, None, 200, session="other"),
+])
+def test_break_cannot_reopen_clip_pts_already_observed(break_stream):
+    engine = producer()
+    feed(engine, 0, 0, (.9, .1))
+    feed(engine, 1, 100, (.9, .1), 0)
+    first = feed(engine, 2, 200, None, 100)
+    assert isinstance(first, ActionCandidate)
+
+    assert break_stream(engine) is None
+    assert feed(engine, 4, 0, (.1, .9)) is None
+    assert feed(engine, 5, 100, (.1, .9), 0) is None
+    assert feed(engine, 6, 200, None, 100) is None
+    assert feed(engine, 7, 220, (.1, .9)) is None
+    assert feed(engine, 8, 320, (.1, .9), 220) is None
+    next_action = feed(engine, 9, 420, None, 320)
+    assert isinstance(next_action, ActionCandidate)
+    assert next_action.interval == Interval(BASE + 220, BASE + 420)
+    assert next_action.block_index > first.block_index
+    assert engine.finish() is None
