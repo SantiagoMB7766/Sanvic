@@ -52,8 +52,8 @@ def _boundary(previous: dict | None, frame: dict) -> str | None:
     return None
 
 
-def validate(clips: list[dict]) -> None:
-    """Check all splits and usable support before opening any frame."""
+def inspect_clips(clips: list[dict], *, before_decode: bool = False) -> tuple[dict[str, set[str]], bool]:
+    """Validate structure and report available support even for partial imports."""
     owners = {}
     seen = set()
     support = {"train": set(), "dev": set()}
@@ -83,7 +83,7 @@ def validate(clips: list[dict]) -> None:
             keys = "index pts edge status"
             valid = isinstance(frame, dict) and frame.get("status") == "ok"
             if valid:
-                keys += " sha256 height width"
+                keys += " height width" if before_decode else " sha256 height width"
                 if split != "test":
                     keys += " target"
             _fields(frame, keys)
@@ -103,11 +103,12 @@ def validate(clips: list[dict]) -> None:
                 if frame["status"] not in ("absent", "ambiguous", "occlusion", "error"):
                     raise ValueError("Invalid observation")
                 continue
-            digest = frame["sha256"]
-            if not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
-                raise ValueError("Invalid frame digest")
-            if owners.setdefault(("frame", digest), split) != split:
-                raise ValueError("Split leakage")
+            if not before_decode:
+                digest = frame["sha256"]
+                if not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
+                    raise ValueError("Invalid frame digest")
+                if owners.setdefault(("frame", digest), split) != split:
+                    raise ValueError("Split leakage")
             if any(type(frame[k]) is not int or not 16 <= frame[k] <= 1920
                    for k in ("width", "height")):
                 raise ValueError("Invalid dimensions")
@@ -119,6 +120,12 @@ def validate(clips: list[dict]) -> None:
                     raise ValueError("Unreviewed target")
                 if length >= WINDOW:
                     support[split].add(frame["target"])
+    return support, blind_window
+
+
+def validate(clips: list[dict]) -> None:
+    """Check all splits and usable support before opening any frame."""
+    support, blind_window = inspect_clips(clips)
     for split, labels in support.items():
         if labels != TARGETS.keys():
             raise ValueError(f"{split} missing usable windows: {sorted(TARGETS.keys() - labels)}")

@@ -48,6 +48,62 @@ torch 2.15.0, transformers 5.27.0, safetensors 0.8.0, NumPy 2.5.5,
 OpenCV 4.14.0), sin red. Conservar commit, plataforma, lock y versiones
 con el expediente. El lock de desarrollo normal basta para validar el JSON.
 
+## Importar vídeo local
+
+Desde el checkout con el entorno de desarrollo del lock, sin pesos:
+
+```bash
+python -m pytest -q tests/test_action_dino_import.py::test_generated_cut
+```
+
+La prueba genera tres AVI FFV1 temporales de 12 cuadros a 10 Hz. En test
+el salto visual y el corte declarado coinciden al entrar en el índice 76.
+Verifica los BGR con `_pixels`, índices 70..81, origen declarado 2⁵³+1 ns,
+las dos secuencias de seis cuadros y la admisión del lote por `validate`.
+Es una prueba de transporte con mapa de origen simulado, sin inferencia.
+
+Para material autorizado, preparar en privado `input.json` junto a los vídeos
+locales de confianza. Ejemplo de formato para un vídeo de tres cuadros
+(sustituir el digest por el SHA-256 del archivo completo):
+
+```json
+[{"clip":"c1","session":"s1","group":"g1","split":"test","permit":"approved:test",
+  "video":"v1.avi","sha256":"<sha256>","width":64,"height":48,"duration":"7300000000",
+  "frames":[{"index":70,"pts":"7000000000"},
+            {"index":71,"pts":"7100000000","edge":"cut"},
+            {"index":72,"pts":"7200000000"}]}]
+```
+
+```bash
+umask 077
+python -m tools.action_dino_import "$PRIVATE/input.json" "$PRIVATE/batch"
+# Solo para un lote completo con soporte en las tres particiones:
+python -m tools.action_dino_lab "$PRIVATE/batch/clips.json"
+```
+
+- Salida nueva, fuera de Git. Se admiten lotes parciales para inspección;
+  importar no acredita soporte para entrenar. Cada AVI, MOV, MP4 o MKV se
+  lee entero una vez por el decodificador, sin selección ni remuestreo.
+  Máximo 256 cuadros por vídeo y 2 764 800 bytes BGR por cuadro según
+  `PhysicalVideoSource`. El digest vincula el fichero al plan; conservar
+  el mapa y la autorización por separado. No modificar fuentes durante la lectura.
+- Una fila por cuadro en orden de reproducción. Aportar índice y PTS exactos
+  del original en ns, y `duration` como límite exclusivo en ese mismo reloj.
+  Solo para cotejar la reproducción desde cero se resta el primer PTS con
+  enteros. El lector compara posiciones de OpenCV redondeadas a ns; no
+  autentica el origen, el EOF ni la continuidad. No usar FPS para rellenar
+  tiempos. Sin mapa fiable o ante discrepancia no importar el clip.
+- Primera entrada `start`; las demás sin `edge` quedan `uncovered`.
+  Declarar `cut` en el primer cuadro tras cada corte. Usar `covered` solo
+  con respaldo independiente: pasa a `uncovered` si falta un índice, hay
+  más de 250 ms o algún extremo no es `ok`. No se detectan cortes por imagen.
+- `status` por defecto `ok`. En train/dev añadir, por ejemplo,
+  `"target":"lift"` a cada cuadro `ok`; si no se puede adjudicar, indicar
+  `"status":"ambiguous"` sin etiqueta. En test, entregar al importador
+  únicamente el plan técnico ciego. Se rechazan etiquetas y campos extra.
+  Santiago conserva referencias y exposición revisada en su expediente
+  privado; este comando no lo lee ni lo genera.
+
 ## Entrada privada
 
 `clips.json`: lista JSON UTF-8 de hasta 64 clips, 256 observaciones por clip,
@@ -69,8 +125,8 @@ con el expediente. El lock de desarrollo normal basta para validar el JSON.
   después de cotejar autorización para ese uso, derivados, acceso y retención.
   La marca no prueba consentimiento. Se rechazan cruces por sesión, grupo o
   digest de cuadro; comprobar también parentesco de fuentes manualmente.
-- Lector autorizado externo: preservar mapa al original, duración y PTS
-  **del clip** en ns decimales canónicos, índices enteros de origen,
+- Preservar mapa al original, límite temporal y PTS
+  en ns decimales canónicos, índices enteros de origen,
   estrictamente crecientes. Sin interpolar ni ordenar a posteriori.
   `edge` describe la entrada al cuadro: `start` al inicio, `covered` solo
   con respaldo independiente de la celda anterior completa, `cut`, `reset`
