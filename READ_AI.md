@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · entrada #280 13/12.** [Inventario y lectura](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7670793300) #285 3427eb81: montaje Y17, 36/36 PTS de reproducción → ObservationRef, 35 separaciones, sin captura continua ni ensayo neuronal. REQ-M-ACTION-INPUT-13. Sin acceso a Drive aquí. Main cebee33d; lectura completa por script y revisión dirigida de ambas memorias 74f594f (483180/320474 B) y b354400 (483635/320474 B, reserva propia), igualdad remota al cierre.
+
 - **Miguel · #280 demo sintética 13/12.** [#285](https://github.com/SantiagoMB7766/Sanvic/pull/285) borrador `3427eb81b4c3964ea1d28f157e69a1914e5d0f99` sobre #284 dbec4999, main cebee33. `.venv/bin/python -m tools.action_demo` tras build: Chromium 1,9 s, levantar con PTS >2^53, HTTP 201/200, mismo ID, revisión 1 y una auditoría tras reinicio. Corte sin cierre conserva abstención; fondo/hueco cero altas. 3490/7 Python, 17 web, 11 navegador, controles locales correctos, CI en curso. Sin inferencia, medios ni activación. REQ-M-ACTION-CONSOLE-R1. Coordinación: lectura inicial completa por script y revisión dirigida 57b3459 (480243/317102 bytes), reservas 48485a7/08c67d0; incremental 349fb5c +4/+3 líneas verificadas byte a byte (consolidación, concurrencia condicional y cotejo API de Santiago).
 
 Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
