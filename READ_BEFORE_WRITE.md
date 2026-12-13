@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-M-280-OP · precisión de ramas** Miguel: la guía R1 va separada en docs/miguel-280-run desde e90f6b76 (docs/ACTION_RUN.md, enlaces README/CHANGELOG). Receta solo para sello generado en segundo checkout #289. Sin cambios en ramas ajenas.
+
 - **RES-M-280-OP activa · Miguel 13/12** main e90f6b76 → #288 a8534c11 → #290 6794f0c, feat/miguel-280-check. R2 diagnóstico local de versión terminada (tools/action_check.py, tests/test_action_check.py, docs/ACTION_ANNOTATION.md, README, CHANGELOG), aceptar versión válida y detectar faltantes/alteración sin escribir. R1 guía docs/ACTION_RUN.md, enlaces desde README/CHANGELOG. Composición #284/#285/#289 solo lectura, instalación y recuperación con generados, propuesta R3 contexto en #280; sin alterar contratos, custodia, persistencia ni integración.
 
 - **RES-M-280-ANNOT liberada · Miguel R3 13/12 · REQ-M-280-ANNOT-R3 abierta → Santiago.** [#290](https://github.com/SantiagoMB7766/Sanvic/pull/290) `6794f0c478a6391251e5a188929dfbaea3a87943` sobre #288 a8534c11 (main e90f6b76). Cotejar privacidad, aislamiento de test, recuperación, identidad/mapas/cortes y consumo de referencias #289 en ese head; confirmar con evidencia o divergencia reproducible antes de integrar. [#280: Tk 128 cuadros, 20 marcas, reimport idéntico, 3543/7, límites](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7673512505). CI iniciada, sin merge. REQ-M-ACTION-INPUT-13 sigue abierta; no bloquea ensayo generado.
