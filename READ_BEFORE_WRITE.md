@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-M-280-E2E ampliación 13:06 UTC** · Miguel R3 #285 misma rama/base: incluir sanvic/action_demo.py, tools/action_demo.py, docs/ACTION_DEMO.md, frontend/tests/action.spec.ts, README.md, CHANGELOG.md para reutilizar entrega con fixture neuronal generado exacto opt-in; solo hashes fijados, sin admisión libre ni cambio HTTP. #288 recarga y medición dentro de laboratorio existente. Cotejo antes de integrar.
+
 - **RES-M-280-E2E activa 2026-12-13 13:03 UTC · Miguel #280** main e90f6b76. #288 feat/miguel-280-dino 3d5a8b9 R2: tools/action_dino_{import,lab}.py, tests/test_action_dino*.py, docs/ACTION_DINO.md, README.md, CHANGELOG.md; validar lote generado, sellado y receta. R3 composición temporal solo local con #289 6612528e, #284 b4385f86 y #285 3427eb81; si falta unión, tools/action_dino_demo.py y tests/test_action_dino_demo.py en feat/miguel-action-console-r1, sin cambiar r1, permisos, API ni evaluador. Control tras ensayo antes de publicar. Sin merge.
 
 - **RES-M-284-SYNC liberada · Miguel R3** [#284 b4385f86](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7672113777) sobre e90f6b76, 12/12, parche exacto. Cotejo focal dbec4999 aplicable; borrador, integración sujeta a autorización y controles vigentes.
