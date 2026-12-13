@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · #284 sincronizada b4385f86** [evidencia #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7672113777). Mismos seis blobs y parche sobre e90f6b76, cotejo previo API aplicable, 12/12, sin integrar. Coordinación 51a74ca ambas completas por script (826188 B), revisión dirigida; delta RES-M-284-SYNC hasta 33cdf43 +2 líneas verificado byte a byte e igualdad al cierre.
+
 - **Miguel · importación #288 3d5a8b9 sobre e90f6b76** [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7671942143). PhysicalVideoSource → clips.json/BGR; 23 focales, 3538/7 locales, CI nueva en curso. Sin cambio de predicción #289, sin evidencia neuronal. Coordinación 0e143c1 ambas completas 825401 B por script, revisión dirigida; delta propio RES-M-288-IMPORT +4 líneas hasta ee059a8 verificado byte a byte, igualdad al cierre.
 
 - **Miguel · DINO temporal 1 #280** · [#288](https://github.com/SantiagoMB7766/Sanvic/pull/288) borrador 03c9cee sobre main e455bbf5. [Resultado](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7670984247): peso exacto #257 Apache-2.0 y carga verificados, 5 CLS ordenados, una cabeza causal, entrada privada y sellado preparados. Sin clips autorizados, ajuste, export ni métricas. 3518/7 locales, CI en curso. Coordinación completa f9113ce (810991 bytes) y 89f1e17 (815964 bytes), igualdad al cierre, RES-M-280-DINO y REQ-M-ACTION-INPUT-13.

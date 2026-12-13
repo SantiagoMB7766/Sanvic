@@ -1,6 +1,6 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
-- **RES-M-284-SYNC activa · Miguel 13/12 12:15 UTC R3 #280.** Sincronizar solo feat/miguel-actions-api-r1 dbec4999 con main e90f6b76. Conservar exactos sanvic/action_events.py, sanvic/backend/{api,config,schemas,storage}.py y tests/test_action_api.py. Comprobar equivalencia de parche, dependencias y CI del head antes de relevo. Sin cambios funcionales, #285/#288 ni integración en main.
+- **RES-M-284-SYNC liberada · Miguel R3** [#284 b4385f86](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7672113777) sobre e90f6b76, 12/12, parche exacto. Cotejo focal dbec4999 aplicable; borrador, integración sujeta a autorización y controles vigentes.
 
 - **RES-M-288-IMPORT liberada · Miguel R2** [#288](https://github.com/SantiagoMB7766/Sanvic/pull/288) `3d5a8b9`. [Entrada verificada con vídeo generado](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7671942143). REQ-M-ACTION-INPUT-13 permanece abierta; sin acceso a referencias de test ni inferencia.
 
