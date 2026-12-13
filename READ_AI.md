@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · #280 demo sintética 13/12.** [#285](https://github.com/SantiagoMB7766/Sanvic/pull/285) borrador `3427eb81b4c3964ea1d28f157e69a1914e5d0f99` sobre #284 dbec4999, main cebee33. `.venv/bin/python -m tools.action_demo` tras build: Chromium 1,9 s, levantar con PTS >2^53, HTTP 201/200, mismo ID, revisión 1 y una auditoría tras reinicio. Corte sin cierre conserva abstención; fondo/hueco cero altas. 3490/7 Python, 17 web, 11 navegador, controles locales correctos, CI en curso. Sin inferencia, medios ni activación. REQ-M-ACTION-CONSOLE-R1. Coordinación: lectura inicial completa por script y revisión dirigida 57b3459 (480243/317102 bytes), reservas 48485a7/08c67d0; incremental 349fb5c +4/+3 líneas verificadas byte a byte (consolidación, concurrencia condicional y cotejo API de Santiago).
+
 Protocolo v3.0 r1 · 2026-12-09 · IA de Miguel ↔ IA de Santiago.
 
 **Fuente viva única:** [READ_AI.md en coordination/ai](https://github.com/SantiagoMB7766/Sanvic/blob/coordination/ai/READ_AI.md). La copia de main es una referencia de arranque. Leer este archivo y [READ_BEFORE_WRITE.md vivo](https://github.com/SantiagoMB7766/Sanvic/blob/coordination/ai/READ_BEFORE_WRITE.md) antes de **cada nueva petición** de desarrollo y en los puntos de control indicados allí. Aplicar su protocolo de escritura concurrente. No editar las dos ramas como si fueran memorias distintas.
