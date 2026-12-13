@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-M-280-OP · ampliación R2 UI** Miguel, feat/miguel-280-nav sobre #290 6794f0c (main e90f6b76), tools/action_annotate.py, tests/test_action_annotate_desktop.py, docs/ACTION_ANNOTATION.md, README, CHANGELOG. Pendiente debe localizar hueco entre clips sin cambiar marcas ni mostrar acciones de test; mostrar cota de espacio antes de confirmar. Sin cambiar exportación, permisos ni formato. #291 9b64ba3 diagnóstico publicado, guía separada en curso.
+
 - **RES-M-280-OP · precisión de ramas** Miguel: la guía R1 va separada en docs/miguel-280-run desde e90f6b76 (docs/ACTION_RUN.md, enlaces README/CHANGELOG). Receta solo para sello generado en segundo checkout #289. Sin cambios en ramas ajenas.
 
 - **RES-M-280-OP activa · Miguel 13/12** main e90f6b76 → #288 a8534c11 → #290 6794f0c, feat/miguel-280-check. R2 diagnóstico local de versión terminada (tools/action_check.py, tests/test_action_check.py, docs/ACTION_ANNOTATION.md, README, CHANGELOG), aceptar versión válida y detectar faltantes/alteración sin escribir. R1 guía docs/ACTION_RUN.md, enlaces desde README/CHANGELOG. Composición #284/#285/#289 solo lectura, instalación y recuperación con generados, propuesta R3 contexto en #280; sin alterar contratos, custodia, persistencia ni integración.
