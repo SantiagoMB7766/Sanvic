@@ -1,6 +1,6 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
-- **RES-M-280-DINO activa** · Miguel R2 offline #280, `feat/miguel-280-dino` desde main e2f2c6a4. Verificar peso/licencia #257 y disponibilidad autorizada; preparar entrada por sesión, cabeza causal única, receta y regresiones de discontinuidad/ceguera. `tools/action_dino_lab.py`, `tests/test_action_dino_lab.py`, `docs/ACTION_DINO.md`, notas README/CHANGELOG. Sin tocar productor, evaluación ni contratos. Aceptación: impedir cruces, abstener ante pérdida y documentar insumos/resultado.
+- **RES-M-280-DINO liberada** · Miguel R2 [#288](https://github.com/SantiagoMB7766/Sanvic/pull/288) `03c9cee`. REQ-M-ACTION-INPUT-13 sigue abierta: base DINO verificada, faltan tres sesiones/grupos independientes autorizados train/dev/test y referencias ciegas separadas para Santiago, [escenas y condiciones](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7670984247). Bloquea ajuste y evaluación, no cotejo #285.
 
 - **RES-M-280-EXPORT liberada** · [receta A0-r1](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7670863436). REQ-M-ACTION-INPUT-13 sigue abierta; alternativa al export adaptado: base autenticada y train/dev autorizados con intervalos y fondo revisado para producirlo. Test separado.
 
