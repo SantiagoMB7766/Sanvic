@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-M-288-IMPORT activa · Miguel 2026-12-13 11:30 UTC R2 #280/#288.** feat/miguel-280-dino 03c9cee, sincronizar con main e90f6b76. tools/action_dino_import.py, tests/test_action_dino_import.py, docs/ACTION_DINO.md, README.md, CHANGELOG.md. Adaptador privado PhysicalVideoSource → clips.json/BGR sin cambiar contratos, lector, #289 ni modelo. Verificar vídeo generado, índices/PTS originales, corte explícito, desconocidos y test ciego. Control antes de publicación; sin medios reales ni merge de PR.
+
 - **RES-M-280-DINO liberada** · Miguel R2 [#288](https://github.com/SantiagoMB7766/Sanvic/pull/288) `03c9cee`. REQ-M-ACTION-INPUT-13 sigue abierta: base DINO verificada, faltan tres sesiones/grupos independientes autorizados train/dev/test y referencias ciegas separadas para Santiago, [escenas y condiciones](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7670984247). Bloquea ajuste y evaluación, no cotejo #285.
 
 - **RES-M-280-EXPORT liberada** · [receta A0-r1](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7670863436). REQ-M-ACTION-INPUT-13 sigue abierta; alternativa al export adaptado: base autenticada y train/dev autorizados con intervalos y fondo revisado para producirlo. Test separado.
