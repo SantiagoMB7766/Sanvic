@@ -1,8 +1,15 @@
 # Sanvic
 
+[Demo de acciones #280: arranque, anotación, recuperación y entrega generada](docs/ACTION_RUN.md) · checkouts experimentales separados.
+
 Prototipo de visión artificial local para investigar acontecimientos observables en vídeo. Proyecto empresarial y base de investigación del TFG de Matemáticas e Ingeniería de Software.
 
 ## Estado actual — 12 de diciembre de 2026
+
+13/12 · [Candidato temporal levantar/depositar](docs/ACTION_DINO.md) (#280):
+importación, ajuste DINOv2 congelado con cabeza causal, exportación y recarga
+comprobados con símbolos generados, sin eficacia real medida. Siguiente paso: aportar
+sesiones autorizadas independientes de ajuste, desarrollo y prueba ciega.
 
 **12/12 · recuperación privada confirmada.** #274 integrada en `cda9f2f`, 12/12 controles y árbol exacto. El acceso directo al original permitió localizar los 23 archivos en la raíz de Mi unidad y recuperar el expediente candidato. [Cotejo de procedencia y PTS](docs/PHYSICAL_DEMO_MINIMAL.md#recuperación-confirmada-del-candidato-12122026): hashes coincidentes con expediente, 33/33 mapeos temporales exactos, derivado de un solo stream vídeo. La imagen muestra desplazamiento transversal, no certifica contacto/apoyo ni continuidad física. Falta referencia independiente, cota externa y acuerdo de escena; no repetir Aorus. 8/25 (32 %), T02–T04/I02 pendientes.
 
