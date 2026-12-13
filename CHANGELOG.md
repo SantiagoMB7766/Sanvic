@@ -1,5 +1,6 @@
 # Historial
 ## En desarrollo
+- #280: inventario y receta de importación, tiempos por etapa y `--verify` del export temporal con replay ciego en proceso nuevo. Ensayo solo generado.
 - #288: importación local con `PhysicalVideoSource`, PTS e índices de origen, cortes explícitos, cobertura desconocida y test sin etiquetas.
 - #280: [entrada privada y cabeza temporal causal sobre DINOv2-Small](docs/ACTION_DINO.md); pendiente de clips autorizados y evaluación ciega.
 - #48/#52: recuperación privada del original y expediente candidato, integridad y 33/33 mapeos PTS exactos; sin nueva escena ni evidencia independiente de contacto físico.

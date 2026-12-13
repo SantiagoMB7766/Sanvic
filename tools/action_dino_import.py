@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 
-from tools.action_dino_lab import PROFILE, _fields, _ns, _unique, inspect_clips
+from tools.action_dino_lab import PROFILE, TARGETS, _fields, _ns, _unique, inspect_clips
 from tools.physical_video_source import PhysicalVideoSource
 
 
@@ -71,18 +71,18 @@ def import_clips(manifest: Path, output: Path) -> None:
     root = manifest.resolve().parent
     plans = [_plan(row, root) for row in rows]
     clips = [clip for clip, _ in plans]
-    inspect_clips(clips, before_decode=True)
+    support, blind = inspect_clips(clips, before_decode=True)
     owners = {}
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         stage = Path(tmp)
         for row, (clip, source) in zip(rows, plans, strict=True):
             path = root / row["video"]
             if not path.is_file():
-                raise ValueError("Missing video")
+                raise ValueError(f"Missing video: clip {clip['clip']}")
             with path.open("rb") as stream:
                 digest = file_digest(stream, "sha256").hexdigest()
             if digest != row["sha256"]:
-                raise ValueError("Video mismatch")
+                raise ValueError(f"Video mismatch: clip {clip['clip']}")
             if owners.setdefault(digest, clip["split"]) != clip["split"]:
                 raise ValueError("Split leakage")
             with source:
@@ -102,6 +102,9 @@ def import_clips(manifest: Path, output: Path) -> None:
             raise ValueError("Manifest exceeds budget")
         (stage / "clips.json").write_bytes(payload)
         stage.rename(output)
+    for split, labels in support.items():
+        print(f"{split} missing usable windows: {sorted(TARGETS.keys() - labels)}")
+    print(f"Usable blind window: {blind}")
 
 
 def main() -> None:

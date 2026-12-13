@@ -7,6 +7,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+from time import perf_counter, process_time
 
 import numpy as np
 
@@ -238,11 +239,41 @@ def _save(path: Path, value: object) -> str:
     return sha256(payload).hexdigest()
 
 
+def _reload(output: Path, metadata: dict) -> tuple[np.ndarray, dict]:
+    """Verify local consistency. The custodian authenticates the dated seal separately."""
+    def read(name: str, limit: int) -> bytes:
+        with (output / name).open("rb") as stream:
+            data = stream.read(limit + 1)
+        if len(data) > limit:
+            raise ValueError(f"Oversized export: {name}")
+        return data
+
+    seal = json.loads(read("sha256.json", 512), object_pairs_hook=_unique)
+    _fields(seal, "head.json blind.json")
+    package = {}
+    for name in seal:
+        data = read(name, 256_000 if name == "head.json" else 32_000_000)
+        if sha256(data).hexdigest() != seal[name]:
+            raise ValueError(f"Digest mismatch: {name}")
+        package[name] = json.loads(data, object_pairs_hook=_unique)
+    export = package["head.json"]
+    head = np.asarray(export.pop("head"))
+    if (json.dumps(export, sort_keys=True) != json.dumps(metadata, sort_keys=True)
+            or head.shape != (1921, 3) or head.dtype != np.float64 or not np.isfinite(head).all()):
+        raise ValueError("Incompatible export")
+    blind = package["blind.json"]
+    _fields(blind, "model predictions")
+    if blind["model"] != seal["head.json"]:
+        raise ValueError("Blind model mismatch")
+    return head, blind
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--weights", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--verify", action="store_true", help="Reload and reproduce sealed test only")
     args = parser.parse_args()
     with args.manifest.open("rb") as stream:
         data = stream.read(8_000_001)
@@ -250,7 +281,7 @@ def main() -> None:
         parser.error("Manifest exceeds budget")
     clips = json.loads(data, object_pairs_hook=_unique)
     validate(clips)
-    if args.output is None and args.weights is None:
+    if args.output is None and args.weights is None and not args.verify:
         print("Manifest valid; pixels and authorizations not verified")
         return
     if not args.output or not args.weights:
@@ -260,12 +291,31 @@ def main() -> None:
 
     _set_opencv()
     identity = _identity()
-    args.output.mkdir(mode=0o700)
+    profile = {k: str(v) if k.endswith("_ns") else v for k, v in asdict(PROFILE).items()}
+    metadata = dict(backbone=identity, manifest=sha256(data).hexdigest(), profile=profile,
+                    code=sha256(Path(__file__).read_bytes()).hexdigest())
+    if args.verify:
+        restored, expected = _reload(args.output, metadata)
+    else:
+        args.output.mkdir(mode=0o700)
     model = DinoV2Embedding(args.weights, letterbox=True)
 
     def extract(frame):
         return model.extract(_pixels(args.manifest.parent, frame))
 
+    def infer(head):
+        start, cpu = perf_counter(), process_time()
+        predictions = {c["clip"]: predict(c, extract, head) for c in clips if c["split"] == "test"}
+        print(f"test incl. extraction: wall={perf_counter()-start:.6f}s cpu={process_time()-cpu:.6f}s")
+        return predictions
+
+    if args.verify:
+        if json.dumps(infer(restored), sort_keys=True) != json.dumps(expected["predictions"], sort_keys=True):
+            raise ValueError("Blind replay mismatch")
+        print("Verified export and blind replay; authenticate dated seal separately")
+        return
+
+    start, cpu = perf_counter(), process_time()
     samples = {}
     for split in ("train", "dev"):
         x, y = [], []
@@ -284,16 +334,16 @@ def main() -> None:
                         x.append(_features(history))
                         y.append(TARGETS[frame["target"]])
         samples[split] = np.stack(x), np.array(y)
+    print(f"train/dev features: wall={perf_counter()-start:.6f}s cpu={process_time()-cpu:.6f}s")
+    start, cpu = perf_counter(), process_time()
     head = fit(samples)
+    print(f"fit/dev: wall={perf_counter()-start:.6f}s cpu={process_time()-cpu:.6f}s")
     path = args.output / "head.json"
-    profile = {k: str(v) if k.endswith("_ns") else v for k, v in asdict(PROFILE).items()}
-    digest = _save(path, dict(head=head.tolist(), backbone=identity,
-                              manifest=sha256(data).hexdigest(), profile=profile,
-                              code=sha256(Path(__file__).read_bytes()).hexdigest()))
+    digest = _save(path, dict(head=head.tolist(), **metadata))
     restored = np.array(json.loads(path.read_bytes())["head"])
     if not np.array_equal(head, restored):
         raise ValueError("Export mismatch")
-    predictions = {c["clip"]: predict(c, extract, restored) for c in clips if c["split"] == "test"}
+    predictions = infer(restored)
     seal = _save(args.output / "blind.json", dict(model=digest, predictions=predictions))
     _save(args.output / "sha256.json", {"head.json": digest, "blind.json": seal})
 

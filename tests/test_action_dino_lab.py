@@ -1,13 +1,33 @@
 """Contract checks without images, checkpoints, training or a demo server."""
 
 from hashlib import sha256
+import json
 
 import numpy as np
 import pytest
 
-from tools.action_dino_lab import predict, validate
+from tools.action_dino_lab import _reload, _save, predict, validate
 
 BASE = 2**53 + 1
+
+
+def test_reload_binds_manifest_model_and_blind_bytes(tmp_path):
+    head = np.zeros((1921, 3))
+    metadata = dict(manifest="a" * 64)
+    digest = _save(tmp_path / "head.json", dict(head=head.tolist(), **metadata))
+    path = tmp_path / "blind.json"
+    blind = _save(path, dict(model=digest, predictions={}))
+    seal = tmp_path / "sha256.json"
+    _save(seal, {"head.json": digest, "blind.json": blind})
+    np.testing.assert_array_equal(_reload(tmp_path, metadata)[0], head)
+    with pytest.raises(ValueError, match="Incompatible"):
+        _reload(tmp_path, dict(manifest="b" * 64))
+    path.write_text(json.dumps(dict(model="b" * 64, predictions={})))
+    with pytest.raises(ValueError, match="Digest mismatch"):
+        _reload(tmp_path, metadata)
+    seal.write_text(json.dumps({"head.json": digest, "blind.json": sha256(path.read_bytes()).hexdigest()}))
+    with pytest.raises(ValueError, match="Blind model mismatch"):
+        _reload(tmp_path, metadata)
 
 
 def _clip(split):
