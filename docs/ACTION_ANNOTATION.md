@@ -58,22 +58,25 @@ reabrir y reintentar; si ya hay una versión publicada, comprobarla y elegir
 otro nombre para correcciones. No hay bloqueo multiusuario ni garantía ante
 fallos de disco; conservar copia privada y sello independiente.
 
-Para comprobar la versión y repetir la importación en otro destino nuevo:
+Para retomar una versión **del productor**, desde la carpeta del editor:
 
 ```bash
 V="$HOME/Sanvic-anotacion/v1"
-.venv/bin/python - "$V" <<'PY'
-from pathlib import Path
-import sys
-from tools.action_annotation import load, digest
-root = Path(sys.argv[1])
-for name, expected in load(root/'complete.json').items():
-    if digest(root/name) != expected:
-        raise SystemExit(f"No coincide: {name}")
-    print(name, expected)
-PY
+.venv/bin/python -m tools.action_check "$V"
+```
+
+Comprueba inventario de `complete.json`, marcas, copias, mapa, soporte y
+cada BGR por tamaño y SHA-256 sin decodificar vídeo ni escribir otra copia.
+Si pasa, usa directamente `"$V/batch/clips.json"` en el laboratorio.
+Comprueba por separado la fecha y el digest de `complete.json` con tu
+registro privado: la coherencia local no autentica procedencia, permisos
+ni demuestra que los píxeles provengan de la fuente. Si falla, recupera
+una copia íntegra o reabre el borrador y exporta otra versión. Para
+contrastar de nuevo la decodificación con las copias ya verificadas:
+
+```bash
 .venv/bin/python -m tools.action_dino_import "$V/input.json" "$V/reimport"
-.venv/bin/python -m tools.action_dino_lab "$V/reimport/clips.json"
+cmp "$V/batch/clips.json" "$V/reimport/clips.json"
 ```
 
 ## Santiago · antes de conocer predicciones
@@ -86,8 +89,26 @@ técnico y los mismos tres IDs:
 ```
 
 Anota de forma independiente, incluyendo negativos y discontinuidades.
-Reabre con `--review`, corrige y exporta `v1`. Verifica como arriba usando
-esa ruta. Conserva `marks.json`, `references.json` y `complete.json` bajo
+Reabre con `--review`, corrige y exporta `v1`. Verifica tu versión:
+
+```bash
+V="$HOME/Sanvic-custodia/v1"
+.venv/bin/python - "$V" <<'PY'
+from pathlib import Path
+import sys
+from tools.action_annotation import load, digest
+root = Path(sys.argv[1])
+seal = load(root/'complete.json')
+if set(seal) != {'marks.json', 'references.json'}:
+    raise SystemExit("Inventario incorrecto")
+for name, expected in seal.items():
+    if digest(root/name) != expected:
+        raise SystemExit(f"No coincide: {name}")
+    print(name, expected)
+PY
+```
+
+Conserva `marks.json`, `references.json` y `complete.json` bajo
 custodia; registra fecha y digest en el registro privado independiente antes
 del ensayo. Sin compartir con el productor. El modo de interfaz no sustituye
 permisos del sistema ni autentica el sello. No sobrescribas un test congelado.
