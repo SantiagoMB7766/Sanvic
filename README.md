@@ -6,6 +6,8 @@ Prototipo de visión artificial local para investigar acontecimientos observable
 
 ## Estado actual — 14 de diciembre de 2026
 
+**14/12 · admisión r2 integrada y preparación recibida.** #296–#299 y #290 integradas; Miguel confirma la recepción y relectura de los 22 segmentos TRAIN/DEV. Los originales y los 32 segmentos verificados se reutilizan. Se consolidan #291/#292 conservando su código: recuperación del lote sin importar de nuevo, navegación de pendientes y aviso de espacio. Las referencias TEST siguen bajo revisión independiente, sin sello ni predicciones consultadas; la inspección parcial no acredita exposición exhaustiva. Falta anotar TRAIN/DEV y entrenar el candidato antes de comparar calidad y recursos. 8/25 (32 %), sin criterio nuevo.
+
 **14/12 · reloj r2 cotejado con los originales.** Miguel acepta r2 y publica [#299](https://github.com/SantiagoMB7766/Sanvic/pull/299) `70365d5c`; codificación/relectura independiente de los 32 segmentos conserva los 7.632 cuadros, todos los PTS, índices, parentescos y orientación registrados. Tres tomas independientes confirmadas por el fundador. [Expediente y límites](docs/ACTION_LONG_SESSIONS.md): admisión técnica en borrador comprobada, sin lote etiquetado listo para entrenar; referencias TEST pendientes de adjudicación/sello y ninguna predicción consultada. #288, #289, #293 y #295 integradas. 8/25 (32 %), sin criterio nuevo.
 
 **13/12 · normalizador de orientación preparado.** [Matrices de presentación completas](docs/OFFLINE_VIDEO_ORIENTATION.md): cuartos de vuelta sin interpolación/recorte, fuente inalterada y rechazo de transformaciones no soportadas. 38 focales, 576 perfiles contra oráculo escalar y coincidencia exacta con autorrotación FFmpeg del primer cuadro TRAIN. CPU aislada −73,49 % frente a NumPy con copia contigua en ese 4K; no mejora global ni de reconocimiento. Sin cambios en importador/lector/modelo: adaptación espacial y reloj cotejados en #299; borradores multisegmento cotejados y referencias TEST todavía pendientes. 8/25 (32 %).
@@ -16,7 +18,9 @@ Prototipo de visión artificial local para investigar acontecimientos observable
 
 13/12 · [Anotación local de vídeo y custodia separada](docs/ACTION_ANNOTATION.md)
 (#280). Con Tk y PyAV opcional instalados, `.venv/bin/python -m tools.action_annotate "$HOME/Sanvic-anotacion"`.
+Pulsa **P** para buscar el primer hueco entre clips; comprueba el espacio antes de confirmar la versión.
 Ensayado con símbolos generados; faltan sesiones independientes autorizadas y cotejo R3.
+Reanudar una versión del productor: `.venv/bin/python -m tools.action_check "$V"` (directorio publicado, sin volver a importar).
 
 13/12 · [Candidato temporal levantar/depositar](docs/ACTION_DINO.md) (#280):
 importación, ajuste DINOv2 congelado con cabeza causal, exportación y recarga

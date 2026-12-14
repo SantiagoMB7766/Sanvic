@@ -6,12 +6,13 @@ from copy import deepcopy
 from fractions import Fraction
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from tools.action_annotation import (
-    check_sources, edges, export, labels, load, save, scan, timeline, verify,
+    check_sources, edges, export, labels, load, save, scan, timeline, verify, video,
 )
 
 
@@ -59,7 +60,7 @@ class Editor:
         nav.pack()
         for text, command in (("←", lambda: self.seek(self.i-1)),
                               ("→", lambda: self.seek(self.i+1)),
-                              ("Ir a…", self.jump), ("Pendiente", self.pending),
+                              ("Ir a…", self.jump), ("Pendiente [P]", self.pending),
                               ("Inicio [I]", self.start)):
             ttk.Button(nav, text=text, command=command).pack(side="left")
         window.bind("<Left>", lambda _: self.images and self.seek(self.i-1))
@@ -67,6 +68,7 @@ class Editor:
         window.bind("<Home>", lambda _: self.images and self.seek(0))
         window.bind("<End>", lambda _: self.images and self.seek(len(self.images)-1))
         window.bind("i", lambda _: self.images and self.start())
+        window.bind("p", lambda _: self.images and self.pending())
         self.selection = ttk.Label(self.controls)
         self.selection.pack()
         actions = ttk.Frame(self.controls)
@@ -224,10 +226,21 @@ class Editor:
             self.seek(i)
 
     def pending(self):
-        if None in self.values[:-1]:
-            self.seek(self.values.index(None))
+        clips = self.state["clips"]
+        for offset in range(len(clips)):
+            index = (self.index + offset) % len(clips)
+            clip = clips[index]
+            blind = self.state["role"] == "producer" and clip["split"] == "test"
+            cells = labels(clip, blind)[:-1]
+            if None not in cells:
+                continue
+            if offset:
+                self.open(index)
             self.editing = None
-            self.start()
+            self.a = cells.index(None)
+            self.seek(self.a)
+            return
+        messagebox.showinfo("Pendiente", "No quedan celdas sin marcar. Revisa los bordes antes de exportar.")
 
     def start(self):
         self.a = self.i
@@ -287,8 +300,21 @@ class Editor:
         if self.path.is_symlink() or not self.path.exists() or load(self.path) != self.state:
             raise ValueError("Falta el expediente guardado o cambió fuera del editor")
         version = simpledialog.askstring("Nueva versión", "Nombre corto, p. ej. v1")
-        if version and messagebox.askyesno("Continuidad revisada",
-                "¿Has comprobado en todos los clips el mapa, los parentescos, la cobertura "
+        if not version:
+            return
+        budget = ""
+        if self.state["role"] == "producer":
+            # Upper bound before deduplication; filesystem usage can still change.
+            payload = sum(video(self.root, c["video"]).stat().st_size
+                          + 3*c["width"]*c["height"]*len(c["pts"]) for c in self.state["clips"])
+            free = shutil.disk_usage(self.root).free
+            mib = 1024**2
+            budget = (f"Copias y BGR: hasta {(payload+mib-1)//mib} MiB + metadatos. "
+                      f"Libres ahora: {free//mib} MiB.\n")
+            if free <= payload:
+                budget += "Puede faltar espacio. Cancela y libera espacio antes de reintentar.\n"
+        if messagebox.askyesno("Continuidad revisada",
+                budget + "¿Has comprobado en todos los clips el mapa, los parentescos, la cobertura "
                 "entre cuadros y los cortes? Los bordes válidos sin ruptura se declararán cubiertos."):
             dest = export(self.root, self.state, version)
             messagebox.showinfo("Versión completa", str(dest / "complete.json"))

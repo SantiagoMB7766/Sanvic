@@ -36,12 +36,16 @@ la exportación necesita espacio para copias de los vídeos y BGR sin comprimir.
    corresponda. **Corte**, **Reset** y **Sin cobertura** se ponen en el
    primer cuadro posterior, aunque el reloj siga. Adjudica los extremos
    dudosos como desconocidos; una acción no se puede cerrar a través de una
-   ruptura. **Pendiente** lleva al primer hueco. Doble clic en la lista para
+   ruptura. **P** lleva al primer hueco del clip o, si está completo, busca
+   en los siguientes y vuelve al principio. Omite el punto final opcional.
+   Doble clic en la lista para
    sustituir una marca (ajusta I, clase y O); selección simple para retirarla.
 4. Cada cambio confirmado reemplaza `annotation.json` de forma atómica.
    Repite el comando para retomar. Si moviste un vídeo, restaura los mismos
    bytes bajo el mismo nombre. **Exportar versión** → `v1` → confirma la
-   continuidad revisada entre cuadros donde no señalaste rupturas. Se comprueba
+   continuidad revisada entre cuadros donde no señalaste rupturas. Antes de
+   confirmar, compara el máximo para copias y BGR con el espacio libre. Deja
+   margen para metadatos y otros procesos; cancela si no cabe. Se comprueba
    el soporte causal de cinco cuadros, se vuelven a leer las fuentes y se
    ejecutan `import_clips` y `validate`. Solo se publica un lote completo.
    Si falta una clase, comprueba los primeros cuatro cuadros tras cada
@@ -58,22 +62,25 @@ reabrir y reintentar; si ya hay una versión publicada, comprobarla y elegir
 otro nombre para correcciones. No hay bloqueo multiusuario ni garantía ante
 fallos de disco; conservar copia privada y sello independiente.
 
-Para comprobar la versión y repetir la importación en otro destino nuevo:
+Para retomar una versión **del productor**, desde la carpeta del editor:
 
 ```bash
 V="$HOME/Sanvic-anotacion/v1"
-.venv/bin/python - "$V" <<'PY'
-from pathlib import Path
-import sys
-from tools.action_annotation import load, digest
-root = Path(sys.argv[1])
-for name, expected in load(root/'complete.json').items():
-    if digest(root/name) != expected:
-        raise SystemExit(f"No coincide: {name}")
-    print(name, expected)
-PY
+.venv/bin/python -m tools.action_check "$V"
+```
+
+Comprueba inventario de `complete.json`, marcas, copias, mapa, soporte y
+cada BGR por tamaño y SHA-256 sin decodificar vídeo ni escribir otra copia.
+Si pasa, usa directamente `"$V/batch/clips.json"` en el laboratorio.
+Comprueba por separado la fecha y el digest de `complete.json` con tu
+registro privado: la coherencia local no autentica procedencia, permisos
+ni demuestra que los píxeles provengan de la fuente. Si falla, recupera
+una copia íntegra o reabre el borrador y exporta otra versión. Para
+contrastar de nuevo la decodificación con las copias ya verificadas:
+
+```bash
 .venv/bin/python -m tools.action_dino_import "$V/input.json" "$V/reimport"
-.venv/bin/python -m tools.action_dino_lab "$V/reimport/clips.json"
+cmp "$V/batch/clips.json" "$V/reimport/clips.json"
 ```
 
 ## Santiago · antes de conocer predicciones
@@ -86,8 +93,26 @@ técnico y los mismos tres IDs:
 ```
 
 Anota de forma independiente, incluyendo negativos y discontinuidades.
-Reabre con `--review`, corrige y exporta `v1`. Verifica como arriba usando
-esa ruta. Conserva `marks.json`, `references.json` y `complete.json` bajo
+Reabre con `--review`, corrige y exporta `v1`. Verifica tu versión:
+
+```bash
+V="$HOME/Sanvic-custodia/v1"
+.venv/bin/python - "$V" <<'PY'
+from pathlib import Path
+import sys
+from tools.action_annotation import load, digest
+root = Path(sys.argv[1])
+seal = load(root/'complete.json')
+if set(seal) != {'marks.json', 'references.json'}:
+    raise SystemExit("Inventario incorrecto")
+for name, expected in seal.items():
+    if digest(root/name) != expected:
+        raise SystemExit(f"No coincide: {name}")
+    print(name, expected)
+PY
+```
+
+Conserva `marks.json`, `references.json` y `complete.json` bajo
 custodia; registra fecha y digest en el registro privado independiente antes
 del ensayo. Sin compartir con el productor. El modo de interfaz no sustituye
 permisos del sistema ni autentica el sello. No sobrescribas un test congelado.
@@ -155,8 +180,11 @@ mapa y relee los PTS relativos del contenedor. Mantén fuera de Git los mapas y
 su evidencia de procedencia. La herramienta requiere parentesco y autorización
 verificados por el custodio.
 
-Cada parte comienza desde cero en el productor. El prefijo, las costuras y
-la cola del plan quedan fuera de la exposición revisada y el límite de un
+Cada parte comienza desde cero en el productor. La exportación por partes no
+acredita exposición en el prefijo, las costuras ni la cola. La exposición y
+las acciones revisadas de forma independiente en el original se conservan
+en su reloj completo, también donde no hay observación del productor;
+véase [evaluación de sesiones largas](ACTION_LONG_SESSIONS.md). El límite de un
 archivo no se registra como corte físico. Guarda el plan completo para cotejar
 qué partes entraron en el lote. En TEST el manifiesto del productor conserva
 solo los datos técnicos y los estados permitidos. El expediente de revisión
