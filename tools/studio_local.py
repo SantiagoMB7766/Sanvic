@@ -136,23 +136,54 @@ def preview() -> str:
     raise ValueError("Missing drawing")
 
 
-def drawing_catalog(work: Path) -> dict[int, tuple[str, list[str]]]:
+def model_identity(adapter: Path) -> str:
+    return sha256(b"generated-flowbase-cpu-r1" + adapter.read_bytes()
+                  + adapter.with_name("head-flowbase_strict.npz").read_bytes()).hexdigest()
+
+
+@dataclass(frozen=True)
+class Drawing:
+    original: str
+    previews: list[str]
+    sources: list[list[str]]
+    pictures: list[bytes]
+
+    def verify(self, output: dict, model: str) -> None:
+        if (output.get("sources") != self.sources or output.get("model") != model
+                or len(output["rows"]) != len(self.pictures)):
+            raise ValueError("Incompatible drawing or worker")
+        for row, expected in zip(output["rows"], self.pictures, strict=True):
+            image = row.get("jpeg")
+            if not isinstance(image, str) or sha256(image.encode("ascii")).digest() != expected:
+                raise ValueError("Unbound generated frame")
+
+
+def drawing_catalog(work: Path) -> dict[int, Drawing]:
     """Create the only two MP4s admitted by the visual launcher in this session."""
     import av
 
     result = {}
     for count in (50, 265):
-        pictures = []
+        pictures, previews, sources = [], [], []
         dest = work / f"dibujo-{count}.mp4"
         if dest.exists() or dest.is_symlink():
             raise ValueError("Nonempty drawing workspace")
         with TemporaryDirectory(dir=work) as stage:
             folder = Path(stage)
             for path, mapping in prepared(folder, count):
+                sources.append([mapping["original"], mapping["sha256"]])
                 with av.open(str(path)) as media:
-                    pictures.append(jpeg(next(media.decode(video=0)).to_ndarray(format="bgr24")))
+                    origin = int(mapping["pts"][0])
+                    for i, (frame, pts) in enumerate(zip(media.decode(video=0), mapping["pts"], strict=True)):
+                        if origin + round(frame.pts * frame.time_base * 10**9) != int(pts):
+                            raise ValueError("Invalid catalog clock")
+                        pixels = frame.to_ndarray(format="bgr24")
+                        if not i:
+                            previews.append(jpeg(pixels))
+                        image = jpeg(cv2.copyMakeBorder(pixels, 0, 0, 70, 70, cv2.BORDER_CONSTANT))
+                        pictures.append(sha256(image.encode("ascii")).digest())
             (folder / "drawing.mp4").rename(dest)
-            result[count] = mapping["original"], pictures
+            result[count] = Drawing(mapping["original"], previews, sources, pictures)
     return result
 
 

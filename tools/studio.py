@@ -2,10 +2,12 @@
 
 import argparse
 import asyncio
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import socket
 import sqlite3
 import subprocess
@@ -30,6 +32,43 @@ from tools.studio_engine import MODELS, analyse, fixture, inventory, make_exampl
 from tools import studio_history, studio_local
 
 BASE = Path(__file__).resolve().parents[1]
+
+
+@contextmanager
+def workspace_for(state: Path):
+    """Reclaim only our marked, unlocked POSIX sessions after abrupt exit."""
+    import fcntl
+    import stat
+
+    marker = ".studio-owner-v1"
+    # Serialize the gap between creating a marker and acquiring its lease.
+    with os.fdopen(os.open(state / ".studio-start", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW
+                           | os.O_NONBLOCK, 0o600), "r+b") as lock, TemporaryDirectory(
+                               prefix="studio-v1-", dir=state) as work:
+        if not stat.S_ISREG(os.fstat(lock.fileno()).st_mode):
+            raise ValueError("Invalid startup lock")
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        with (Path(work) / marker).open("xb") as lease:
+            fcntl.flock(lease, fcntl.LOCK_EX)
+            for other in state.glob("studio-v1-*"):
+                if other == Path(work):
+                    continue
+                try:
+                    info = other.lstat()
+                    if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+                            or info.st_mode & 0o077 or not stat.S_ISREG((other / marker).lstat().st_mode)):
+                        continue
+                    with os.fdopen(os.open(other / marker, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as old:
+                        try:
+                            fcntl.flock(old, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        except BlockingIOError:
+                            continue
+                        shutil.rmtree(other)
+                except FileNotFoundError:
+                    # A concurrent normal shutdown, or an unmarked directory.
+                    continue
+            fcntl.flock(lock, fcntl.LOCK_UN)
+            yield work
 
 
 async def neural(python: Path, root: Path, weights: Path) -> dict:
@@ -64,7 +103,7 @@ async def worker(python: Path, args: list[str], region: bytes | None = None) -> 
 
 async def generated_v4(dino: tuple[Path, Path], script: Path, base: str,
                        source: tuple[Path, str] | None = None) -> dict:
-    with TemporaryDirectory() as work:
+    with TemporaryDirectory(dir=source[0].parent if source else None) as work:
         if source:
             drawing, digest = source
             grant = studio_local.DrawingGrant(digest, monotonic()+60)
@@ -81,8 +120,16 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
     available = inventory(models, root)
     workspace = settings.credentials_path.parent
     catalog = studio_local.drawing_catalog(workspace) if v4 and v4.name == "visual_adapter.py" else {}
-    drawing = catalog[50][1][0] if catalog else studio_local.preview() if v4 else None
-    extended = catalog[265][1] if catalog else None
+    drawing = catalog[50].previews[0] if catalog else studio_local.preview() if v4 else None
+    extended = catalog[265].previews if catalog else None
+    model = studio_local.model_identity(v4) if catalog else None
+
+    def verify_drawing(data: dict, base: str) -> None:
+        if catalog:
+            count = 265 if len(studio_local.anchors(base)) == 2 else 50
+            catalog[count].verify(data, model)
+        elif data.get("sources") is not None:
+            raise ValueError("No matching visual catalog")
     archive = settings.db_path.with_suffix(".drawings.db")
     if dino and available.get("DINO") == "Replay verificado":
         available["DINO-CPU"] = "Validar al ejecutar" if all(p.is_file() for p in dino) else "Ausente"
@@ -137,7 +184,7 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             result = {"profiles": available, "sample": example[1] if example else None}
             if enabled:
                 result.update(profiles={**available, "V4": "Validar al ejecutar"}, drawing=drawing, extended=extended)
-                result["drawings"] = {count: entry[0] for count, entry in catalog.items()}
+                result["drawings"] = {count: entry.original for count, entry in catalog.items()}
             return result
         if profile.startswith(("history-", "event-", "drawing-", "thumb-", "revoke-")):
             if user.role != "reviewer":
@@ -167,6 +214,10 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             if kind != "history" and re.fullmatch("[a-f0-9]{64}", identifier):
                 data = studio_history.load(archive, identifier, kind != "drawing")
                 if data:
+                    try:
+                        verify_drawing(data, data["base"])
+                    except (ValueError, KeyError):
+                        raise HTTPException(409) from None
                     events = studio_local.closures(data, data["base"])
                     target = next((e for e in events if e.event_id == identifier), None)
                     if kind != "drawing" and not target:
@@ -178,17 +229,20 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                                 profile=data["profile"], base=data["base"], sources=data["sources"],
                                 events=[e.model_dump() for e in events])
             raise HTTPException(404)
-        job = request.headers.get("x-studio-job", "")
-        if job and not re.fullmatch("[a-f0-9-]{36}", job):
+        jobs = request.headers.getlist("x-studio-job")
+        job = jobs[0] if jobs else ""
+        if (profile == "V4" or profile.startswith("resume-")) and not enabled:
+            raise HTTPException(403)
+        if (jobs or profile in ("V4", "cancel") or profile.startswith("resume-")) and (
+            len(jobs) != 1 or not re.fullmatch("[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}", job)
+        ):
             raise HTTPException(400)
         key = (user.principal, job)
-        if profile == "cancel" and job:
+        if profile == "cancel":
             if key in running:
                 running[key].set()
             return {"requested": True}
         if profile.startswith("resume-"):
-            if not enabled:
-                raise HTTPException(403)
             match = re.fullmatch(r"resume-([1-9][0-9]{0,17})-([0-9a-f]{64})", profile)
             if not match:
                 raise HTTPException(400)
@@ -196,32 +250,53 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                 raise HTTPException(409)
             idle.clear()
             cancel = running[key] = asyncio.Event()
+
+            async def monitor():
+                # Resume is not a StreamingResponse. Own its receive channel
+                # continuously, even while the internal API is acknowledging.
+                while (await request.receive())["type"] != "http.disconnect":
+                    pass
+                cancel.set()
+
+            watcher = asyncio.create_task(monitor())
             try:
                 studio_history.expire(archive, settings.retention_seconds)
                 run = int(match[1])
                 data = studio_history.pending(archive, run, match[2])
                 if data is None:
                     raise HTTPException(404)
+                verify_drawing(data, data["base"])
+                if catalog:
+                    count = len(data["rows"])
+                    with TemporaryDirectory(dir=workspace) as temp:
+                        grant = studio_local.DrawingGrant(catalog[count].original, monotonic()+60)
+                        studio_local.verified_copy(Path(temp), grant, "reviewer",
+                                                   drawing=workspace / f"dibujo-{count}.mp4")
+                    if studio_local.model_identity(v4) != model:
+                        raise ValueError("Worker changed")
                 events = studio_local.closures(data, data["base"])
                 if [e.event_id for e in events] != data["events"]:
                     raise ValueError("Incompatible analysis")
                 return {"delivered": await submit(events, run, cancel)}
-            except (ValueError, KeyError, sqlite3.Error):
+            except (ValueError, KeyError, OSError, sqlite3.Error):
                 raise HTTPException(409) from None
             finally:
                 running.pop(key, None)
                 idle.set()
+                watcher.cancel()
+                with CancelScope(shield=True):
+                    await asyncio.gather(watcher, return_exceptions=True)
         base = request.headers.get("x-generated-base", "")
         source = None
         if profile == "V4":
-            if not enabled:
-                raise HTTPException(403)
             try:
+                if len(request.headers.getlist("x-generated-base")) != 1:
+                    raise ValueError("Ambiguous base")
                 count = 265 if len(studio_local.anchors(base)) == 2 else 50
                 if count == 265 and not extended:
                     raise ValueError("Missing segments")
                 if catalog:
-                    digest = catalog[count][0]
+                    digest = catalog[count].original
                     if request.headers.getlist("x-generated-source") != [digest]:
                         raise HTTPException(403)
                     source = (workspace / f"dibujo-{count}.mp4", digest)
@@ -265,8 +340,7 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                             await asyncio.gather(work, stop, return_exceptions=True)
                 if profile == "V4":
                     events = studio_local.validated(live, base, extended=bool(extended))
-                    if source and live["sources"][0][0] != source[1]:
-                        raise ValueError("Worker source mismatch")
+                    verify_drawing(live, base)
                     if cancel.is_set() or auth.authenticate(token) != user:
                         return
                     studio_history.expire(archive, settings.retention_seconds)
@@ -364,7 +438,7 @@ def main() -> None:
         parser.error("Se requiere estado privado propio (0700).")
     if not (BASE / "frontend/dist/index.html").is_file():
         parser.error("Ejecuta npm --prefix frontend run build.")
-    with TemporaryDirectory(dir=state) as work, socket.socket() as sock:
+    with workspace_for(state) as work, socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         try:
             app = prepare(state, Path(work), args.generated, args.actions, args.dino, args.example,

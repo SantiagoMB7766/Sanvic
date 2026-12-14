@@ -1,6 +1,5 @@
 """Drawing-only child process. The optional local adapter is supplied by its owner."""
 
-from hashlib import sha256
 import json
 from pathlib import Path
 import resource
@@ -11,7 +10,7 @@ import cv2
 import numpy as np
 
 from tools.recognition_lab import _set_opencv
-from tools.studio_local import jpeg, prepared, profile_id, region
+from tools.studio_local import jpeg, model_identity, prepared, profile_id, region
 
 
 def run(adapter, checkpoint: Path, work: Path, bases: list[str], digest: str) -> dict:
@@ -22,8 +21,7 @@ def run(adapter, checkpoint: Path, work: Path, bases: list[str], digest: str) ->
     params = adapter.weights()
     model = adapter.lab.DinoV2Embedding(checkpoint, letterbox=True)
     load = perf_counter() - start
-    identity = sha256(b"generated-flowbase-cpu-r1" + Path(adapter.__file__).read_bytes()
-                      + Path(adapter.__file__).with_name("head-flowbase_strict.npz").read_bytes()).hexdigest()
+    identity = model_identity(Path(adapter.__file__))
     times = dict(flow=0., head=0., neural=0., encoding=0.)
     rows = []
     sources = []

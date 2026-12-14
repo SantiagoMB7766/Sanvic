@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ActionAlert } from '../api/client'
 import { useRemote } from '../ui/useRemote'
 import { Player } from './Player'
@@ -71,13 +71,22 @@ export function LibraryView({ request, clear }: { request: Request; clear: () =>
     (await request(`history-${before}`, signal)).json(), [request, before])
   const [message, report] = useState('')
   const { data, error, refresh } = useRemote(load)
+  const task = useRef<AbortController | null>(null)
+  const [recovering, recover] = useState(false)
+  useEffect(() => () => task.current?.abort(), [request])
   async function resume(run: Summary) {
+    if (task.current) return
+    const controller = new AbortController()
+    task.current = controller
+    recover(true)
+    report('Recuperando entrega. Se conservan los cierres ya enviados.')
     try {
-      const response = await request(`resume-${run.id}-${run.key}`, new AbortController().signal)
+      const response = await request(`resume-${run.id}-${run.key}`, controller.signal)
       if (!(await response.json()).delivered) throw Error()
       await refresh()
       report('Entrega recuperada sin repetir la inferencia.')
     } catch { report('Entrega sin confirmar. Actualiza el historial antes de reintentar.') }
+    finally { task.current = null; recover(false) }
   }
   async function revoke(key: string) {
     if (!window.confirm('¿Retirar este resultado y todas sus repeticiones del archivo local? Se mantendrán las alertas y revisiones.')) return
@@ -94,6 +103,8 @@ export function LibraryView({ request, clear }: { request: Request; clear: () =>
     <summary>Historial local V4 · {data.total} análisis · {data.unique} resultados distintos · {(data.storage/1048576).toFixed(2)} MiB</summary>
     <p>Solo dibujos generados · retención de siete días. Las repeticiones comparten evidencia.</p>
     {message && <p role="status">{message}</p>}
+    {recovering ? <button onClick={() => task.current?.abort()}>Cancelar recuperación</button> :
+      <button onClick={() => void refresh()}>Actualizar historial</button>}
     {data.runs.map(r => <section key={r.id}>
       <button onClick={() => select(selected === r.id ? undefined : r.id)}>
         {new Date(r.created*1000).toLocaleString('es')} · {r.count} cuadros · {r.events.length} cierres · base {r.base}
@@ -101,7 +112,7 @@ export function LibraryView({ request, clear }: { request: Request; clear: () =>
       <p>{r.delivered ? 'Entrega completada' : 'Entrega sin confirmar.'}
         {' · '}{(r.count/r.seconds).toFixed(1)} cuadros/s antes de entrega · CPU {r.cpu.toFixed(2)} s
         {r.peak && ` · RAM máxima del proceso ${(r.peak/1048576).toFixed(1)} MiB`}</p>
-      {!r.delivered && <button onClick={() => void resume(r)}>Recuperar entrega pendiente</button>}
+      {!r.delivered && <button disabled={recovering} onClick={() => void resume(r)}>Recuperar entrega pendiente</button>}
       {r.stages.neural !== undefined && <details><summary>Coste por etapa</summary>
         <p>Carga {r.load.toFixed(3)} s · DINO {r.stages.neural.toFixed(3)} s · movimiento y flujo {r.stages.flow.toFixed(3)} s · cabeza {r.stages.head.toFixed(3)} s</p>
       </details>}

@@ -4,6 +4,8 @@
 — borrador local opt-in: con el entorno de desarrollo y la consola compilada,
 `.venv/bin/python -m tools.studio`. Sin datos privados ni pesos incluidos.
 El consumidor comprueba agenda y costes antes de guardar resultados.
+En Studio visual, vuelve a autorizar después de ajustar la base. Si se corta
+la entrega, abre Historial local V4 y recupera solo el resultado ya guardado.
 Experimento adicional: [anclaje y V4 sobre dibujo generado](docs/STUDIO.md#ensayo-v4-generado).
 Studio visual permite elegir o arrastrar los MP4 generados junto al fichero
 de acceso, reanclar entre dos segmentos, recuperar entregas, abrir el cuadro

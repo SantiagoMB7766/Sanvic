@@ -165,6 +165,31 @@ por cambio de clase. `generated-v4.db` separa la demo del lanzador anterior.
 El reenvío es idempotente. Cancelar detiene el hijo y elimina su directorio;
 no deshace entregas ya confirmadas. Ante fallo, reiniciar desde cero.
 
+**Delta de recuperación generado (REQ-M-STUDIO-CANCEL r1).** V4, recuperación
+y cancelación requieren una sola cabecera `X-Studio-Job` UUIDv4 canónica
+en minúsculas. Cada petición del navegador genera una nueva; cancelar usa la
+misma y el mismo principal. Cambiar la base invalida la autorización de la UI.
+Salir de sesión o desmontar la recuperación cancela la petición. El servidor
+observa la desconexión ASGI durante la recuperación y comprueba la cancelación
+antes de cada POST. Una entrega en vuelo puede concluir; actualizar el historial
+y reintentar explícitamente. No hay rollback de acuses ni reanudación parcial
+del cálculo. Al reiniciar, solo se limpian directorios de sesión `studio-v1-*`
+privados marcados y sin bloqueo vivo. Los temporales antiguos sin marca quedan
+fuera. No garantiza terminar un hijo huérfano tras SIGKILL.
+
+En el lanzador visual, el padre calcula al arrancar la identidad del adaptador
+y cabeza, los hashes ordenados de los derivados y de cada JPEG de evidencia.
+Los contrasta al guardar, servir y recuperar; en la recuperación comprueba
+también el MP4 actual y el modelo. Incompatibilidad: no reenviar. El trabajador
+local continúa siendo código de confianza: esto no autentica cada operación
+neural ni aísla un proceso hostil. No usar con medios privados.
+
+macOS: OpenCV 4.14 y PyAV 19.1 cargan libavdevice 61 y 63 con clases Objective-C
+duplicadas. En tres lecturas de 265 cuadros generados por orden de importación,
+los PTS y BGR fueron idénticos a PyAV aislado; no prueba estabilidad general.
+Conservar la sonda de reloj aislada `tools/action_annot_pts.py`. No ocultar el
+aviso ni sustituir bibliotecas empaquetadas; la ruta visual aún carga ambas.
+
 DEC-M-VIS r1, propuesta R3 solo generada. `--open-local` abre el navegador y
 revela el fichero en Finder; arrastrarlo al acceso valida el token del rol
 elegido como antes. No se incluye en la URL. El servidor reconstruye el

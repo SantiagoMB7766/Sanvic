@@ -1,5 +1,9 @@
 # Historial
 
+- Studio generado: cancelación al salir y al desconectar durante la recuperación,
+  cotejo de derivados y fotogramas por el servidor, limpieza al reiniciar de
+  sesiones marcadas sin propietario activo. Pendiente cotejo R3.
+
 - Studio visual: selector de MP4 generados con huellas de fuente y derivados,
   recuperación explícita de entregas pendientes y tiempos por etapa.
 

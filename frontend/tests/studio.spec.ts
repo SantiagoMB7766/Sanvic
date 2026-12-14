@@ -29,6 +29,7 @@ test('V4 local opcional · reanclaje, evidencia y recuperación tras terminació
         if (first) {
           const denied = await page.request.post(new URL('/studio/V4', url).href, { headers: {
             Authorization: `Bearer ${JSON.parse(readFileSync(access, 'utf8')).reviewer}`,
+            'X-Studio-Job': crypto.randomUUID(),
             'X-Generated-Base': '90,200', 'X-Generated-Source': '0'.repeat(64),
           } })
           expect(denied.status()).toBe(403)
@@ -45,10 +46,14 @@ test('V4 local opcional · reanclaje, evidencia y recuperación tras terminació
           }, bytes)
           await expect(page.getByLabel('Ensayo largo')).toBeChecked()
           await page.getByAltText('Base del dibujo generado').click({ position: { x: 90, y: 200 } })
-          await page.getByLabel('Autorizar este ensayo').check()
+          await expect(page.getByLabel('Autorizar este ensayo')).toBeDisabled()
           const submit = page.getByText('Analizar y guardar cierres generados')
           await expect(submit).toBeDisabled()
           await page.getByAltText('Reanclaje del dibujo').click({ position: { x: 90, y: 188 } })
+          await page.getByLabel('Autorizar este ensayo').check()
+          await page.getByAltText('Reanclaje del dibujo').click({ position: { x: 90, y: 188 } })
+          await expect(submit).toBeDisabled()
+          await page.getByLabel('Autorizar este ensayo').check()
           await submit.click()
           await expect(page.getByText('Análisis completado.')).toBeVisible({ timeout: 60000 })
           await expect(page.getByText(/Monitor · V4 · 265 cuadros/)).toBeVisible()
@@ -80,6 +85,25 @@ test('V4 local opcional · reanclaje, evidencia y recuperación tras terminació
           await page.getByRole('button', { name: 'Acciones observables' }).click()
           await expect(article.getByText(/Sin evidencia visual disponible/)).toBeVisible()
           await expect(page.getByText(/11 pendientes · 1 confirmadas/)).toBeVisible()
+          // Hold a simulated pending delivery across logout; the cancel must
+          // still carry the same job after the session signal has fired.
+          await page.route('**/studio/history-*', route => route.fulfill({ json: {
+            total: 1, unique: 1, storage: 1, runs: [{ id: 1, key: 'a'.repeat(64), created: 1,
+              count: 50, seconds: 1, cpu: 1, stages: {}, events: [], delivered: false }],
+          } }))
+          let release!: () => void
+          const held = new Promise<void>(resolve => { release = resolve })
+          await page.route('**/studio/resume-*', async route => { await held; await route.abort() })
+          await page.getByRole('button', { name: 'Analizar vídeo' }).click()
+          await page.getByText(/Historial local V4/).click()
+          const started = page.waitForRequest('**/studio/resume-*')
+          await page.getByText('Recuperar entrega pendiente').click()
+          const job = (await started).headers()['x-studio-job']
+          const cancelled = page.waitForRequest(r => r.url().endsWith('/studio/cancel') && r.headers()['x-studio-job'] === job)
+          try {
+            await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+            expect((await cancelled).method()).toBe('POST')
+          } finally { release() }
         }
         expect(errors).toEqual([])
       } finally {

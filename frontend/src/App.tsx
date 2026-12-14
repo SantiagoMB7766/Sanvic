@@ -117,11 +117,12 @@ export function App() {
     async function studio(profile: string, signal: AbortSignal, speed = 1, base?: string, source?: string) {
       const job = crypto.randomUUID()
       const headers = { Authorization: `Bearer ${token}`, 'X-Studio-Job': job }
-      if (profile !== 'models' && !/^(event|thumb|history|drawing|revoke)-/.test(profile)) signal.addEventListener('abort', () => {
+      const combined = AbortSignal.any([signal, controller.signal])
+      if (profile !== 'models' && !/^(event|thumb|history|drawing|revoke)-/.test(profile)) combined.addEventListener('abort', () => {
         void fetch('/studio/cancel', { method: 'POST', headers, cache: 'no-store', credentials: 'omit', redirect: 'error' }).catch(() => undefined)
       }, { once: true })
       const response = await fetch(`/studio/${encodeURIComponent(profile)}?speed=${speed}`, {
-        signal: AbortSignal.any([signal, controller.signal]), credentials: 'omit', redirect: 'error',
+        signal: combined, credentials: 'omit', redirect: 'error',
         cache: 'no-store', method: profile === 'V4' || /^(revoke|resume)-/.test(profile) ? 'POST' : 'GET',
         headers: profile === 'V4' && base ? { ...headers, 'X-Generated-Base': base,
           ...(source ? { 'X-Generated-Source': source } : {}) } : headers,

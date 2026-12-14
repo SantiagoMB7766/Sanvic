@@ -13,6 +13,27 @@ from sanvic.backend.config import Settings
 from tools import studio, studio_local as local
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX session lease")
+def test_studio_recovers_only_marked_dead_session(tmp_path):
+    from pathlib import Path
+
+    untouched = tmp_path / "studio-v1-unmarked"
+    untouched.mkdir(mode=0o700)
+    with studio.workspace_for(tmp_path) as live:
+        dead = Path(subprocess.check_output([
+            sys.executable, "-c", "from tools.studio import workspace_for, Path, os, sys\n"
+            "with workspace_for(Path(sys.argv[1])) as d:\n"
+            " (Path(d)/'access.json').write_text('dummy')\n"
+            " print(d, flush=True)\n os._exit(0)", str(tmp_path),
+        ], text=True).strip())
+        assert (dead / "access.json").is_file()
+        (tmp_path / "studio-v1-link").symlink_to(untouched)
+        with studio.workspace_for(tmp_path):
+            assert not dead.exists()
+            assert Path(live).is_dir() and untouched.is_dir()
+            assert (tmp_path / "studio-v1-link").is_symlink()
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX drawing process")
 def test_drawing_denied_for_other_principal_expiry_substitution_and_link(tmp_path):
     from hashlib import sha256
@@ -116,6 +137,13 @@ def test_generated_v4_scope_clock_eof_and_idempotent_delivery(tmp_path, monkeypa
         assert api.post("/studio/V4").status_code == 403
         api.headers["Authorization"] = "Bearer " + tokens["reviewer"]
         assert api.get("/studio/V4").status_code == 405
+        job = "a0000000-0000-4000-8000-000000000001"
+        def check_job(path):
+            for values in ([], [""], ["-"*36], [job.upper()], [job, job]):
+                assert api.post(path, headers=[("X-Studio-Job", v) for v in values]).status_code == 400
+        check_job("/studio/V4")
+        check_job("/studio/cancel")
+        api.headers["X-Studio-Job"] = job
         for bad in ("", "12,0", "180,100", "../file", "91,100,2"):
             assert api.post("/studio/V4", headers={"X-Generated-Base": bad}).status_code == 400
         rows[1]["pts"] = "0"
@@ -136,6 +164,9 @@ def test_generated_v4_scope_clock_eof_and_idempotent_delivery(tmp_path, monkeypa
         pending = api.get("/studio/history-0").json()["runs"][0]
         assert not pending["delivered"]
         retry = f"/studio/resume-{pending['id']}-{pending['key']}"
+        del api.headers["X-Studio-Job"]
+        check_job(retry)
+        api.headers["X-Studio-Job"] = job
         assert api.get(retry).status_code == 405
         assert api.post(retry, headers={"Authorization": "Bearer " + tokens["reader"]}).status_code == 403
         assert api.post(retry).json() == {"delivered": True}
@@ -154,6 +185,67 @@ def test_generated_v4_scope_clock_eof_and_idempotent_delivery(tmp_path, monkeypa
         assert api.post("/studio/revoke-" + key).status_code == 200
         assert api.get(event).status_code == 404
         assert api.get("/api/v1/action-alerts").json()["items"] == items
+
+        # A real ASGI disconnect becomes visible during the first internal POST.
+        # A later explicit retry must preserve its acknowledgement and deliver the second.
+        import asyncio
+        if sys.version_info >= (3, 11):
+            import httpx2
+        else:
+            import httpx as httpx2
+
+        two = lab.predict(dict(frames=frames, session="generated-v4", duration=2_000_000_000),
+                          lambda f: np.eye(3)[min(2, f["index"]//14)]*4, np.eye(16, 3))
+        two[-2].update(two.pop())
+        for row in two:
+            row.update(jpeg="generated", boxes=[])
+        live = dict(output, rows=two)
+        events = local.closures(live, "90,200")
+        assert len(events) == 2
+        archive = settings.db_path.with_suffix(".drawings.db")
+        run = studio.studio_history.save(archive, live, "90,200", events, 1)
+        saved = api.get("/studio/history-0").json()["runs"][0]
+        path = f"/studio/resume-{run}-{saved['key']}"
+        posts = []
+        disconnected = asyncio.Event()
+        post = httpx2.AsyncClient.post
+
+        async def record(client, url, **kwargs):
+            posts.append(url)
+            disconnected.set()
+            return await post(client, url, **kwargs)
+
+        async def receive():
+            await disconnected.wait()
+            return {"type": "http.disconnect"}
+
+        async def send(message):
+            pass
+
+        with monkeypatch.context() as patch:
+            patch.setattr(httpx2.AsyncClient, "post", record)
+            api.portal.call(app, dict(type="http", method="POST", path=path, query_string=b"",
+                            scheme="http", http_version="1.1", client=("127.0.0.1", 1234),
+                            headers=[(k.encode(), v.encode()) for k, v in api.headers.items()]
+                            + [(b"host", b"127.0.0.1")]), receive, send)
+        assert posts == ["/api/v1/action-events"]
+        assert not api.get("/studio/history-0").json()["runs"][0]["delivered"]
+        assert len(api.get("/api/v1/action-alerts").json()["items"]) == 2
+        assert api.post(path).json() == {"delivered": True}
+        assert len(api.get("/api/v1/action-alerts").json()["items"]) == 3
+
+
+def test_catalog_binds_worker_derivatives_and_every_jpeg():
+    from hashlib import sha256
+
+    sources = [["a"*64, "b"*64], ["a"*64, "c"*64]]
+    catalog = local.Drawing("a"*64, [], sources, [sha256(v).digest() for v in (b"first", b"second")])
+    output = dict(model="d"*64, sources=sources, rows=[dict(jpeg="first"), dict(jpeg="second")])
+    catalog.verify(output, "d"*64)
+    for bad in (dict(model="e"*64), dict(sources=sources[::-1]), dict(rows=output["rows"][:1]),
+                dict(rows=[output["rows"][0], dict(jpeg="changed")])):
+        with pytest.raises(ValueError):
+            catalog.verify({**output, **bad}, "d"*64)
 
 
 def test_drawing_archive_expiry_does_not_remove_newer_repeat(tmp_path, monkeypatch):

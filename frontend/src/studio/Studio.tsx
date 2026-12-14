@@ -194,6 +194,7 @@ export function Studio({ active, request }: Props) {
         <div style={{ position:'relative', width:180, height:320 }}>
         <img src={`data:image/jpeg;base64,${src}`} width="180" height="320" alt={i ? 'Reanclaje del dibujo' : 'Base del dibujo generado'}
           style={{ cursor:'crosshair' }} onClick={e => {
+            authorize(false)
             const rect = e.currentTarget.getBoundingClientRect()
             const x = Math.round((e.clientX-rect.left)*180/rect.width)
             const y = Math.round((e.clientY-rect.top)*320/rect.height)
@@ -203,9 +204,9 @@ export function Studio({ active, request }: Props) {
         {point && <span style={{ position:'absolute', pointerEvents:'none', left:+point.split(',')[0]-12,
           top:+point.split(',')[1]-24, width:24, height:24, outline:'2px solid yellow' }} />}
       </div></div>})}</div>
-      <label><input type="checkbox" checked={allowed} onChange={e => authorize(e.target.checked)} />
+      <label><input type="checkbox" disabled={!base || (long && !second)} checked={allowed} onChange={e => authorize(e.target.checked)} />
         Autorizar este ensayo y conservar localmente los cuadros generados y sus resultados</label>
-      <p>{base ? `Base ${base}` : 'Falta seleccionar la base.'} Los cierres se revisan en Acciones observables. Cancelar no borra cierres ya enviados.</p>
+      <p>{!base ? 'Falta seleccionar la base.' : long && !second ? 'Selecciona también la base del segundo segmento.' : `Base ${base}. Autoriza el ensayo para continuar.`} Los cierres se revisan en Acciones observables. Cancelar no borra cierres ya enviados.</p>
     </section>}
     {drawing && active && !busy && <LibraryView request={request} clear={() => {
       update([]); summarize([]); view(undefined)
