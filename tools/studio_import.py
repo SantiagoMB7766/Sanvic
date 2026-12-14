@@ -1,5 +1,6 @@
 """One-shot preparation of server-generated drawings. Optional local neural sampling, no user media."""
 
+from contextlib import closing
 from dataclasses import dataclass
 from hashlib import sha256
 import json
@@ -81,27 +82,39 @@ def sampler(weights: Path, script: Path | None = None, identity: str | None = No
     def sample(path, mapping):
         size = min(25, len(mapping["pts"]))
         first = mapping["first"]
+        consumed = 0
 
         def frames():
+            nonlocal consumed
             with av.open(str(path)) as media:
                 for i, frame in enumerate(media.decode(video=0)):
+                    if frame.pts is None or frame.time_base is None:
+                        raise ValueError("Missing sample time")
                     local = round(frame.pts * frame.time_base * 10**9)
                     if local != i * STEP_NS or int(mapping["pts"][i]) != first * STEP_NS + local:
                         raise ValueError("Invalid sample time")
-                    yield i, local, frame.to_ndarray(format="bgr24"), "covered" if i else "start"
+                    image = frame.to_ndarray(format="bgr24")
+                    if image.dtype != np.uint8 or image.shape != (320, 180, 3):
+                        raise ValueError("Invalid sample pixels")
+                    pixels = np.ascontiguousarray(image)
+                    consumed += 1
+                    yield i, local, pixels, "covered" if i else "start"
                     if i + 1 == size:
                         return
+                raise ValueError("Incomplete decode")
 
         if script:
             y = 200 - 2*min(first % 50, 50-first % 50)
             times = dict(flow=0., head=0., neural=0., encoding=0.)
-            rows = adapter.infer(model, params, frames(), (90, y), size * STEP_NS, times)
-            if len(rows) != size + 1 or studio_local.model_identity(script) != identity:
+            with closing(frames()) as source:
+                rows = adapter.infer(model, params, source, (90, y), size * STEP_NS, times)
+            if consumed != size or len(rows) != size + 1 or studio_local.model_identity(script) != identity:
                 raise ValueError("Invalid sample")
             rows[-2].update(rows.pop())
             studio_local.witnessed(rows, size)
             return dict(mode="V4", frames=size, scored=sum("scores" in row for row in rows))
-        vectors = [model.extract(frame) for _, _, frame, _ in frames()]
+        with closing(frames()) as source:
+            vectors = [model.extract(frame) for _, _, frame, _ in source]
         if len(vectors) != size:
             raise ValueError("Incomplete sample")
         delta = max(float(np.linalg.norm(a-b)) for a, b in zip(vectors, vectors[1:]))

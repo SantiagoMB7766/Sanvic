@@ -266,3 +266,59 @@ def test_v4_generated_contract_restarts_each_sample(tmp_path, monkeypatch):
     script.write_text("changed")
     with pytest.raises(ValueError, match="Adapter changed"):
         studio_import.sampler(tmp_path, script, "old")
+
+
+@pytest.mark.parametrize("case", [0, 1, 24, 25, "short", "pts", "decode", "interrupt", "dtype", "shape"])
+def test_v4_consumption_independent_of_report(tmp_path, monkeypatch, case):
+    import av
+    from contextlib import contextmanager, nullcontext
+    from fractions import Fraction
+    import numpy as np
+    import sys
+    from types import SimpleNamespace
+    from tools import dinov2_lab, studio_import, studio_local
+
+    pixels = np.arange(320*192*3, dtype=np.uint8).reshape(320, 192, 3)[:, :180]
+    delivered, closed, held = [], [], []
+
+    def decode(video):
+        for i in range(24 if case == "short" else 25):
+            if case == "decode" and i == 2:
+                raise OSError("decode failed")
+            image = pixels.astype(float) if case == "dtype" else pixels
+            yield SimpleNamespace(pts=0 if case == "pts" else i, time_base=Fraction(1, 25),
+                                  to_ndarray=lambda format: image[:319] if case == "shape" else image)
+
+    @contextmanager
+    def opened(path):
+        try:
+            yield SimpleNamespace(decode=decode)
+        finally:
+            closed.append(path)
+
+    def infer(model, params, frames, *args):
+        held.append(frames)  # prevent implicit cleanup by reference counting
+        for _ in range(case if isinstance(case, int) else 25):
+            i, _, image, _ = next(frames)
+            if case == "interrupt":
+                raise asyncio.CancelledError
+            delivered.append((i, image.flags.c_contiguous, np.array_equal(image, pixels)))
+        return [dict(index=i, block=0, pts=str(i*studio_import.STEP_NS), boundary=None if i else "start",
+                     **(dict(decision="background", scores=[0., 0., 1.]) if i >= 4 else dict(decision="warmup")))
+                for i in range(25)] + [{"eof": None}]
+
+    script = tmp_path / "visual_adapter.py"
+    script.touch()
+    script.with_name("head-flowbase_strict.npz").touch()
+    monkeypatch.setitem(sys.modules, "visual_adapter", SimpleNamespace(
+        __file__=str(script), weights=lambda: None, infer=infer))
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    monkeypatch.setattr(av, "open", opened)
+    monkeypatch.setattr(dinov2_lab, "DinoV2Embedding", lambda *a, **k: None)
+    sample = studio_import.sampler(tmp_path, script, studio_local.model_identity(script))
+    error = {"decode": OSError, "interrupt": asyncio.CancelledError}.get(case, ValueError)
+    with nullcontext() if case == 25 else pytest.raises(error):
+        sample("drawing", dict(first=0, pts=[i*studio_import.STEP_NS for i in range(25)]))
+        assert delivered == [(i, True, True) for i in range(25)]
+    assert held[0].gi_frame is None
+    assert closed == ([] if case == 0 else ["drawing"])
