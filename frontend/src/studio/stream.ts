@@ -53,7 +53,7 @@ export async function collect(response: Response, profile: string, progress: (n:
         if (row.error) throw new Error('Recurso ocupado o incompatible. Prueba la reproducción sin inferencia.')
         if (!header) {
           const vfr = !symbols && profile !== 'Trayectoria' && row.step === 0
-          if (typeof row.mode !== 'string' || !row.mode || row.count !== (symbols ? 40 : 50) ||
+          if (typeof row.mode !== 'string' || !row.mode || row.count !== (symbols ? 40 : profile === 'V4' && row.count === 265 ? 265 : 50) ||
             row.step !== (symbols ? 200 : vfr ? 0 : 40) ||
             (vfr ? nanos(row.duration) <= 1970000000n : row.duration !== undefined))
             throw new Error('Cabecera incompatible.')

@@ -1,4 +1,6 @@
 .studio { font-size: .88rem; line-height: 1.55; overflow-wrap: anywhere; }
+.sv-thumbnail { display: flex; gap: 1rem; align-items: center; margin: .75rem 0; }
+.sv-thumbnail img { border-radius: .4rem; }
 .studio h1, .studio h2 { margin: .45rem 0; }
 .studio section, .studio details, .sv-empty { padding: 1rem; }
 .studio details { border-bottom: 1px solid var(--border); }

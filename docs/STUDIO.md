@@ -150,8 +150,12 @@ pesos DINO; por stdin, `x,y` del dibujo. `tools.studio_local.prepared` genera
 el MP4, verifica una copia local y deriva por segmentos con el planificador
 existente. Se cotejan huellas, geometría e índices/PTS. El permiso de ensayo
 lo emite el propio generador: **no** acredita autorización externa. Solo el
-dibujo de 50 cuadros, 180×320, 25 Hz, 2 s alimenta el reproductor. El ensayo
-de 265 cuadros comprueba preparación y costura, no inferencia multisegmento.
+dibujo de 50 cuadros, 180×320, 25 Hz, 2 s está disponible con el trabajador
+anterior. Con el adaptador local `visual_adapter.py` verificado, el hijo
+`tools.studio_batch` admite también 265 cuadros (256+9). Carga una vez DINO
+y la cabeza por trabajo, crea un productor nuevo por segmento y traduce
+las referencias ya validadas al PTS original. Sin decisión entre segmentos.
+La costura y cola suman 80 ms fuera de cobertura entre observaciones.
 Salida JSON: `rows` con índice, PTS decimal, JPEG en base64, `boxes`, diagnóstico
 del productor y EOF en la última fila; `model` y `profile` identifican la
 configuración; `load`, `cpu`, `encoding`, `inference` y `stages` en segundos.
@@ -161,7 +165,26 @@ por cambio de clase. `generated-v4.db` separa la demo del lanzador anterior.
 El reenvío es idempotente. Cancelar detiene el hijo y elimina su directorio;
 no deshace entregas ya confirmadas. Ante fallo, reiniciar desde cero.
 
-DEC-M-V4-COMPAT r1 en cotejo: plantilla 24×24 encima de la base manual,
+DEC-M-VIS r1, propuesta R3 solo generada. `--open-local` abre el navegador y
+revela el fichero en Finder; arrastrarlo al acceso valida el token del rol
+elegido como antes. No se incluye en la URL. El servidor reconstruye el
+productor desde puntuaciones y compara el registro completo por cuadro y EOF.
+Perfil = SHA-256 de JSON Python con claves ordenadas de `[asdict(PROFILE), ROI]`;
+ROI es `[x,y]` o `["drawing-265-r1",[x1,y1],[x2,y2]]`. La identidad del
+modelo incluye adaptador y cabeza. El archivo SQLite adyacente `.drawings.db`
+guarda solo resultados generados V4, con clave por contenido (incluye JPEG,
+reloj, trayectoria si existe, fuentes en el lote visual y eventos). Un mismo
+evento no puede sobrescribir evidencia diferente. Se guarda antes de enviar;
+si falta acuse, repetir con las mismas bases. No se reanuda inferencia parcial.
+Límite 32768 páginas; caducidad lógica al acceder según retención local
+(7 días por defecto). Retirar elimina el resultado y sus repeticiones, no la
+auditoría ni las copias ya abiertas en otras pestañas. El historial de otros
+perfiles sigue en memoria. Solo reviewer con el perfil habilitado accede al
+archivo; los símbolos de #285 se reconstruyen desde el ejemplo verificado.
+En Studio se muestra la decisión al cargar la imagen de confirmación,
+sin certificar atención humana ni cambiar la API de revisión independiente.
+
+DEC-M-V4-COMPAT r1 aceptada solo para generados: plantilla 24×24 encima de la base manual,
 correlación radio 14, rival 3, textura .025, error .18 y separación .001.
 Pérdida o discontinuidad: abstención hasta nuevo segmento anclado. LK de
 base bidireccional de 15 puntos, movimiento en ventana causal de cinco,
@@ -170,8 +193,9 @@ CLS DINOv2-Small normalizado con letterbox. Orden: 15 de movimiento
 ordenadas, 8 de anclaje y 12 de flujo ×4. Cabeza 1955→24 tanh→3 congelada.
 Perfil del laboratorio sin cambios. No se carga el replay para inferir.
 Desde descriptores DEV, 1865 ventanas, 1849 filas puntuadas, diferencia
-máxima de probabilidad 4.03e-16, estructura idéntica. La fuente derivada
-no demuestra procedencia del ZIP histórico, ni equivalencia desde píxeles.
+máxima de probabilidad 4.03e-16, estructura idéntica. ZIP y cabeza cotejados
+con las huellas externas: las cuatro matrices DEV y diez agendas coinciden.
+Faltan píxeles y generador histórico de trayectorias para acreditar paridad.
 
 Mac M3, Python 3.12.15, NumPy 2.5.5, OpenCV 4.14, Torch 2.15, CPU un hilo,
 Chromium local. Tres procesos tras cancelar un intento, mismo dibujo y base

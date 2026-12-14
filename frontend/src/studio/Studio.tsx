@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Player } from './Player'
+import { LibraryView } from './Evidence'
 import { collect } from './stream'
 import type { Run } from './stream'
 import './studio.css'
@@ -78,6 +79,10 @@ export function Studio({ active, request }: Props) {
   const [sample, setSample] = useState<string>()
   const [drawing, setDrawing] = useState<string>()
   const [base, setBase] = useState<string>()
+  const [extended, previews] = useState<string[]>()
+  const [long, expand] = useState(false)
+  const [second, reanchor] = useState<string>()
+  const [allowed, authorize] = useState(false)
   const [profile, select] = useState('Video')
   const [speed, setSpeed] = useState(1)
   const [history, update] = useState<Run[]>([])
@@ -102,6 +107,7 @@ export function Studio({ active, request }: Props) {
       setModels(data.profiles)
       setSample(data.sample)
       setDrawing(data.drawing)
+      previews(data.extended)
       if (data.profiles['YOLOX-S'] === 'Verificado') select('YOLOX-S')
       report('Listo para analizar.')
     }).catch(() => { if (!controller.signal.aborted) report('Inicia tools.studio y usa su URL local.') })
@@ -115,7 +121,7 @@ export function Studio({ active, request }: Props) {
     setBusy(true)
     report(`Procesando · ${profile}`)
     try {
-      const response = await request(profile, task.signal, speed, base)
+      const response = await request(profile, task.signal, speed, long ? `${base};${second}` : base)
       const result = await collect(response, profile, (n,total) => progress(100*n/total))
       task.signal.throwIfAborted()
       const { id, profile: name, date, seconds, mode } = result
@@ -126,7 +132,7 @@ export function Studio({ active, request }: Props) {
     } catch (e) {
       report(task.signal.aborted ? 'Cancelado. Puedes reiniciar desde el principio.' :
         e instanceof Error ? e.message : 'No se pudo completar el análisis.')
-    } finally { current.current = null; setBase(undefined); setBusy(false) }
+    } finally { current.current = null; setBase(undefined); reanchor(undefined); authorize(false); setBusy(false) }
   }
   return <div hidden={!active} className="studio">
     <p className="eyebrow">Laboratorio local · demostración generada</p>
@@ -146,27 +152,39 @@ export function Studio({ active, request }: Props) {
         {[1,2,4].map(v => <option value={v} key={v}>Fuente ×{v}</option>)}
       </select>}
       {busy ? <button onClick={() => current.current?.abort()}>Cancelar</button> :
-        <button className="button primary" disabled={profile === 'V4' && !base} onClick={start}>
+        <button className="button primary" disabled={profile === 'V4' && (!base || !allowed || (long && !second))} onClick={start}>
           {profile === 'V4' ? 'Analizar y guardar cierres generados' : 'Analizar'}</button>}
       <span role="status">{status}</span>
-      {busy && <progress aria-label="Procesamiento" max="100" value={percent} />}
+      {busy && <progress aria-label="Procesamiento" max="100" value={percent || undefined} />}
     </div>
     {profile === 'V4' && drawing && !busy && <section className="panel">
-      <h2>Primer cuadro · 50 cuadros a 25 Hz · 2 s</h2>
+      <h2>{long ? 'Dos segmentos · 256 + 9 cuadros · 10,60 s' : 'Primer cuadro · 50 cuadros a 25 Hz · 2 s'}</h2>
+      {extended && <label><input type="checkbox" checked={long} onChange={e => {
+        expand(e.target.checked); setBase(undefined); reanchor(undefined); authorize(false)
+      }} /> Ensayo largo con reanclaje</label>}
       <p>Pulsa el centro del borde inferior del cuadrado. Se usará la región de 24 × 24 encima del punto. Solo material generado.</p>
-      <div style={{ position:'relative', width:180, height:320 }}>
-        <img src={`data:image/jpeg;base64,${drawing}`} width="180" height="320" alt="Base del dibujo generado"
+      <div className="sv-tools">{(long && extended ? extended : [drawing]).map((src,i) => {
+        const point = i ? second : base
+        return <div key={i}><p>Segmento {i+1} · {i ? '10,24' : '0'} s · {point || 'Sin base'}</p>
+        <div style={{ position:'relative', width:180, height:320 }}>
+        <img src={`data:image/jpeg;base64,${src}`} width="180" height="320" alt={i ? 'Reanclaje del dibujo' : 'Base del dibujo generado'}
           style={{ cursor:'crosshair' }} onClick={e => {
             const rect = e.currentTarget.getBoundingClientRect()
             const x = Math.round((e.clientX-rect.left)*180/rect.width)
             const y = Math.round((e.clientY-rect.top)*320/rect.height)
-            setBase(x >= 12 && x <= 168 && y >= 24 && y <= 319 ? `${x},${y}` : undefined)
+            const assign = i ? reanchor : setBase
+            assign(x >= 12 && x <= 168 && y >= 24 && y <= 319 ? `${x},${y}` : undefined)
           }} />
-        {base && <span style={{ position:'absolute', pointerEvents:'none', left:+base.split(',')[0]-12,
-          top:+base.split(',')[1]-24, width:24, height:24, outline:'2px solid yellow' }} />}
-      </div>
+        {point && <span style={{ position:'absolute', pointerEvents:'none', left:+point.split(',')[0]-12,
+          top:+point.split(',')[1]-24, width:24, height:24, outline:'2px solid yellow' }} />}
+      </div></div>})}</div>
+      <label><input type="checkbox" checked={allowed} onChange={e => authorize(e.target.checked)} />
+        Autorizar este ensayo y conservar localmente los cuadros generados y sus resultados</label>
       <p>{base ? `Base ${base}` : 'Falta seleccionar la base.'} Los cierres se revisan en Acciones observables. Cancelar no borra cierres ya enviados.</p>
     </section>}
+    {drawing && active && !busy && <LibraryView request={request} clear={() => {
+      update([]); summarize([]); view(undefined)
+    }} />}
     {!run ? <div className="panel sv-empty"><h2>Sin resultados en esta sesión</h2>
       <p>Elige la señal móvil para probar un detector o los símbolos para explorar predicciones temporales guardadas, si están disponibles.</p></div> :
       <>

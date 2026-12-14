@@ -5,6 +5,8 @@
 `.venv/bin/python -m tools.studio`. Sin datos privados ni pesos incluidos.
 El consumidor comprueba agenda y costes antes de guardar resultados.
 Experimento adicional: [anclaje y V4 sobre dibujo generado](docs/STUDIO.md#ensayo-v4-generado).
+Studio visual permite reanclar entre dos segmentos generados, abrir el cuadro
+de confirmación desde la alerta y retirar evidencia local del historial V4.
 Requiere trabajador privado verificado localmente. Siguiente puerta: cotejo
 independiente de implementación y del extractor desde píxeles. Sin entrada privada.
 

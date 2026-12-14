@@ -13,6 +13,16 @@ export function Login({ onLogin, message }: { onLogin: (token: string, scope: Sc
   const attempt = useRef<AbortController | null>(null)
   useEffect(() => () => attempt.current?.abort(), [])
 
+  async function access(file?: File) {
+    try {
+      if (!file || file.name !== 'access.json' || file.size > 2048) throw Error()
+      const credential = JSON.parse(await file.text())[scope]
+      if (!field.current || typeof credential !== 'string' || !/^[a-f0-9]{64}$/.test(credential)) throw Error()
+      field.current.value = credential
+      await submit()
+    } catch { setError('Elige el access.json del arranque actual.') }
+  }
+
   async function submit() {
     if (attempt.current || !field.current) return
     const token = field.current.value.trim()
@@ -47,7 +57,8 @@ export function Login({ onLogin, message }: { onLogin: (token: string, scope: Sc
       </div>
       <p className="login-footer">Sanvic · Revisión humana · Entorno de desarrollo</p>
     </div>
-    <section className="login-form panel" aria-labelledby="access-title">
+    <section className="login-form panel" aria-labelledby="access-title" onDragOver={e => e.preventDefault()}
+      onDrop={e => { e.preventDefault(); if (!busy) void access(e.dataTransfer.files[0]) }}>
       <span className="metric-icon"><KeyRound size={20} aria-hidden="true" /></span>
       <h2 id="access-title">Acceso local</h2>
       <p className="muted">Usa la credencial emitida por tu backend.</p>
@@ -56,6 +67,12 @@ export function Login({ onLogin, message }: { onLogin: (token: string, scope: Sc
         <label>Área de trabajo<select value={scope} onChange={event => setScope(event.target.value as Scope)} disabled={busy}>
           <option value="reviewer">Revisión</option><option value="reader">Solo consulta</option><option value="audit">Auditoría</option>
         </select></label>
+        {new URLSearchParams(location.search).get('studio') === '1' &&
+          <label>Arrastra aquí el access.json de Finder o selecciónalo
+            <input type="file" accept=".json" disabled={busy} onChange={e => {
+              void access(e.target.files?.[0]); e.target.value = ''
+            }} />
+          </label>}
         <label>Token de desarrollo<input required ref={field} type="password" autoComplete="off" spellCheck={false} disabled={busy} /></label>
         <button type="submit" className="button primary" disabled={busy}>{busy ? 'Validando…' : 'Acceder'} <ArrowRight size={17} aria-hidden="true" /></button>
       </form>

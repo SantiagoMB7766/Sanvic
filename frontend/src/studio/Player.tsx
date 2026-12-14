@@ -5,6 +5,9 @@ import type { Frame, Run } from './stream'
 const labels: Record<string, string> = {
   lift: 'Levantar', place: 'Depositar', background: 'Fondo', warmup: 'Calentamiento',
   cut: 'Corte', reset: 'Reinicio', start: 'Inicio', uncovered: 'Sin cobertura',
+  ambiguous: 'Sin confianza o margen suficiente', absent: 'Sin continuidad visual',
+  truncated: 'Final sin cierre observado', gap: 'Hueco temporal', error: 'Error de lectura',
+  visual_candidate: 'Coincidencia visual', seed: 'Base manual', lost: 'Plantilla perdida',
 }
 
 function marker(f: Frame) {
@@ -15,12 +18,12 @@ function marker(f: Frame) {
   return f.boxes.map(b => b.label).join(', ')
 }
 
-export function Player({ run, active, reference }: { run: Run; active: boolean; reference?: Run }) {
+export function Player({ run, active, reference, focus, onFrame }: { run: Pick<Run,'frames'|'count'|'step'|'duration'|'profile'|'mode'>; active: boolean; reference?: Run; focus?: {first: number; confirm: number; end: number}; onFrame?: (pts: string) => void }) {
   const { frames, step, count } = run
-  const [i, seek] = useState(0)
-  const [start, setStart] = useState(0)
-  const [end, setEnd] = useState(count - 1)
-  const [loop, setLoop] = useState(false)
+  const [i, seek] = useState(focus?.confirm ?? 0)
+  const [start, setStart] = useState(focus ? Math.max(0, focus.first-12) : 0)
+  const [end, setEnd] = useState(focus ? Math.min(count-1, focus.end+12) : count - 1)
+  const [loop, setLoop] = useState(!!focus)
   const [playing, play] = useState(false)
   const [rate, setRate] = useState(1)
   const [zoom, setZoom] = useState(1)
@@ -36,6 +39,7 @@ export function Player({ run, active, reference }: { run: Run; active: boolean; 
     const b = frames[j].track?.box
     if (!b) break
     trail.unshift(`${(b[0]+b[2])/2},${(b[1]+b[3])/2}`)
+    if (frames[j].boundary) break
   }
   const evidence = f.result || f.interrupted || f.eof
   const marks = frames.map((frame, n) => ({ n, text: marker(frame) }))
@@ -78,11 +82,20 @@ export function Player({ run, active, reference }: { run: Run; active: boolean; 
       else return
       e.preventDefault()
     }}>
+    {focus && <div className="sv-tools">
+      <button onClick={() => jump(focus.first)}>Inicio detectado</button>
+      <button onClick={() => jump(focus.confirm)}>Ir a la confirmación</button>
+      <button onClick={() => jump(focus.end)}>Ver cierre</button>
+      <label>Contexto antes y después <select defaultValue="12" onChange={e => {
+        const n = Math.max(0, focus.first - Number(e.target.value))
+        setStart(n); setEnd(Math.min(count-1, focus.end+Number(e.target.value))); setLoop(true); jump(n)
+      }}>{[0,12,25,50].map(n => <option key={n} value={n}>{n*step/1000} s</option>)}</select></label>
+    </div>}
     <div className="sv-grid">
       <div>
         <div className="sv-stage" onClick={() => panel.current?.focus()}>
           <div style={{ transform: `scale(${zoom})` }}>
-            <img src={`data:image/jpeg;base64,${f.jpeg}`} alt={`Fotograma generado ${f.index}`} />
+            <img src={`data:image/jpeg;base64,${f.jpeg}`} alt={`Fotograma generado ${f.index}`} onLoad={() => onFrame?.(f.pts)} />
             {overlay && <svg className="sv-boxes" viewBox="0 0 640 640" aria-hidden="true">
               {box && <g>
                 <rect x={box[0]} y={box[1]} width={box[2]-box[0]} height={box[3]-box[1]} fill="none" stroke="#103575" strokeWidth="4" />
@@ -142,16 +155,18 @@ export function Player({ run, active, reference }: { run: Run; active: boolean; 
           <small>Mismos cuadros. Las escalas de los modelos no son equivalentes.</small>
         </div>}
         {f.late_ms !== undefined && <p>Retraso de entrega simulado: {f.late_ms.toFixed(2)} ms · PTS de contenedor</p>}
-        {f.track && <p>Plantilla 1 · {f.track.reason} · hipótesis local, sin identidad acreditada. Línea: últimos 16 centros; punto: actual.</p>}
+        {f.track && <p>Plantilla · {labels[f.track.reason] ?? f.track.reason} · hipótesis local, sin identidad acreditada. Línea: últimos 16 centros; punto: actual.</p>}
+        {run.profile === 'V4' && <p>{f.decision === 'warmup' ? 'Se necesitan cinco cuadros continuos.' :
+          f.decision === 'absent' ? 'Se perdió la base. Hace falta otro anclaje.' :
+          'Regla: máximo ≥ 0,70 y ventaja ≥ 0,20. Se requieren 0,20 s y una observación posterior para cerrar una acción.'}</p>}
         {!f.decision && !f.track && !f.boxes.length && f.late_ms === undefined && <p>{run.profile === 'Video' ? 'Solo reproducción' : 'Sin localización en este cuadro'}</p>}
         {(f.decision || f.boxes.length > 0) && <small>Scores sin calibrar. Sin seguimiento ni validación humana.</small>}
         {evidence && <div className="sv-evidence">
           <strong>{marker(f)}</strong>
-          <p>Inicio {evidence.run.action.first.timestamp_ns}</p>
-          <p>Confirmación {evidence.run.action.confirmation.timestamp_ns}</p>
-          <p>Último {evidence.run.last.timestamp_ns}</p>
-          <p>{evidence.end_ns ? `Fin exclusivo ${evidence.end_ns}` : `Sin cierre · ${evidence.reason}`}</p>
-          <p>{evidence.end_ns ? (evidence.run.reason === 'change' ? 'Cierre por cambio de clase' : 'Cierre por fondo observado') : evidence.reason === 'reset' ? 'Reinicio del bloque' : `Interrupción · ${evidence.reason}`}</p>
+          <p>Inicio {seconds(evidence.run.action.first.frame_index-frames[0].index)} s · Confirmación {seconds(evidence.run.action.confirmation.frame_index-frames[0].index)} s</p>
+          <p>Último {seconds(evidence.run.last.frame_index-frames[0].index)} s</p>
+          <p>{evidence.end_ns ? `Fin exclusivo ${seconds(i)} s` : 'Sin cierre'}</p>
+          <p>{evidence.end_ns ? (evidence.run.reason === 'change' ? 'Cierre por cambio de clase' : 'Cierre por fondo observado') : labels[evidence.reason || ''] || 'Interrupción sin continuidad acreditada'}</p>
           <button onClick={() => jump(frames.findIndex(t => t.index === evidence.run.action.first.frame_index))}>Ir al inicio</button>
         </div>}
         <h2>Marcas · {marks.length}</h2>

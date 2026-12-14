@@ -1,5 +1,9 @@
 # Historial
 
+- Studio visual (#306, borrador): validación causal del lote antes de entrega,
+  anclajes vinculados al perfil, reproducción por evento y archivo generado
+  con caducidad y retirada independiente de la revisión. Sin entrada privada.
+
 - Studio r2 experimental: perfil generado con base manual, trabajador V4 local
   opcional y cierres revisables en SQLite separado. Sin importación de medios.
 

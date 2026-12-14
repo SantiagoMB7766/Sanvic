@@ -62,21 +62,47 @@ def test_generated_v4_scope_clock_eof_and_idempotent_delivery(tmp_path, monkeypa
     monkeypatch.setattr(local, "preview", lambda: "generated")
     monkeypatch.setattr(studio, "inventory", lambda *_: {})
     studio.attach(app, settings, tmp_path, tmp_path, (tmp_path, tmp_path), v4=tmp_path, writer=tokens["writer"])
-    rows = [dict(index=i, pts=str(i*40_000_000)) for i in range(50)]
-    action = dict(label=0, first=dict(timestamp_ns="160000000"), confirmation=dict(timestamp_ns="360000000"))
-    run = dict(action=action, last=dict(timestamp_ns="400000000"), reason="change")
-    rows[11]["result"] = dict(run=run, end_ns="440000000", block_index=0)
-    rows[-1]["eof"] = dict(run=run, end_ns=None)
+    import numpy as np
+    from tools import action_dino_lab as lab
+
+    frames = [dict(index=i, pts=str(i*40_000_000), edge="covered" if i else "start", status="ok")
+              for i in range(50)]
+    rows = lab.predict(dict(frames=frames, session="generated-v4", duration=2_000_000_000),
+                       lambda f: np.array([4., 0., 0.] if f["index"] < 11 else [0., 4., 0.]),
+                       np.eye(16, 3))
+    rows[-2].update(rows.pop())
+    for row in rows:
+        row.update(jpeg="generated", boxes=[])
+    result = rows[11]["result"]
+    action = result["run"]["action"]
+    output = dict(rows=rows, model="a"*64, profile=local.profile_id("90,200"), cpu=0, load=0,
+                  inference=0, encoding=0, stages={})
+    for obj, key, bad in [
+        *((action, "label", value) for value in (-1, False, 0., 2)),
+        (action["confirmation"], "timestamp_ns", "360000001"), (action["first"], "frame_index", 5),
+        (result["run"]["last"], "session_id", "other"), (result, "block_index", 1),
+        (result, "end_ns", "480000000"), (rows[-1], "eof", None), (rows[8], "decision", "place"),
+    ]:
+        with monkeypatch.context() as patch:
+            patch.setitem(obj, key, bad)
+            with pytest.raises(ValueError):
+                local.closures(output, "90,200")
+    with pytest.raises(ValueError):
+        local.closures(output, "91,200")
+    other = dict(output, profile=local.profile_id("91,200"))
+    assert local.closures(other, "91,200")[0].event_id != local.closures(output, "90,200")[0].event_id
 
     async def predict(_, script, base):
         assert base == "90,200"
-        return dict(rows=rows, model="a"*64, profile="b"*64, cpu=0, load=0, inference=0, encoding=0, stages={})
+        return output
 
     monkeypatch.setattr(studio, "generated_v4", predict)
     with TestClient(app, base_url="http://127.0.0.1") as api:
         api.headers["X-Generated-Base"] = "90,200"
         api.headers["Authorization"] = "Bearer " + tokens["reader"]
         assert "drawing" not in api.get("/studio/models").json()
+        assert api.get("/studio/history-0").status_code == 403
+        assert api.post("/studio/revoke-" + "0"*64).status_code == 403
         assert api.post("/studio/V4").status_code == 403
         api.headers["Authorization"] = "Bearer " + tokens["reviewer"]
         assert api.get("/studio/V4").status_code == 405
@@ -86,7 +112,20 @@ def test_generated_v4_scope_clock_eof_and_idempotent_delivery(tmp_path, monkeypa
         assert api.post("/studio/V4").json() == {"error": "resource"}
         assert not api.get("/api/v1/action-alerts").json()["items"]
         rows[1]["pts"] = "40000000"
+        with monkeypatch.context() as patch:
+            patch.setitem(rows[-1], "jpeg", None)
+            assert api.post("/studio/V4").json() == {"error": "resource"}
+            assert not api.get("/api/v1/action-alerts").json()["items"]
         for _ in range(2):
             assert len(api.post("/studio/V4").text.splitlines()) == 52
             items = api.get("/api/v1/action-alerts").json()["items"]
             assert len(items) == 1 and items[0]["event"]["end_ns"] == "440000000"
+        history = api.get("/studio/history-0").json()
+        assert history["total"] == 2 and history["unique"] == 1
+        key = history["runs"][0]["key"]
+        event = "/studio/event-" + items[0]["event_id"]
+        assert api.get(event).json()["events"] == [items[0]["event"]]
+        assert api.get("/studio/revoke-" + key).status_code == 405
+        assert api.post("/studio/revoke-" + key).status_code == 200
+        assert api.get(event).status_code == 404
+        assert api.get("/api/v1/action-alerts").json()["items"] == items

@@ -85,7 +85,8 @@ function Workspace({ session, leave }: { session: Session; leave: () => void }) 
         {view === 'detail' && <AlertDetail key={id} client={client} id={id} mayReview={scope === 'reviewer'}
           onMissing={onMissing} back={() => setView('alerts')} />}
         {view === 'audit' && <Audit client={client} />}
-        {view === 'actions' && <Actions client={client} mayReview={scope === 'reviewer'} />}
+        {view === 'actions' && <Actions client={client} mayReview={scope === 'reviewer'}
+          request={enabled && scope === 'reviewer' ? session.studio : undefined} />}
         {view === 'technical' && <Technical density={density} onDensity={saveDensity} />}
       </main>
     </div>
@@ -116,12 +117,12 @@ export function App() {
     async function studio(profile: string, signal: AbortSignal, speed = 1, base?: string) {
       const job = crypto.randomUUID()
       const headers = { Authorization: `Bearer ${token}`, 'X-Studio-Job': job }
-      if (profile !== 'models') signal.addEventListener('abort', () => {
+      if (profile !== 'models' && !/^(event|thumb|history|drawing|revoke)-/.test(profile)) signal.addEventListener('abort', () => {
         void fetch('/studio/cancel', { method: 'POST', headers, cache: 'no-store', credentials: 'omit', redirect: 'error' }).catch(() => undefined)
       }, { once: true })
       const response = await fetch(`/studio/${encodeURIComponent(profile)}?speed=${speed}`, {
         signal: AbortSignal.any([signal, controller.signal]), credentials: 'omit', redirect: 'error',
-        cache: 'no-store', method: profile === 'V4' ? 'POST' : 'GET',
+        cache: 'no-store', method: profile === 'V4' || profile.startsWith('revoke-') ? 'POST' : 'GET',
         headers: profile === 'V4' && base ? { ...headers, 'X-Generated-Base': base } : headers,
       })
       if (response.status === 401 && current.current === controller) signOut('La credencial ha caducado.')
