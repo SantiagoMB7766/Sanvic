@@ -41,7 +41,10 @@ class _Native:
                         ("size_low", w.DWORD), ("links", w.DWORD),
                         ("index_high", w.DWORD), ("index_low", w.DWORD)]
 
-        self.ctypes, self.Info = ctypes, Info
+        class FileId(ctypes.Structure):
+            _fields_ = [("volume", ctypes.c_ulonglong), ("index", ctypes.c_ubyte * 16)]
+
+        self.ctypes, self.Info, self.FileId = ctypes, Info, FileId
         self.api = ctypes.WinDLL("kernel32", use_last_error=True)
         self.api.CreateFileW.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, w.LPVOID,
                                         w.DWORD, w.DWORD, w.HANDLE]
@@ -52,6 +55,8 @@ class _Native:
         self.api.GetFileType.restype = w.DWORD
         self.api.GetFileInformationByHandle.argtypes = [w.HANDLE, ctypes.POINTER(Info)]
         self.api.GetFileInformationByHandle.restype = w.BOOL
+        self.api.GetFileInformationByHandleEx.argtypes = [w.HANDLE, ctypes.c_int, w.LPVOID, w.DWORD]
+        self.api.GetFileInformationByHandleEx.restype = w.BOOL
         self.api.GetVolumeInformationByHandleW.argtypes = [
             w.HANDLE, w.LPWSTR, w.DWORD, ctypes.POINTER(w.DWORD),
             ctypes.POINTER(w.DWORD), ctypes.POINTER(w.DWORD), w.LPWSTR, w.DWORD]
@@ -88,13 +93,19 @@ class _Native:
         if (self.api.GetFileType(h) != 1
                 or not self.api.GetFileInformationByHandle(h, self.ctypes.byref(i))):
             raise ValueError("Expected a verifiable disk file")
-        index = (i.index_high << 32) | i.index_low
+        # Python >=3.12 exposes a 64-bit volume and up to 128-bit file ID.
+        # Never compare the legacy 32-bit volume serial against that value.
+        identity = self.FileId()
+        if not self.api.GetFileInformationByHandleEx(h, 18, self.ctypes.byref(identity),
+                                                     self.ctypes.sizeof(identity)):
+            raise ValueError("Full native file identity unavailable")
+        index = int.from_bytes(bytes(identity.index), "little")
         if (bool(i.attributes & 0x10) != directory or i.attributes & 0x400
-                or not i.volume or not index):
+                or not identity.volume or not index):
             raise ValueError("Expected a regular file with stable native identity")
         birth = ((i.birth.dwHighDateTime << 32) | i.birth.dwLowDateTime) * 100 - 11644473600000000000
         write = ((i.write.dwHighDateTime << 32) | i.write.dwLowDateTime) * 100 - 11644473600000000000
-        return i.volume, index, (i.size_high << 32) | i.size_low, write, birth, i.attributes
+        return identity.volume, index, (i.size_high << 32) | i.size_low, write, birth, i.attributes
 
 
 @contextmanager
