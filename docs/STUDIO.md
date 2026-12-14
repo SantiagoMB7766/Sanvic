@@ -1,5 +1,72 @@
 # Studio · #280 · borrador de integración local R3
 
+## Mesa MVP15
+
+Desde «Analizar vídeo», «Iniciar demostración con IA» selecciona V4 sin
+autorizar ni ejecutar nada. Marca la base o usa los puntos iniciales del
+dibujo; autoriza, analiza y revisa cierres en Acciones observables. Las
+decisiones persistentes corresponden a los perfiles existentes de 50/265.
+Preparar, muestrear, ejecutar V4 y reproducir historial son operaciones distintas.
+
+**Propuesta R3 MVP15 r1, desactivada**. Solo el ensayo inyecta
+`experimental=True` en `attach`; ni CLI ni navegador lo habilitan. Con los
+recursos locales verificados del E2E V4, `SANVIC_EXPERIMENT=1` habilita el
+caso «mesa experimental» en `frontend/tests/studio.spec.ts`. Requiere
+PyAV también en el intérprete neuronal y frontend compilado. No descargar
+artefactos ni modificar el entorno de referencia.
+
+- `POST /studio/prepare` sin cuerpo, con la misma autorización de un uso,
+  revisión explícita y `X-Studio-Sample: full` (dibujos anteriores) o `camera`
+  (solo mesa del servidor). Mismo turno y límite de 60 s. La copia y los
+  derivados permanecen en el espacio temporal. `GET /studio/pulse-{digest}`
+  requiere la misma credencial reviewer y permiso activo. Un único JPEG de
+  progreso sustituido atómicamente cada cinco cuadros o al final del tramo;
+  sondeo a 350 ms, no reproducción de todos los cuadros. No se admiten
+  fotogramas del navegador. La previsualización canvas sigue siendo independiente.
+- Fuente finita: MP4 sintético producido en servidor, lectura bajo demanda a
+  25 Hz como máximo en cámara, un cuadro en vuelo, sin saltar observaciones
+  para recuperar tiempo. El reloj del material manda; si se retrasa el consumidor
+  se ralentiza la captura. PTS incorrecto, truncamiento o excedente invalidan
+  el análisis. Sin pausa ni reanudación que renueve el permiso. Tras una
+  interrupción se requiere nueva autorización y se empieza desde cero.
+- Reutilización del extractor dentro del trabajo. Anclaje inicial por tramo,
+  reinicios de asociación y productor como en el ensayo generado; sin unir
+  cierres entre segmentos ni modificar el perfil histórico. Se conservan
+  temporalmente los JPEG de un tramo (máximo 256), y para cada cierre
+  contrastado con `witnessed`, confirmación, caja y hasta 13 posiciones.
+  La revisión local de estos resultados no escribe en el historial o API r1:
+  no reutilizar los identificadores de 50/265. Falta acordar identidad de
+  sesión, revocación y recuperación para persistencia larga.
+
+### Diagnóstico generado, Mac M3 CPU
+
+Una ejecución por condición, procesos nuevos, PyAV 19.1.0, reloj de 40 ms,
+CPU con un hilo Torch. Tiempos en s, total del hijo con arranque y salida,
+sin navegador ni generación inicial. Medición previa al refuerzo de EOF y
+traza de trayectoria; no es una comparación de optimizaciones.
+
+| fuente | generar | carga extractor | decode BGR | asociación/flujo/movimiento | DINO | cabeza | total | FPS | RSS máx. MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 600 | 0,27 | 2,77 | 0,18 | 1,33 | 18,32 | 0,063 | 24,31 | 24,68 | 517,5 |
+| 1500 | 0,72 | 2,62 | 0,26 | 3,34 | 44,48 | 0,155 | 52,21 | 28,73 | 511,7 |
+| mesa 600 | 0,40 | 2,63 | 0,19 | 0,88 | 15,90 | 0,073 | 27,35 | 21,94 | 515,2 |
+
+Conteos de cierres por tramo: 10/10/3 y 10/10/10/9/10/8. Mesa:
+subida y depósito confirmados en índices 27 y 106, sin cierre lateral;
+76 ausencias desde la oclusión hasta el reinicio, subida final sin cierre
+observado. 12 calentamientos, 413 fondos, 67 levantar, 32 depositar.
+Latencia media captura→consumo local 32,6/23,0/31,3 ms por tramo, no
+latencia hasta pantalla. Sin pérdidas en el reloj generado. CPU usuario+sistema
+aproximada 22,37/51,17/19,85 s (incluye sondeo auxiliar); RSS instantánea
+del hijo desde ~3,5 s hasta pico muestreado aumentó ~17/0,3/0,05 MiB,
+sin concluir estabilidad prolongada. El muestreo de 25 cuadros por tramo no
+se cuenta como vídeo completo. No hay medida de eficacia real.
+
+Riesgo conocido: OpenCV y PyAV cargan libavdevice 61/63 en macOS. El control
+en intérprete separado solo con PyAV coincidió en 600/600 PTS y BGR de los
+mismos derivados sin aviso de clases duplicadas. El trabajador conjunto aún
+produce el aviso; queda aislar bibliotecas antes de promoción.
+
 Solo ejemplos generados. No habilita cámaras ni importación privada. Usa el
 backend, permisos, SQLite y consola existentes. Desde la raíz en macOS, con
 Python 3.12 y el entorno de [desarrollo](../SECURITY.md) y Node de `frontend/.nvmrc`:

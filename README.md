@@ -1,5 +1,11 @@
 # Sanvic
 
+Studio ofrece una [demostración guiada y un prototipo R3](docs/STUDIO.md#mesa-mvp15).
+Con V4 local, usa «Iniciar demostración con IA» para el ejemplo de 50 cuadros.
+La inferencia completa de 600/1500 y la cámara IA se han ensayado en laboratorio;
+siguen fuera del lanzador. Próximo paso: cotejar el contrato de progreso,
+autorización y evidencia antes de activar la ruta experimental.
+
 Ensayo opcional de [preparación de vídeos largos](docs/STUDIO.md#preparación-temporal-de-vídeos-generados) para #280. En POSIX con PyAV, añade `--rehearse-import` al lanzador de Studio. Solo ejemplos generados de 24 y 60 segundos. En macOS abre `Sanvic-Studio.command` con las dependencias instaladas. Incluye bloqueo por vídeo, cámara simulada y muestreo neuronal opcional sin guardar alertas.
 
 Studio para #280, integrado en #311. El perfil V4 solo admite ejemplos generados. El cambio de perfil conserva el resultado anterior en el historial. La revisión distingue el total de las acciones filtradas. La recuperación comprueba la desconexión antes de enviar el primer evento. Al caducar la credencial, Studio cancela la inferencia local y deja de enviar cuadros. La admisión privada DEV sigue desactivada.

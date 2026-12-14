@@ -70,6 +70,10 @@ def test_reject_wrong_grant_and_substitution(lab):
     entry = api.get("/studio/models").json()["imports"][0]
     h = permission(entry)
     reader = {"Authorization": "Bearer " + tokens["reader"]}
+    for mode in ("full", "camera"):
+        assert api.post("/studio/prepare", headers={**h, "X-Studio-Sample": mode,
+                        "X-Studio-Revision": "0"}).status_code == 403
+    assert api.get("/studio/pulse-" + entry["digest"]).status_code == 403
     assert "imports" not in api.get("/studio/models", headers=reader).json()
     assert api.post("/studio/prepare", headers={**h, **reader}).status_code == 403
     assert api.get("/studio/prepare", headers=h).status_code == 405
@@ -322,3 +326,40 @@ def test_v4_consumption_independent_of_report(tmp_path, monkeypatch, case):
         assert delivered == [(i, True, True) for i in range(25)]
     assert held[0].gi_frame is None
     assert closed == ([] if case == 0 else ["drawing"])
+
+
+def test_full_decode_proves_tail_and_rejects_extra_frames(tmp_path, monkeypatch):
+    import json
+    import sys
+    from types import SimpleNamespace
+    from tools import dinov2_lab, studio_import, studio_local
+
+    def infer(model, params, frames, base, duration, times):
+        rows = []
+        for i in range(duration // studio_import.STEP_NS):
+            index, pts, image, edge = next(frames)
+            assert index == i and image.flags.c_contiguous
+            assert edge == ("covered" if i else "start")
+            rows.append(dict(index=i, block=0, pts=str(pts), boundary=None if i else "start",
+                             **(dict(decision="background", scores=[0., 0., 1.])
+                                if i >= 4 else dict(decision="warmup"))))
+        return [*rows, {"eof": None}]
+
+    script = tmp_path / "visual_adapter.py"
+    script.touch()
+    script.with_name("head-flowbase_strict.npz").touch()
+    monkeypatch.setitem(sys.modules, "visual_adapter", SimpleNamespace(
+        __file__=str(script), weights=lambda: None, infer=infer))
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    monkeypatch.setattr(dinov2_lab, "DinoV2Embedding", lambda *a, **k: None)
+    pulse = tmp_path / "pulse.json"
+    run = studio_import.sampler(tmp_path, script, studio_local.model_identity(script), progress=pulse)
+    path = tmp_path / "verified.mp4"
+    studio_local.generate(path, 88)
+    mapping = dict(first=512, pts=[str(i*studio_import.STEP_NS) for i in range(512, 600)])
+    result = run(path, mapping)
+    assert result["frames"] == 88 and result["scored"] == 84 and not result["events"]
+    assert json.loads(pulse.read_bytes())["processed"] == 600
+    mapping["pts"].pop()
+    with pytest.raises(ValueError, match="trailing"):
+        run(path, mapping)

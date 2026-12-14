@@ -1,6 +1,7 @@
 """One-shot preparation of server-generated drawings. Optional local neural sampling, no user media."""
 
 from contextlib import closing
+from collections import Counter
 from dataclasses import dataclass
 from hashlib import sha256
 import json
@@ -8,7 +9,7 @@ import os
 from pathlib import Path
 import stat
 import sys
-from time import monotonic
+from time import monotonic, sleep
 
 from tools import studio_local
 
@@ -30,6 +31,7 @@ class Example:
     path: Path
     digest: str
     stamp: tuple
+    scene: bool = False
 
     def summary(self) -> dict:
         return dict(count=self.count, bytes=self.stamp[-1], digest=self.digest,
@@ -47,7 +49,7 @@ class Example:
         self.verify()
 
 
-def catalog(work: Path) -> dict[str, Example]:
+def catalog(work: Path, *, tabletop: bool = False) -> dict[str, Example]:
     """The launcher owns this directory. No path is accepted from a client."""
     info = work.lstat()
     if (os.name != "posix" or not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
@@ -60,15 +62,24 @@ def catalog(work: Path) -> dict[str, Example]:
             raise ValueError("Nonempty workspace")
         digest = studio_local.generate(path, count)
         result[digest] = Example(count, path, digest, identity(path))
+    if tabletop:
+        path = work / "tabletop.mp4"
+        if path.exists() or path.is_symlink():
+            raise ValueError("Nonempty workspace")
+        digest = studio_local.generate(path, 600, scene=True)
+        result[digest] = Example(600, path, digest, identity(path), True)
     return result
 
 
-def sampler(weights: Path, script: Path | None = None, identity: str | None = None):
+def sampler(weights: Path, script: Path | None = None, identity: str | None = None,
+            *, progress: Path | None = None, camera: bool = False):
     """Reuse a single offline CPU model. Each generated segment starts a new window."""
     import av
     import numpy as np
     from tools.dinov2_lab import DinoV2Embedding
 
+    if (camera and not progress) or (progress and not script):
+        raise ValueError("Full analysis requires V4")
     if script:
         if script.name != "visual_adapter.py" or studio_local.model_identity(script) != identity:
             raise ValueError("Adapter changed")
@@ -77,17 +88,24 @@ def sampler(weights: Path, script: Path | None = None, identity: str | None = No
         if not script.samefile(adapter.__file__):
             raise ValueError("Wrong adapter")
         params = adapter.weights()
+    loading = monotonic()
     model = DinoV2Embedding(weights, letterbox=True)
+    loaded = monotonic()
 
     def sample(path, mapping):
-        size = min(25, len(mapping["pts"]))
+        size = len(mapping["pts"]) if progress else min(25, len(mapping["pts"]))
         first = mapping["first"]
         consumed = 0
+        decode = latency = 0.
+        started = monotonic()
+        pictures = []
 
         def frames():
-            nonlocal consumed
+            nonlocal consumed, decode, latency
             with av.open(str(path)) as media:
-                for i, frame in enumerate(media.decode(video=0)):
+                before = monotonic()
+                decoder = media.decode(video=0)
+                for i, frame in enumerate(decoder):
                     if frame.pts is None or frame.time_base is None:
                         raise ValueError("Missing sample time")
                     local = round(frame.pts * frame.time_base * 10**9)
@@ -97,21 +115,59 @@ def sampler(weights: Path, script: Path | None = None, identity: str | None = No
                     if image.dtype != np.uint8 or image.shape != (320, 180, 3):
                         raise ValueError("Invalid sample pixels")
                     pixels = np.ascontiguousarray(image)
+                    decode += monotonic()-before
+                    if camera:
+                        # Pull one frame only after the previous observation. Never skip PTS.
+                        sleep(max(0, started + local/1e9 - monotonic()))
+                    captured = monotonic()
+                    if progress:
+                        encoding = monotonic()
+                        pictures.append(studio_local.jpeg(pixels))
+                        times["encoding"] += monotonic()-encoding
                     consumed += 1
                     yield i, local, pixels, "covered" if i else "start"
+                    latency += monotonic()-captured
+                    if progress and (consumed % 5 == 0 or consumed == size):
+                        tmp = progress.with_suffix(".tmp")
+                        tmp.write_text(json.dumps(dict(processed=first+consumed, first=first,
+                            image=pictures[-1], seconds=monotonic()-loaded, latencyMs=1000*latency/consumed)))
+                        tmp.replace(progress)
                     if i + 1 == size:
+                        if progress and next(decoder, None) is not None:
+                            raise ValueError("Unexpected trailing frame")
                         return
+                    before = monotonic()
                 raise ValueError("Incomplete decode")
 
         if script:
-            y = 200 - 2*min(first % 50, 50-first % 50)
+            y = 200 if camera else 200 - 2*min(first % 50, 50-first % 50)
             times = dict(flow=0., head=0., neural=0., encoding=0.)
             with closing(frames()) as source:
                 rows = adapter.infer(model, params, source, (90, y), size * STEP_NS, times)
+                if progress and consumed == size:
+                    next(source, None)  # verify EOF even for fixed-count consumers
             if consumed != size or len(rows) != size + 1 or studio_local.model_identity(script) != identity:
                 raise ValueError("Invalid sample")
             rows[-2].update(rows.pop())
             studio_local.witnessed(rows, size)
+            if progress:
+                if len(pictures) != size:
+                    raise ValueError("Incomplete evidence")
+                events = []
+                for i, row in enumerate(rows):
+                    result = row.get("result")
+                    if result and result.get("end_ns"):
+                        action = result["run"]["action"]
+                        index = int(action["confirmation"]["timestamp_ns"]) // STEP_NS
+                        trail = [r["track"]["box"] for r in rows[max(0, index-12):index+1]]
+                        events.append(dict(action=("lift", "place")[action["label"]], trail=trail,
+                                           frame=first+index, end=first+i, image=pictures[index],
+                                           track=rows[index]["track"]["box"]))
+                return dict(mode="camera" if camera else "full", frames=size, events=events,
+                            decisions=Counter(r["decision"] for r in rows),
+                            scored=sum("scores" in row for row in rows), stages=times,
+                            decode=decode, load=loaded-loading, latencyMs=1000*latency/size,
+                            terminal=bool(rows[-1]["eof"]))
             return dict(mode="V4", frames=size, scored=sum("scores" in row for row in rows))
         with closing(frames()) as source:
             vectors = [model.extract(frame) for _, _, frame, _ in source]
@@ -151,6 +207,8 @@ def inspect(work: Path, count: int, digest: str, sample=None) -> dict:
 
 
 if __name__ == "__main__":
-    options = [Path(sys.argv[5]), sys.argv[6]] if len(sys.argv) == 7 else []
-    sample = sampler(Path(sys.argv[4]), *options) if len(sys.argv) > 4 else None
+    options = [Path(sys.argv[5]), sys.argv[6]] if len(sys.argv) >= 7 else []
+    progress = Path(sys.argv[1]) / "pulse.json" if len(sys.argv) == 8 else None
+    sample = sampler(Path(sys.argv[4]), *options, progress=progress,
+                     camera=sys.argv[-1] == "camera") if len(sys.argv) > 4 else None
     print(json.dumps(inspect(Path(sys.argv[1]), int(sys.argv[2]), sys.argv[3], sample), allow_nan=False))

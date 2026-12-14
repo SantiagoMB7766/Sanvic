@@ -116,11 +116,12 @@ async def generated_v4(dino: tuple[Path, Path], script: Path, base: str,
 def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
            dino: tuple[Path, Path] | None = None, example: tuple[Path, str] | None = None,
            v4: Path | None = None, writer: str | None = None, demo_events: list | None = None,
-           *, rehearse_import: bool = False) -> None:
+           *, rehearse_import: bool = False, experimental: bool = False) -> None:
     auth = Authenticator(settings.credentials_path)
     available = inventory(models, root)
     workspace = settings.credentials_path.parent
-    examples = studio_import.catalog(workspace) if rehearse_import else {}
+    examples = studio_import.catalog(workspace, tabletop=experimental) if rehearse_import else {}
+    pulses = {}
     used_imports: set[tuple[str, str]] = set()
     revisions: dict[tuple[str, str], int] = {}
     active_sources: dict[tuple[str, str], asyncio.Event] = {}
@@ -176,6 +177,15 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
         if (profile in ("cancel", "V4", "prepare", "disable", "restore") or profile.startswith(("revoke-", "resume-"))) != (request.method == "POST"):
             raise HTTPException(405)
         enabled = bool(v4 and dino and writer and user.role == "reviewer")
+        if profile.startswith("pulse-"):
+            source_key = (user.principal, profile[6:])
+            if not experimental or not enabled or source_key not in pulses:
+                raise HTTPException(403)
+            path, owner, check = pulses[source_key]
+            if owner != token:
+                raise HTTPException(403)
+            check()
+            return json.loads(path.read_bytes()) if path.exists() else {"processed": 0}
 
         async def submit(events, run, cancel):
             if sys.version_info >= (3, 11):
@@ -199,8 +209,11 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             if examples and user.role == "reviewer":
                 result["imports"] = [
                     dict(entry.summary(), revision=revisions.get((user.principal, entry.digest), 0),
-                         neural=("V4" if enabled and model else "DINOv2") if dino else None)
+                         neural=("V4" if enabled and model else "DINOv2") if dino else None,
+                         **({"experiment": "camera" if entry.scene else "full"}
+                            if experimental and enabled and model else {}))
                     for entry in examples.values()
+                    if not entry.scene or (enabled and model)
                 ]
             if enabled:
                 result.update(profiles={**available, "V4": "Validar al ejecutar"}, drawing=drawing, extended=extended)
@@ -299,7 +312,10 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                     active_sources[source_key].set()
                 return {"revision": revision + 1}
             expected = "V4" if enabled and model else "DINOv2"
-            if revision % 2 or (modes and (not dino or modes != [expected])):
+            entry = examples[sources[0]]
+            complete = (experimental and expected == "V4" and supplied == [str(revision)]
+                        and modes == ["camera" if entry.scene else "full"])
+            if revision % 2 or (not complete and (entry.scene or (modes and (not dino or modes != [expected])))):
                 raise HTTPException(403)
             if cleanup_failed:
                 raise HTTPException(503)
@@ -308,7 +324,6 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             if not idle.is_set():
                 raise HTTPException(409)
             used_imports.add(key)
-            entry = examples[sources[0]]
             grant = studio_local.DrawingGrant(entry.digest, monotonic()+60, principal=user.principal)
             idle.clear()
             cancel = active_sources[source_key] = running[key] = asyncio.Event()
@@ -334,6 +349,9 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                         args.append(str(dino[1]))
                         if expected == "V4":
                             args.extend([str(v4), model])
+                        if complete:
+                            args.append(modes[0])
+                            pulses[source_key] = Path(temp) / "pulse.json", token, check_access
                     work = asyncio.create_task(worker(python, args))
                     stop = asyncio.create_task(cancel.wait())
                     try:
@@ -359,6 +377,7 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                 if temp is not None and os.path.lexists(temp):
                     cleanup_failed = True
                 active_sources.pop(source_key, None)
+                pulses.pop(source_key, None)
                 running.pop(key, None)
                 watcher.cancel()
                 with CancelScope(shield=True):

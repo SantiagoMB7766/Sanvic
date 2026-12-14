@@ -1,5 +1,8 @@
 # Historial
 
+- Studio: inicio guiado y puntos iniciales opcionales en el dibujo V4. Prototipo
+  aislado de análisis integral y cámara de mesa sintética, con revisión efímera.
+
 - Studio permite bloquear y rehabilitar cada ejemplo por usuario, muestrear un segundo por segmento con el modelo local y probar una cámara simulada. Nuevo lanzador POSIX Sanvic-Studio.command.
 
 - Studio incorpora un ensayo opcional de preparación local con permiso por vídeo, cancelación, comprobación del reloj por segmentos y limpieza temporal. Sin entrada privada.

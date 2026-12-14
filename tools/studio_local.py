@@ -70,7 +70,7 @@ def jpeg(image: np.ndarray) -> str:
     return base64.b64encode(data).decode("ascii")
 
 
-def generate(path: Path, count: int = 50) -> str:
+def generate(path: Path, count: int = 50, *, scene: bool = False) -> str:
     """New moving textured drawing. No media path from the browser."""
     import av
 
@@ -88,6 +88,9 @@ def generate(path: Path, count: int = 50) -> str:
             image = np.full((320, 180, 3), (92, 48, 23), np.uint8)
             y = 200 - 2*min(i % 50, 50-i % 50)
             image[y-40:y, 70:110] = patch
+            if scene:
+                from tools.studio_scene import tabletop
+                image = tabletop(i, patch)
             frame = av.VideoFrame.from_ndarray(image, format="bgr24")
             frame.pts, frame.time_base = i*24, unit
             media.mux(track.encode(frame))
