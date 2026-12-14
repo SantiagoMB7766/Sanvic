@@ -1,5 +1,9 @@
 # Sanvic
 
+[MVP16 · laboratorio sin activar](docs/MVP16.md): cotejo de composición,
+recuperación por segmentos, transporte aislado y revisión ciega. Siguiente
+paso: cotejo R3 independiente antes de conectar Studio.
+
 Studio ofrece una [demostración guiada y un prototipo R3](docs/STUDIO.md#mesa-mvp15).
 Con V4 local, usa «Iniciar demostración con IA» para el ejemplo de 50 cuadros.
 La inferencia completa de 600/1500 y la cámara IA se han ensayado en laboratorio;

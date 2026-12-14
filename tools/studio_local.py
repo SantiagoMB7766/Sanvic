@@ -12,7 +12,6 @@ import stat
 from tempfile import TemporaryDirectory
 import time
 
-import cv2
 import numpy as np
 
 from tools.action_annot_pts import derive, inspect_plan, probe
@@ -64,6 +63,8 @@ def verified_copy(work: Path, grant: DrawingGrant, principal: str, *, drawing: P
 
 
 def jpeg(image: np.ndarray) -> str:
+    import cv2
+
     ok, data = cv2.imencode(".jpg", image)
     if not ok:
         raise ValueError("JPEG unavailable")
@@ -166,6 +167,8 @@ def drawing_catalog(work: Path) -> dict[int, Drawing]:
     import av
 
     result = {}
+    import cv2
+
     for count in (50, 265):
         pictures, previews, sources = [], [], []
         dest = work / f"dibujo-{count}.mp4"

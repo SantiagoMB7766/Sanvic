@@ -1,5 +1,8 @@
 # Historial
 
+- MVP16 experimental: diario y recuperación por costuras, PyAV separado
+  para dibujos verticales, visor desmontado, hojas ciegas y bancos sintéticos.
+
 - Studio: inicio guiado y puntos iniciales opcionales en el dibujo V4. Prototipo
   aislado de análisis integral y cámara de mesa sintética, con revisión efímera.
 
