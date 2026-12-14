@@ -14,6 +14,10 @@ Prototipo de visión artificial local para investigar acontecimientos observable
 
 **13/12 · sesiones largas y transporte privado (#280).** [Auditor y receta ejecutable](docs/ACTION_LONG_SESSIONS.md): mapas exactos al original, rechazo de solapamientos y fuga entre particiones, exposición de costuras y omisiones conservada. Transporte local reversible en partes de 128 MiB, sin recodificar ni publicar medios. 48 focales, incluido archivo generado >256 MiB y 6.464 contrastes de exposición. Candidatura R3 pendiente de cotejo; no cambia la admisión #288/#290 ni acredita transferencia real, entrenamiento o calidad neuronal. Tres sesiones autorizadas inventariadas; transferencia ya resuelta; originales y agenda privados conservados. TEST independiente sin abrir. 8/25 (32 %) intacto.
 
+13/12 · [Anotación local de vídeo y custodia separada](docs/ACTION_ANNOTATION.md)
+(#280). Con Tk y PyAV opcional instalados, `.venv/bin/python -m tools.action_annotate "$HOME/Sanvic-anotacion"`.
+Ensayado con símbolos generados; faltan sesiones independientes autorizadas y cotejo R3.
+
 13/12 · [Candidato temporal levantar/depositar](docs/ACTION_DINO.md) (#280):
 importación, ajuste DINOv2 congelado con cabeza causal, exportación y recarga
 comprobados con símbolos generados, sin eficacia real medida. Siguiente paso: anotar TRAIN/DEV y sellar las referencias independientes TEST
