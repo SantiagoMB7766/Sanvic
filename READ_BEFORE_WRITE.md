@@ -1,6 +1,8 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
-- **RES-M-312-MERGE activa · 14/12/2026 20:50 UTC Miguel R3 #280**. Autorización explícita de Miguel para integrar solo #312 9373311 sobre main f7b5420. Conformidad Santiago 6337770130. Sin edición de código ni activación privada. Validar base y contenido de integración antes de liberar.
+- **Miguel · #312 integrada en 99c3ae2 con autorización explícita.** Sigue pendiente el procedimiento independiente DINO de Santiago para #280. Sin cambios de permisos ni activación privada.
+
+- **RES-M-312-MERGE liberada · 14/12/2026 20:50 UTC Miguel R3 #280**. Autorización explícita de Miguel para integrar solo #312 9373311 sobre main f7b5420. Conformidad Santiago 6337770130. Sin edición de código ni activación privada. Validar base y contenido de integración antes de liberar.
 
 - **RES-S-R3-EXP-312 cerrada y liberada · Santiago.** [Resultado #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7710839950), [#312 9373311 conformidad R3](https://github.com/SantiagoMB7766/Sanvic/pull/312#pullrequestreview-6337770130), 5/5 nuevas regresiones ASGI/SQLite e hijos Python reales, CI 12/12. Caducidad durante espera/hijo/filas y acuse recuperable, turno libre; no merge ni medios privados. **REQ-M-V4-C14 → Miguel/Santiago:** entorno Miguel preparado; ZIP mínimo privado del procedimiento independiente intacto preparado para entrega por Santiago, no duplicado en Drive ni cambio de permisos. Pendiente ejecución supervisada y recibo. No repetir etapas ni tolerancias nuevas. **C03–C05:** falta inventario Y16/Y17 y selección ciega priorizada por canal autorizado, sin predicciones. T02–T04 pendientes de candidato/referencias/autorización. TEST=false, sin fit ni cambios de V4/v9/sellos/máscaras/censura, 8/25,32%,0 preparados.
 
