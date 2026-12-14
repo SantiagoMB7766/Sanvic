@@ -1,5 +1,7 @@
 # Sanvic
 
+Transferencia privada Windows: corrección R3 en revisión, hash externo obligatorio en split, bloqueo nativo NTFS y snapshots separados. Validación solo con archivos generados pequeños; no repetir los paquetes ya preparados. Pendientes cotejo independiente y prueba NTFS antes de integrar.
+
 [Demo de acciones #280: arranque, anotación, recuperación y entrega generada](docs/ACTION_RUN.md) · checkouts experimentales separados.
 
 Prototipo de visión artificial local para investigar acontecimientos observables en vídeo. Proyecto empresarial y base de investigación del TFG de Matemáticas e Ingeniería de Software.
