@@ -10,6 +10,7 @@ import pytest
 
 from tests.test_action_dino_generated import BASE, STEP, generate
 from tools import action_annotation as app
+from tools import action_dino_import as importer
 
 
 @pytest.fixture
@@ -28,7 +29,7 @@ def session(tmp_path, monkeypatch):
                         pts=[STEP*i for i in range(n)], duration=STEP*n)
             return SimpleNamespace(returncode=0, stdout=json.dumps(meta))
 
-        monkeypatch.setattr(app.subprocess, "run", probe)
+        monkeypatch.setattr(importer.subprocess, "run", probe)
     for row in rows:
         n = len(row["frames"])
         clip, _ = app.scan(root, row["video"])
@@ -110,3 +111,24 @@ def test_save_interruption(tmp_path, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         app.save(path, {"revision": 2})
     assert app.load(path) == {"revision": 1}
+
+
+def test_segments_keep_separate_review_exposure(session):
+    _, state = session
+    first = state["clips"][-1]
+    second = deepcopy(first)
+    second.update(clip="part2", sha256="e"*64)
+    first.update(edges={}, marks=[[0, 39, "idle"]])
+    second.update(edges={}, marks=[[0, 39, "idle"]])
+    second["map"].update(sha256=second["sha256"], first=110,
+                         pts=[str(BASE+(40+i)*STEP) for i in range(40)],
+                         duration=str(BASE+80*STEP))
+    review = {"role": "review", "clips": [second, first]}
+    app.check_sources(review)
+    a, b = [app.compile_clip(part, True) for part in (first, second)]
+    assert a["reviewed"][-1][1] == str(BASE+39*STEP)
+    assert b["reviewed"][0][0] == str(BASE+40*STEP)
+    assert not a["boundaries"] and not b["boundaries"]
+    second["session"] = "other"
+    with pytest.raises(ValueError, match="sesión"):
+        app.check_sources(review)

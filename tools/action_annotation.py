@@ -6,8 +6,6 @@ import os
 from pathlib import Path
 import re
 import shutil
-import subprocess
-import sys
 import tempfile
 
 import cv2
@@ -15,7 +13,9 @@ import cv2
 from sanvic.extract_frames import snapshot
 from sanvic.offline_action_evaluation import ReferenceAction, partition_action_trial
 from sanvic.temporal import Interval
-from tools.action_dino_import import _plan, import_clips
+from tools.action_dino_import import (
+    _plan, check_segment_lineage, container_clock, import_clips, mapped_timeline,
+)
 from tools.action_dino_lab import PROFILE, TARGETS, _ns, _unique, inspect_clips, validate
 from tools.physical_video_source import PhysicalVideoSource
 
@@ -37,11 +37,7 @@ def video(root: Path, name: str) -> Path:
 def scan(root: Path, name: str) -> tuple[dict, list[bytes]]:
     path = video(root, name)
     before = snapshot(path)
-    result = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name(
-        "action_annot_pts.py")), str(path)], capture_output=True, text=True, timeout=60)
-    if result.returncode:
-        raise ValueError(f"{name}: {result.stderr.strip() or 'fallo al leer PTS'}")
-    meta = json.loads(result.stdout)
+    meta = container_clock(path)
     schedule = tuple(t - meta["pts"][0] for t in meta["pts"])
     previews = []
     w, h = meta["width"], meta["height"]
@@ -89,18 +85,11 @@ def timeline(clip: dict) -> tuple[list[int], int, int]:
     pts = clip["pts"]
     if "map" not in clip:
         return pts, 0, clip["duration"]
-    data = clip["map"]
-    if (set(data) != {"original", "sha256", "first", "pts", "duration"}
-            or not re.fullmatch("[a-f0-9]{64}", data["original"])
-            or data["sha256"] != clip["sha256"] or type(data["first"]) is not int
-            or not 0 <= data["first"] <= 2**63-len(pts) or not isinstance(data["pts"], list)):
-        raise ValueError(f"{clip['clip']}: identidad o índice de mapa inválido")
-    mapped = [_ns(t) for t in data["pts"]]
-    duration = _ns(data["duration"])
-    if (len(mapped) != len(pts) or duration <= mapped[-1]
+    mapped, first, duration = mapped_timeline(clip)
+    if (len(mapped) != len(pts)
             or any(t-mapped[0] != p-pts[0] for t, p in zip(mapped, pts))):
         raise ValueError(f"{clip['clip']}: mapa PTS incompatible")
-    return mapped, data["first"], duration
+    return mapped, first, duration
 
 
 def check_sources(state: dict) -> None:
@@ -119,10 +108,10 @@ def check_sources(state: dict) -> None:
             if owners.setdefault((key, value), split) != split:
                 raise ValueError(f"{name}: {key} compartido entre particiones")
         timeline(clip)
-        original = clip.get("map", {}).get("original", clip["sha256"])
-        if {name, original, clip["sha256"]} & used:
-            raise ValueError(f"{name}: ID, original o derivado duplicado")
-        used.update((name, original, clip["sha256"]))
+        if {name, clip["sha256"]} & used:
+            raise ValueError(f"{name}: ID o vídeo duplicado")
+        used.update((name, clip["sha256"]))
+    check_segment_lineage(state["clips"])
 
 
 def edges(clip: dict) -> list[str]:
@@ -164,8 +153,11 @@ def compile_clip(clip: dict, review: bool) -> dict:
     fields = {k: clip[k] for k in ("clip", "group", "session", "split", "sha256")}
     if not review:
         suffix = Path(clip["video"]).suffix.lower()
-        return dict(**fields, video=name+suffix, width=clip["width"], height=clip["height"],
-                    duration=str(duration), permit="approved:"+clip["split"], frames=frames)
+        row = dict(**fields, video=name+suffix, width=clip["width"], height=clip["height"],
+                   duration=str(duration), permit="approved:"+clip["split"], frames=frames)
+        if "map" in clip:
+            row["map"] = clip["map"]
+        return row
     # Exposure comes only from adjudicated cells, never from producer decisions.
     reviewed = []
     actions = []

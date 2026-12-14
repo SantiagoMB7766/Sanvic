@@ -1,18 +1,31 @@
 # Sanvic
 
+[Demo de acciones #280: arranque, anotación, recuperación y entrega generada](docs/ACTION_RUN.md) · checkouts experimentales separados.
+
 Prototipo de visión artificial local para investigar acontecimientos observables en vídeo. Proyecto empresarial y base de investigación del TFG de Matemáticas e Ingeniería de Software.
 
-## Estado actual — 12 de diciembre de 2026
+## Estado actual — 14 de diciembre de 2026
+
+**14/12 · admisión r2 integrada y preparación recibida.** #296–#299 y #290 integradas; Miguel confirma la recepción y relectura de los 22 segmentos TRAIN/DEV. Los originales y los 32 segmentos verificados se reutilizan. Se consolidan #291/#292 conservando su código: recuperación del lote sin importar de nuevo, navegación de pendientes y aviso de espacio. Las referencias TEST siguen bajo revisión independiente, sin sello ni predicciones consultadas; la inspección parcial no acredita exposición exhaustiva. Falta anotar TRAIN/DEV y entrenar el candidato antes de comparar calidad y recursos. 8/25 (32 %), sin criterio nuevo.
+
+**14/12 · reloj r2 cotejado con los originales.** Miguel acepta r2 y publica [#299](https://github.com/SantiagoMB7766/Sanvic/pull/299) `70365d5c`; codificación/relectura independiente de los 32 segmentos conserva los 7.632 cuadros, todos los PTS, índices, parentescos y orientación registrados. Tres tomas independientes confirmadas por el fundador. [Expediente y límites](docs/ACTION_LONG_SESSIONS.md): admisión técnica en borrador comprobada, sin lote etiquetado listo para entrenar; referencias TEST pendientes de adjudicación/sello y ninguna predicción consultada. #288, #289, #293 y #295 integradas. 8/25 (32 %), sin criterio nuevo.
+
+**13/12 · normalizador de orientación preparado.** [Matrices de presentación completas](docs/OFFLINE_VIDEO_ORIENTATION.md): cuartos de vuelta sin interpolación/recorte, fuente inalterada y rechazo de transformaciones no soportadas. 38 focales, 576 perfiles contra oráculo escalar y coincidencia exacta con autorrotación FFmpeg del primer cuadro TRAIN. CPU aislada −73,49 % frente a NumPy con copia contigua en ese 4K; no mejora global ni de reconocimiento. Sin cambios en importador/lector/modelo: adaptación espacial y reloj cotejados en #299; borradores multisegmento cotejados y referencias TEST todavía pendientes. 8/25 (32 %).
+
+**13/12 · transferencia real resuelta (#280).** Tres originales completos recuperados por navegador autenticado y cotejados con tamaños/SHA-256 de Drive. [Admisión técnica y siguiente acuerdo](docs/ACTION_LONG_SESSIONS.md): agenda completa privada y preparación de segmentos; orientación y parentesco técnico comprobados; pendientes anotación, continuidad adjudicada y cierre R3 de integración. Sin nuevas grabaciones, duplicados BGR, entrenamiento ni predicciones TEST. Se conserva 8/25 (32 %).
+
+**13/12 · sesiones largas y transporte privado (#280).** [Auditor y receta ejecutable](docs/ACTION_LONG_SESSIONS.md): mapas exactos al original, rechazo de solapamientos y fuga entre particiones, exposición de costuras y omisiones conservada. Transporte local reversible en partes de 128 MiB, sin recodificar ni publicar medios. 48 focales, incluido archivo generado >256 MiB y 6.464 contrastes de exposición. Candidatura R3 pendiente de cotejo; no cambia la admisión #288/#290 ni acredita transferencia real, entrenamiento o calidad neuronal. Tres sesiones autorizadas inventariadas; transferencia ya resuelta; originales y agenda privados conservados. TEST independiente sin abrir. 8/25 (32 %) intacto.
 
 13/12 · [Anotación local de vídeo y custodia separada](docs/ACTION_ANNOTATION.md)
 (#280). Con Tk y PyAV opcional instalados, `.venv/bin/python -m tools.action_annotate "$HOME/Sanvic-anotacion"`.
 Pulsa **P** para buscar el primer hueco entre clips; comprueba el espacio antes de confirmar la versión.
 Ensayado con símbolos generados; faltan sesiones independientes autorizadas y cotejo R3.
+Reanudar una versión del productor: `.venv/bin/python -m tools.action_check "$V"` (directorio publicado, sin volver a importar).
 
 13/12 · [Candidato temporal levantar/depositar](docs/ACTION_DINO.md) (#280):
 importación, ajuste DINOv2 congelado con cabeza causal, exportación y recarga
-comprobados con símbolos generados, sin eficacia real medida. Siguiente paso: aportar
-sesiones autorizadas independientes de ajuste, desarrollo y prueba ciega.
+comprobados con símbolos generados, sin eficacia real medida. Siguiente paso: anotar TRAIN/DEV y sellar las referencias independientes TEST
+de las tres tomas autorizadas ya recuperadas.
 
 **12/12 · recuperación privada confirmada.** #274 integrada en `cda9f2f`, 12/12 controles y árbol exacto. El acceso directo al original permitió localizar los 23 archivos en la raíz de Mi unidad y recuperar el expediente candidato. [Cotejo de procedencia y PTS](docs/PHYSICAL_DEMO_MINIMAL.md#recuperación-confirmada-del-candidato-12122026): hashes coincidentes con expediente, 33/33 mapeos temporales exactos, derivado de un solo stream vídeo. La imagen muestra desplazamiento transversal, no certifica contacto/apoyo ni continuidad física. Falta referencia independiente, cota externa y acuerdo de escena; no repetir Aorus. 8/25 (32 %), T02–T04/I02 pendientes.
 

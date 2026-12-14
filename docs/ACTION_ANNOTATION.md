@@ -62,22 +62,25 @@ reabrir y reintentar; si ya hay una versión publicada, comprobarla y elegir
 otro nombre para correcciones. No hay bloqueo multiusuario ni garantía ante
 fallos de disco; conservar copia privada y sello independiente.
 
-Para comprobar la versión y repetir la importación en otro destino nuevo:
+Para retomar una versión **del productor**, desde la carpeta del editor:
 
 ```bash
 V="$HOME/Sanvic-anotacion/v1"
-.venv/bin/python - "$V" <<'PY'
-from pathlib import Path
-import sys
-from tools.action_annotation import load, digest
-root = Path(sys.argv[1])
-for name, expected in load(root/'complete.json').items():
-    if digest(root/name) != expected:
-        raise SystemExit(f"No coincide: {name}")
-    print(name, expected)
-PY
+.venv/bin/python -m tools.action_check "$V"
+```
+
+Comprueba inventario de `complete.json`, marcas, copias, mapa, soporte y
+cada BGR por tamaño y SHA-256 sin decodificar vídeo ni escribir otra copia.
+Si pasa, usa directamente `"$V/batch/clips.json"` en el laboratorio.
+Comprueba por separado la fecha y el digest de `complete.json` con tu
+registro privado: la coherencia local no autentica procedencia, permisos
+ni demuestra que los píxeles provengan de la fuente. Si falla, recupera
+una copia íntegra o reabre el borrador y exporta otra versión. Para
+contrastar de nuevo la decodificación con las copias ya verificadas:
+
+```bash
 .venv/bin/python -m tools.action_dino_import "$V/input.json" "$V/reimport"
-.venv/bin/python -m tools.action_dino_lab "$V/reimport/clips.json"
+cmp "$V/batch/clips.json" "$V/reimport/clips.json"
 ```
 
 ## Santiago · antes de conocer predicciones
@@ -90,8 +93,26 @@ técnico y los mismos tres IDs:
 ```
 
 Anota de forma independiente, incluyendo negativos y discontinuidades.
-Reabre con `--review`, corrige y exporta `v1`. Verifica como arriba usando
-esa ruta. Conserva `marks.json`, `references.json` y `complete.json` bajo
+Reabre con `--review`, corrige y exporta `v1`. Verifica tu versión:
+
+```bash
+V="$HOME/Sanvic-custodia/v1"
+.venv/bin/python - "$V" <<'PY'
+from pathlib import Path
+import sys
+from tools.action_annotation import load, digest
+root = Path(sys.argv[1])
+seal = load(root/'complete.json')
+if set(seal) != {'marks.json', 'references.json'}:
+    raise SystemExit("Inventario incorrecto")
+for name, expected in seal.items():
+    if digest(root/name) != expected:
+        raise SystemExit(f"No coincide: {name}")
+    print(name, expected)
+PY
+```
+
+Conserva `marks.json`, `references.json` y `complete.json` bajo
 custodia; registra fecha y digest en el registro privado independiente antes
 del ensayo. Sin compartir con el productor. El modo de interfaz no sustituye
 permisos del sistema ni autentica el sello. No sobrescribas un test congelado.
@@ -133,22 +154,41 @@ su muestreo PNG para CVAT, las anclas offline y la revisión operativa no
 proporcionan este reloj ni edición temporal. No hacen falta cajas espaciales.
 
 AVI/MOV/MP4/MKV, una pista de vídeo, 1–256 cuadros, dimensiones 16…1920,
-≤921600 píxeles. Saltos mayores de 250 ms sin soporte. Si excede el perfil,
-conserva el original y prepara **una** selección contigua por original:
+≤921600 píxeles. Saltos mayores de 250 ms sin soporte. Si el original excede
+el perfil, conserva sus bytes y guarda su plan íntegro en el expediente privado
+antes de anotar o consultar predicciones:
 
 ```bash
-.venv/bin/python -m tools.action_annot_pts "$ORIGINAL" --derive "$HOME/parte1" --first 3 --count 12
+.venv/bin/python -m tools.action_annot_pts "$ORIGINAL" --plan > "$EXPEDIENTE/plan.json"
+.venv/bin/python -m tools.action_annot_pts "$ORIGINAL" --derive "$EXPEDIENTE/parte1" \
+  --first "$PRIMER_INDICE" --count "$NUM_CUADROS"
 ```
 
-Carpeta nueva. Copia `clip.mp4` y `map.json` al expediente con nombres únicos,
-elige **Sí** a derivado y selecciona su mapa. El comando usa MPEG-4 con pérdida,
-sin audio, sin rotación ni interpolación, hasta 1280×720 o vertical equivalente.
-Comprobar visualmente los detalles y aprobar el derivado por separado. Inicio
-0…4096, fuente hasta 3840×2160 píxeles. El mapa guarda SHA-256 de ambos,
-índice inicial y todos los PTS originales; exige coincidencia 1:1 relativa.
-No se aceptan tiempos ambiguos, cambios de cadencia, repeticiones del original
-o derivado ni grupos/sesiones entre particiones. La herramienta no detecta
-parentescos ocultos, metadatos manipulados ni todos los errores del decodificador.
+Usa el inicio y recuento del plan para cada parte. La derivación exige una
+carpeta nueva. Copia cada `clip.mp4` y `map.json` al expediente con nombres
+únicos, marca el vídeo como derivado en el editor y adjunta su mapa.
+Conserva también `orientation.json` si existe. El derivado es MPEG-4 con
+pérdida, sin audio, hasta 1280×720 o vertical equivalente. Si hay una matriz
+de presentación admitida, aplica la orientación antes de reducir. Comprueba
+visualmente los detalles y aprueba el derivado por separado.
+
+Un original puede aportar más de una parte solo dentro de la misma sesión,
+grupo y partición. Se rechazan índices o tiempos solapados, archivos repetidos
+y originales mezclados con sus derivados. El mapa guarda los SHA-256, el
+índice inicial y los PTS absolutos. El importador coteja las filas contra el
+mapa y relee los PTS relativos del contenedor. Mantén fuera de Git los mapas y
+su evidencia de procedencia. La herramienta requiere parentesco y autorización
+verificados por el custodio.
+
+Cada parte comienza desde cero en el productor. La exportación por partes no
+acredita exposición en el prefijo, las costuras ni la cola. La exposición y
+las acciones revisadas de forma independiente en el original se conservan
+en su reloj completo, también donde no hay observación del productor;
+véase [evaluación de sesiones largas](ACTION_LONG_SESSIONS.md). El límite de un
+archivo no se registra como corte físico. Guarda el plan completo para cotejar
+qué partes entraron en el lote. En TEST el manifiesto del productor conserva
+solo los datos técnicos y los estados permitidos. El expediente de revisión
+independiente conserva las etiquetas y la exposición adjudicada.
 
 PyAV 19.1.0 (BSD-3-Clause, FFmpeg incluido en la rueda con licencias propias)
 se instala explícitamente solo para preparación; revisar rueda y avisos al
