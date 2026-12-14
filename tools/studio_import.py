@@ -91,17 +91,17 @@ def sampler(weights: Path, script: Path | None = None, identity: str | None = No
     loading = monotonic()
     model = DinoV2Embedding(weights, letterbox=True)
     loaded = monotonic()
+    previous_capture = None
 
     def sample(path, mapping):
         size = len(mapping["pts"]) if progress else min(25, len(mapping["pts"]))
         first = mapping["first"]
         consumed = 0
         decode = latency = 0.
-        started = monotonic()
         pictures = []
 
         def frames():
-            nonlocal consumed, decode, latency
+            nonlocal consumed, decode, latency, previous_capture
             with av.open(str(path)) as media:
                 before = monotonic()
                 decoder = media.decode(video=0)
@@ -116,10 +116,15 @@ def sampler(weights: Path, script: Path | None = None, identity: str | None = No
                         raise ValueError("Invalid sample pixels")
                     pixels = np.ascontiguousarray(image)
                     decode += monotonic()-before
-                    if camera:
-                        # Pull one frame only after the previous observation. Never skip PTS.
-                        sleep(max(0, started + local/1e9 - monotonic()))
                     captured = monotonic()
+                    if camera:
+                        # Space actual captures across segments. Never catch up or change PTS.
+                        if previous_capture is not None:
+                            deadline = previous_capture + STEP_NS/1e9
+                            while captured < deadline:
+                                sleep(deadline - captured)
+                                captured = monotonic()
+                        previous_capture = captured
                     if progress:
                         encoding = monotonic()
                         pictures.append(studio_local.jpeg(pixels))

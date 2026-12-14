@@ -363,3 +363,43 @@ def test_full_decode_proves_tail_and_rejects_extra_frames(tmp_path, monkeypatch)
     mapping["pts"].pop()
     with pytest.raises(ValueError, match="trailing"):
         run(path, mapping)
+
+
+def test_camera_no_catchup_across_segments(tmp_path, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from tools import dinov2_lab, studio_import, studio_local
+
+    now = 0.
+    captures = []
+
+    def advance(seconds):
+        nonlocal now
+        now += seconds
+
+    def infer(model, params, frames, base, duration, times):
+        rows = []
+        for i, pts, _, _ in frames:
+            assert pts == i * 40_000_000
+            captures.append(now)
+            advance(.2 if len(captures) == 1 else .005)
+            rows.append(dict(index=i, block=0, pts=str(pts), boundary=None if i else "start",
+                             decision="warmup"))
+        return [*rows, {"eof": None}]
+
+    script = tmp_path / "visual_adapter.py"
+    script.touch()
+    script.with_name("head-flowbase_strict.npz").touch()
+    monkeypatch.setitem(sys.modules, "visual_adapter", SimpleNamespace(
+        __file__=str(script), weights=lambda: None, infer=infer))
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    monkeypatch.setattr(studio_import, "monotonic", lambda: now)
+    monkeypatch.setattr(studio_import, "sleep", advance)
+    monkeypatch.setattr(dinov2_lab, "DinoV2Embedding", lambda *a, **k: None)
+    run = studio_import.sampler(tmp_path, script, studio_local.model_identity(script),
+                                progress=tmp_path / "pulse.json", camera=True)
+    path = tmp_path / "segment.mp4"
+    studio_local.generate(path, 4)
+    for first in (0, 4):
+        run(path, dict(first=first, pts=[str(i*40_000_000) for i in range(first, first+4)]))
+    assert captures == pytest.approx([0., .2, .24, .28, .32, .36, .40, .44])
