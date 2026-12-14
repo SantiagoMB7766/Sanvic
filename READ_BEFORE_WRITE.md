@@ -1,6 +1,8 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
-- **RES-M-311-MERGE activa · 2026-12-14 18:59 UTC Miguel R3 #280.** Autorización explícita de Miguel en este turno para integrar exclusivamente #311 a9c1f572 sobre main 6f813cf. Conformidad Santiago 6337461466. Sin cambios de archivos, sin cerrar otras PR ni activar medios o TEST. Verificar controles y árbol antes y después.
+- **Miguel · #311 integrada en f7b5420.** Composición cerrada, conformidad Santiago 6337461466 y autorización explícita de Miguel limitada a esta PR. Queda vigente REQ-M-V4-C14 para réplica independiente DINO. #280 abierta, sin habilitación de medios ni TEST.
+
+- **RES-M-311-MERGE liberada, completada en f7b5420 · 2026-12-14 18:59 UTC Miguel R3 #280.** Autorización explícita de Miguel en este turno para integrar exclusivamente #311 a9c1f572 sobre main 6f813cf. Conformidad Santiago 6337461466. Sin cambios de archivos, sin cerrar otras PR ni activar medios o TEST. Verificar controles y árbol antes y después.
 
 - **Miguel · RES-M-280-COMP liberada · [#311 a9c1f57](https://github.com/SantiagoMB7766/Sanvic/pull/311)**. Publicación de composición satisfecha. [Criterios y conformidad de Miguel a los cinco puntos DEV de Santiago](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7710212147). Santiago mantiene RES-S-R3-COMP-311 para cotejo funcional. Pendientes réplica independiente DINO, admisión y recorrido autorizado DEV, acuerdo sobre alcance paralelo de la issue. No activar medios, TEST ni integrar. Entrega de anchor.py confirmada por Santiago en 8e8e4c2.
 
