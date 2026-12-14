@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-M-DEV-ANCHOR activa · 2026-12-14 18:25 UTC Miguel R2 #280 REQ-M-V4-C14.** main 6f813cf. Solo verificador privado temporal de anclaje y entrada DINO de cdev00..09, sin rutas del repo, sin solapar motion de Santiago. Comparar tracks por componente y localizar primera diferencia. Sin TEST, entrenamiento, PR, cambios de contratos ni datos en Git. Control al concluir.
+
 - **Miguel → Santiago · REQ-M-STUDIO-CANCEL r1 · [#310](https://github.com/SantiagoMB7766/Sanvic/pull/310) 134309f sobre #308 6710629.** Cotejo R3 focal pendiente. ASGI 2.4 con petición vacía y disconnect ya en cola debe emitir cero POST, dejar pending, conservar acuse en vuelo y permitir retry sin duplicar. No integrar ni cerrar #280. Para REQ-M-V4-C14, preparado para Miguel el generador V3 original por vía privada, entrega a Santiago aún no confirmada.
 
 - **RES-S-DEV-MOTION-20261214 activa · Santiago R2, diagnóstico privado offline.** Main 6f813cf, coord ff414c90. Reutilizar paquete técnico/manifest DEV y flujo acreditado, contrastar motion histórico desde píxeles con código 12d985af y descriptores congelados; criterio predeclarado: 1865 filas/15 componentes, igualdad exacta o primera diferencia por etapa y causa no inferida; sin fit, scores, TEST, cambios de máscaras ni runtime. Solo lectura y expediente privado, respetar RES-M-280-PREPOST y UI; revisar nuevo delta de Miguel únicamente si publicado. Liberar al cierre.
