@@ -185,10 +185,13 @@ test('estudio local: reproducción, límites, teclado e historial sin pesos', as
 
 test('preparación local con PyAV · permiso por vídeo, segmentos y retirada', async ({ page }) => {
   test.skip(process.env.SANVIC_IMPORT_REHEARSAL !== '1' || process.platform === 'win32', 'Requiere PyAV local y POSIX')
-  test.setTimeout(60000)
+  test.setTimeout(120000)
+  const { SANVIC_NEURAL_PYTHON, SANVIC_DINO_WEIGHTS } = process.env
+  const neural = SANVIC_NEURAL_PYTHON && SANVIC_DINO_WEIGHTS ?
+    ['--dino', SANVIC_NEURAL_PYTHON, SANVIC_DINO_WEIGHTS] : []
   const home = mkdtempSync(join(tmpdir(), 'studio-preparation-'))
   const child = spawn(process.env.SANVIC_PYTHON ?? resolve('..', '.venv/bin/python'),
-    ['-m', 'tools.studio', '--rehearse-import'],
+    ['-m', 'tools.studio', '--rehearse-import', ...neural],
     { cwd: resolve('..'), env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'inherit'] })
   try {
     const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
@@ -221,6 +224,29 @@ test('preparación local con PyAV · permiso por vídeo, segmentos y retirada', 
     await expect(page.getByText(/Cuadros 512–599/)).toBeVisible()
     await expect(approve).not.toBeChecked()
     await expect(submit).toBeDisabled()
+    await page.getByText('Bloquear este vídeo').click()
+    await expect(approve).toBeDisabled()
+    await expect(page.getByText(/Cuadros 512–599/)).toHaveCount(0)
+    await select.selectOption('1')
+    await expect(approve).toBeEnabled()
+    await select.selectOption('0')
+    await page.getByText('Panel de control', { exact: true }).first().click()
+    await page.getByText('Analizar vídeo', { exact: true }).first().click()
+    await page.getByText('Volver a habilitar vídeo').click()
+    await expect(approve).toBeEnabled()
+    await expect(submit).toBeDisabled()
+    await page.getByText('Iniciar cámara simulada').click()
+    const preview = page.getByLabel('Movimiento simulado')
+    await expect.poll(() => preview.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(180)
+    const track = await preview.evaluateHandle((v: HTMLVideoElement) => (v.srcObject as MediaStream).getVideoTracks()[0])
+    await page.getByText('Detener simulación').click()
+    await expect.poll(() => track.evaluate(t => t.readyState)).toBe('ended')
+    if (neural.length) {
+      await page.getByLabel(/Analizar el primer segundo/).check()
+      await approve.check()
+      await page.getByText('Preparar y analizar muestras').click()
+      await expect(page.getByText(/DINOv2 · primeros 25 cuadros/)).toHaveCount(3, { timeout: 65000 })
+    }
     await page.setViewportSize({ width: 390, height: 844 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   } finally {

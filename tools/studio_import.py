@@ -1,4 +1,4 @@
-"""One-shot preparation of server-generated drawings. No user media or inference."""
+"""One-shot preparation of server-generated drawings. Optional local neural sampling, no user media."""
 
 from dataclasses import dataclass
 from hashlib import sha256
@@ -62,7 +62,55 @@ def catalog(work: Path) -> dict[str, Example]:
     return result
 
 
-def inspect(work: Path, count: int, digest: str) -> dict:
+def sampler(weights: Path, script: Path | None = None, identity: str | None = None):
+    """Reuse a single offline CPU model. Each generated segment starts a new window."""
+    import av
+    import numpy as np
+    from tools.dinov2_lab import DinoV2Embedding
+
+    if script:
+        if script.name != "visual_adapter.py" or studio_local.model_identity(script) != identity:
+            raise ValueError("Adapter changed")
+        sys.path.insert(0, str(script.parent))
+        import visual_adapter as adapter
+        if not script.samefile(adapter.__file__):
+            raise ValueError("Wrong adapter")
+        params = adapter.weights()
+    model = DinoV2Embedding(weights, letterbox=True)
+
+    def sample(path, mapping):
+        size = min(25, len(mapping["pts"]))
+        first = mapping["first"]
+
+        def frames():
+            with av.open(str(path)) as media:
+                for i, frame in enumerate(media.decode(video=0)):
+                    local = round(frame.pts * frame.time_base * 10**9)
+                    if local != i * STEP_NS or int(mapping["pts"][i]) != first * STEP_NS + local:
+                        raise ValueError("Invalid sample time")
+                    yield i, local, frame.to_ndarray(format="bgr24"), "covered" if i else "start"
+                    if i + 1 == size:
+                        return
+
+        if script:
+            y = 200 - 2*min(first % 50, 50-first % 50)
+            times = dict(flow=0., head=0., neural=0., encoding=0.)
+            rows = adapter.infer(model, params, frames(), (90, y), size * STEP_NS, times)
+            if len(rows) != size + 1 or studio_local.model_identity(script) != identity:
+                raise ValueError("Invalid sample")
+            rows[-2].update(rows.pop())
+            studio_local.witnessed(rows, size)
+            return dict(mode="V4", frames=size, scored=sum("scores" in row for row in rows))
+        vectors = [model.extract(frame) for _, _, frame, _ in frames()]
+        if len(vectors) != size:
+            raise ValueError("Incomplete sample")
+        delta = max(float(np.linalg.norm(a-b)) for a, b in zip(vectors, vectors[1:]))
+        return dict(mode="DINOv2", frames=size, maxChange=delta)
+
+    return sample
+
+
+def inspect(work: Path, count: int, digest: str, sample=None) -> dict:
     """One bounded derivative at a time. Return clock metadata, never pixels."""
     if count not in COUNTS:
         raise ValueError("Unknown drawing")
@@ -77,6 +125,8 @@ def inspect(work: Path, count: int, digest: str) -> dict:
             raise ValueError("Invalid segment")
         peak = max(peak, path.stat().st_size)
         segments.append(dict(first=position, count=size, start=mapping["pts"][0], last=mapping["pts"][-1]))
+        if sample:
+            segments[-1]["sample"] = sample(path, mapping)
         position += size
     if position != count or len(segments) != (count+255)//256:
         raise ValueError("Incomplete timeline")
@@ -88,4 +138,6 @@ def inspect(work: Path, count: int, digest: str) -> dict:
 
 
 if __name__ == "__main__":
-    print(json.dumps(inspect(Path(sys.argv[1]), int(sys.argv[2]), sys.argv[3]), allow_nan=False))
+    options = [Path(sys.argv[5]), sys.argv[6]] if len(sys.argv) == 7 else []
+    sample = sampler(Path(sys.argv[4]), *options) if len(sys.argv) > 4 else None
+    print(json.dumps(inspect(Path(sys.argv[1]), int(sys.argv[2]), sys.argv[3], sample), allow_nan=False))

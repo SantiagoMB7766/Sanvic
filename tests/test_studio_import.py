@@ -168,3 +168,101 @@ def test_cleanup_failure_blocks_next_preparation(lab, monkeypatch):
     assert api.post("/studio/prepare", headers=permission(entry)).status_code == 422
     assert (work / "unfinished").exists()
     assert api.post("/studio/prepare", headers=permission(entry)).status_code == 503
+
+
+def test_disable_is_per_source_and_restore_invalidates_old_requests(lab):
+    api, _, tokens = lab
+    first, other = api.get("/studio/models").json()["imports"]
+    h = {**permission(first), "X-Studio-Revision": "0"}
+    assert api.post("/studio/disable", headers={**h, "Authorization": "Bearer "+tokens["reader"]}).status_code == 403
+    assert api.post("/studio/disable", headers=h).json() == {"revision": 1}
+    assert api.post("/studio/prepare", headers=permission(first)).status_code == 403
+    assert api.post("/studio/prepare", headers={**permission(first), "X-Studio-Revision": "1"}).status_code == 403
+    assert [v["revision"] for v in api.get("/studio/models").json()["imports"]] == [1, 0]
+    assert api.post("/studio/restore", headers=h).status_code == 403
+    assert api.post("/studio/restore", headers={**h, "X-Studio-Revision": "1"}).json() == {"revision": 2}
+    assert api.post("/studio/prepare", headers=h).status_code == 403
+    assert api.post("/studio/prepare", headers={**permission(first), "X-Studio-Revision": "2"}).is_success
+    assert api.post("/studio/prepare", headers={**permission(other), "X-Studio-Sample": "V4"}).status_code == 403
+
+
+def test_disable_during_work_does_not_revive_on_restore(lab, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    api, work, _ = lab
+    first, other = api.get("/studio/models").json()["imports"]
+    started = Event()
+
+    async def hold(*args):
+        started.set()
+        await asyncio.sleep(10)
+
+    monkeypatch.setattr(studio, "worker", hold)
+    before = set(work.iterdir())
+    with ThreadPoolExecutor(1) as pool:
+        job = pool.submit(api.post, "/studio/prepare", headers=permission(first))
+        assert started.wait(4)
+        for entry in (other, first):
+            assert not job.done()
+            assert api.post("/studio/disable", headers={**permission(entry), "X-Studio-Revision": "0"}).is_success
+        assert api.post("/studio/restore", headers={**permission(first), "X-Studio-Revision": "1"}).is_success
+        assert job.result(timeout=3).status_code == 403
+        assert set(work.iterdir()) == before
+
+
+def test_segment_samples_have_local_clock_and_one_model(tmp_path, monkeypatch):
+    import numpy as np
+    from tools import dinov2_lab, studio_import
+    calls = []
+
+    class Model:
+        def __init__(self, path, *, letterbox):
+            assert letterbox
+            calls.append(path)
+
+        def extract(self, image):
+            assert image.shape == (320, 180, 3)
+            return np.array([0., 1.])
+
+    monkeypatch.setattr(dinov2_lab, "DinoV2Embedding", Model)
+    digest = studio.studio_local.generate(tmp_path / "verified.mp4", 600)
+    result = studio_import.inspect(tmp_path, 600, digest, studio_import.sampler(tmp_path))
+    assert calls == [tmp_path]
+    assert [s["sample"] for s in result["segments"]] == [{"mode": "DINOv2", "frames": 25, "maxChange": 0.}] * 3
+
+
+def test_v4_generated_contract_restarts_each_sample(tmp_path, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from tools import dinov2_lab, studio_import, studio_local
+
+    bases = []
+
+    def infer(model, params, frames, base, duration, times):
+        bases.append(base)
+        assert duration == 10**9
+        rows = []
+        for i, local, pixels, boundary in frames:
+            row = dict(index=i, block=0, pts=str(local), boundary="start" if not i else None,
+                       decision="warmup" if i < 4 else "background")
+            if i >= 4:
+                row["scores"] = [0., 0., 1.]
+            rows.append(row)
+        return [*rows, {"eof": None}]
+
+    script = tmp_path / "visual_adapter.py"
+    script.touch()
+    script.with_name("head-flowbase_strict.npz").touch()
+    monkeypatch.setitem(sys.modules, "visual_adapter", SimpleNamespace(
+        __file__=str(script), weights=lambda: None, infer=infer))
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    monkeypatch.setattr(dinov2_lab, "DinoV2Embedding", lambda *a, **k: None)
+    sample = studio_import.sampler(tmp_path, script, studio_local.model_identity(script))
+    digest = studio_local.generate(tmp_path / "verified.mp4", 600)
+    result = studio_import.inspect(tmp_path, 600, digest, sample)
+    assert bases == [(90, 200), (90, 188), (90, 176)]
+    assert [s["sample"] for s in result["segments"]] == [{"mode": "V4", "frames": 25, "scored": 21}] * 3
+    script.write_text("changed")
+    with pytest.raises(ValueError, match="Adapter changed"):
+        studio_import.sampler(tmp_path, script, "old")

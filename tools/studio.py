@@ -122,6 +122,8 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
     workspace = settings.credentials_path.parent
     examples = studio_import.catalog(workspace) if rehearse_import else {}
     used_imports: set[tuple[str, str]] = set()
+    revisions: dict[tuple[str, str], int] = {}
+    active_sources: dict[tuple[str, str], asyncio.Event] = {}
     cleanup_failed = False
     catalog = studio_local.drawing_catalog(workspace) if v4 and v4.name == "visual_adapter.py" else {}
     drawing = catalog[50].previews[0] if catalog else studio_local.preview() if v4 else None
@@ -171,7 +173,7 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             raise HTTPException(401)
         if "read" not in PERMISSIONS[user.role]:
             raise HTTPException(403)
-        if (profile in ("cancel", "V4", "prepare") or profile.startswith(("revoke-", "resume-"))) != (request.method == "POST"):
+        if (profile in ("cancel", "V4", "prepare", "disable", "restore") or profile.startswith(("revoke-", "resume-"))) != (request.method == "POST"):
             raise HTTPException(405)
         enabled = bool(v4 and dino and writer and user.role == "reviewer")
 
@@ -195,7 +197,11 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
         if profile == "models":
             result = {"profiles": available, "sample": example[1] if example else None}
             if examples and user.role == "reviewer":
-                result["imports"] = [entry.summary() for entry in examples.values()]
+                result["imports"] = [
+                    dict(entry.summary(), revision=revisions.get((user.principal, entry.digest), 0),
+                         neural=("V4" if enabled and model else "DINOv2") if dino else None)
+                    for entry in examples.values()
+                ]
             if enabled:
                 result.update(profiles={**available, "V4": "Validar al ejecutar"}, drawing=drawing, extended=extended)
                 result["drawings"] = {count: entry.original for count, entry in catalog.items()}
@@ -247,7 +253,7 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
         job = jobs[0] if jobs else ""
         if (profile == "V4" or profile.startswith("resume-")) and not enabled:
             raise HTTPException(403)
-        if (jobs or profile in ("V4", "cancel", "prepare") or profile.startswith("resume-")) and (
+        if (jobs or profile in ("V4", "cancel", "prepare", "disable", "restore") or profile.startswith("resume-")) and (
             len(jobs) != 1 or not re.fullmatch("[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}", job)
         ):
             raise HTTPException(400)
@@ -270,13 +276,30 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                 if len(used_imports) < 1024:
                     used_imports.add(key)
             return {"requested": True}
-        if profile == "prepare":
+        if profile in ("prepare", "disable", "restore"):
             if user.role != "reviewer" or not examples:
                 raise HTTPException(403)
             sources = request.headers.getlist("x-generated-source")
             if (len(sources) != 1 or sources[0] not in examples
                     or request.headers.getlist("x-studio-purpose") != ["prepare-generated"]
                     or request.headers.get("content-length", "0") != "0" or "transfer-encoding" in request.headers):
+                raise HTTPException(403)
+            source_key = (user.principal, sources[0])
+            revision = revisions.get(source_key, 0)
+            supplied = request.headers.getlist("x-studio-revision")
+            modes = request.headers.getlist("x-studio-sample")
+            if supplied != [str(revision)] and (revision or supplied or profile != "prepare"):
+                raise HTTPException(403)
+            if profile != "prepare":
+                if modes or (profile == "restore") != bool(revision % 2):
+                    raise HTTPException(403)
+                # Odd revisions block all new jobs. Restoring cannot revive a previous job.
+                revisions[source_key] = revision + 1
+                if source_key in active_sources:
+                    active_sources[source_key].set()
+                return {"revision": revision + 1}
+            expected = "V4" if enabled and model else "DINOv2"
+            if revision % 2 or (modes and (not dino or modes != [expected])):
                 raise HTTPException(403)
             if cleanup_failed:
                 raise HTTPException(503)
@@ -288,13 +311,14 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             entry = examples[sources[0]]
             grant = studio_local.DrawingGrant(entry.digest, monotonic()+60, principal=user.principal)
             idle.clear()
-            cancel = running[key] = asyncio.Event()
+            cancel = active_sources[source_key] = running[key] = asyncio.Event()
             ready = asyncio.Event()
             watcher = asyncio.create_task(watch_connection(ready, cancel))
             temp = None
 
             def check_access():
-                if cancel.is_set() or auth.authenticate(token) != user or monotonic() >= grant.expires:
+                if (cancel.is_set() or revisions.get(source_key, 0) != revision
+                        or auth.authenticate(token) != user or monotonic() >= grant.expires):
                     raise HTTPException(403)
 
             try:
@@ -303,8 +327,14 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                 with TemporaryDirectory(dir=workspace) as temp:
                     entry.stage(Path(temp), grant, user.principal)
                     check_access()
-                    work = asyncio.create_task(worker(Path(sys.executable), [
-                        "-m", "tools.studio_import", temp, str(entry.count), entry.digest]))
+                    args = ["-m", "tools.studio_import", temp, str(entry.count), entry.digest]
+                    python = Path(sys.executable)
+                    if modes:
+                        python = dino[0]
+                        args.append(str(dino[1]))
+                        if expected == "V4":
+                            args.extend([str(v4), model])
+                    work = asyncio.create_task(worker(python, args))
                     stop = asyncio.create_task(cancel.wait())
                     try:
                         while not work.done():
@@ -328,6 +358,7 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                 # Never reuse the preparation service after incomplete cleanup.
                 if temp is not None and os.path.lexists(temp):
                     cleanup_failed = True
+                active_sources.pop(source_key, None)
                 running.pop(key, None)
                 watcher.cancel()
                 with CancelScope(shield=True):

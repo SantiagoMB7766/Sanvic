@@ -270,6 +270,10 @@ Con el entorno de desarrollo, PyAV 19.1.0, POSIX y la consola compilada, ejecuta
 .venv/bin/python -m tools.studio --rehearse-import --open-local
 ```
 
+En macOS también puedes abrir **Sanvic-Studio.command** desde la raíz.
+Usa `.venv/bin/python` o `SANVIC_PYTHON` y recompila si faltan los archivos
+de salida o el código de la consola es posterior. Requiere dependencias ya
+instaladas. No descarga modelos ni evita el inicio de sesión.
 En Linux omite `--open-local`. Elige **Revisión** y usa el archivo de acceso
 de la sesión. En **Analizar vídeo** abre **Preparar un vídeo largo**, elige
 un dibujo y autoriza una preparación. El cambio de vídeo borra la autorización.
@@ -284,7 +288,12 @@ rol reviewer. Solo solicita una huella del catálogo con finalidad fija y
 UUIDv4. El endpoint de preparación no recibe rutas, archivos ni pesos.
 La operación queda ligada al principal y al contenido, con vigencia máxima de
 60 s y límite de 1024 identificadores consumidos o cancelados por sesión de
-servidor. Al agotarlos, reinicia Studio. La retirada afecta al trabajo en curso.
+servidor. Al agotarlos, reinicia Studio. Retirar el permiso cancela el trabajo en curso.
+**Bloquear este vídeo** además impide prepararlo otra vez con ese usuario en
+el mismo servidor, incluso en otra pestaña. **Volver a habilitar vídeo**
+permite una autorización nueva. El servidor exige la revisión actual del
+permiso en ambos cambios y descarta solicitudes anteriores. Si otra pestaña
+ha cambiado los permisos, vuelve a iniciar sesión para actualizar el catálogo.
 Una nueva preparación requiere otra autorización. La sesión comparte el
 turno de procesamiento con los análisis y la recuperación.
 
@@ -299,8 +308,30 @@ del lanzador. No se escribe en el historial V4.
 
 El ensayo no concede acceso a material privado. No implementa todavía la
 autorización externa por titular y medio, auditoría persistente de permisos,
-admisión de fuentes reales, NTFS ni inferencia neuronal en estos segmentos.
+admisión de fuentes reales ni NTFS.
 Se conserva la validación independiente de DEC-M-STUDIO-LOCAL r2.
+
+### Muestreo opcional y cámara simulada
+
+```bash
+./Sanvic-Studio.command --dino "$SANVIC_NEURAL_PYTHON" "$SANVIC_DINO_WEIGHTS"
+```
+
+El intérprete neuronal necesita también PyAV y las dependencias de Studio.
+Activa el muestreo antes de autorizar. Se decodifican los primeros 25 cuadros
+de cada tramo para la red (75/600 o 150/1500). DINOv2 compara descriptores
+normalizados de cuadros completos consecutivos y muestra la mayor distancia
+euclídea por tramo. Un cambio alto no acredita una acción. Si ya usas el
+lanzamiento de V4 con `--actions`, `--generated`, `--dino` y el adaptador
+local `visual_adapter.py`, añade `--rehearse-import`. En este caso se usa
+V4 con la base conocida del dibujo al inicio de cada tramo, reloj local,
+reinicio y fin de muestra independientes. Se comprueba cada decisión y se
+cuentan cuadros puntuados. Sin guardar eventos ni extrapolar al vídeo
+completo. Se mantiene el límite de 60 s incluso en equipos lentos.
+
+La cámara simulada genera un flujo de vídeo local desde un lienzo del
+navegador, a 25 Hz nominales. Se detiene al pulsar el botón, al salir de
+la vista o a los 60 s. No usa dispositivos ni se conecta a inferencia.
 
 Con PyAV, ejecutar `python -m pytest -q tests/test_studio_import.py`.
 Para la prueba de navegador, usar `SANVIC_IMPORT_REHEARSAL=1` al ejecutar

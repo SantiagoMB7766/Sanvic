@@ -1,5 +1,7 @@
 # Historial
 
+- Studio permite bloquear y rehabilitar cada ejemplo por usuario, muestrear un segundo por segmento con el modelo local y probar una cámara simulada. Nuevo lanzador POSIX Sanvic-Studio.command.
+
 - Studio incorpora un ensayo opcional de preparación local con permiso por vídeo, cancelación, comprobación del reloj por segmentos y limpieza temporal. Sin entrada privada.
 
 - Studio comprueba la vigencia de la credencial al adquirir el turno, durante la inferencia y antes de emitir cada cuadro. La caducidad interrumpe el proceso de V4 o DINO-CPU y libera el turno.

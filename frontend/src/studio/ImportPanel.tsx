@@ -1,42 +1,112 @@
 import { useEffect, useRef, useState } from 'react'
 
-export type Example = { count: number; bytes: number; digest: string; seconds: number; segments: number }
+export type Example = { count: number; bytes: number; digest: string; seconds: number; segments: number; revision: number; neural: string | null }
 type Result = { count: number; peakBytes: number; seconds: number; excludedNs: string
-  segments: { first: number; count: number; start: string; last: string }[] }
+  segments: { first: number; count: number; start: string; last: string; sample?: { mode: string; frames: number; scored?: number; maxChange?: number } }[] }
 type Props = {
   examples: Example[]
-  request: (profile: string, signal: AbortSignal, speed: number, base?: string, source?: string) => Promise<Response>
+  request: (profile: string, signal: AbortSignal, speed: number, base?: string, source?: string, revision?: number, sample?: string) => Promise<Response>
   busy: boolean
+  onRevision: (digest: string, revision: number) => void
   onBusy: (running: boolean) => void
 }
 
 const seconds = (ns: string) => (Number(ns) / 1e9).toLocaleString('es-ES', { minimumFractionDigits: 2 })
 const size = (n: number) => (n / 1048576).toLocaleString('es-ES', { maximumFractionDigits: 2 })
 
-export function ImportPanel({ examples, request, busy, onBusy }: Props) {
+function SimulatedCamera() {
+  const [live, start] = useState(false)
+  const [frame, update] = useState(0)
+  const player = useRef<HTMLVideoElement>(null)
+  const supported = typeof HTMLCanvasElement.prototype.captureStream === 'function'
+  useEffect(() => {
+    const preview = player.current
+    if (!live || !preview) return
+    const canvas = document.createElement('canvas')
+    canvas.width = 180
+    canvas.height = 320
+    const ctx = canvas.getContext('2d')!
+    const stream = canvas.captureStream(25)
+    preview.srcObject = stream
+    const origin = performance.now()
+    const timer = window.setInterval(() => {
+      const index = Math.floor((performance.now() - origin) / 40)
+      if (index >= 1500) { start(false); return }
+      const phase = index % 50
+      ctx.fillStyle = '#17305c'
+      ctx.fillRect(0, 0, 180, 320)
+      ctx.fillStyle = '#50debf'
+      ctx.fillRect(70, 160 - 2 * Math.min(phase, 50 - phase), 40, 40)
+      update(index)
+    }, 40)
+    return () => {
+      clearInterval(timer)
+      stream.getTracks().forEach(track => track.stop())
+      preview.srcObject = null
+    }
+  }, [live])
+
+  return <section>
+    <h3>Cámara simulada · 25 Hz · máximo 60 s</h3>
+    <p>Vista previa local del movimiento. Sin acceso a cámara, grabación ni envío al servidor.</p>
+    <div className="sv-tools">
+      {!supported && <span>Simulación no disponible en este navegador.</span>}
+      <button disabled={!supported} onClick={() => { if (!live) update(0); start(!live) }}>
+        {live ? 'Detener simulación' : 'Iniciar cámara simulada'}
+      </button>
+      <span>Cuadro simulado {frame} · {(frame / 25).toFixed(2)} s</span>
+      {live && <video ref={player} width="90" height="160" muted autoPlay playsInline aria-label="Movimiento simulado" />}
+    </div>
+  </section>
+}
+
+export function ImportPanel({ examples, request, busy, onBusy, onRevision }: Props) {
   const [index, select] = useState(0)
   const [permission, authorize] = useState('')
   const [running, setRunning] = useState(false)
   const [message, report] = useState('')
   const [result, show] = useState<Result>()
+  const [changing, change] = useState(false)
+  const [sample, choose] = useState(false)
   const task = useRef<AbortController | null>(null)
   const video = examples[index] ?? examples[0]
+  const revision = video.revision
+  const blocked = revision % 2 === 1
   useEffect(() => () => { task.current?.abort() }, [])
 
+  async function toggle() {
+    change(true)
+    authorize('')
+    show(undefined)
+    choose(false)
+    task.current?.abort()
+    try {
+      const response = await request(blocked ? 'restore' : 'disable', new AbortController().signal,
+        1, undefined, video.digest, revision)
+      const data = await response.json()
+      if (data.revision !== revision + 1) throw Error()
+      onRevision(video.digest, data.revision)
+      report(blocked ? 'Vídeo disponible. Autoriza un nuevo ensayo.' : 'Vídeo bloqueado para tu usuario en esta sesión.')
+    } catch {
+      report('No se pudo verificar el permiso. Vuelve a abrir la sesión.')
+    } finally { change(false) }
+  }
+
   async function prepare() {
-    if (busy || task.current || permission !== video.digest) return
+    if (blocked || changing || busy || task.current || permission !== video.digest) return
     const controller = new AbortController()
     task.current = controller
     setRunning(true)
     onBusy(true)
     authorize('')
     show(undefined)
-    report('Verificando la copia local y los tiempos de cada segmento…')
+    report(sample ? 'Verificando tiempos y analizando las muestras…' : 'Verificando la copia local y los tiempos de cada segmento…')
     try {
-      const response = await request('prepare', controller.signal, 1, undefined, video.digest)
+      const response = await request('prepare', controller.signal, 1, undefined, video.digest, revision, sample ? video.neural ?? undefined : undefined)
       const data: Result = await response.json()
       controller.signal.throwIfAborted()
-      if (data.count !== video.count || data.segments.length !== video.segments) throw Error()
+      if (data.count !== video.count || data.segments.length !== video.segments ||
+          (sample && data.segments.some(part => part.sample?.mode !== video.neural))) throw Error()
       show(data)
       report(`Preparación verificada · ${data.count} cuadros · ${data.segments.length} segmentos`)
     } catch (e) {
@@ -53,21 +123,26 @@ export function ImportPanel({ examples, request, busy, onBusy }: Props) {
   return <section className="panel sv-import">
     <p className="eyebrow">Importación local · Solo ejemplos generados</p>
     <h2>Preparar un vídeo largo</h2>
-    <p>Comprueba el reloj y los segmentos sin ejecutar la IA ni guardar alertas. Los vídeos privados siguen desactivados.</p>
+    <p>Comprueba los tiempos de cada segmento sin guardar alertas. Los vídeos privados siguen desactivados.</p>
     <div className="sv-tools">
-      <select aria-label="Vídeo de ensayo" disabled={running} value={index} onChange={event => {
-        select(Number(event.target.value)); authorize(''); show(undefined); report('')
+      <select aria-label="Vídeo de ensayo" disabled={running || changing} value={index} onChange={event => {
+        select(Number(event.target.value)); choose(false); authorize(''); show(undefined); report('')
       }}>
         {examples.map((item, i) => <option key={item.digest} value={i}>Dibujo · {item.seconds} s · {item.count} cuadros</option>)}
       </select>
       <span>{size(video.bytes)} MiB · {video.segments} segmentos · hasta 256 cuadros por segmento</span>
     </div>
-    <label><input type="checkbox" checked={permission === video.digest} disabled={running}
+    <button disabled={changing} onClick={toggle}>{blocked ? 'Volver a habilitar vídeo' : 'Bloquear este vídeo'}</button>
+    {video.neural && <label><input type="checkbox" checked={sample} disabled={running || changing || blocked}
+      onChange={event => { choose(event.target.checked); authorize(''); show(undefined); report('') }} />
+      Analizar el primer segundo de cada segmento con {video.neural} · {25 * video.segments} de {video.count} cuadros
+    </label>}
+    <label><input type="checkbox" checked={permission === video.digest} disabled={running || changing || blocked}
       onChange={event => authorize(event.target.checked ? video.digest : '')} /> Autorizar una preparación temporal de este vídeo</label>
     <div className="sv-tools">
       {running ? <><button onClick={() => task.current?.abort()}>Retirar permiso y cancelar</button>
         <progress aria-label="Preparando segmentos" /></> :
-        <button className="button primary" disabled={busy || permission !== video.digest} onClick={prepare}>Preparar segmentos</button>}
+        <button className="button primary" disabled={blocked || changing || busy || permission !== video.digest} onClick={prepare}>{sample ? 'Preparar y analizar muestras' : 'Preparar segmentos'}</button>}
       <span role="status">{message}</span>
     </div>
     {result && <>
@@ -75,10 +150,14 @@ export function ImportPanel({ examples, request, busy, onBusy }: Props) {
         <div key={part.first} style={{ flex: part.count }}>{i+1}</div>)}</div>
       <ol>{result.segments.map(part => <li key={part.first}>
         Cuadros {part.first}–{part.first+part.count-1} · {seconds(part.start)}–{seconds(part.last)} s
+        {part.sample && <div>{part.sample.mode} · primeros {part.sample.frames} cuadros · {
+          part.sample.scored !== undefined ? part.sample.scored + ' puntuados' :
+            'cambio máximo entre descriptores ' + part.sample.maxChange?.toFixed(4)}</div>}
       </li>)}</ol>
-      <small>Intervalos entre segmentos y cola sin evaluar · {seconds(result.excludedNs)} s.
+      <small>Uniones y cola del reloj · {seconds(result.excludedNs)} s.
         {' '}Mayor segmento · {size(result.peakBytes)} MiB. Procesamiento · {result.seconds.toFixed(2)} s.
         {' '}Copias de trabajo eliminadas.</small>
     </>}
+    <SimulatedCamera />
   </section>
 }

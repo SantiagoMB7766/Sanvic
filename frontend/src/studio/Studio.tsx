@@ -6,7 +6,7 @@ import { collect } from './stream'
 import type { Run } from './stream'
 import './studio.css'
 
-type Props = { active: boolean; request: (profile: string, signal: AbortSignal, speed?: number, base?: string, source?: string) => Promise<Response> }
+type Props = { active: boolean; request: (profile: string, signal: AbortSignal, speed?: number, base?: string, source?: string, revision?: number, sample?: string) => Promise<Response> }
 
 function GeneratedFile({ select, sample, avi, drawings, choose }: { select: (signal: boolean) => void; sample?: string; avi: boolean; drawings?: Record<number,string>; choose: (count?: number) => void }) {
   const [message, show] = useState('')
@@ -167,7 +167,8 @@ export function Studio({ active, request }: Props) {
     <p className="eyebrow">Laboratorio local · demostración generada</p>
     <h1>Analizar vídeo</h1>
     {active && examples.length > 0 && <ImportPanel examples={examples} request={request}
-      busy={busy} onBusy={setPreparing} />}
+      busy={busy} onBusy={setPreparing} onRevision={(digest, revision) =>
+        setExamples(old => old.map(item => item.digest === digest ? { ...item, revision } : item))} />}
     {!busy && (sample || models.AVI || models.DINO === 'Replay verificado') && <GeneratedFile sample={sample}
       drawings={drawings} choose={count => {
         setBase(undefined); reanchor(undefined); authorize(false); expand(count === 265)
