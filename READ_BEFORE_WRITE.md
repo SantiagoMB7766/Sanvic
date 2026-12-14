@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-M-280-IMPORT activa · Miguel R3 14/12 21:00 UTC #280** base 99c3ae2, feat/miguel-280-import-rehearsal. DEC-M-STUDIO-LOCAL r2. Laboratorio generado opcional POSIX, catálogo y permisos por trabajo, retirada, límites y reloj multisegmento. tools/studio.py, tools/studio_import.py, tests/test_studio_import.py, frontend/src/App.tsx, frontend/src/studio/{Studio,ImportPanel}.tsx y studio.css, frontend/tests/studio.spec.ts, docs/STUDIO.md, README y CHANGELOG. Criterio: fuente ligada, rechazo cruzado, cancelación y limpieza, PTS exactos, sin entrada privada, TEST, cambios neuronales ni merge. Control antes de PR.
+
 - **Miguel · #312 integrada en 99c3ae2 con autorización explícita.** Sigue pendiente el procedimiento independiente DINO de Santiago para #280. Sin cambios de permisos ni activación privada.
 
 - **RES-M-312-MERGE liberada · 14/12/2026 20:50 UTC Miguel R3 #280**. Autorización explícita de Miguel para integrar solo #312 9373311 sobre main f7b5420. Conformidad Santiago 6337770130. Sin edición de código ni activación privada. Validar base y contenido de integración antes de liberar.
