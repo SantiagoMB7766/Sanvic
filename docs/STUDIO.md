@@ -133,6 +133,65 @@ de 50 cuadros, tres cargas por detector, solo `detect`: mediana de p50/p95
 194,4/211,5 ms YOLOX-S (5,06 FPS; 5,06–5,08) y 31,73/32,27 ms NanoDet
 (31,38 FPS; 31,33–31,46). No comparar precisión ni extrapolar a V4.
 
+## Ensayo V4 generado
+
+El diseño r2 recibió conformidad técnica de Santiago; la implementación es
+parcial y requiere cotejo separado. Solo POSIX, `--actions --generated ...`
+con los recursos canónicos de #285, `--dino PYTHON PESOS` y la opción adicional
+`--generated-v4-worker SCRIPT`. SCRIPT es código local de confianza, fuera de
+Git, **no** un vídeo. No se distribuye con el repositorio. Usa un entorno con
+PyAV 19.1.0, OpenCV, NumPy y el entorno neuronal existente, sin descargas.
+Sin esa opción no se anuncia el perfil. La cuenta reviewer selecciona V4 y
+pulsa el centro del borde inferior del cuadrado. Repetir el anclaje en cada
+intento. El navegador no envía vídeo ni ruta.
+
+El trabajador recibe por argumentos un directorio temporal nuevo y los
+pesos DINO; por stdin, `x,y` del dibujo. `tools.studio_local.prepared` genera
+el MP4, verifica una copia local y deriva por segmentos con el planificador
+existente. Se cotejan huellas, geometría e índices/PTS. El permiso de ensayo
+lo emite el propio generador: **no** acredita autorización externa. Solo el
+dibujo de 50 cuadros, 180×320, 25 Hz, 2 s alimenta el reproductor. El ensayo
+de 265 cuadros comprueba preparación y costura, no inferencia multisegmento.
+Salida JSON: `rows` con índice, PTS decimal, JPEG en base64, `boxes`, diagnóstico
+del productor y EOF en la última fila; `model` y `profile` identifican la
+configuración; `load`, `cpu`, `encoding`, `inference` y `stages` en segundos.
+Solo los cierres r1 se envían a la API interna, tras verificar la agenda.
+En Acciones observables se pueden revisar; el cierre del dibujo se identifica
+por cambio de clase. `generated-v4.db` separa la demo del lanzador anterior.
+El reenvío es idempotente. Cancelar detiene el hijo y elimina su directorio;
+no deshace entregas ya confirmadas. Ante fallo, reiniciar desde cero.
+
+DEC-M-V4-COMPAT r1 en cotejo: plantilla 24×24 encima de la base manual,
+correlación radio 14, rival 3, textura .025, error .18 y separación .001.
+Pérdida o discontinuidad: abstención hasta nuevo segmento anclado. LK de
+base bidireccional de 15 puntos, movimiento en ventana causal de cinco,
+CLS DINOv2-Small normalizado con letterbox. Orden: 15 de movimiento
+(asinh de 0–11 y 13 divididos por 4), 384 CLS ×.25, 1536 diferencias
+ordenadas, 8 de anclaje y 12 de flujo ×4. Cabeza 1955→24 tanh→3 congelada.
+Perfil del laboratorio sin cambios. No se carga el replay para inferir.
+Desde descriptores DEV, 1865 ventanas, 1849 filas puntuadas, diferencia
+máxima de probabilidad 4.03e-16, estructura idéntica. La fuente derivada
+no demuestra procedencia del ZIP histórico, ni equivalencia desde píxeles.
+
+Mac M3, Python 3.12.15, NumPy 2.5.5, OpenCV 4.14, Torch 2.15, CPU un hilo,
+Chromium local. Tres procesos tras cancelar un intento, mismo dibujo y base
+(90,200). Desde pulsar hasta primera imagen decodificada y dos callbacks
+de animación: 5.531/4.613/4.297 s (servidor 5.447/4.541/4.227). No incluye
+selección humana, arranque del servidor ni reproducción posterior. Medianas
+en s: carga 2.322, generación/copia/plan/derivación .036, lectura .009,
+DINO 1.499, movimiento y flujo .109, cabeza .005, productor y auxiliares
+.003, JPEG .010. Hay además arranque del hijo, IPC, persistencia y transporte.
+No se suman medianas. Tres pares CPU/MPS previos con el mismo dibujo y
+extractor, sin UI: diferencia máxima 2.27e-6, 4 calentamientos, 23 lift y
+23 place por ejecución; no igualdad bit a bit. Mantener CPU. Un cierre y una
+abstención EOF son salidas sobre un dibujo, no eficacia. macOS advierte de
+clases AVFoundation duplicadas entre PyAV y OpenCV; aislar antes de promoción.
+
+Pendiente: concesión real por material, aislamiento y revocación, selección
+POSIX autorizada, auditoría y recuperación de residuos tras caída abrupta,
+navegación global y reanclaje por segmentos, cadena de origen y paridad del
+extractor completo. Sin TEST ni habilitación privada.
+
 ## DEC-M-STUDIO-LOCAL r2 (propuesta R3)
 
 Ampliación de DEC-M-STUDIO r1, desactivada. Solicitud conjunta a Santiago:

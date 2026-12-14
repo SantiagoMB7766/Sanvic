@@ -26,21 +26,26 @@ from sanvic.backend.auth import PERMISSIONS, Authenticator
 from sanvic.backend.config import Settings
 from sanvic.synthetic_alerts import synthetic_events
 from tools.studio_engine import MODELS, analyse, fixture, inventory, make_example
+from tools import studio_local
 
 BASE = Path(__file__).resolve().parents[1]
 
 
 async def neural(python: Path, root: Path, weights: Path) -> dict:
+    return await worker(python, ["-m", "tools.studio_dino", str(root), str(weights)])
+
+
+async def worker(python: Path, args: list[str], region: bytes | None = None) -> dict:
     with CancelScope(shield=True):
         # AnyIO's shield alone does not defer a direct asyncio Task.cancel().
         spawn = asyncio.create_task(asyncio.create_subprocess_exec(
-            str(python), "-m", "tools.studio_dino", str(root), str(weights),
+            str(python), *args, stdin=subprocess.PIPE if region else subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=BASE,
-            env={**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"},
+            env={**os.environ, "PYTHONPATH": str(BASE), "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"},
         ))
     try:
         child = await asyncio.shield(spawn)
-        output, _ = await asyncio.wait_for(child.communicate(), timeout=60)
+        output, _ = await asyncio.wait_for(child.communicate(region), timeout=60)
         if child.returncode:
             raise ValueError("Inference unavailable")
         return json.loads(output)
@@ -56,10 +61,17 @@ async def neural(python: Path, root: Path, weights: Path) -> dict:
                 await child.communicate()
 
 
+async def generated_v4(dino: tuple[Path, Path], script: Path, base: str) -> dict:
+    with TemporaryDirectory() as work:
+        return await worker(dino[0], [str(script), work, str(dino[1])], base.encode("ascii"))
+
+
 def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
-           dino: tuple[Path, Path] | None = None, example: tuple[Path, str] | None = None) -> None:
+           dino: tuple[Path, Path] | None = None, example: tuple[Path, str] | None = None,
+           v4: Path | None = None, writer: str | None = None) -> None:
     auth = Authenticator(settings.credentials_path)
     available = inventory(models, root)
+    drawing = studio_local.preview() if v4 else None
     if dino and available.get("DINO") == "Replay verificado":
         available["DINO-CPU"] = "Validar al ejecutar" if all(p.is_file() for p in dino) else "Ausente"
     idle = asyncio.Event()
@@ -87,10 +99,14 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             raise HTTPException(401)
         if "read" not in PERMISSIONS[user.role]:
             raise HTTPException(403)
-        if (profile == "cancel") != (request.method == "POST"):
+        if (profile in ("cancel", "V4")) != (request.method == "POST"):
             raise HTTPException(405)
+        enabled = bool(v4 and dino and writer and user.role == "reviewer")
         if profile == "models":
-            return {"profiles": available, "sample": example[1] if example else None}
+            result = {"profiles": available, "sample": example[1] if example else None}
+            if enabled:
+                result.update(profiles={**available, "V4": "Validar al ejecutar"}, drawing=drawing)
+            return result
         job = request.headers.get("x-studio-job", "")
         if job and not re.fullmatch("[a-f0-9-]{36}", job):
             raise HTTPException(400)
@@ -99,7 +115,15 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             if key in running:
                 running[key].set()
             return {"requested": True}
-        if profile not in (*MODELS, "Video", "Trayectoria", "DINO") and profile not in available:
+        base = request.headers.get("x-generated-base", "")
+        if profile == "V4":
+            if not enabled:
+                raise HTTPException(403)
+            try:
+                studio_local.region(base)
+            except ValueError:
+                raise HTTPException(400) from None
+        elif profile not in (*MODELS, "Video", "Trayectoria", "DINO") and profile not in available:
             raise HTTPException(404)
         speed = request.query_params.get("speed", "1")
         if speed not in ("1", "2", "4"):
@@ -121,8 +145,9 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             try:
                 started = perf_counter()
                 live = None
-                if profile == "DINO-CPU" and dino and root:
-                    work = asyncio.create_task(neural(dino[0], root, dino[1]))
+                if profile in ("DINO-CPU", "V4") and dino and root:
+                    work = asyncio.create_task(generated_v4(dino, v4, base) if profile == "V4" else
+                                               neural(dino[0], root, dino[1]))
                     stop = asyncio.create_task(cancel.wait())
                     try:
                         await asyncio.wait((work, stop), return_when=asyncio.FIRST_COMPLETED)
@@ -134,9 +159,27 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                             stop.cancel()
                             work.cancel()
                             await asyncio.gather(work, stop, return_exceptions=True)
-                rows = analyse(profile, models, root, live, int(speed), example)
+                if profile == "V4":
+                    if sys.version_info >= (3, 11):
+                        import httpx2 as httpx
+                    else:
+                        import httpx
+
+                    events = studio_local.closures(live, base)
+                    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
+                                                 base_url="http://127.0.0.1") as client:
+                        for event in events:
+                            if cancel.is_set() or auth.authenticate(token) != user:
+                                return
+                            response = await client.post("/api/v1/action-events", json=event.model_dump(),
+                                                         headers={"Authorization": "Bearer " + writer})
+                            if response.status_code not in (200, 201):
+                                raise ValueError("Generated event rejected")
+                    rows = studio_local.stream(live)
+                else:
+                    rows = analyse(profile, models, root, live, int(speed), example)
                 while (row := await run_in_threadpool(next, rows, None)) is not None:
-                    if cancel.is_set():
+                    if cancel.is_set() or (profile == "V4" and auth.authenticate(token) != user):
                         return
                     if "seconds" in row:
                         row["seconds"] = perf_counter() - started
@@ -155,7 +198,7 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
 
 
 def prepare(state: Path, work: Path, root: Path | None, actions: bool,
-            dino: tuple[Path, Path] | None = None, example: bool = False) -> FastAPI:
+            dino: tuple[Path, Path] | None = None, example: bool = False, v4: Path | None = None) -> FastAPI:
     credentials = work / "credentials.json"
     tokens = json.loads(subprocess.check_output([
         sys.executable, "-m", "sanvic.backend", "provision", "--credentials", str(credentials),
@@ -173,10 +216,15 @@ def prepare(state: Path, work: Path, root: Path | None, actions: bool,
         fixture(root)
         demo, stream = generated(root / "generated")
         contexts = ((demo.clip, demo.context),)
-    settings = Settings(state / ("actions.db" if actions else "studio.db"), credentials,
+    if v4:
+        if not actions or not dino or not v4.is_file():
+            raise ValueError("Missing generated worker prerequisites")
+        contexts += ((studio_local.CLIP, studio_local.CONTEXT),)
+    settings = Settings(state / ("generated-v4.db" if v4 else "actions.db" if actions else "studio.db"), credentials,
                         action_contexts=contexts)
     app = create_app(settings)
-    attach(app, settings, BASE / "models/public", root, dino, make_example(work) if example else None)
+    attach(app, settings, BASE / "models/public", root, dino, make_example(work) if example else None,
+           v4, tokens["writer"] if v4 else None)
     with TestClient(app, base_url="http://127.0.0.1") as api:
         headers = {"Authorization": "Bearer " + tokens.pop("writer"), "Content-Type": "application/json"}
         for event in synthetic_events(2, scenario_id="studio-independent"):
@@ -200,6 +248,7 @@ def main() -> None:
     parser.add_argument("--generated", type=Path, help="Canonical generated #288 run directory")
     parser.add_argument("--actions", action="store_true", help="Enable the #285 view with the canonical generated fixture")
     parser.add_argument("--example", action="store_true", help="Encode the sign to a temporary VFR MKV with PyAV")
+    parser.add_argument("--generated-v4-worker", type=Path, help="Trusted local Python script for drawing only")
     parser.add_argument("--dino", type=Path, nargs=2, metavar=("PYTHON", "WEIGHTS"),
                         help="Trusted local offline neural environment and pinned safetensors")
     args = parser.parse_args()
@@ -215,7 +264,8 @@ def main() -> None:
     with TemporaryDirectory(dir=state) as work, socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         try:
-            app = prepare(state, Path(work), args.generated, args.actions, args.dino, args.example)
+            app = prepare(state, Path(work), args.generated, args.actions, args.dino, args.example,
+                          args.generated_v4_worker)
         except (ImportError, OSError, ValueError, subprocess.TimeoutExpired):
             parser.error("Comprueba los recursos generados y la composición opcional #285.")
         # Queue the first connection even if the browser opens before ASGI startup.

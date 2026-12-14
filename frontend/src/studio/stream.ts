@@ -2,7 +2,7 @@ type Point = { frame_index: number; timestamp_ns: string }
 type Control = { label: string | null; similarity: number | null; reason: string | null }
 type Evidence = {
   end_ns: string | null; reason?: string
-  run: { action: { first: Point; confirmation: Point; label: number }; last: Point }
+  run: { action: { first: Point; confirmation: Point; label: number }; last: Point; reason?: string }
 }
 export type Frame = {
   jpeg: string; index: number; pts: string

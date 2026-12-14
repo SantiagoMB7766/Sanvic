@@ -4,7 +4,7 @@ import { collect } from './stream'
 import type { Run } from './stream'
 import './studio.css'
 
-type Props = { active: boolean; request: (profile: string, signal: AbortSignal, speed?: number) => Promise<Response> }
+type Props = { active: boolean; request: (profile: string, signal: AbortSignal, speed?: number, base?: string) => Promise<Response> }
 
 function GeneratedFile({ select, sample, avi }: { select: (signal: boolean) => void; sample?: string; avi: boolean }) {
   const [message, show] = useState('')
@@ -76,6 +76,8 @@ function Preview({ active }: { active: boolean }) {
 export function Studio({ active, request }: Props) {
   const [models, setModels] = useState<Record<string, string>>({})
   const [sample, setSample] = useState<string>()
+  const [drawing, setDrawing] = useState<string>()
+  const [base, setBase] = useState<string>()
   const [profile, select] = useState('Video')
   const [speed, setSpeed] = useState(1)
   const [history, update] = useState<Run[]>([])
@@ -99,6 +101,7 @@ export function Studio({ active, request }: Props) {
       if (!data.profiles) throw new Error('Servicio de estudio no disponible')
       setModels(data.profiles)
       setSample(data.sample)
+      setDrawing(data.drawing)
       if (data.profiles['YOLOX-S'] === 'Verificado') select('YOLOX-S')
       report('Listo para analizar.')
     }).catch(() => { if (!controller.signal.aborted) report('Inicia tools.studio y usa su URL local.') })
@@ -112,7 +115,7 @@ export function Studio({ active, request }: Props) {
     setBusy(true)
     report(`Procesando · ${profile}`)
     try {
-      const response = await request(profile, task.signal, speed)
+      const response = await request(profile, task.signal, speed, base)
       const result = await collect(response, profile, (n,total) => progress(100*n/total))
       task.signal.throwIfAborted()
       const { id, profile: name, date, seconds, mode } = result
@@ -123,7 +126,7 @@ export function Studio({ active, request }: Props) {
     } catch (e) {
       report(task.signal.aborted ? 'Cancelado. Puedes reiniciar desde el principio.' :
         e instanceof Error ? e.message : 'No se pudo completar el análisis.')
-    } finally { current.current = null; setBusy(false) }
+    } finally { current.current = null; setBase(undefined); setBusy(false) }
   }
   return <div hidden={!active} className="studio">
     <p className="eyebrow">Laboratorio local · demostración generada</p>
@@ -137,16 +140,33 @@ export function Studio({ active, request }: Props) {
         <option value="Trayectoria">Dibujo original · asociación geométrica</option>
         {Object.entries(models).map(([name,state]) => <option key={name} value={name}
           disabled={!['Verificado','Replay verificado','Validar al ejecutar'].includes(state)}>
-          {name === 'AVI' ? 'AVI · directo simulado' : name === 'DINO' ? 'Símbolos · replay DINOv2' : name === 'DINO-CPU' ? 'Símbolos · ejecutar DINOv2' : `Señal · ${name} CPU`} · {state}</option>)}
+          {name === 'V4' ? 'V4 · dibujo nuevo con anclaje manual' : name === 'AVI' ? 'AVI · directo simulado' : name === 'DINO' ? 'Símbolos · replay DINOv2' : name === 'DINO-CPU' ? 'Símbolos · ejecutar DINOv2' : `Señal · ${name} CPU`} · {state}</option>)}
       </select>
       {profile === 'AVI' && <select aria-label="Reloj simulado" value={speed} disabled={busy} onChange={e => setSpeed(+e.target.value)}>
         {[1,2,4].map(v => <option value={v} key={v}>Fuente ×{v}</option>)}
       </select>}
       {busy ? <button onClick={() => current.current?.abort()}>Cancelar</button> :
-        <button className="button primary" onClick={start}>Analizar</button>}
+        <button className="button primary" disabled={profile === 'V4' && !base} onClick={start}>
+          {profile === 'V4' ? 'Analizar y guardar cierres generados' : 'Analizar'}</button>}
       <span role="status">{status}</span>
       {busy && <progress aria-label="Procesamiento" max="100" value={percent} />}
     </div>
+    {profile === 'V4' && drawing && !busy && <section className="panel">
+      <h2>Primer cuadro · 50 cuadros a 25 Hz · 2 s</h2>
+      <p>Pulsa el centro del borde inferior del cuadrado. Se usará la región de 24 × 24 encima del punto. Solo material generado.</p>
+      <div style={{ position:'relative', width:180, height:320 }}>
+        <img src={`data:image/jpeg;base64,${drawing}`} width="180" height="320" alt="Base del dibujo generado"
+          style={{ cursor:'crosshair' }} onClick={e => {
+            const rect = e.currentTarget.getBoundingClientRect()
+            const x = Math.round((e.clientX-rect.left)*180/rect.width)
+            const y = Math.round((e.clientY-rect.top)*320/rect.height)
+            setBase(x >= 12 && x <= 168 && y >= 24 && y <= 319 ? `${x},${y}` : undefined)
+          }} />
+        {base && <span style={{ position:'absolute', pointerEvents:'none', left:+base.split(',')[0]-12,
+          top:+base.split(',')[1]-24, width:24, height:24, outline:'2px solid yellow' }} />}
+      </div>
+      <p>{base ? `Base ${base}` : 'Falta seleccionar la base.'} Los cierres se revisan en Acciones observables. Cancelar no borra cierres ya enviados.</p>
+    </section>}
     {!run ? <div className="panel sv-empty"><h2>Sin resultados en esta sesión</h2>
       <p>Elige la señal móvil para probar un detector o los símbolos para explorar predicciones temporales guardadas, si están disponibles.</p></div> :
       <>
@@ -155,7 +175,7 @@ export function Studio({ active, request }: Props) {
         <details open><summary>Monitor · {run.profile} · {run.count} cuadros · {run.seconds.toFixed(3)} s de servidor</summary>
           {['YOLOX-S', 'NanoDet'].includes(run.profile.split('+')[0]) && <p>{run.frames.filter(f => f.boxes.length).length} cuadros con localización · {run.frames.reduce((n,f) => n + f.boxes.length,0)} cajas. No mide precisión.</p>}
           {run.profile.endsWith('+MobileNet') && <p>Control del dibujo (coseno ≥ 0,99): {run.frames.filter(f => f.reference?.label).length} referencias y {run.frames.filter(f => f.boxes.some(b => b.control?.label)).length} cuadros con recorte detectado aceptado. No valida categorías reales.</p>}
-          {run.profile.startsWith('DINO') && <p>{run.frames.filter(f => f.result).length} cierres · {run.frames.filter(f => f.interrupted || f.eof).length} abstenciones del productor · {run.frames.filter(f => f.decision === 'warmup').length} cuadros de calentamiento. Sin exposición revisada acreditada.</p>}
+          {(run.profile.startsWith('DINO') || run.profile === 'V4') && <p>{run.frames.filter(f => f.result?.end_ns).length} cierres · {run.frames.filter(f => f.interrupted || f.eof || (f.result && !f.result.end_ns)).length} abstenciones del productor · {run.frames.filter(f => f.decision === 'warmup').length} cuadros de calentamiento. Sin exposición revisada acreditada.</p>}
           <p>CPU medida {run.cpu.toFixed(3)} s · carga {run.load.toFixed(3)} s · inferencia {run.inference.toFixed(3)} s · JPEG {run.encoding.toFixed(3)} s · {(run.count/run.seconds).toFixed(1)} cuadros/s con envío al flujo. Sin garantía de tiempo real.</p>
         </details>
       </>}
@@ -170,7 +190,7 @@ export function Studio({ active, request }: Props) {
     <details><summary>Modelos disponibles y revisión</summary>
       {Object.entries(models).map(([name,state]) => <p key={name}>{name} · {state}</p>)}
       <p>Detectores experimentales ONNX · OpenCV CPU. DINOv2: replay de predicciones guardadas o inferencia nueva en CPU, cotejada sobre símbolos generados.</p>
-      <p>V4 experimental · no disponible. Requiere el paquete privado de desarrollo verificado, cabeza flowbase_strict, DINOv2-Small y una región inicial manual. Sin entrada privada habilitada.</p>
+      <p>V4 experimental · {drawing ? 'solo dibujo generado' : 'no disponible'}. Requiere la cabeza flowbase_strict, DINOv2-Small y una región inicial manual. Sin entrada privada habilitada.</p>
       <p>Sin cobertura no significa fondo. Una confirmación todavía necesita un borde final válido para cerrar. Una abstención no entrega una alerta.</p>
       <p>El AVI usa PTS de contenedor desde cero. El ensayo DINO tiene su propio origen e índices. No se infiere continuidad física.</p>
       <p>Las alertas sintéticas del panel son ejemplos independientes. En la composición con Acciones observables revisa los cierres del replay.</p>

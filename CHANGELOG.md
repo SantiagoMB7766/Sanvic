@@ -1,5 +1,8 @@
 # Historial
 
+- Studio r2 experimental: perfil generado con base manual, trabajador V4 local
+  opcional y cierres revisables en SQLite separado. Sin importación de medios.
+
 - Derivación orientada: normalización contigua del BGR con padding de PyAV; conserva contrato estricto, píxeles previos a recodificar, índices/PTS y exposición. Regresión generada160×90/265cuadros. #285 integrada; #301 ya tiene prueba NTFS, pendiente cotejo independiente. TEST sin autorización ni scores, progreso32%.
 
 - Candidatura R3 de private_transfer Windows: lectura NTFS con denegación de escritura/borrado, digest externo en split, identidad y nacimiento nativos, ctime estable por vista; POSIX y join conservados. CI nativa aislada Python3.12/3.14 con archivos generados. No implica nueva transferencia ni validación sobre originales.

@@ -14,7 +14,7 @@ import type { Preference } from './technical/Technical'
 import { DemoBadge, Notice } from './ui/components'
 
 type View = 'dashboard' | 'alerts' | 'detail' | 'audit' | 'technical' | 'studio' | 'actions'
-type Session = { client: Client; scope: Scope; studio: (profile: string, signal: AbortSignal, speed?: number) => Promise<Response> }
+type Session = { client: Client; scope: Scope; studio: (profile: string, signal: AbortSignal, speed?: number, base?: string) => Promise<Response> }
 const enabled = new URLSearchParams(location.search).get('studio') === '1'
 
 const MENU = {
@@ -113,7 +113,7 @@ export function App() {
       if (current.current === controller) signOut('La credencial ha caducado o ya no es válida.')
     }, controller.signal)
     setMessage('')
-    async function studio(profile: string, signal: AbortSignal, speed = 1) {
+    async function studio(profile: string, signal: AbortSignal, speed = 1, base?: string) {
       const job = crypto.randomUUID()
       const headers = { Authorization: `Bearer ${token}`, 'X-Studio-Job': job }
       if (profile !== 'models') signal.addEventListener('abort', () => {
@@ -121,7 +121,8 @@ export function App() {
       }, { once: true })
       const response = await fetch(`/studio/${encodeURIComponent(profile)}?speed=${speed}`, {
         signal: AbortSignal.any([signal, controller.signal]), credentials: 'omit', redirect: 'error',
-        cache: 'no-store', headers,
+        cache: 'no-store', method: profile === 'V4' ? 'POST' : 'GET',
+        headers: profile === 'V4' && base ? { ...headers, 'X-Generated-Base': base } : headers,
       })
       if (response.status === 401 && current.current === controller) signOut('La credencial ha caducado.')
       if (!response.ok) throw new Error(response.status === 409 ? 'Hay otro análisis en curso.' : 'Servicio no disponible.')

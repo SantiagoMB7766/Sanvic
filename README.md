@@ -4,7 +4,9 @@
 — borrador local opt-in: con el entorno de desarrollo y la consola compilada,
 `.venv/bin/python -m tools.studio`. Sin datos privados ni pesos incluidos.
 El consumidor comprueba agenda y costes antes de guardar resultados.
-Siguiente puerta: [cotejo de cancelación y propuesta R3 de entrada local](docs/STUDIO.md#dec-m-studio-local-r2-propuesta-r3).
+Experimento adicional: [anclaje y V4 sobre dibujo generado](docs/STUDIO.md#ensayo-v4-generado).
+Requiere trabajador privado verificado localmente. Siguiente puerta: cotejo
+independiente de implementación y del extractor desde píxeles. Sin entrada privada.
 
 Último cierre Santiago (14-12-2026): #285 integrada en a76e78db tras E2E generado y ambos cotejos. Censura r1 adoptada con recibo privado, TEST sigue sin candidato autorizado. #301 acredita10/10NTFS por Python3.12 y3.14. Integrada en 93169bf6. Studio#300 corrigió sus seis vectores; el recotejo detectó paddingBGR160×90 y se corrigió en #302 sin alterar reloj ni contrato. V4 en recuperación privada; no otro entrenamiento. Progreso oficial8/25,32%.
 

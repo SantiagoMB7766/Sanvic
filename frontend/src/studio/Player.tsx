@@ -151,7 +151,7 @@ export function Player({ run, active, reference }: { run: Run; active: boolean; 
           <p>Confirmación {evidence.run.action.confirmation.timestamp_ns}</p>
           <p>Último {evidence.run.last.timestamp_ns}</p>
           <p>{evidence.end_ns ? `Fin exclusivo ${evidence.end_ns}` : `Sin cierre · ${evidence.reason}`}</p>
-          <p>{evidence.end_ns ? 'Cierre por fondo observado' : evidence.reason === 'reset' ? 'Reinicio del bloque' : 'Fin de la secuencia'}</p>
+          <p>{evidence.end_ns ? (evidence.run.reason === 'change' ? 'Cierre por cambio de clase' : 'Cierre por fondo observado') : evidence.reason === 'reset' ? 'Reinicio del bloque' : `Interrupción · ${evidence.reason}`}</p>
           <button onClick={() => jump(frames.findIndex(t => t.index === evidence.run.action.first.frame_index))}>Ir al inicio</button>
         </div>}
         <h2>Marcas · {marks.length}</h2>
