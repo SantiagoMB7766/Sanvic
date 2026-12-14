@@ -9,6 +9,7 @@ from pathlib import Path
 import sqlite3
 import stat
 from time import monotonic, time
+from uuid import uuid4
 
 from tools.mvp16_media import isolated
 
@@ -27,7 +28,7 @@ def journal(directory: Path):
     if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
             or stat.S_IMODE(info.st_mode) != 0o700):
         raise PermissionError
-    path = directory / "generated.sqlite"
+    path = directory / "generated-r2.sqlite"
     with os.fdopen(os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600), "rb") as f:
         info = os.fstat(f.fileno())
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.getuid():
@@ -38,7 +39,8 @@ def journal(directory: Path):
             PRAGMA synchronous=FULL;
             CREATE TABLE IF NOT EXISTS jobs(
               id TEXT PRIMARY KEY, owner TEXT, video TEXT, recipe TEXT, n INTEGER,
-              expires REAL, deadline REAL, withdrawn INTEGER DEFAULT 0);
+              expires REAL, deadline REAL, revision INTEGER, attempt TEXT,
+              withdrawn INTEGER DEFAULT 0);
             CREATE TABLE IF NOT EXISTS parts(
               job TEXT, pos INTEGER, data TEXT, digest TEXT, PRIMARY KEY(job,pos));
             CREATE TABLE IF NOT EXISTS reviews(
@@ -57,21 +59,30 @@ def cleanup(db, revoke=None) -> None:
             db.execute(f"DELETE FROM {table} WHERE job IN (SELECT id FROM jobs WHERE withdrawn)")
 
 
-def grant(db, owner: str, video: str, recipe: str, n: int, expires: float) -> str:
-    if (not owner or n not in (600, 1500) or not math.isfinite(expires)
+def identity(owner, video, recipe, n, revision):
+    # This profile has exactly one possible global clock and segmentation.
+    return fingerprint(["generated-square-v2", owner, video, recipe, revision,
+                        [[i//256, i, str(i*40_000_000)] for i in range(n)]])
+
+
+def grant(db, owner: str, video: str, recipe: str, n: int, expires: float, *, revision=0) -> str:
+    if (type(revision) is not int or revision < 0 or not owner or n not in (600, 1500) or not math.isfinite(expires)
             or not time() < expires <= time() + 300):
         raise ValueError("Invalid generated grant")
-    key = fingerprint([owner, video, recipe, n])
-    db.execute("INSERT OR IGNORE INTO jobs VALUES(?,?,?,?,?,?,?,0)",
-               (key, owner, video, recipe, n, expires, monotonic()+expires-time()))
+    key = identity(owner, video, recipe, n, revision)
+    db.execute("INSERT OR IGNORE INTO jobs VALUES(?,?,?,?,?,?,?,?,NULL,0)",
+               (key, owner, video, recipe, n, expires, monotonic()+expires-time(), revision))
     check(db, key, owner)
     return key
 
 
-def check(db, key, owner):
-    row = db.execute("SELECT video,recipe,n,expires,deadline FROM jobs WHERE id=? AND owner=? AND NOT withdrawn",
+def check(db, key, owner, attempt=None):
+    row = db.execute("SELECT video,recipe,n,expires,deadline,revision,attempt FROM jobs "
+                     "WHERE id=? AND owner=? AND NOT withdrawn",
                      (key, owner)).fetchone()
-    if not row or time() >= row[3] or monotonic() >= row[4] or fingerprint([owner, *row[:3]]) != key:
+    if (not row or time() >= row[3] or monotonic() >= row[4]
+            or (attempt is not None and row[6] != attempt)
+            or identity(owner, *row[:3], row[5]) != key):
         raise PermissionError
     return row[:3]
 
@@ -102,6 +113,8 @@ def review(db, key, owner, pos, event, verdict):
 def history(db, key, owner):
     _, _, n = check(db, key, owner)
     parts = [read(db, key, owner, i) for i in range(0, n, 256)]
+    if None in parts and any(parts[parts.index(None):]):
+        raise ValueError("Noncontiguous prefix")
     reviews = db.execute("SELECT pos,event,verdict FROM reviews WHERE job=? ORDER BY pos,event",
                          (key,)).fetchall()
     check(db, key, owner)
@@ -147,13 +160,29 @@ def snapshot(db, key, owner, *, play=None):
     return view
 
 
-def run(db, key, owner, worker, pause=lambda: False):
+def run(db, key, owner, worker, pause=lambda: False, *, resume_revision=None, progress=None):
     """Only pause at verified EOF. Interrupted partial windows are never reused."""
     video, recipe, n = check(db, key, owner)
     if worker.recipe != recipe:
         raise ValueError("Changed analysis")
+    attempt = str(uuid4())
+    db.execute("BEGIN IMMEDIATE")
+    with db:
+        history(db, key, owner)
+        previous, revision = db.execute("SELECT attempt,revision FROM jobs WHERE id=?", (key,)).fetchone()
+        if previous is not None:
+            if type(resume_revision) is not int or resume_revision != revision:
+                raise PermissionError("Explicit current resume grant required")
+        elif resume_revision is not None:
+            raise PermissionError("No previous attempt")
+        db.execute("UPDATE jobs SET attempt=? WHERE id=?", (attempt, key))
+
+    def authorize():
+        check(db, key, owner, attempt)
+
     with isolated(n) as (proc, stream):
         for mapping, frames in stream:
+            authorize()
             pos = mapping["first"]
             if mapping["original"] != video:
                 raise ValueError("Changed drawing")
@@ -166,13 +195,19 @@ def run(db, key, owner, worker, pause=lambda: False):
                 continue
             if pause():
                 return
-            part = worker.segment(mapping, frames, lambda: check(db, key, owner))
+            part = worker.segment(mapping, frames, authorize)
+            if part["map"] != mapping:
+                raise ValueError("Unbound checkpoint")
             db.execute("BEGIN IMMEDIATE")
             with db:
-                check(db, key, owner)
+                authorize()
                 db.execute("INSERT OR IGNORE INTO parts VALUES(?,?,?,?)",
                            (key, pos, canonical(part), fingerprint([key, pos, part])))
                 if read(db, key, owner, pos) != part:
                     raise ValueError("Conflicting replay")
+                authorize()
+            if progress:
+                authorize()
+                progress(key, attempt, revision, pos+len(mapping["pts"]))
             if pause():
                 return

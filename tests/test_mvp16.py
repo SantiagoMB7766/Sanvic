@@ -86,7 +86,11 @@ with journal(Path(sys.argv[1])) as db:
             return {"map": mapping, "events": [sum(1 for _ in frames)]}
 
     with lab.journal(tmp_path) as db:
-        lab.run(db, key, "a", Resume())
+        with pytest.raises(PermissionError):
+            lab.run(db, key, "a", Resume())
+        with pytest.raises(PermissionError):
+            lab.run(db, key, "a", Resume(), resume_revision=1)
+        lab.run(db, key, "a", Resume(), resume_revision=0)
         assert [p["events"][0] for p in lab.history(db, key, "a")[0]] == [256, 256, 88]
         lab.review(db, key, "a", 0, 0, "uncertain")
     with lab.journal(tmp_path) as db:
@@ -123,3 +127,22 @@ def test_withdraw_during_analysis(tmp_path, monkeypatch):
         with pytest.raises(PermissionError):
             lab.run(db, key, "a", Interrupt())
         assert not db.execute("SELECT * FROM parts").fetchall()
+
+
+def test_stale_attempt_and_geometry(tmp_path):
+    from tools.mvp16_worker import validate_track
+
+    validate_track([140, 0, 500, 640])
+    for bad in ([139, 0, 500, 640], [140, 10, 141, 9], [True, 1, 200, 300]):
+        with pytest.raises(ValueError):
+            validate_track(bad)
+    with lab.journal(tmp_path) as db:
+        key = lab.grant(db, "a", "source", "recipe", 600, time()+60)
+        db.execute("UPDATE jobs SET attempt='current'")
+        with pytest.raises(PermissionError):
+            lab.check(db, key, "a", "old")
+        lab.cleanup(db, (key, "a"))
+        other = lab.grant(db, "a", "source", "recipe", 600, time()+60, revision=1)
+        assert key != other
+        with pytest.raises(PermissionError):
+            lab.check(db, key, "a", "current")

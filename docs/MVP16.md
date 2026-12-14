@@ -1,9 +1,11 @@
 # MVP16 · ensayos locales, sin activación
 
-Base #316 `7e0485b3`, sobre #315 `296876b1`, #314 `8dc5a690` y main
+Punto de partida #316 `7e0485b3`, sobre #315 `296876b1`, #314 `8dc5a690` y main
 `99c3ae23`. [Cotejo por pares](https://github.com/SantiagoMB7766/Sanvic/pull/316#issuecomment-7716621204).
 El primer verify de #316 consumió 550 s instalando Chromium/deps y agotó
-los 10 min en e2e; intento 2 verde sin cambio de código. [Propuesta R3](decisions/MVP16.md).
+los 10 min en e2e; intento 2 verde sin cambio de código. [Diseño R3](decisions/MVP16.md).
+La base de la PR incorpora después `cd1f34b` (espaciado entre capturas,
+sin cambios en el dibujo de este experimento).
 
 ## Reproducir
 
@@ -42,7 +44,7 @@ atienda reproducción. No acepta material real.
 
 ## Medición exploratoria M3
 
-Un par por longitud, CPU un hilo, PyAV 19.1.0, extractor ya cargado, sin
+Primer prototipo `8f10808`: un par por longitud, CPU un hilo, PyAV 19.1.0, extractor ya cargado, sin
 HTTP ni dibujo de progreso; tiempos incluyen generación y diario. Parte de
 la sesión coincidió con otros ensayos. No estimar aceleración frente a ASGI.
 
@@ -52,6 +54,12 @@ la sesión coincidió con otros ensayos. No estimar aceleración frente a ASGI.
 |600|pausa|18,63|32,21|16,60|588|23|
 |1500|continuo|45,41|33,03|41,37|1476|57|
 |1500|pausa|64,81|23,14|59,09|1476|57|
+
+Segundo prototipo con UUID, revisión y geometría (otra pareja bajo carga,
+sin aislar otros procesos): 600 continuo/pausa 19,43/22,36 s, 30,89/26,84
+FPS; 1500 continuo/pausa 63,17/59,22 s, 23,75/25,33 FPS. DINO sumó
+17,50/19,86 y 56,91/52,41 s. Igualdad exacta de partes dentro de cada
+pareja, mismos totales puntuados y cierres. No se garantiza tiempo real.
 
 Pico RSS padre 570 MB decimales. MVP15 ASGI 1500: 53,32 s, 57 cierres;
 misma cuenta, no prueba de igualdad completa entre versiones. La nueva
@@ -87,6 +95,22 @@ distractor idéntico, iluminación, velocidad y retirada: 64 pérdidas desde
 0 cierres y 0 asociaciones fuera de la banda horizontal según centro.
 No acredita identidad ni eficacia. La mesa comprimida MVP15 perdió 76 cuadros
 con otra geometría y otra longitud restante. [Relevo](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7716728534).
+
+Seguimiento solicitado por Santiago: `reacquisition(worker, kind, duration,
+seam=96)` compara con un diagnóstico de nueva adquisición **descartado**.
+Busca la textura inicial exacta 40×40 en el carril del dibujo; si es única,
+inicia bloque V4 nuevo sin unir episodios. Referencia para IoU: región inicial
+24×24 trasladada por el generador; medir IoU solo cuando hay caja y objetivo,
+error si no intersectan, omisión si no hay caja. Visibilidad durante ocultación
+0% o 50% parcial. En `full` 1/35, `speed` 8 y `full` 8 con costura 36,
+reinicia al reaparecer, omite 1/35/8/8 en vez de 64 y puntúa 87/53/80/80
+de 96. La base no tiene nuevo anclaje en la costura. `partial` 8 sigue con
+92 puntuados; `light` 8 y `gone` 64 siguen con 64 omisiones. **`similar` 8:
+64 cajas erróneas**, IoU media 1/3, 88 puntuados, 0 cierres falsos:
+el distractor es la única copia visible mientras el original está oculto.
+En `symmetric` 8, dos copias disjuntas en espejo al reaparecer impiden
+reiniciar: 64 omisiones, 28 puntuados, 0 errores de asociación observados.
+Unicidad de aspecto no demuestra asociación. No incorporar este atajo a V4.
 
 Revisión ciega: custodio crea dos HTML con `tools.mvp16_blind.sheet` para
 un ordinal, SHA de **copia JPEG autorizada y sin metadatos**, lista común de

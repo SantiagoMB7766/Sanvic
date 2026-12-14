@@ -1,4 +1,16 @@
-# MVP16 r1 · propuesta Miguel → Santiago, R3 pendiente
+# MVP16 · diseño bilateral DEC-S-MVP15-PERSIST r1, implementación R3 pendiente
+
+[Propuesta Santiago](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7716864167)
+y [aceptación Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7716896366).
+Prevalece ese acuerdo. El segundo prototipo usa un diario efímero r2 separado
+sin migración: incluye ámbito, mapa global determinista y revisión en la
+identidad, genera un UUID por intento, exige que el host conceda explícitamente
+la reanudación con la revisión actual y deniega el intento desplazado.
+Comprueba prefijo contiguo, PTS de confirmación y límites de caja en lienzo
+acolchado 640×640. No acredita geometría física. El callback de avance por
+segmento es interno, sin pulso HTTP ni credenciales de navegador. Antes de
+conectar: vincular también token al intento, retirar trabajo pendiente de forma
+activa incluso si no avanza el decodificador y auditar la recepción del permiso.
 
 Solo dibujo de 600 o 1500 cuadros creado dentro del hijo. Sin nuevos
 permisos, rutas HTTP, esquemas compartidos, pesos, perfiles o activación.
@@ -33,7 +45,7 @@ Propuesta para cotejar en conjunto con [MVP15](../STUDIO.md):
    local no protege contra el propio usuario del SO. Los SHA detectan daño
    accidental, no sustituyen autenticación. No migrar datos históricos.
 
-Solicito acuerdo explícito sobre r1 y cotejo independiente de las fronteras
+Solicito cotejo independiente de las fronteras
 de autorización, caída, duplicados, EOF, corrupción, igualdad de píxeles y
 reloj, reanudación, retirada y selección ciega. Un acuerdo de diseño no
 autoriza integración, entrega de imágenes ni activación.

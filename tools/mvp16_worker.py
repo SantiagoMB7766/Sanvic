@@ -12,6 +12,13 @@ from tools.mvp16 import fingerprint
 STEP = 40_000_000
 
 
+def validate_track(box) -> None:
+    # Adapter coordinates: 180 x 320, padded by 70 columns per side, then doubled.
+    if (not isinstance(box, list) or len(box) != 4 or any(type(v) is not int for v in box)
+            or not 140 <= box[0] < box[2] <= 500 or not 0 <= box[1] < box[3] <= 640):
+        raise ValueError("Invalid generated track geometry")
+
+
 class Worker:
     def __init__(self, weights: Path, adapter: Path, expected: str):
         if studio_local.model_identity(adapter) != expected or "av" in sys.modules:
@@ -58,14 +65,21 @@ class Worker:
         studio_local.witnessed(rows, size)
         events = []
         for i, row in enumerate(rows):
+            box = row["track"]["box"]
+            if box is not None:
+                validate_track(box)
+            if (box is None) != (row["decision"] == "absent"):
+                raise ValueError("Inconsistent lost track")
             result = row.get("result")
             if result and result.get("end_ns"):
                 action = result["run"]["action"]
-                j = int(action["confirmation"]["timestamp_ns"]) // STEP
-                if not 0 <= j <= i:
+                j, remainder = divmod(int(action["confirmation"]["timestamp_ns"]), STEP)
+                if remainder or not 0 <= j <= i or rows[j]["track"]["box"] is None:
                     raise ValueError("Invalid confirmation")
+                picture = studio_local.jpeg(images[j])
                 events.append(dict(action=("lift", "place")[action["label"]], frame=first+j,
-                                   end=first+i, image=studio_local.jpeg(images[j]),
+                                   end=first+i, image=picture, imageDigest=sha256(picture.encode()).hexdigest(),
+                                   confirmationNs=mapping["pts"][j],
                                    track=rows[j]["track"]["box"],
                                    trail=[r["track"]["box"] for r in rows[max(0, j-12):j+1]]))
         self.costs.append(dict(costs, total=perf_counter()-start))

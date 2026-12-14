@@ -100,4 +100,9 @@ def isolated(count: int):
 
 
 if __name__ == "__main__":
-    child(int(sys.argv[1]))
+    try:
+        child(int(sys.argv[1]))
+    except BrokenPipeError:
+        # Parent died mid-frame. Context managers have unwound; do not flush again.
+        import os
+        os._exit(1)

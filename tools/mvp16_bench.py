@@ -29,7 +29,7 @@ def continuity(worker, count: int) -> list[dict]:
                 run(db, key, "local", worker, lambda: pause and len(worker.costs) == 1)
             with journal(Path(work)) as db:
                 if pause:
-                    run(db, key, "local", worker)
+                    run(db, key, "local", worker, resume_revision=0)
                 parts, _ = history(db, key, "local")
                 elapsed = perf_counter()-start
                 if not all(parts) or len(worker.costs) != len(parts) or (
@@ -56,11 +56,82 @@ def scene(kind: str, duration: int):
             image[160:200, x-20:x+20] = texture
         if kind == "similar" and i >= 32:
             image[160:200, 125:165] = texture
+        if kind == "symmetric" and i >= 32+duration:
+            # Mirror around x=115; disjoint from the target throughout reappearance.
+            mirror = 230-x
+            image[160:200, mirror-20:mirror+20] = texture
         if kind != "control" and 32 <= i < 32+duration:
             image[160:200, x-20:x+(0 if kind == "partial" else 20)] = (160, 122, 80)
         if kind == "light" and i >= 32:
             image = (image * .7).astype(np.uint8)
         yield image, None if gone else x
+
+
+def reacquisition(worker, kind: str, duration: int, *, seam: int = 96) -> dict:
+    """Offline counterfactual for exact generated texture, not an adapter change."""
+    from tools.studio_local import witnessed
+
+    sequence = list(scene(kind, duration))
+    template = sequence[0][0][160:200, 70:110].copy()
+
+    def unique(image):
+        # Exhaustive scan on the generated horizontal rail. Never use target x.
+        matches = [x for x in range(20, 161)
+                   if np.array_equal(image[160:200, x-20:x+20], template)]
+        return matches[0] if len(matches) == 1 else None
+
+    def block(start, end, seed):
+        frames = ((i-start, (i-start)*STEP, sequence[i][0], "covered" if i > start else "start")
+                  for i in range(start, end))
+        rows = worker.adapter.infer(worker.model, worker.params, frames, (seed, 200),
+                                    (end-start)*STEP, dict(flow=0., head=0., neural=0.))
+        rows[-2].update(rows.pop())
+        witnessed(rows, end-start)
+        return rows
+
+    def measure(rows):
+        ious, missing, wrong, scored, false = [], 0, 0, 0, 0
+        first = None
+        for i, row in enumerate(rows):
+            x = sequence[i][1]
+            rect = row["track"]["box"] if row else None
+            if row:
+                scored += int("scores" in row)
+                false += bool(row.get("result") and row["result"].get("end_ns"))
+            if not rect:
+                missing += 1
+                continue
+            if x is None:
+                wrong += 1
+                continue
+            l, t, r, b = [v/2 for v in rect]
+            l, r = l-70, r-70
+            intersection = max(0, min(r, x+12)-max(l, x-12))*max(0, min(b, 200)-max(t, 176))
+            ious.append(intersection/(24**2+(r-l)*(b-t)-intersection))
+            if not intersection:
+                wrong += 1
+            elif first is None and i >= 32+duration:
+                first = i-32-duration
+        return dict(missing=missing, wrong=wrong, scored=scored, false=false,
+                    delay=first, meanIou=float(np.mean(ious)) if ious else None)
+
+    if not 32 < seam <= 96:
+        raise ValueError("Invalid generated seam")
+    base = block(0, seam, 90) + [None]*(96-seam)
+    updated = base.copy()
+    starts = []
+    for i, row in enumerate(updated):
+        if row and row["track"]["box"]:
+            continue
+        seed = unique(sequence[i][0])
+        if seed is None:
+            continue
+        # A new observation starts from scratch. Never extend the prior episode.
+        end = seam if i < seam else 96
+        updated[i:end] = block(i, end, seed)
+        starts.append(i)
+    return dict(kind=kind, duration=duration, seam=seam, visible=.5 if kind == "partial" else 0.,
+                starts=starts, baseline=measure(base), candidate=measure(updated))
 
 
 def occlusions(worker):
