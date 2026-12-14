@@ -21,6 +21,18 @@ class NativeTransferTests(unittest.TestCase):
         self.data = bytes(range(256)) * 32
         self.source.write_bytes(self.data)
         self.digest = sha256(self.data).hexdigest()
+        # Diagnostics contain only generated fixture identity, never private media.
+        from tools.private_transfer_windows import _Native
+        native = _Native()
+        handle = native.open(self.source)
+        try:
+            import msvcrt
+            descriptor = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
+            with os.fdopen(descriptor, 'rb') as stream:
+                print('generated native/stat/fstat:', native.info(handle),
+                      snapshot(self.source.lstat()), snapshot(os.fstat(stream.fileno())))
+        except BaseException:
+            raise
         # Fail rather than skip if the runner does not provide verified NTFS.
         with locked_reader(self.source, self.source.lstat()) as (_, verify):
             verify()
