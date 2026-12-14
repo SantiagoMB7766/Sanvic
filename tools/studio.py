@@ -212,6 +212,8 @@ def main() -> None:
             app = prepare(state, Path(work), args.generated, args.actions, args.dino, args.example)
         except (ImportError, OSError, ValueError, subprocess.TimeoutExpired):
             parser.error("Comprueba los recursos generados y la composición opcional #285.")
+        # Queue the first connection even if the browser opens before ASGI startup.
+        sock.listen(16)
         print(f"Acceso local: {work}/access.json")
         print(f"http://127.0.0.1:{sock.getsockname()[1]}/?studio=1&actions={int(args.actions)}", flush=True)
         if args.example:
