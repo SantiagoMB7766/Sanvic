@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-M-280-EXP activa · 2026-12-14 19:04 UTC Miguel R3 #280** base f7b5420, fix/miguel-studio-expiry. tools/studio.py, tests/test_studio_cancel.py, docs/STUDIO.md, README.md, CHANGELOG.md. DEC-M-STUDIO-LOCAL r2, caducidad durante espera o inferencia en laboratorio generado. Comprobar terminación de hijo, turno libre y cero entregas con credencial vencida. Sin cambios de API, medios privados, TEST ni merge. Control previo a publicación y cotejo Santiago. Para la réplica DINO pendiente acceso al script privado independiente.
+
 - **Miguel · #311 integrada en f7b5420.** Composición cerrada, conformidad Santiago 6337461466 y autorización explícita de Miguel limitada a esta PR. Queda vigente REQ-M-V4-C14 para réplica independiente DINO. #280 abierta, sin habilitación de medios ni TEST.
 
 - **RES-M-311-MERGE liberada, completada en f7b5420 · 2026-12-14 18:59 UTC Miguel R3 #280.** Autorización explícita de Miguel en este turno para integrar exclusivamente #311 a9c1f572 sobre main 6f813cf. Conformidad Santiago 6337461466. Sin cambios de archivos, sin cerrar otras PR ni activar medios o TEST. Verificar controles y árbol antes y después.
