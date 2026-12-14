@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-DEV-MOTION-20261214 activa · Santiago R2, diagnóstico privado offline.** Main 6f813cf, coord ff414c90. Reutilizar paquete técnico/manifest DEV y flujo acreditado, contrastar motion histórico desde píxeles con código 12d985af y descriptores congelados; criterio predeclarado: 1865 filas/15 componentes, igualdad exacta o primera diferencia por etapa y causa no inferida; sin fit, scores, TEST, cambios de máscaras ni runtime. Solo lectura y expediente privado, respetar RES-M-280-PREPOST y UI; revisar nuevo delta de Miguel únicamente si publicado. Liberar al cierre.
+
 - **RES-M-280-PREPOST activa · 2026-12-14 18:17 UTC · Miguel R3 #280 REQ-M-STUDIO-CANCEL r1** main 6f813cf, fix/miguel-resume-prepost sobre #308 6710629. tools/studio.py, tools/studio_history.py, tools/studio_local.py y tests/test_studio_local.py. Cero envíos ante desconexión ya en cola, pending y recuperación sin duplicar, sin tocar contratos, datos ni UI. Control antes de PR, cotejo Santiago.
 
 - **RES-M-280-UI-1412 liberada #309 · 2026-12-14 18:14 UTC · Miguel R2 #280.** main 6f813cf, fix/miguel-studio-context sobre #308 6710629 sin modificar su head ni interferir con cotejo de Santiago. frontend/src/{studio/{Studio,Player,Evidence},actions/Actions}.tsx y frontend/tests/studio.spec.ts. Distinguir resultados previos, totales y filtros, comprobar cambio de perfil en Chromium. Sin cambios de contrato, datos, backend ni inferencia. Control antes de PR.
