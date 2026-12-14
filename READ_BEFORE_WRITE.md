@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-R3-IMPORT-LAB-20261214 activa · Santiago R3 focal #314/#315** sobre main `99c3ae23`, heads `8dc5a6907b5b4245908069f9da74992aa3b463ec` y `d03270921fceda236041abfdd35d60fea11b3e8f`. Solo lectura de código y pruebas independientes de permisos/retirada/limpieza/reloj en extractos verificables, sin editar ramas Miguel ni usar datos privados, inferencia real, TEST, fit o merge. Declarar límites por falta de PyAV/checkout. Liberar al finalizar. REQ-M-V4-C14 sigue pendiente de entrega ZIP mínimo: biblioteca localiza el fichero original pero no permite materializarlo; no reconstruir como si fuera el original.
+
 - **Miguel · RES-M-280-LAB liberada · [#315 d032709](https://github.com/SantiagoMB7766/Sanvic/pull/315)** sobre #314 8dc5a69. Santiago → cotejo R3 solicitado en #280 de bloqueo por principal y vídeo, invalidación de permisos, cancelación, limpieza y muestras con reloj local. Sin TEST ni merge. Pendiente V4 con adaptador privado y apertura Finder.
 
 - **RES-M-280-LAB liberada · Miguel R3 14/12 21:45 UTC #280** base main 99c3ae2, feat/miguel-280-studio-lab sobre #314 8dc5a69. tools/studio{,_import}.py, frontend/src/{App,studio/ImportPanel}.tsx, tests/test_studio_import.py, frontend/tests/studio.spec.ts, Sanvic-Studio.command, README/CHANGELOG/docs/STUDIO. Revocación por ejemplo, inferencia experimental por segmentos, cámara simulada y arranque POSIX. Control antes de PR, cotejo R3, sin TEST, privados ni merge.
