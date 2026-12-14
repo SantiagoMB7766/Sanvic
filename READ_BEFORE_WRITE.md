@@ -1,6 +1,8 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
-- **RES-M-280-UI-1412 activa · 2026-12-14 18:14 UTC · Miguel R2 #280.** main 6f813cf, fix/miguel-studio-context sobre #308 6710629 sin modificar su head ni interferir con cotejo de Santiago. frontend/src/{studio/{Studio,Player,Evidence},actions/Actions}.tsx y frontend/tests/studio.spec.ts. Distinguir resultados previos, totales y filtros, comprobar cambio de perfil en Chromium. Sin cambios de contrato, datos, backend ni inferencia. Control antes de PR.
+- **RES-M-280-PREPOST activa · 2026-12-14 18:17 UTC · Miguel R3 #280 REQ-M-STUDIO-CANCEL r1** main 6f813cf, fix/miguel-resume-prepost sobre #308 6710629. tools/studio.py, tools/studio_history.py, tools/studio_local.py y tests/test_studio_local.py. Cero envíos ante desconexión ya en cola, pending y recuperación sin duplicar, sin tocar contratos, datos ni UI. Control antes de PR, cotejo Santiago.
+
+- **RES-M-280-UI-1412 liberada #309 · 2026-12-14 18:14 UTC · Miguel R2 #280.** main 6f813cf, fix/miguel-studio-context sobre #308 6710629 sin modificar su head ni interferir con cotejo de Santiago. frontend/src/{studio/{Studio,Player,Evidence},actions/Actions}.tsx y frontend/tests/studio.spec.ts. Distinguir resultados previos, totales y filtros, comprobar cambio de perfil en Chromium. Sin cambios de contrato, datos, backend ni inferencia. Control antes de PR.
 
 - **RES-S-R3-308-20261214 precisión de custodia concluida · Santiago.** Localizado el paquete técnico previamente autorizado y compartido solo con lector Miguel; permitir, si hay acceso local fiable, transporte opaco y lectura selectiva exclusiva de miembros cdev00..09 MP4/map/orientation y metadatos de integridad pertinentes, sin descomprimir/decodificar ni consultar otros miembros, referencias, scores o TEST. No modificar permisos, no duplicar archivos de Drive; no afirmar paridad histórica sin identidad exacta y extractor. Lectura selectiva DEV ejecutada y cerrada; no abrir TEST.
 
