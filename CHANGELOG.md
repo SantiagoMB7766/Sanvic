@@ -3,6 +3,7 @@
 Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificación del paquete generado desde #289.
 
 ## En desarrollo
+- #280: [demo opt-in de acciones](docs/ACTION_DEMO.md) con productor, API v1, revisión persistente y consola con PTS exactos. Fixture sintético o replay neuronal generado fijado por hash.
 - #280: `tools.action_check` comprueba una versión del productor, incluidos mapa y BGR, sin repetir la importación.
 - #280: editor local de intervalos, diagnóstico y mapa 1:1, borrador recuperable, export validado y referencias de test en custodia separada.
 - #280: salto al primer hueco entre clips y aviso de espacio en la confirmación del editor.

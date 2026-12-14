@@ -1,6 +1,7 @@
 import { Activity, History, LayoutDashboard, ListChecks, LogOut, ScanLine } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alerts } from './alerts/Alerts'
+import { Actions } from './actions/Actions'
 import { createClient } from './api/client'
 import type { Client, Scope } from './api/client'
 import { Audit } from './audit/Audit'
@@ -11,12 +12,13 @@ import { PREFERENCE_KEY, Technical } from './technical/Technical'
 import type { Preference } from './technical/Technical'
 import { DemoBadge, Notice } from './ui/components'
 
-type View = 'dashboard' | 'alerts' | 'detail' | 'audit' | 'technical'
+type View = 'dashboard' | 'alerts' | 'detail' | 'audit' | 'technical' | 'actions'
 type Session = { client: Client; scope: Scope }
 
 const MENU = {
   dashboard: { title: 'Panel de control', icon: LayoutDashboard },
   alerts: { title: 'Alertas sintéticas', icon: ListChecks },
+  actions: { title: 'Acciones observables', icon: ScanLine },
   audit: { title: 'Auditoría', icon: History },
   technical: { title: 'Estado y ajustes', icon: Activity },
 }
@@ -35,6 +37,7 @@ function Workspace({ session, leave }: { session: Session; leave: () => void }) 
   const main = useRef<HTMLElement>(null)
   const started = useRef(false)
   const nav: (keyof typeof MENU)[] = scope === 'audit' ? ['audit', 'technical'] : ['dashboard', 'alerts', 'technical']
+  if (scope !== 'audit' && new URLSearchParams(location.search).get('actions') === '1') nav.splice(2, 0, 'actions')
   const selected = view === 'detail' ? 'alerts' : view
 
   useEffect(() => {
@@ -77,6 +80,7 @@ function Workspace({ session, leave }: { session: Session; leave: () => void }) 
         {view === 'detail' && <AlertDetail key={id} client={client} id={id} mayReview={scope === 'reviewer'}
           onMissing={onMissing} back={() => setView('alerts')} />}
         {view === 'audit' && <Audit client={client} />}
+        {view === 'actions' && <Actions client={client} mayReview={scope === 'reviewer'} />}
         {view === 'technical' && <Technical density={density} onDensity={saveDensity} />}
       </main>
     </div>

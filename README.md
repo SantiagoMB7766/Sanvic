@@ -6,6 +6,23 @@ Prototipo de visión artificial local para investigar acontecimientos observable
 
 ## Estado actual — 14 de diciembre de 2026
 
+**Demo local de acciones (#280).** Tras la [preparación inicial](docs/ACTION_DEMO.md),
+`.venv/bin/python -m tools.action_demo` abre un servicio local con productor, API v1,
+SQLite y consola. Probado en Chromium: levantar, revisar, reiniciar y reenviar sin duplicar.
+También admite `--generated` con el replay neuronal exacto de símbolos de #288.
+El E2E generado independiente pasa con el par canónico existente: dos cierres,
+dos abstenciones, revisión persistida y reenvío tras reinicio, sin reentrenar.
+Es una prueba generada; no mide reconocimiento de acciones reales.
+
+**14/12 · custodia TEST y siguiente puerta.** V9 y su propuesta de evaluación
+están congeladas en Drive privado. DEC-S-ACTION-CENSOR r1 conserva censuras y
+desconocidos separados del denominador binario y las omisiones completas del
+original; adopción bilateral r1 confirmada, pendiente de candidato compatible
+congelado antes de autorizar scores TEST. V4 y la revisión independiente DEV se reutilizan
+sin otro ajuste. Studio #300 permanece en borrador por cotejo R3; la corrección
+Windows del transporte requiere acuerdo y prueba nativa sobre archivos generados.
+8/25 (32 %), sin criterio nuevo por pruebas o integraciones.
+
 **14/12 · admisión r2 integrada y preparación recibida.** #296–#299 y #290 integradas; Miguel confirma la recepción y relectura de los 22 segmentos TRAIN/DEV. Los originales y los 32 segmentos verificados se reutilizan. Se consolidan #291/#292 conservando su código: recuperación del lote sin importar de nuevo, navegación de pendientes y aviso de espacio. Las referencias TEST siguen bajo revisión independiente, sin sello ni predicciones consultadas; la inspección parcial no acredita exposición exhaustiva. Falta anotar TRAIN/DEV y entrenar el candidato antes de comparar calidad y recursos. 8/25 (32 %), sin criterio nuevo.
 
 **14/12 · reloj r2 cotejado con los originales.** Miguel acepta r2 y publica [#299](https://github.com/SantiagoMB7766/Sanvic/pull/299) `70365d5c`; codificación/relectura independiente de los 32 segmentos conserva los 7.632 cuadros, todos los PTS, índices, parentescos y orientación registrados. Tres tomas independientes confirmadas por el fundador. [Expediente y límites](docs/ACTION_LONG_SESSIONS.md): admisión técnica en borrador comprobada, sin lote etiquetado listo para entrenar; referencias TEST pendientes de adjudicación/sello y ninguna predicción consultada. #288, #289, #293 y #295 integradas. 8/25 (32 %), sin criterio nuevo.

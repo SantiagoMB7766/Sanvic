@@ -15,4 +15,5 @@ if __name__ == "__main__":
         path.write_text(json.dumps([{
             "principal": "schema-only", "role": "reader", "expires_at_s": 1, "token_sha256": "0" * 64,
         }]), encoding="utf-8")
-        print(json.dumps(create_app(Settings(root / "unused.db", path)).openapi()))
+        settings = Settings(root / "unused.db", path, action_contexts=(("a" * 32, "b" * 32),))
+        print(json.dumps(create_app(settings).openapi()))

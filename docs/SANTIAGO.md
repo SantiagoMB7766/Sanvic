@@ -4,6 +4,18 @@ Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar c
 
 ## Estado vigente — 14 de diciembre de 2026
 
+**14/12 · cierre de consola generada y custodia independiente.** El par canónico
+de #285 ya está conservado en Drive y el E2E generado independiente pasa en
+Chromium/Node 26: dos cierres y dos abstenciones, revisión e ID persistidos tras
+reinicio/reenvío. Se conserva el código funcional y se concilia la base vigente;
+CI e integración de la composición se verifican por PR. V9 y la proyección
+candidata de evaluación tienen sellos privados comprobados, sin autorización
+de scores TEST. Se reutilizan las 46.080 comprobaciones matemáticas y cuatro
+vectores de DEC-S-ACTION-CENSOR r1, cuya adopción bilateral ya está confirmada. No repetir
+fit V4 ni adjudicación; contrastar trazas congeladas con revisión DEV existente.
+Studio #300 y transferencia Windows conservan sus puertas R3. No hay métricas
+neuronales TEST ni nuevo criterio oficial: 8/25 (32 %).
+
 **14/12 · reloj r2 cotejado con los originales.** Miguel acepta r2 y publica [#299](https://github.com/SantiagoMB7766/Sanvic/pull/299) `70365d5c`; codificación/relectura independiente de los 32 segmentos conserva los 7.632 cuadros, todos los PTS, índices, parentescos y orientación registrados. Tres tomas independientes confirmadas por el fundador. [Expediente y límites](ACTION_LONG_SESSIONS.md): admisión técnica en borrador comprobada, sin lote etiquetado listo para entrenar; referencias TEST pendientes de adjudicación/sello y ninguna predicción consultada. #288, #289, #293 y #295 integradas. 8/25 (32 %), sin criterio nuevo.
 
 **13/12 · normalizador de orientación preparado.** [Matrices de presentación completas](OFFLINE_VIDEO_ORIENTATION.md): cuartos de vuelta sin interpolación/recorte, fuente inalterada y rechazo de transformaciones no soportadas. 38 focales, 576 perfiles contra oráculo escalar y coincidencia exacta con autorrotación FFmpeg del primer cuadro TRAIN. CPU aislada −73,49 % frente a NumPy con copia contigua en ese 4K; no mejora global ni de reconocimiento. Sin cambios en importador/lector/modelo: adaptación espacial y reloj cotejados en #299; borradores multisegmento cotejados y referencias TEST todavía pendientes. 8/25 (32 %).
