@@ -160,7 +160,7 @@ export function Player({ run, active, reference, focus, onFrame }: { run: Pick<R
           f.decision === 'absent' ? 'Se perdió la base. Hace falta otro anclaje.' :
           'Regla: máximo ≥ 0,70 y ventaja ≥ 0,20. Se requieren 0,20 s y una observación posterior para cerrar una acción.'}</p>}
         {!f.decision && !f.track && !f.boxes.length && f.late_ms === undefined && <p>{run.profile === 'Video' ? 'Solo reproducción' : 'Sin localización en este cuadro'}</p>}
-        {(f.decision || f.boxes.length > 0) && <small>Scores sin calibrar. Sin seguimiento ni validación humana.</small>}
+        {(f.decision || f.boxes.length > 0) && <small>Puntuaciones sin calibrar. {run.profile === 'V4' ? 'La trayectoria muestra coincidencias de plantilla. La revisión humana se registra aparte.' : 'Sin seguimiento ni validación humana.'}</small>}
         {evidence && <div className="sv-evidence">
           <strong>{marker(f)}</strong>
           <p>Inicio {seconds(evidence.run.action.first.frame_index-frames[0].index)} s · Confirmación {seconds(evidence.run.action.confirmation.frame_index-frames[0].index)} s</p>

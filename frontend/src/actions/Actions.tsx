@@ -36,7 +36,12 @@ export function Actions({ client, mayReview, request }: { client: Client; mayRev
   const all = data?.items ?? []
   const items = all.filter(a => (!state || a.state === state) && (!source || a.event.clip_id === source) &&
     (!model || a.event.model_sha256 === model) && (!date || localDate(a.admitted_at_ns).toLocaleDateString('sv-SE') === date))
-  const total = (value: string) => all.filter(a => a.state === value).length
+  function counts(rows: typeof all) {
+    const pending = rows.filter(a => a.state === 'pending_review').length
+    const confirmed = rows.filter(a => a.state === 'confirmed_observation').length
+    const dismissed = rows.filter(a => a.state === 'dismissed').length
+    return `${rows.length} ${rows.length === 1 ? 'acción' : 'acciones'} · ${pending} pendiente${pending === 1 ? '' : 's'} · ${confirmed} confirmada${confirmed === 1 ? '' : 's'} · ${dismissed} descartada${dismissed === 1 ? '' : 's'}`
+  }
   const current = Math.min(page, Math.max(0, Math.ceil(items.length/10)-1))
   function reload(text: string) {
     setMessage(text)
@@ -50,7 +55,8 @@ export function Actions({ client, mayReview, request }: { client: Client; mayRev
     {error && <Notice error>{error}</Notice>}
     {data?.items.length === 0 && <Empty text="No hay acciones para mostrar." />}
     {request && <section className="studio panel">
-      <p>{next ? 'Lote parcial' : 'Total'} · {all.length} acciones · {total('pending_review')} pendientes · {total('confirmed_observation')} confirmadas · {total('dismissed')} descartadas</p>
+      <p>{next ? 'Lote parcial' : 'Total'} · {counts(all)}</p>
+      <small>El recuento incluye todas las fuentes cargadas y puede incluir ejemplos de inicio y análisis anteriores. Filtra por fuente y modelo para comparar.</small>
       <div className="sv-tools" onChange={() => change(0)}>
         <input aria-label="Fecha local de alta" type="date" value={date} onChange={e => setDate(e.target.value)} />
         <select aria-label="Fuente" value={source} onChange={e => setSource(e.target.value)}>
@@ -65,7 +71,7 @@ export function Actions({ client, mayReview, request }: { client: Client; mayRev
           <option value="">Todos los estados</option><option value="pending_review">Pendientes</option>
           <option value="confirmed_observation">Confirmadas</option><option value="dismissed">Descartadas</option>
         </select>
-        <span>{items.length} resultados</span>
+        {(date || source || model || state) && <span role="status">Con filtros · {counts(items)}</span>}
       </div>
     </section>}
     {!loading && !error && (request ? items.slice(current*10,current*10+10) : items).map(alert => {

@@ -100,7 +100,7 @@ export function LibraryView({ request, clear }: { request: Request; clear: () =>
   }
   if (!data || error) return <p>{error ? 'Historial no disponible.' : 'Consultando historial…'}</p>
   return <details>
-    <summary>Historial local V4 · {data.total} análisis · {data.unique} resultados distintos · {(data.storage/1048576).toFixed(2)} MiB</summary>
+    <summary>Historial local V4 · {data.total} análisis · {data.unique} {data.unique === 1 ? 'resultado distinto' : 'resultados distintos'} · {(data.storage/1048576).toFixed(2)} MiB</summary>
     <p>Solo dibujos generados · retención de siete días. Las repeticiones comparten evidencia.</p>
     {message && <p role="status">{message}</p>}
     {recovering ? <button onClick={() => task.current?.abort()}>Cancelar recuperación</button> :

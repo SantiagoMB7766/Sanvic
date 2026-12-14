@@ -62,6 +62,10 @@ test('V4 local opcional · reanclaje, evidencia y recuperación tras terminació
         await expect(page.getByText(/Historial local V4 · 1 análisis/)).toBeVisible()
         await page.getByRole('button', { name: 'Acciones observables' }).click()
         await expect(page.getByText(/Total · 12 acciones/)).toBeVisible()
+        await page.getByLabel('Fuente', { exact: true }).selectOption({ label: '5f9158c6eb86' })
+        await expect(page.getByText(/^Con filtros · 10 acciones/)).toBeVisible()
+        await expect(page.getByText(/Total · 12 acciones/)).toBeVisible()
+        await page.getByLabel('Fuente', { exact: true }).selectOption('')
         const article = page.getByRole('article').filter({ hasText: 'fuente 5f9158c6eb86' }).first()
         await expect(article.getByText('Preparar decisión')).toHaveCount(0)
         await article.getByText('Ver acontecimiento').click()
@@ -76,7 +80,7 @@ test('V4 local opcional · reanclaje, evidencia y recuperación tras terminació
         if (!first) {
           await article.getByText('Preparar decisión').click()
           await article.getByText('Enviar decisión').click()
-          await expect(page.getByText(/11 pendientes · 1 confirmadas/)).toBeVisible()
+          await expect(page.getByText(/11 pendientes · 1 confirmada · 0 descartadas/)).toBeVisible()
           await page.getByRole('button', { name: 'Analizar vídeo' }).click()
           await page.getByText(/Historial local V4/).click()
           page.once('dialog', dialog => dialog.accept())
@@ -84,7 +88,7 @@ test('V4 local opcional · reanclaje, evidencia y recuperación tras terminació
           await expect(page.getByText(/Historial local V4 · 0 análisis/)).toBeVisible()
           await page.getByRole('button', { name: 'Acciones observables' }).click()
           await expect(article.getByText(/Sin evidencia visual disponible/)).toBeVisible()
-          await expect(page.getByText(/11 pendientes · 1 confirmadas/)).toBeVisible()
+          await expect(page.getByText(/11 pendientes · 1 confirmada · 0 descartadas/)).toBeVisible()
           // Hold a simulated pending delivery across logout; the cancel must
           // still carry the same job after the session signal has fired.
           await page.route('**/studio/history-*', route => route.fulfill({ json: {
@@ -144,6 +148,11 @@ test('estudio local: reproducción, límites, teclado e historial sin pesos', as
     await page.getByRole('button', { name: 'Panel de control' }).click()
     await page.getByRole('button', { name: 'Analizar vídeo' }).click()
     await expect(page.getByText('Historial de esta pestaña · 1/5')).toBeVisible()
+    await page.getByLabel('Perfil de análisis').selectOption('Trayectoria')
+    await expect(page.getByText('Análisis completado.')).toHaveCount(0)
+    await expect(page.getByLabel('Reproductor de análisis')).toHaveCount(0)
+    await expect(page.getByText('Historial de esta pestaña · 1/5')).toBeVisible()
+    await page.getByLabel('Perfil de análisis').selectOption('Video')
     for (let i = 0; i < 5; i++) {
       await page.getByRole('button', { name: 'Analizar', exact: true }).click()
       await expect(page.getByText('Análisis completado.')).toBeVisible()

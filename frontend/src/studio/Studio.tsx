@@ -132,6 +132,12 @@ export function Studio({ active, request }: Props) {
     }).catch(() => { if (!controller.signal.aborted) report('Inicia tools.studio y usa su URL local.') })
     return () => { controller.abort(); current.current?.abort() }
   }, [request])
+  function prepare(next: string) {
+    authorize(false)
+    select(next)
+    view(undefined)
+    report('Listo para analizar.')
+  }
   async function start() {
     if (current.current) return
     const task = new AbortController()
@@ -159,13 +165,13 @@ export function Studio({ active, request }: Props) {
     {!busy && (sample || models.AVI || models.DINO === 'Replay verificado') && <GeneratedFile sample={sample}
       drawings={drawings} choose={count => {
         setBase(undefined); reanchor(undefined); authorize(false); expand(count === 265)
-        select(count ? 'V4' : 'Video')
+        prepare(count ? 'V4' : 'Video')
       }}
       avi={!!models.AVI || models.DINO === 'Replay verificado'}
-      select={signal => select(signal ? (models['YOLOX-S'] === 'Verificado' ? 'YOLOX-S' : 'Video') : models.AVI ? 'AVI' : 'DINO')} />}
+      select={signal => prepare(signal ? (models['YOLOX-S'] === 'Verificado' ? 'YOLOX-S' : 'Video') : models.AVI ? 'AVI' : 'DINO')} />}
     <div className="sv-tools">
       <select aria-label="Perfil de análisis" value={profile} disabled={busy} onChange={e => {
-        authorize(false); select(e.target.value)
+        prepare(e.target.value)
       }}>
         <option value="Video">Señal · sin inferencia</option>
         <option value="Trayectoria">Dibujo original · asociación geométrica</option>
@@ -173,7 +179,7 @@ export function Studio({ active, request }: Props) {
           disabled={!['Verificado','Replay verificado','Validar al ejecutar'].includes(state)}>
           {name === 'V4' ? 'V4 · dibujo nuevo con anclaje manual' : name === 'AVI' ? 'AVI · directo simulado' : name === 'DINO' ? 'Símbolos · replay DINOv2' : name === 'DINO-CPU' ? 'Símbolos · ejecutar DINOv2' : `Señal · ${name} CPU`} · {state}</option>)}
       </select>
-      {profile === 'AVI' && <select aria-label="Reloj simulado" value={speed} disabled={busy} onChange={e => setSpeed(+e.target.value)}>
+      {profile === 'AVI' && <select aria-label="Reloj simulado" value={speed} disabled={busy} onChange={e => { prepare(profile); setSpeed(+e.target.value) }}>
         {[1,2,4].map(v => <option value={v} key={v}>Fuente ×{v}</option>)}
       </select>}
       {busy ? <button onClick={() => current.current?.abort()}>Cancelar</button> :
@@ -185,7 +191,7 @@ export function Studio({ active, request }: Props) {
     {profile === 'V4' && drawing && !busy && <section className="panel">
       <h2>{long ? 'Dos segmentos · 256 + 9 cuadros · 10,60 s' : 'Primer cuadro · 50 cuadros a 25 Hz · 2 s'}</h2>
       {extended && <label><input type="checkbox" checked={long} onChange={e => {
-        expand(e.target.checked); setBase(undefined); reanchor(undefined); authorize(false)
+        prepare(profile); expand(e.target.checked); setBase(undefined); reanchor(undefined); authorize(false)
       }} /> Ensayo largo con reanclaje</label>}
       <p>Pulsa el centro del borde inferior del cuadrado. Se usará la región de 24 × 24 encima del punto. Solo material generado.</p>
       <div className="sv-tools">{(long && extended ? extended : [drawing]).map((src,i) => {
@@ -194,7 +200,7 @@ export function Studio({ active, request }: Props) {
         <div style={{ position:'relative', width:180, height:320 }}>
         <img src={`data:image/jpeg;base64,${src}`} width="180" height="320" alt={i ? 'Reanclaje del dibujo' : 'Base del dibujo generado'}
           style={{ cursor:'crosshair' }} onClick={e => {
-            authorize(false)
+            prepare(profile)
             const rect = e.currentTarget.getBoundingClientRect()
             const x = Math.round((e.clientX-rect.left)*180/rect.width)
             const y = Math.round((e.clientY-rect.top)*320/rect.height)
@@ -209,9 +215,9 @@ export function Studio({ active, request }: Props) {
       <p>{!base ? 'Falta seleccionar la base.' : long && !second ? 'Selecciona también la base del segundo segmento.' : `Base ${base}. Autoriza el ensayo para continuar.`} Los cierres se revisan en Acciones observables. Cancelar no borra cierres ya enviados.</p>
     </section>}
     {drawing && active && !busy && <LibraryView request={request} clear={() => {
-      update([]); summarize([]); view(undefined)
+      update([]); summarize([]); view(undefined); report('Listo para analizar.')
     }} />}
-    {!run ? <div className="panel sv-empty"><h2>Sin resultados en esta sesión</h2>
+    {!run ? <div className="panel sv-empty"><h2>{history.length ? 'Selecciona un resultado del historial o inicia otro análisis' : 'Sin resultados en esta sesión'}</h2>
       <p>Elige la señal móvil para probar un detector o los símbolos para explorar predicciones temporales guardadas, si están disponibles.</p></div> :
       <>
         {busy && <p>Se conserva el último resultado completo mientras termina el nuevo análisis.</p>}
@@ -224,12 +230,12 @@ export function Studio({ active, request }: Props) {
         </details>
       </>}
     <details><summary>Historial de esta pestaña · {history.length}/5</summary>
-      {history.map(item => <button key={item.id} aria-pressed={item === run} onClick={() => view(item)}>{item.date} · {item.profile} · {item.count} cuadros · {item.seconds.toFixed(2)} s</button>)}
+      {history.map(item => <button key={item.id} aria-pressed={item === run} disabled={busy} onClick={() => { view(item); report(`Historial · ${item.profile}`) }}>{item.date} · {item.profile} · {item.count} cuadros · {item.seconds.toFixed(2)} s</button>)}
       {summaries.length > 5 && <details><summary>Anterior · solo tiempos, sin cuadros</summary>
         {summaries.slice(5).map(item => <p key={item.id}>{item.date} · {item.profile} · {item.mode} · {item.seconds.toFixed(2)} s</p>)}
       </details>}
       <p>Se guardan aquí los cinco últimos vídeos y hasta 20 resúmenes hasta cerrar sesión. La revisión del servidor es independiente.</p>
-      {!!history.length && <button disabled={busy} onClick={() => { update([]); summarize([]); view(undefined) }}>Vaciar historial de esta pestaña</button>}
+      {!!history.length && <button disabled={busy} onClick={() => { update([]); summarize([]); view(undefined); report('Listo para analizar.') }}>Vaciar historial de esta pestaña</button>}
     </details>
     <details><summary>Modelos disponibles y revisión</summary>
       {Object.entries(models).map(([name,state]) => <p key={name}>{name} · {state}</p>)}
