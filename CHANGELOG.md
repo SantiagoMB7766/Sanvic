@@ -1,5 +1,7 @@
 # Historial
 
+- Studio comprueba la vigencia de la credencial al adquirir el turno, durante la inferencia y antes de emitir cada cuadro. La caducidad interrumpe el proceso de V4 o DINO-CPU y libera el turno.
+
 - #280 reúne Studio, los recuentos por filtro y la recuperación con desconexión previa al primer envío. Sin habilitar vídeo privado.
 
 - DEC-M-WRITE-FIFO r1: orden de escritores locales antes de admisión, sin
