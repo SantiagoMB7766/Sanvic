@@ -224,10 +224,26 @@ def test_generated_v4_scope_clock_eof_and_idempotent_delivery(tmp_path, monkeypa
 
         with monkeypatch.context() as patch:
             patch.setattr(httpx2.AsyncClient, "post", record)
-            api.portal.call(app, dict(type="http", method="POST", path=path, query_string=b"",
-                            scheme="http", http_version="1.1", client=("127.0.0.1", 1234),
-                            headers=[(k.encode(), v.encode()) for k, v in api.headers.items()]
-                            + [(b"host", b"127.0.0.1")]), receive, send)
+
+            def resume(channel):
+                scope = dict(type="http", asgi={"version": "3.0", "spec_version": "2.4"},
+                             method="POST", path=path, query_string=b"", scheme="http",
+                             http_version="1.1", client=("127.0.0.1", 1234),
+                             headers=[(k.encode(), v.encode()) for k, v in api.headers.items()]
+                             + [(b"host", b"127.0.0.1")])
+                api.portal.call(app, scope, channel, send)
+
+            for with_body in (True, False):
+                queue = asyncio.Queue()
+                if with_body:
+                    queue.put_nowait({"type": "http.request", "body": b"", "more_body": False})
+                queue.put_nowait({"type": "http.disconnect"})
+                resume(queue.get)
+                assert queue.empty()
+                assert posts == []
+                assert not api.get("/studio/history-0").json()["runs"][0]["delivered"]
+                assert len(api.get("/api/v1/action-alerts").json()["items"]) == 1
+            resume(receive)
         assert posts == ["/api/v1/action-events"]
         assert not api.get("/studio/history-0").json()["runs"][0]["delivered"]
         assert len(api.get("/api/v1/action-alerts").json()["items"]) == 2

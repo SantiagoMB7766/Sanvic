@@ -140,6 +140,11 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
 
     @app.middleware("http")
     async def local_content(request: Request, call_next):
+        # Bodyless resume has one receiver. Keep the outer ASGI channel so
+        # nested BaseHTTPMiddleware task groups cannot delay an already
+        # queued disconnect until after the first internal POST.
+        if request.method == "POST" and request.url.path.startswith("/studio/resume-"):
+            request.state.resume_receive = request.receive
         response = await call_next(request)
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; img-src 'self' data:; media-src blob:; style-src 'self' 'unsafe-inline'; "
@@ -251,14 +256,19 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             idle.clear()
             cancel = running[key] = asyncio.Event()
 
-            async def monitor():
-                # Resume is not a StreamingResponse. Own its receive channel
-                # continuously, even while the internal API is acknowledging.
-                while (await request.receive())["type"] != "http.disconnect":
-                    pass
-                cancel.set()
+            ready = asyncio.Event()
 
-            watcher = asyncio.create_task(monitor())
+            async def monitor():
+                # Event.set does not yield. Drain immediately available ASGI
+                # messages before the sender resumes, or yield on a live socket.
+                try:
+                    ready.set()
+                    while (await request.state.resume_receive())["type"] != "http.disconnect":
+                        pass
+                finally:
+                    cancel.set()
+
+            watcher = None
             try:
                 studio_history.expire(archive, settings.retention_seconds)
                 run = int(match[1])
@@ -277,15 +287,18 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                 events = studio_local.closures(data, data["base"])
                 if [e.event_id for e in events] != data["events"]:
                     raise ValueError("Incompatible analysis")
+                watcher = asyncio.create_task(monitor())
+                await ready.wait()
                 return {"delivered": await submit(events, run, cancel)}
             except (ValueError, KeyError, OSError, sqlite3.Error):
                 raise HTTPException(409) from None
             finally:
                 running.pop(key, None)
                 idle.set()
-                watcher.cancel()
-                with CancelScope(shield=True):
-                    await asyncio.gather(watcher, return_exceptions=True)
+                if watcher is not None:
+                    watcher.cancel()
+                    with CancelScope(shield=True):
+                        await asyncio.gather(watcher, return_exceptions=True)
         base = request.headers.get("x-generated-base", "")
         source = None
         if profile == "V4":
