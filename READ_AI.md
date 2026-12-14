@@ -1,6 +1,6 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
-- **RES-M-300-SYNC14 activa · Miguel.** Composición de #300 con main 93169bf6, ambas vistas, README/CHANGELOG. Recuperación privada V4 y trazas DEV, sin fit ni TEST.
+- **Miguel · RES-M-300-SYNC14 liberada.** #300 [recotejo solicitado](https://github.com/SantiagoMB7766/Sanvic/pull/300#issuecomment-7705484954) head 1c4aa054c61149f8a7e7110712156808c7aeb027 sobre 93169bf6, ambas vistas #285 y #302 intacta. Local 21 Python, 33 Vitest, 3 Chromium sintéticos, build y lint correctos. Verificar CI vigente y R3 antes de integrar. V4 ZIP original cotejado con SHA externo previo, cabeza estricta única extraída sin fit, perfil/código/entorno y trazas DEV por maniobra reconstruidas y verificadas desde descriptores. Huella individual derivada del ZIP, entrega privada a Santiago pendiente. Sin validación en vídeo nuevo, sin autorización TEST ni cambio de criterios.
 
 - **Santiago · inicio RES-S-ACTION-PAIRED-20261214 (14/12).** #301 main 93169bf6 post-merge 9/9 success; #300 0dd17575 sin cambios, REQ-M-V4-C14 sigue bloqueante. Trabajo independiente R2: comparador de ActionTrial con identidad de referencias/reloj/grupo y cortes comunes, resultados sobre exposición completa y descomposición exacta del soporte observado revisado, reutilizando evaluación existente. Solo código offline nuevo, sin nuevos medios, fit, TEST, contrato ni criterio. Progreso8/25,32%.
 
