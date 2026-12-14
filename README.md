@@ -1,5 +1,10 @@
 # Sanvic
 
+Backend experimental: los escritores de una misma instancia de `Repository`
+esperan por orden de llegada. La espera se descuenta del segundo de bloqueo
+SQLite; otros procesos y lectores siguen sujetos a SQLite. Comprobar con
+`python -m pytest -q tests/test_backend.py tests/test_local_ops_loadtest.py`.
+
 Último cierre Santiago (14-12-2026): #285 integrada en a76e78db tras E2E generado y ambos cotejos. Censura r1 adoptada con recibo privado, TEST sigue sin candidato autorizado. #301 acredita10/10NTFS por Python3.12 y3.14, pendiente cotejo Miguel. Studio#300 corrigió sus seis vectores; el recotejo detectó paddingBGR160×90 y se corrigió en #302 sin alterar reloj ni contrato. V4 sin artefacto/trazas recuperados; no otro entrenamiento. Progreso oficial8/25,32%.
 
 Transferencia privada Windows: corrección R3 en revisión, hash externo obligatorio en split, bloqueo nativo NTFS y snapshots separados. Validación solo con archivos generados pequeños; no repetir los paquetes ya preparados. Prueba NTFS acreditada: 10/10 en Python 3.12 y 10/10 en 3.14; pendiente cotejo independiente de implementación antes de integrar.
