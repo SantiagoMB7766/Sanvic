@@ -1,5 +1,8 @@
 # Historial
 
+- Studio visual: selector de MP4 generados con huellas de fuente y derivados,
+  recuperación explícita de entregas pendientes y tiempos por etapa.
+
 - Studio visual (#306, borrador): validación causal del lote antes de entrega,
   anclajes vinculados al perfil, reproducción por evento y archivo generado
   con caducidad y retirada independiente de la revisión. Sin entrada privada.

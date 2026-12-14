@@ -30,14 +30,14 @@ class DrawingGrant:
     purpose: str = "generated-square"
 
 
-def verified_copy(work: Path, grant: DrawingGrant, principal: str) -> Path:
+def verified_copy(work: Path, grant: DrawingGrant, principal: str, *, drawing: Path | None = None) -> Path:
     """Accept only the worker's drawing in its newly allocated POSIX directory."""
     info = work.lstat()
     if (os.name != "posix" or not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
             or stat.S_IMODE(info.st_mode) != 0o700 or principal != grant.principal
             or grant.purpose != "generated-square" or not time.monotonic() < grant.expires):
         raise ValueError("Drawing grant denied")
-    source = work / "drawing.mp4"
+    source = drawing if drawing is not None else work / "drawing.mp4"
     target = work / "verified.mp4"
     before = source.lstat()
     if (not stat.S_ISREG(before.st_mode) or before.st_uid != os.getuid() or before.st_nlink != 1
@@ -96,11 +96,16 @@ def generate(path: Path, count: int = 50) -> str:
     return sha256(path.read_bytes()).hexdigest()
 
 
-def prepared(work: Path, count: int = 50):
+def prepared(work: Path, count: int = 50, *, digest: str | None = None):
     """Yield one temporary verified segment at a time; no arbitrary input."""
-    source = work / "drawing.mp4"
-    original = generate(source, count)
-    source = verified_copy(work, DrawingGrant(original, time.monotonic()+60), "reviewer")
+    if digest is None:
+        original = generate(work / "drawing.mp4", count)
+        source = verified_copy(work, DrawingGrant(original, time.monotonic()+60), "reviewer")
+    else:
+        source = work / "verified.mp4"
+        original = digest
+        if source.is_symlink() or sha256(source.read_bytes()).hexdigest() != original:
+            raise ValueError("Invalid staged drawing")
     plan = inspect_plan(source)
     if plan["tail"][1] != str(count*40_000_000):
         raise ValueError("Unexpected drawing duration")
@@ -131,15 +136,24 @@ def preview() -> str:
     raise ValueError("Missing drawing")
 
 
-def long_preview() -> list[str]:
+def drawing_catalog(work: Path) -> dict[int, tuple[str, list[str]]]:
+    """Create the only two MP4s admitted by the visual launcher in this session."""
     import av
 
-    pictures = []
-    with TemporaryDirectory() as work:
-        for path, _ in prepared(Path(work), 265):
-            with av.open(str(path)) as media:
-                pictures.append(jpeg(next(media.decode(video=0)).to_ndarray(format="bgr24")))
-    return pictures
+    result = {}
+    for count in (50, 265):
+        pictures = []
+        dest = work / f"dibujo-{count}.mp4"
+        if dest.exists() or dest.is_symlink():
+            raise ValueError("Nonempty drawing workspace")
+        with TemporaryDirectory(dir=work) as stage:
+            folder = Path(stage)
+            for path, mapping in prepared(folder, count):
+                with av.open(str(path)) as media:
+                    pictures.append(jpeg(next(media.decode(video=0)).to_ndarray(format="bgr24")))
+            (folder / "drawing.mp4").rename(dest)
+            result[count] = mapping["original"], pictures
+    return result
 
 
 def region(value: str) -> tuple[int, int]:
@@ -156,12 +170,15 @@ def anchors(value: str) -> list[tuple[int, int]]:
     return [region(base) for base in bases]
 
 
-def profile_id(base: str) -> str:
+def profile_id(base: str, sources: list | None = None) -> str:
     from tools.action_dino_lab import PROFILE
 
     points = anchors(base)
     recipe = points[0] if len(points) == 1 else ["drawing-265-r1", *points]
-    return sha256(json.dumps([asdict(PROFILE), recipe], sort_keys=True).encode()).hexdigest()
+    identity = [asdict(PROFILE), recipe]
+    if sources is not None:
+        identity.extend(["drawing-source-r1", sources])
+    return sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
 
 
 def witnessed(rows: list, count: int = 50) -> None:
@@ -249,7 +266,7 @@ def closures(output: dict, base: str) -> list:
     """Convert only witnessed closures, never EOF/interruption, to r1."""
     from sanvic.action_events import ActionEvent
 
-    if (not isinstance(output, dict) or output.get("profile") != profile_id(base)
+    if (not isinstance(output, dict) or output.get("profile") != profile_id(base, output.get("sources"))
             or not isinstance(output.get("model"), str) or not re.fullmatch("[0-9a-f]{64}", output["model"])
             or "rows" not in output):
         raise ValueError("Unbound region or profile")

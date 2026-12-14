@@ -91,8 +91,18 @@ def test_generated_v4_scope_clock_eof_and_idempotent_delivery(tmp_path, monkeypa
         local.closures(output, "91,200")
     other = dict(output, profile=local.profile_id("91,200"))
     assert local.closures(other, "91,200")[0].event_id != local.closures(output, "90,200")[0].event_id
+    sources = [["a"*64, "b"*64]]
+    bound = dict(output, sources=sources, profile=local.profile_id("90,200", sources))
+    initial = local.validated(bound, "90,200", extended=True)[0].event_id
+    for column in (0, 1):
+        sources[0][column] = "c"*64
+        with pytest.raises(ValueError):
+            local.closures(bound, "90,200")
+        bound["profile"] = local.profile_id("90,200", sources)
+        assert local.closures(bound, "90,200")[0].event_id != initial
 
-    async def predict(_, script, base):
+    async def predict(_, script, base, source):
+        assert source is None
         assert base == "90,200"
         return output
 
@@ -116,12 +126,27 @@ def test_generated_v4_scope_clock_eof_and_idempotent_delivery(tmp_path, monkeypa
             patch.setitem(rows[-1], "jpeg", None)
             assert api.post("/studio/V4").json() == {"error": "resource"}
             assert not api.get("/api/v1/action-alerts").json()["items"]
+        # Simulate a crash after API admission, before the archive acknowledges it.
+        with monkeypatch.context() as patch:
+            def interrupted(*args):
+                raise OSError("interrupted")
+
+            patch.setattr(studio.studio_history, "complete", interrupted)
+            assert api.post("/studio/V4").json() == {"error": "resource"}
+        pending = api.get("/studio/history-0").json()["runs"][0]
+        assert not pending["delivered"]
+        retry = f"/studio/resume-{pending['id']}-{pending['key']}"
+        assert api.get(retry).status_code == 405
+        assert api.post(retry, headers={"Authorization": "Bearer " + tokens["reader"]}).status_code == 403
+        assert api.post(retry).json() == {"delivered": True}
+        assert api.post(retry).status_code == 404
         for _ in range(2):
             assert len(api.post("/studio/V4").text.splitlines()) == 52
             items = api.get("/api/v1/action-alerts").json()["items"]
             assert len(items) == 1 and items[0]["event"]["end_ns"] == "440000000"
         history = api.get("/studio/history-0").json()
-        assert history["total"] == 2 and history["unique"] == 1
+        assert history["total"] == 3 and history["unique"] == 1
+        assert all(r["delivered"] for r in history["runs"])
         key = history["runs"][0]["key"]
         event = "/studio/event-" + items[0]["event_id"]
         assert api.get(event).json()["events"] == [items[0]["event"]]
@@ -129,3 +154,21 @@ def test_generated_v4_scope_clock_eof_and_idempotent_delivery(tmp_path, monkeypa
         assert api.post("/studio/revoke-" + key).status_code == 200
         assert api.get(event).status_code == 404
         assert api.get("/api/v1/action-alerts").json()["items"] == items
+
+
+def test_drawing_archive_expiry_does_not_remove_newer_repeat(tmp_path, monkeypatch):
+    from tools import studio_history
+
+    path = tmp_path / "drawing.db"
+    live = dict(rows=[], model="m", profile="p", cpu=0, stages={}, load=0)
+    monkeypatch.setattr(time, "time", lambda: 10)
+    studio_history.save(path, live, "90,200", [], 1)
+    monkeypatch.setattr(time, "time", lambda: 15)
+    studio_history.save(path, live, "90,200", [], 1)
+    key = studio_history.history(path, 10)["runs"][0]["key"]
+    studio_history.expire(path, 5)
+    assert studio_history.history(path, 10)["total"] == 1
+    assert studio_history.load(path, key, False)
+    monkeypatch.setattr(time, "time", lambda: 20)
+    studio_history.expire(path, 5)
+    assert studio_history.load(path, key, False) is None

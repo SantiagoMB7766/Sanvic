@@ -5,15 +5,31 @@ import { collect } from './stream'
 import type { Run } from './stream'
 import './studio.css'
 
-type Props = { active: boolean; request: (profile: string, signal: AbortSignal, speed?: number, base?: string) => Promise<Response> }
+type Props = { active: boolean; request: (profile: string, signal: AbortSignal, speed?: number, base?: string, source?: string) => Promise<Response> }
 
-function GeneratedFile({ select, sample, avi }: { select: (signal: boolean) => void; sample?: string; avi: boolean }) {
+function GeneratedFile({ select, sample, avi, drawings, choose }: { select: (signal: boolean) => void; sample?: string; avi: boolean; drawings?: Record<number,string>; choose: (count?: number) => void }) {
   const [message, show] = useState('')
+  const pending = useRef(0)
+  useEffect(() => () => { pending.current++ }, [])
   async function check(file?: File) {
     if (!file) return
+    const id = ++pending.current
+    choose()
+    show('Verificando la copia local…')
     if (file.size > 0 && file.size <= 2**21) {
-      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))
+      let hash: Uint8Array
+      try { hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())) }
+      catch { if (pending.current === id) show('No se pudo leer el archivo.'); return }
+      if (pending.current !== id) return
       const digest = Array.from(hash, b => b.toString(16).padStart(2,'0')).join('')
+      if (drawings && /\.mp4$/i.test(file.name)) {
+        const count = [50,265].find(n => drawings[n] === digest)
+        if (count) {
+          choose(count)
+          show(`MP4 generado verificado · ${count} cuadros · 180 × 320 · 25 Hz. Selecciona la base de cada segmento.`)
+          return
+        }
+      }
       if (digest === sample) {
         select(true)
         show('Señal verificada · MKV FFV1, 640 × 640, 50 cuadros VFR. Elige un detector o solo reproducción.')
@@ -32,9 +48,10 @@ function GeneratedFile({ select, sample, avi }: { select: (signal: boolean) => v
     e.preventDefault()
     void check(e.dataTransfer.files[0])
   }}>
-    <summary>Seleccionar vídeo generado {sample && '· signal.mkv'} {avi && '· c3.avi'}</summary>
+    <summary>Seleccionar vídeo generado {drawings?.[50] && '· MP4 V4'} {sample && '· signal.mkv'} {avi && '· c3.avi'}</summary>
+    {drawings?.[50] && <p>En la carpeta de access.json, elige dibujo-50.mp4 o dibujo-265.mp4. TRAIN, DEV y TEST están desactivados.</p>}
     <p>Arrastra o elige un ejemplo. Solo se comprueba la huella en esta pestaña. El motor lee su copia local; DINO usa derivados y el reloj del ensayo.</p>
-    <input type="file" accept=".avi,.mkv" aria-label="Vídeo generado" onChange={e => { void check(e.target.files?.[0]); e.target.value = '' }} />
+    <input type="file" accept=".avi,.mkv,.mp4" aria-label="Vídeo generado" onChange={e => { void check(e.target.files?.[0]); e.target.value = '' }} />
     <p role="status">{message}</p>
   </details>
 }
@@ -78,6 +95,7 @@ export function Studio({ active, request }: Props) {
   const [models, setModels] = useState<Record<string, string>>({})
   const [sample, setSample] = useState<string>()
   const [drawing, setDrawing] = useState<string>()
+  const [drawings, setDrawings] = useState<Record<number,string>>()
   const [base, setBase] = useState<string>()
   const [extended, previews] = useState<string[]>()
   const [long, expand] = useState(false)
@@ -107,6 +125,7 @@ export function Studio({ active, request }: Props) {
       setModels(data.profiles)
       setSample(data.sample)
       setDrawing(data.drawing)
+      setDrawings(data.drawings)
       previews(data.extended)
       if (data.profiles['YOLOX-S'] === 'Verificado') select('YOLOX-S')
       report('Listo para analizar.')
@@ -121,7 +140,7 @@ export function Studio({ active, request }: Props) {
     setBusy(true)
     report(`Procesando · ${profile}`)
     try {
-      const response = await request(profile, task.signal, speed, long ? `${base};${second}` : base)
+      const response = await request(profile, task.signal, speed, long ? `${base};${second}` : base, drawings?.[long ? 265 : 50])
       const result = await collect(response, profile, (n,total) => progress(100*n/total))
       task.signal.throwIfAborted()
       const { id, profile: name, date, seconds, mode } = result
@@ -138,10 +157,16 @@ export function Studio({ active, request }: Props) {
     <p className="eyebrow">Laboratorio local · demostración generada</p>
     <h1>Analizar vídeo</h1>
     {!busy && (sample || models.AVI || models.DINO === 'Replay verificado') && <GeneratedFile sample={sample}
+      drawings={drawings} choose={count => {
+        setBase(undefined); reanchor(undefined); authorize(false); expand(count === 265)
+        select(count ? 'V4' : 'Video')
+      }}
       avi={!!models.AVI || models.DINO === 'Replay verificado'}
       select={signal => select(signal ? (models['YOLOX-S'] === 'Verificado' ? 'YOLOX-S' : 'Video') : models.AVI ? 'AVI' : 'DINO')} />}
     <div className="sv-tools">
-      <select aria-label="Perfil de análisis" value={profile} disabled={busy} onChange={e => select(e.target.value)}>
+      <select aria-label="Perfil de análisis" value={profile} disabled={busy} onChange={e => {
+        authorize(false); select(e.target.value)
+      }}>
         <option value="Video">Señal · sin inferencia</option>
         <option value="Trayectoria">Dibujo original · asociación geométrica</option>
         {Object.entries(models).map(([name,state]) => <option key={name} value={name}

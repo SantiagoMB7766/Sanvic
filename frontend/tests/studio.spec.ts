@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 
 test('V4 local opcional · reanclaje, evidencia y recuperación tras terminación', async ({ page }) => {
@@ -27,8 +27,23 @@ test('V4 local opcional · reanclaje, evidencia y recuperación tras terminació
         await page.goto(url)
         await page.locator('input[accept=".json"]').setInputFiles(access)
         if (first) {
-          await page.getByLabel('Perfil de análisis').selectOption('V4')
-          await page.getByLabel('Ensayo largo').check()
+          const denied = await page.request.post(new URL('/studio/V4', url).href, { headers: {
+            Authorization: `Bearer ${JSON.parse(readFileSync(access, 'utf8')).reviewer}`,
+            'X-Generated-Base': '90,200', 'X-Generated-Source': '0'.repeat(64),
+          } })
+          expect(denied.status()).toBe(403)
+          await page.getByText(/Seleccionar vídeo generado/).click()
+          await page.getByLabel('Vídeo generado', { exact: true }).setInputFiles({
+            name: 'dibujo-265.mp4', mimeType: 'video/mp4', buffer: Buffer.from('alterado'),
+          })
+          await expect(page.getByText(/Archivo distinto/)).toBeVisible()
+          const bytes = Array.from(readFileSync(join(dirname(access),'dibujo-265.mp4')))
+          await page.getByText(/Seleccionar vídeo generado/).evaluate((target, bytes) => {
+            const transfer = new DataTransfer()
+            transfer.items.add(new File([Uint8Array.from(bytes)], 'ejemplo.mp4', { type: 'video/mp4' }))
+            target.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true }))
+          }, bytes)
+          await expect(page.getByLabel('Ensayo largo')).toBeChecked()
           await page.getByAltText('Base del dibujo generado').click({ position: { x: 90, y: 200 } })
           await page.getByLabel('Autorizar este ensayo').check()
           const submit = page.getByText('Analizar y guardar cierres generados')
@@ -37,6 +52,7 @@ test('V4 local opcional · reanclaje, evidencia y recuperación tras terminació
           await submit.click()
           await expect(page.getByText('Análisis completado.')).toBeVisible({ timeout: 60000 })
           await expect(page.getByText(/Monitor · V4 · 265 cuadros/)).toBeVisible()
+          await expect(page.getByText(/^10 cierres · \d+ abstenciones del productor/)).toBeVisible()
         }
         await expect(page.getByText(/Historial local V4 · 1 análisis/)).toBeVisible()
         await page.getByRole('button', { name: 'Acciones observables' }).click()

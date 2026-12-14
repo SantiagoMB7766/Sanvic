@@ -170,12 +170,16 @@ revela el fichero en Finder; arrastrarlo al acceso valida el token del rol
 elegido como antes. No se incluye en la URL. El servidor reconstruye el
 productor desde puntuaciones y compara el registro completo por cuadro y EOF.
 Perfil = SHA-256 de JSON Python con claves ordenadas de `[asdict(PROFILE), ROI]`;
-ROI es `[x,y]` o `["drawing-265-r1",[x1,y1],[x2,y2]]`. La identidad del
+ROI es `[x,y]` o `["drawing-265-r1",[x1,y1],[x2,y2]]`. El adaptador visual
+añade a la lista antes de calcular la huella `"drawing-source-r1"` y la
+lista ordenada de pares SHA-256 `[original,derivado]`. La identidad del
 modelo incluye adaptador y cabeza. El archivo SQLite adyacente `.drawings.db`
 guarda solo resultados generados V4, con clave por contenido (incluye JPEG,
 reloj, trayectoria si existe, fuentes en el lote visual y eventos). Un mismo
 evento no puede sobrescribir evidencia diferente. Se guarda antes de enviar;
-si falta acuse, repetir con las mismas bases. No se reanuda inferencia parcial.
+si falta acuse, «Recuperar entrega pendiente» valida de nuevo el contenido
+y el productor, y reenvía eventos sin recalcular la inferencia. No se reanuda
+inferencia parcial: seleccionar de nuevo y autorizar desde el inicio.
 Límite 32768 páginas; caducidad lógica al acceder según retención local
 (7 días por defecto). Retirar elimina el resultado y sus repeticiones, no la
 auditoría ni las copias ya abiertas en otras pestañas. El historial de otros
@@ -183,6 +187,23 @@ perfiles sigue en memoria. Solo reviewer con el perfil habilitado accede al
 archivo; los símbolos de #285 se reconstruyen desde el ejemplo verificado.
 En Studio se muestra la decisión al cargar la imagen de confirmación,
 sin certificar atención humana ni cambiar la API de revisión independiente.
+
+**Selector visual.** Al arrancar se crean `dibujo-50.mp4` y `dibujo-265.mp4`
+junto al fichero de acceso. Arrastrar al selector o elegir una copia.
+Se coteja en la pestaña con el catálogo de este proceso; el servidor exige
+la huella correspondiente a la cantidad de bases, vuelve a verificar su
+copia local antes de derivar y contrasta el origen devuelto. Solo hay una
+fuente generada por longitud. No se envían rutas ni vídeos. La selección de
+perfil directa utiliza esas mismas copias. TRAIN, DEV y TEST siguen fuera.
+
+Medición adicional en M3, macOS 27.2.1, Torch 2.15, mismo trabajador r2 de
+50 cuadros y base (90,200), un proceso con una pasada inicial por dispositivo
+excluida y tres repeticiones intercaladas, recargando modelo. Pared del
+trabajador sin arranque del proceso ni UI: CPU 1,663 s (1,653–1,687), MPS
+1,301 s (1,288–1,325); inferencia mediana 1,551/1,088 s. Decisiones y cuadros
+iguales, diferencia máxima de puntuación 2,27e-6. No equivalencia numérica:
+Studio mantiene CPU. RSS máxima acumulada del proceso mixto 689 MB, no es
+memoria atribuible a cada dispositivo. Sin extrapolación a vídeo real.
 
 DEC-M-V4-COMPAT r1 aceptada solo para generados: plantilla 24×24 encima de la base manual,
 correlación radio 14, rival 3, textura .025, error .18 y separación .001.

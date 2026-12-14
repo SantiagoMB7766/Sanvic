@@ -14,7 +14,7 @@ from tools.recognition_lab import _set_opencv
 from tools.studio_local import jpeg, prepared, profile_id, region
 
 
-def run(adapter, checkpoint: Path, work: Path, bases: list[str]) -> dict:
+def run(adapter, checkpoint: Path, work: Path, bases: list[str], digest: str) -> dict:
     import av
 
     _set_opencv()
@@ -28,7 +28,7 @@ def run(adapter, checkpoint: Path, work: Path, bases: list[str]) -> dict:
     rows = []
     sources = []
     count = {1: 50, 2: 265}[len(bases)]
-    for (path, mapping), base in zip(prepared(work, count), bases, strict=True):
+    for (path, mapping), base in zip(prepared(work, count, digest=digest), bases, strict=True):
         pictures = []
         origin = int(mapping["pts"][0])
         sources.append([mapping["original"], mapping["sha256"]])
@@ -51,7 +51,7 @@ def run(adapter, checkpoint: Path, work: Path, bases: list[str]) -> dict:
             row.update(jpeg=picture, boxes=[])
         rows.extend(part)
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return dict(rows=rows, sources=sources, model=identity, profile=profile_id(";".join(bases)),
+    return dict(rows=rows, sources=sources, model=identity, profile=profile_id(";".join(bases), sources),
                 cpu=process_time()-cpu, load=load, stages=times, encoding=times["encoding"],
                 inference=times["flow"]+times["head"]+times["neural"],
                 peak_bytes=rss if sys.platform == "darwin" else rss*1024)
@@ -61,5 +61,5 @@ if __name__ == "__main__":
     sys.path.insert(0, sys.argv[1])
     import visual_adapter as adapter
 
-    print(json.dumps(run(adapter, Path(sys.argv[3]), Path(sys.argv[2]), sys.stdin.readline().strip().split(";")),
+    print(json.dumps(run(adapter, Path(sys.argv[3]), Path(sys.argv[2]), sys.stdin.readline().strip().split(";"), sys.argv[4]),
                      allow_nan=False))

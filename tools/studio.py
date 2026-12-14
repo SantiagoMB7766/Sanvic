@@ -11,7 +11,7 @@ import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from time import perf_counter
+from time import monotonic, perf_counter
 
 import cv2
 from anyio import CancelScope
@@ -62,11 +62,15 @@ async def worker(python: Path, args: list[str], region: bytes | None = None) -> 
                 await child.communicate()
 
 
-async def generated_v4(dino: tuple[Path, Path], script: Path, base: str) -> dict:
+async def generated_v4(dino: tuple[Path, Path], script: Path, base: str,
+                       source: tuple[Path, str] | None = None) -> dict:
     with TemporaryDirectory() as work:
-        if script.name == "visual_adapter.py":
+        if source:
+            drawing, digest = source
+            grant = studio_local.DrawingGrant(digest, monotonic()+60)
+            studio_local.verified_copy(Path(work), grant, "reviewer", drawing=drawing)
             return await worker(dino[0], ["-m", "tools.studio_batch", str(script.parent), work,
-                                          str(dino[1])], base.encode("ascii"))
+                                          str(dino[1]), digest], base.encode("ascii"))
         return await worker(dino[0], [str(script), work, str(dino[1])], base.encode("ascii"))
 
 
@@ -75,8 +79,10 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
            v4: Path | None = None, writer: str | None = None, demo_events: list | None = None) -> None:
     auth = Authenticator(settings.credentials_path)
     available = inventory(models, root)
-    drawing = studio_local.preview() if v4 else None
-    extended = studio_local.long_preview() if v4 and v4.name == "visual_adapter.py" else None
+    workspace = settings.credentials_path.parent
+    catalog = studio_local.drawing_catalog(workspace) if v4 and v4.name == "visual_adapter.py" else {}
+    drawing = catalog[50][1][0] if catalog else studio_local.preview() if v4 else None
+    extended = catalog[265][1] if catalog else None
     archive = settings.db_path.with_suffix(".drawings.db")
     if dino and available.get("DINO") == "Replay verificado":
         available["DINO-CPU"] = "Validar al ejecutar" if all(p.is_file() for p in dino) else "Ausente"
@@ -106,13 +112,32 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             raise HTTPException(401)
         if "read" not in PERMISSIONS[user.role]:
             raise HTTPException(403)
-        if (profile in ("cancel", "V4") or profile.startswith("revoke-")) != (request.method == "POST"):
+        if (profile in ("cancel", "V4") or profile.startswith(("revoke-", "resume-"))) != (request.method == "POST"):
             raise HTTPException(405)
         enabled = bool(v4 and dino and writer and user.role == "reviewer")
+
+        async def submit(events, run, cancel):
+            if sys.version_info >= (3, 11):
+                import httpx2 as httpx
+            else:
+                import httpx
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
+                                         base_url="http://127.0.0.1") as client:
+                for event in events:
+                    if cancel.is_set() or auth.authenticate(token) != user:
+                        return False
+                    response = await client.post("/api/v1/action-events", json=event.model_dump(),
+                                                 headers={"Authorization": "Bearer " + writer})
+                    if response.status_code not in (200, 201):
+                        raise ValueError("Generated event rejected")
+            studio_history.complete(archive, run)
+            return True
+
         if profile == "models":
             result = {"profiles": available, "sample": example[1] if example else None}
             if enabled:
                 result.update(profiles={**available, "V4": "Validar al ejecutar"}, drawing=drawing, extended=extended)
+                result["drawings"] = {count: entry[0] for count, entry in catalog.items()}
             return result
         if profile.startswith(("history-", "event-", "drawing-", "thumb-", "revoke-")):
             if user.role != "reviewer":
@@ -161,13 +186,45 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             if key in running:
                 running[key].set()
             return {"requested": True}
+        if profile.startswith("resume-"):
+            if not enabled:
+                raise HTTPException(403)
+            match = re.fullmatch(r"resume-([1-9][0-9]{0,17})-([0-9a-f]{64})", profile)
+            if not match:
+                raise HTTPException(400)
+            if not idle.is_set():
+                raise HTTPException(409)
+            idle.clear()
+            cancel = running[key] = asyncio.Event()
+            try:
+                studio_history.expire(archive, settings.retention_seconds)
+                run = int(match[1])
+                data = studio_history.pending(archive, run, match[2])
+                if data is None:
+                    raise HTTPException(404)
+                events = studio_local.closures(data, data["base"])
+                if [e.event_id for e in events] != data["events"]:
+                    raise ValueError("Incompatible analysis")
+                return {"delivered": await submit(events, run, cancel)}
+            except (ValueError, KeyError, sqlite3.Error):
+                raise HTTPException(409) from None
+            finally:
+                running.pop(key, None)
+                idle.set()
         base = request.headers.get("x-generated-base", "")
+        source = None
         if profile == "V4":
             if not enabled:
                 raise HTTPException(403)
             try:
-                if len(studio_local.anchors(base)) > 1 and not extended:
+                count = 265 if len(studio_local.anchors(base)) == 2 else 50
+                if count == 265 and not extended:
                     raise ValueError("Missing segments")
+                if catalog:
+                    digest = catalog[count][0]
+                    if request.headers.getlist("x-generated-source") != [digest]:
+                        raise HTTPException(403)
+                    source = (workspace / f"dibujo-{count}.mp4", digest)
             except ValueError:
                 raise HTTPException(400) from None
         elif profile not in (*MODELS, "Video", "Trayectoria", "DINO") and profile not in available:
@@ -193,8 +250,8 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                 started = perf_counter()
                 live = None
                 if profile in ("DINO-CPU", "V4") and dino and root:
-                    work = asyncio.create_task(generated_v4(dino, v4, base) if profile == "V4" else
-                                               neural(dino[0], root, dino[1]))
+                    work = asyncio.create_task(
+                        generated_v4(dino, v4, base, source) if profile == "V4" else neural(dino[0], root, dino[1]))
                     stop = asyncio.create_task(cancel.wait())
                     try:
                         await asyncio.wait((work, stop), return_when=asyncio.FIRST_COMPLETED)
@@ -207,26 +264,15 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                             work.cancel()
                             await asyncio.gather(work, stop, return_exceptions=True)
                 if profile == "V4":
-                    if sys.version_info >= (3, 11):
-                        import httpx2 as httpx
-                    else:
-                        import httpx
-
                     events = studio_local.validated(live, base, extended=bool(extended))
+                    if source and live["sources"][0][0] != source[1]:
+                        raise ValueError("Worker source mismatch")
                     if cancel.is_set() or auth.authenticate(token) != user:
                         return
                     studio_history.expire(archive, settings.retention_seconds)
                     run = studio_history.save(archive, live, base, events, perf_counter()-started)
-                    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
-                                                 base_url="http://127.0.0.1") as client:
-                        for event in events:
-                            if cancel.is_set() or auth.authenticate(token) != user:
-                                return
-                            response = await client.post("/api/v1/action-events", json=event.model_dump(),
-                                                         headers={"Authorization": "Bearer " + writer})
-                            if response.status_code not in (200, 201):
-                                raise ValueError("Generated event rejected")
-                    studio_history.complete(archive, run)
+                    if not await submit(events, run, cancel):
+                        return
                     rows = studio_local.stream(live, base)
                 else:
                     rows = analyse(profile, models, root, live, int(speed), example)

@@ -71,6 +71,14 @@ export function LibraryView({ request, clear }: { request: Request; clear: () =>
     (await request(`history-${before}`, signal)).json(), [request, before])
   const [message, report] = useState('')
   const { data, error, refresh } = useRemote(load)
+  async function resume(run: Summary) {
+    try {
+      const response = await request(`resume-${run.id}-${run.key}`, new AbortController().signal)
+      if (!(await response.json()).delivered) throw Error()
+      await refresh()
+      report('Entrega recuperada sin repetir la inferencia.')
+    } catch { report('Entrega sin confirmar. Actualiza el historial antes de reintentar.') }
+  }
   async function revoke(key: string) {
     if (!window.confirm('¿Retirar este resultado y todas sus repeticiones del archivo local? Se mantendrán las alertas y revisiones.')) return
     try {
@@ -90,9 +98,13 @@ export function LibraryView({ request, clear }: { request: Request; clear: () =>
       <button onClick={() => select(selected === r.id ? undefined : r.id)}>
         {new Date(r.created*1000).toLocaleString('es')} · {r.count} cuadros · {r.events.length} cierres · base {r.base}
       </button>
-      <p>{r.delivered ? 'Entrega completada' : 'Entrega sin confirmar. Repite con las mismas bases para recuperar los cierres.'}
+      <p>{r.delivered ? 'Entrega completada' : 'Entrega sin confirmar.'}
         {' · '}{(r.count/r.seconds).toFixed(1)} cuadros/s antes de entrega · CPU {r.cpu.toFixed(2)} s
         {r.peak && ` · RAM máxima del proceso ${(r.peak/1048576).toFixed(1)} MiB`}</p>
+      {!r.delivered && <button onClick={() => void resume(r)}>Recuperar entrega pendiente</button>}
+      {r.stages.neural !== undefined && <details><summary>Coste por etapa</summary>
+        <p>Carga {r.load.toFixed(3)} s · DINO {r.stages.neural.toFixed(3)} s · movimiento y flujo {r.stages.flow.toFixed(3)} s · cabeza {r.stages.head.toFixed(3)} s</p>
+      </details>}
       {selected === r.id && <RecordingPlayer request={request} path={`drawing-${r.key}`} />}
       <button onClick={() => void revoke(r.key)}>Retirar evidencia y repeticiones</button>
     </section>)}

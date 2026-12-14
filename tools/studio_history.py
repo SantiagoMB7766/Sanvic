@@ -56,6 +56,14 @@ def complete(path: Path, run: int) -> None:
         db.execute("UPDATE runs SET summary=? WHERE id=?", (json.dumps(dict(row, delivered=True)), run))
 
 
+def pending(path: Path, run: int, key: str) -> dict | None:
+    with database(path) as db:
+        result = db.execute("SELECT summary FROM runs WHERE id=? AND drawing=?", (run, key)).fetchone()
+        if not result or json.loads(result[0])["delivered"]:
+            return None
+    return load(path, key, False)
+
+
 def history(path: Path, before: int) -> dict:
     with database(path) as db:
         runs = [dict(json.loads(summary), id=i) for i, summary in db.execute(
