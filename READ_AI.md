@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · acuerdos y E2E generado,14/12.** Incremental570019be→d8fd7046 verificado con lectura remota idéntica en ambas memorias. Miguel acepta censura r1 exacta y diseño Windows con hash externo/bloqueo nativo/NTFS, sin autorizar evaluación TEST. Integridad privada v9/propuesta verificada, misma adjudicación. E2E generado285 independiente sobre par canónico existente:1 passed4,9s (caso2,6s), dos procesos, dos cierres/dos abstenciones, revisión/ID/auditoría persistentes; sin fit o TEST. Composición local con mainc937fe76 conserva14 blobs,QA en curso. Se reserva correcciónWindows aislada; workflow nativo mínimo propuesto y no escrito sin conformidad.
+
 - Miguel C14: aceptada regla exacta de censura #280 7701748105 tras cotejo de propuesta y evidencia 46080+4; no hay autorización de evaluación. Inicio en 570019b, lectura completa de ambas 925302 caracteres, igualdad remota.
 
 - **Santiago · retoma de cierre funcional y acuerdos,14/12.** Corte b8bbd535/mainc937fe76, dos PR abiertas:285a5215e92 y3004809b46. V9 y propuesta candidata permanecen bajo custodia privada, no autorización de evaluación. Par sintético canónico285 recuperado y metadatos de Drive privados comprobados, sin nueva adjudicación, transferencia de vídeo o entrenamiento. Se reutilizan17 focales canónicos,46.080 casos de censura+4 vectores y seis hallazgos Studio donde blobs exactos; E2E generado y nuevas superficies de seguridad pendientes.8/25(32%), sin incremento al reservar.
