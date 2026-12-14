@@ -55,11 +55,9 @@ dos ejemplos independientes, nunca detecciones convertidas en alertas.
    No se reutiliza el estado entre bloques. Los símbolos no son acciones
    humanas. El progreso de este perfil cuenta entrega tras verificación,
    no avance de la red. CPU excluye arranque del hijo y sondeo PyAV.
-5. **Acciones observables** solo en composición local con [#285](https://github.com/SantiagoMB7766/Sanvic/pull/285)
-   `a5215e9`, `--generated "$RUN" --actions`. En un checkout desechable del
-   borrador aplicar `git diff 6d54d90...a5215e9 -- frontend sanvic tools tests | git apply --3way`,
-   conservando en App.tsx ambas vistas, imports, menú y activaciones opt-in.
-   Recompilar. El replay canónico alimenta la API al arrancar (base
+5. **Acciones observables** está integrada desde [#285](https://github.com/SantiagoMB7766/Sanvic/pull/285).
+   Para mostrar ambas vistas, añade `--generated "$RUN" --actions` al lanzador.
+   El replay canónico alimenta la API al arrancar (base
    `actions.db`, separada de `studio.db`); no ingiere resultados del usuario.
    Comprobar dos cierres y dos abstenciones, revisar un cierre, reiniciar,
    verificar la misma revisión y consultar auditoría con el rol correspondiente.

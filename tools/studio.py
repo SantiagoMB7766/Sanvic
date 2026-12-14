@@ -164,7 +164,7 @@ def prepare(state: Path, work: Path, root: Path | None, actions: bool,
     ]))
     contexts = ()
     if actions:
-        # Optional local composition with #285; never import on standalone main.
+        # Load the canonical actions demo only on explicit opt-in.
         from tools.action_dino_demo import generated
         from sanvic.action_demo import deliver
 
@@ -198,7 +198,7 @@ def prepare(state: Path, work: Path, root: Path | None, actions: bool,
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--generated", type=Path, help="Canonical generated #288 run directory")
-    parser.add_argument("--actions", action="store_true", help="Requires local #285 composition")
+    parser.add_argument("--actions", action="store_true", help="Enable the #285 view with the canonical generated fixture")
     parser.add_argument("--example", action="store_true", help="Encode the sign to a temporary VFR MKV with PyAV")
     parser.add_argument("--dino", type=Path, nargs=2, metavar=("PYTHON", "WEIGHTS"),
                         help="Trusted local offline neural environment and pinned safetensors")

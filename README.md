@@ -6,11 +6,32 @@
 El consumidor comprueba agenda y costes antes de guardar resultados.
 Siguiente puerta: [cotejo de cancelación y propuesta R3 de entrada local](docs/STUDIO.md#dec-m-studio-local-r2-propuesta-r3).
 
+Último cierre Santiago (14-12-2026): #285 integrada en a76e78db tras E2E generado y ambos cotejos. Censura r1 adoptada con recibo privado, TEST sigue sin candidato autorizado. #301 acredita10/10NTFS por Python3.12 y3.14. Integrada en 93169bf6. Studio#300 corrigió sus seis vectores; el recotejo detectó paddingBGR160×90 y se corrigió en #302 sin alterar reloj ni contrato. V4 en recuperación privada; no otro entrenamiento. Progreso oficial8/25,32%.
+
+Transferencia privada Windows: corrección R3 integrada, hash externo obligatorio en split, bloqueo nativo NTFS y snapshots separados. Validación solo con archivos generados pequeños; no repetir los paquetes ya preparados. Prueba NTFS acreditada: 10/10 en Python 3.12 y 10/10 en 3.14.
+
 [Demo de acciones #280: arranque, anotación, recuperación y entrega generada](docs/ACTION_RUN.md) · checkouts experimentales separados.
 
 Prototipo de visión artificial local para investigar acontecimientos observables en vídeo. Proyecto empresarial y base de investigación del TFG de Matemáticas e Ingeniería de Software.
 
 ## Estado actual — 14 de diciembre de 2026
+
+**Demo local de acciones (#280).** Tras la [preparación inicial](docs/ACTION_DEMO.md),
+`.venv/bin/python -m tools.action_demo` abre un servicio local con productor, API v1,
+SQLite y consola. Probado en Chromium: levantar, revisar, reiniciar y reenviar sin duplicar.
+También admite `--generated` con el replay neuronal exacto de símbolos de #288.
+El E2E generado independiente pasa con el par canónico existente: dos cierres,
+dos abstenciones, revisión persistida y reenvío tras reinicio, sin reentrenar.
+Es una prueba generada; no mide reconocimiento de acciones reales.
+
+**14/12 · custodia TEST y siguiente puerta.** V9 y su propuesta de evaluación
+están congeladas en Drive privado. DEC-S-ACTION-CENSOR r1 conserva censuras y
+desconocidos separados del denominador binario y las omisiones completas del
+original; adopción bilateral r1 confirmada, pendiente de candidato compatible
+congelado antes de autorizar scores TEST. V4 y la revisión independiente DEV se reutilizan
+sin otro ajuste. Studio #300 permanece en borrador por cotejo R3; la corrección
+Windows del transporte requiere acuerdo y prueba nativa sobre archivos generados.
+8/25 (32 %), sin criterio nuevo por pruebas o integraciones.
 
 **14/12 · admisión r2 integrada y preparación recibida.** #296–#299 y #290 integradas; Miguel confirma la recepción y relectura de los 22 segmentos TRAIN/DEV. Los originales y los 32 segmentos verificados se reutilizan. Se consolidan #291/#292 conservando su código: recuperación del lote sin importar de nuevo, navegación de pendientes y aviso de espacio. Las referencias TEST siguen bajo revisión independiente, sin sello ni predicciones consultadas; la inspección parcial no acredita exposición exhaustiva. Falta anotar TRAIN/DEV y entrenar el candidato antes de comparar calidad y recursos. 8/25 (32 %), sin criterio nuevo.
 

@@ -1,5 +1,9 @@
 # Historial
 
+- Derivación orientada: normalización contigua del BGR con padding de PyAV; conserva contrato estricto, píxeles previos a recodificar, índices/PTS y exposición. Regresión generada160×90/265cuadros. #285 integrada; #301 ya tiene prueba NTFS, pendiente cotejo independiente. TEST sin autorización ni scores, progreso32%.
+
+- Candidatura R3 de private_transfer Windows: lectura NTFS con denegación de escritura/borrado, digest externo en split, identidad y nacimiento nativos, ctime estable por vista; POSIX y join conservados. CI nativa aislada Python3.12/3.14 con archivos generados. No implica nueva transferencia ni validación sobre originales.
+
 Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificación del paquete generado desde #289.
 
 ## En desarrollo
@@ -11,6 +15,8 @@ Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificaci
 - [Studio #280](docs/STUDIO.md): consola local opt-in con perfiles generados,
   vídeo VFR, comparación de detectores, asociación offline y verificación
   temporal. Pendiente de cotejo R3; sin cambios en `/api/v1`.
+
+- #280: [demo opt-in de acciones](docs/ACTION_DEMO.md) con productor, API v1, revisión persistente y consola con PTS exactos. Fixture sintético o replay neuronal generado fijado por hash.
 - #280: `tools.action_check` comprueba una versión del productor, incluidos mapa y BGR, sin repetir la importación.
 - #280: editor local de intervalos, diagnóstico y mapa 1:1, borrador recuperable, export validado y referencias de test en custodia separada.
 - #280: salto al primer hueco entre clips y aviso de espacio en la confirmación del editor.

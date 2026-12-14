@@ -210,3 +210,19 @@ generación ni juicio humano. El trabajo manual son tres selecciones de fuente
 y sus IDs/permisos, revisar y marcar tramos y confirmar versión; cero filas
 JSON escritas a mano. Los símbolos prueban transporte, no reconocimiento.
 Sin PyAV, las pruebas de CI aportan ticks explícitos a la prueba de importación.
+
+
+### Búferes de decodificación con padding
+
+PyAV puede entregar BGR con stride de fila mayor que anchura por tres.
+`derive` normaliza ese búfer mediante `np.ascontiguousarray` antes de llamar
+a `orient_bgr`; el contrato estricto de orientación permanece intacto. Los
+píxeles conservan sus valores y el original no cambia. Si ya era contiguo,
+esta normalización no necesita otra copia. No cambia PTS, índices, mapas,
+segmentación ni exposición; no se vuelven a preparar grabaciones acreditadas.
+
+La regresión usa únicamente un MP4 generado de 160×90, 265 cuadros a30FPS
+y giro de cuarto de vuelta. Verifica los píxeles de entrada y su rotación
+contra un oráculo de coordenadas, todos los PTS recuperados por relectura,
+la procedencia y la reconciliación de exposición/costuras/prefijo/cola.
+No certifica igualdad de píxeles después de la recodificación con pérdidas.
