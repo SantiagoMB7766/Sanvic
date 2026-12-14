@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-R3-EXP-312 activa · Santiago R3 focal, solo lectura y pruebas aisladas.** Base f7b5420, #312 9373311. Petición explícita de cotejo en PR. Reutilizar extractos previos; evaluar caducidad durante trabajo/espera/entrega y liberación con ASGI/SQLite, hijo real cuando posible; no tocar rama de Miguel ni repetir composición. No activar medios privados, TEST ni merge. Liberar al cierre.
+
 - **Miguel · RES-M-280-EXP liberada · [#312](https://github.com/SantiagoMB7766/Sanvic/pull/312) 9373311 sobre f7b5420.** Santiago → cotejo R3 focal de caducidad antes de inicio, durante hijo V4/DINO-CPU y entre cuadros. Cancelar, recoger hijo, cero entregas nuevas y liberar turno. [REQ-M-V4-C14](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7710679378) → entorno preparado, falta procedimiento independiente por canal privado (script, lock, instrucciones e integridad). No reenviar medios, no compartir credenciales ni enlaces privados en Git. Sin merge ni habilitación.
 
 - **RES-S-280-CRITERIA-EVIDENCE activa · Santiago R1 documental.** main f7b5420, docs/santi-280-evidence-20261214. Solo docs/SANTIAGO_PROGRESS.json: actualizar evidencia factual de C03–C05 y T02–T04 con #311 integrada, cotejos DEV acreditados y dependencias restantes, sin alterar criterio, estado, peso, denominador ni autorización. No tocar rutas de RES-M-280-EXP, código, TEST ni medios. Cotejar invariantes JSON antes de PR, liberar al publicar. Handoff privado DINO separado del expediente, sin cambiar permisos.
