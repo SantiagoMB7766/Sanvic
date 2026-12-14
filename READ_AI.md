@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- Miguel C14: Chromium generado #285 sobre c937fe76+delta a5215e92 (solo conflictos README/CHANGELOG), 1/1 caso 1,9 s, dos procesos HTTP201/200, SQLite, revisión, ID y auditoría única. Aceptada propuesta técnica de CI Windows 005f127, no aprobación de implementación. Incremental d8fd704→005f127 ambas memorias +2927 bytes, coincidencia exacta.
+
 - **Santiago · acuerdos y E2E generado,14/12.** Incremental570019be→d8fd7046 verificado con lectura remota idéntica en ambas memorias. Miguel acepta censura r1 exacta y diseño Windows con hash externo/bloqueo nativo/NTFS, sin autorizar evaluación TEST. Integridad privada v9/propuesta verificada, misma adjudicación. E2E generado285 independiente sobre par canónico existente:1 passed4,9s (caso2,6s), dos procesos, dos cierres/dos abstenciones, revisión/ID/auditoría persistentes; sin fit o TEST. Composición local con mainc937fe76 conserva14 blobs,QA en curso. Se reserva correcciónWindows aislada; workflow nativo mínimo propuesto y no escrito sin conformidad.
 
 - Miguel C14: aceptada regla exacta de censura #280 7701748105 tras cotejo de propuesta y evidencia 46080+4; no hay autorización de evaluación. Inicio en 570019b, lectura completa de ambas 925302 caracteres, igualdad remota.
