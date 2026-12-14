@@ -13,7 +13,7 @@ import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from time import monotonic, perf_counter
+from time import monotonic, perf_counter, time
 
 import cv2
 from anyio import CancelScope
@@ -328,6 +328,8 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                 raise HTTPException(409) from None
 
         async def chunks():
+            if auth.authenticate(token) != user:
+                return
             if not idle.is_set():
                 yield b'{"error":"busy"}\n'
                 return
@@ -342,8 +344,15 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                         generated_v4(dino, v4, base, source) if profile == "V4" else neural(dino[0], root, dino[1]))
                     stop = asyncio.create_task(cancel.wait())
                     try:
-                        await asyncio.wait((work, stop), return_when=asyncio.FIRST_COMPLETED)
-                        if cancel.is_set():
+                        # Sleep until completion, explicit cancellation or expiry.
+                        # Recheck wall time on long jobs even if the clock jumps.
+                        while not work.done() and not cancel.is_set():
+                            remaining = user.expires_at_s - time()
+                            if remaining <= 0 or auth.authenticate(token) != user:
+                                return
+                            await asyncio.wait((work, stop), timeout=min(remaining, 0.5),
+                                               return_when=asyncio.FIRST_COMPLETED)
+                        if cancel.is_set() or auth.authenticate(token) != user:
                             return
                         live = work.result()
                     finally:
@@ -364,7 +373,7 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                 else:
                     rows = analyse(profile, models, root, live, int(speed), example)
                 while (row := await run_in_threadpool(next, rows, None)) is not None:
-                    if cancel.is_set() or (profile == "V4" and auth.authenticate(token) != user):
+                    if cancel.is_set() or auth.authenticate(token) != user:
                         return
                     if "seconds" in row:
                         row["seconds"] = perf_counter() - started

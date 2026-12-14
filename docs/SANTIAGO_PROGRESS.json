@@ -110,21 +110,21 @@
       "criterion": "Componente temporal del evento con errores e incertidumbre",
       "weight": 4,
       "status": "pending",
-      "evidence": "Productor/cabeza temporal r1 y componente de evaluación implementados; censura DEC-S-ACTION-CENSOR r1 adoptada bilateralmente en d8fd7046/7702349594,46.080 comprobaciones matemáticas+4 vectores reutilizados. Falta candidato real compatible congelado y acreditación del evento completo con incertidumbre; no ventana=acción. #311 integrada en f7b5420 con árbol exacto y cotejo R3 6337461466; acredita composición generada, no eficacia. Anclaje, flujo y motion DEV reproducidos independientemente; DINO exacto comunicado por Miguel, réplica de Santiago pendiente de ejecución con entorno histórico/pesos verificados (#280 7710378035). Sin candidato real promovido."
+      "evidence": "Productor/cabeza temporal r1 y componente de evaluación implementados; censura DEC-S-ACTION-CENSOR r1 adoptada bilateralmente en d8fd7046/7702349594,46.080 comprobaciones matemáticas+4 vectores reutilizados. Falta candidato real compatible congelado y acreditación del evento completo con incertidumbre; no ventana=acción. #311 integrada en f7b5420 con árbol exacto y cotejo R3 6337461466; acredita composición generada, no eficacia. Anclaje, flujo y motion DEV reproducidos independientemente; DINO exacto comunicado por Miguel, réplica de Santiago pendiente de ejecución con entorno histórico/pesos verificados (#280 7710378035). Sin candidato real promovido. #312 integrada en 99c3ae23, caducidad en laboratorio generado. Host histórico y pesos preparados por Miguel (#280 7710679378); falta entregar el ZIP mínimo intacto y ejecutar el procedimiento independiente supervisado. No sustituir tolerancias ni afirmar DINO propio."
     },
     {
       "id": "T03",
       "criterion": "Validación temporal independiente con omisiones y falsos avisos",
       "weight": 4,
       "status": "pending",
-      "evidence": "Referencia TEST independiente v9 y proyección sellada verificadas y conservadas privadamente; recibo de adopción r1 en Drive. Evaluación autorizada=false, sin consultar predicciones, por falta de candidato congelado compatible. Trazas V4 DEV pendientes para contraste de la revisión independiente existente. Diagnóstico DEV desde descriptores y revisión visual provisional ya cotejados (#280 7706237439); no constituyen referencias finales ni prueba independiente de eficacia. #311 integrada solo en alcance generado. TEST permanece bloqueado; falta candidato compatible congelado y autorización específica."
+      "evidence": "Referencia TEST independiente v9 y proyección sellada verificadas y conservadas privadamente; recibo de adopción r1 en Drive. Evaluación autorizada=false, sin consultar predicciones, por falta de candidato congelado compatible. Trazas V4 DEV recuperadas y contrastadas desde descriptores; extracción anclaje/flujo/motion contrastada desde píxeles DEV, con salvedad de aritmética del anclaje (#280 7706237439, 7709543631 y 7710073711). Réplica DINO independiente pendiente. Diagnóstico DEV desde descriptores y revisión visual provisional ya cotejados (#280 7706237439); no constituyen referencias finales ni prueba independiente de eficacia. #311 integrada solo en alcance generado. TEST permanece bloqueado; falta candidato compatible congelado y autorización específica."
     },
     {
       "id": "T04",
       "criterion": "Abstención o calibración evaluadas con criterios predeclarados",
       "weight": 4,
       "status": "pending",
-      "evidence": "Censura r1 y conservación de exposición/negativos/desconocido predeclaradas; abstención y cierres generados comprobados en #285. Falta evaluación real compatible congelada bajo autorización específica, con omisiones/falsos avisos/cobertura; no score=probabilidad. #311 integrada con controles de recuperación, cancelación y revisión de demo generada, no acreditación de abstención real. Reutilizar evaluación pareada #304 cuando existan dos candidatos compatibles y referencias independientes; no cambiar censura, máscaras ni umbrales."
+      "evidence": "Censura r1 y conservación de exposición/negativos/desconocido predeclaradas; abstención y cierres generados comprobados en #285. Falta evaluación real compatible congelada bajo autorización específica, con omisiones/falsos avisos/cobertura; no score=probabilidad. #311 integrada con controles de recuperación, cancelación y revisión de demo generada, no acreditación de abstención real. Reutilizar evaluación pareada #304 cuando existan dos candidatos compatibles y referencias independientes; no cambiar censura, máscaras ni umbrales. #312 integrada en 99c3ae23 con caducidad y recogida del trabajador en laboratorio generado; no valida calibración ni exposición en medios reales."
     },
     {
       "id": "O01",
