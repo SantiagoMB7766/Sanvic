@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from pathlib import Path
+import re
 
 
 @dataclass(frozen=True, slots=True)
@@ -13,6 +14,7 @@ class Settings:
     retention_seconds: int = 7 * 86_400
     sweep_seconds: int = 60
     synthetic_maintenance: bool = False
+    action_contexts: tuple[tuple[str, str], ...] = ()
 
     def __post_init__(self) -> None:
         ranges = (
@@ -23,3 +25,11 @@ class Settings:
         )
         if any(type(value) is not int or not low <= value <= high for value, low, high in ranges):
             raise ValueError("Invalid backend resource settings")
+
+        if self.action_contexts and (
+            self.synthetic_maintenance
+            or any(not re.fullmatch(r"[a-f0-9]{32}", value)
+                   for binding in self.action_contexts for value in binding)
+            or len(dict(self.action_contexts)) != len(self.action_contexts)
+        ):
+            raise ValueError("Invalid local action context bindings")
