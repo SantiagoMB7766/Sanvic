@@ -61,21 +61,21 @@
       "criterion": "Grupos, particiones reservadas y alineación con medios revisados",
       "weight": 4,
       "status": "pending",
-      "evidence": "Admisión privada orientación/segmentos y mapas verificados en #298/#299, declaración de tres tomas independientes y separación por grupos conservada. Expedientes privados en Drive. Falta cierre conjunto aplicado al corpus final y sus referencias; no confundir admisión técnica con representatividad."
+      "evidence": "Admisión privada orientación/segmentos y mapas verificados en #298/#299, declaración de tres tomas independientes y separación por grupos conservada. Expedientes privados en Drive. Falta cierre conjunto aplicado al corpus final y sus referencias; no confundir admisión técnica con representatividad. Admisión técnica DEV y cotejo de 2.416 cuadros/10 segmentos ya acreditados (comentarios #280 7709227933 y 7710073711); las bandas de revisión visual DEV son provisionales, no referencias finales. Falta cierre conjunto del corpus completo y sus grupos/referencias."
     },
     {
       "id": "C04",
       "criterion": "Anotaciones representativas y control de calidad completados",
       "weight": 4,
       "status": "pending",
-      "evidence": "#50: #193 integrada en 11b1416, 10 muestras de desarrollo (4 positivas BeerBB, 6 negativas preliminares IA), revisión humana Sanvic pendiente. Fuente fluvial 49 cajas humanas de origen y doble revisión declarada, 37 inferiores a 0,1% del área; taxonomía solo plástico, cero negativos, no representativo ni exhaustivo COCO. Run 48416378043."
+      "evidence": "#50: #193 integrada en 11b1416, 10 muestras de desarrollo (4 positivas BeerBB, 6 negativas preliminares IA), revisión humana Sanvic pendiente. Fuente fluvial 49 cajas humanas de origen y doble revisión declarada, 37 inferiores a 0,1% del área; taxonomía solo plástico, cero negativos, no representativo ni exhaustivo COCO. Run 48416378043. El relevo Y15–Y17 integrado en #278 documenta 224 tareas ciegas pendientes y 40 priorizadas; el inventario privado aún no está accesible a Santiago. No sumar selecciones solapadas ni usar predicciones para adjudicar."
     },
     {
       "id": "C05",
       "criterion": "Auditoría final aplicada al corpus y cierre de #50",
       "weight": 4,
       "status": "pending",
-      "evidence": "Auditorías parciales aplicadas: Open Images 48406837313, fuente fluvial 48416378043, corpus 002 #191 candidato; faltan derechos, revisión de procedencia/grupos y referencias completas representativas, validación/test reservado. No cierre técnico de #50."
+      "evidence": "Auditorías parciales aplicadas: Open Images 48406837313, fuente fluvial 48416378043, corpus 002 #191 candidato; faltan derechos, revisión de procedencia/grupos y referencias completas representativas, validación/test reservado. No cierre técnico de #50. Prioridad: recuperar inventario y selección ciega Y16/Y17, comprobar procedencia, deduplicar por identificador y revisar el ámbito de anotación antes del contraste (docs/EXPERIMENTO_RECONOCIMIENTO_017.md). No sustituye corpus final ni auditoría aplicada."
     },
     {
       "id": "M01",
@@ -110,21 +110,21 @@
       "criterion": "Componente temporal del evento con errores e incertidumbre",
       "weight": 4,
       "status": "pending",
-      "evidence": "Productor/cabeza temporal r1 y componente de evaluación implementados; censura DEC-S-ACTION-CENSOR r1 adoptada bilateralmente en d8fd7046/7702349594,46.080 comprobaciones matemáticas+4 vectores reutilizados. Falta candidato real compatible congelado y acreditación del evento completo con incertidumbre; no ventana=acción."
+      "evidence": "Productor/cabeza temporal r1 y componente de evaluación implementados; censura DEC-S-ACTION-CENSOR r1 adoptada bilateralmente en d8fd7046/7702349594,46.080 comprobaciones matemáticas+4 vectores reutilizados. Falta candidato real compatible congelado y acreditación del evento completo con incertidumbre; no ventana=acción. #311 integrada en f7b5420 con árbol exacto y cotejo R3 6337461466; acredita composición generada, no eficacia. Anclaje, flujo y motion DEV reproducidos independientemente; DINO exacto comunicado por Miguel, réplica de Santiago pendiente de ejecución con entorno histórico/pesos verificados (#280 7710378035). Sin candidato real promovido."
     },
     {
       "id": "T03",
       "criterion": "Validación temporal independiente con omisiones y falsos avisos",
       "weight": 4,
       "status": "pending",
-      "evidence": "Referencia TEST independiente v9 y proyección sellada verificadas y conservadas privadamente; recibo de adopción r1 en Drive. Evaluación autorizada=false, sin consultar predicciones, por falta de candidato congelado compatible. Trazas V4 DEV pendientes para contraste de la revisión independiente existente."
+      "evidence": "Referencia TEST independiente v9 y proyección sellada verificadas y conservadas privadamente; recibo de adopción r1 en Drive. Evaluación autorizada=false, sin consultar predicciones, por falta de candidato congelado compatible. Trazas V4 DEV pendientes para contraste de la revisión independiente existente. Diagnóstico DEV desde descriptores y revisión visual provisional ya cotejados (#280 7706237439); no constituyen referencias finales ni prueba independiente de eficacia. #311 integrada solo en alcance generado. TEST permanece bloqueado; falta candidato compatible congelado y autorización específica."
     },
     {
       "id": "T04",
       "criterion": "Abstención o calibración evaluadas con criterios predeclarados",
       "weight": 4,
       "status": "pending",
-      "evidence": "Censura r1 y conservación de exposición/negativos/desconocido predeclaradas; abstención y cierres generados comprobados en #285. Falta evaluación real compatible congelada bajo autorización específica, con omisiones/falsos avisos/cobertura; no score=probabilidad."
+      "evidence": "Censura r1 y conservación de exposición/negativos/desconocido predeclaradas; abstención y cierres generados comprobados en #285. Falta evaluación real compatible congelada bajo autorización específica, con omisiones/falsos avisos/cobertura; no score=probabilidad. #311 integrada con controles de recuperación, cancelación y revisión de demo generada, no acreditación de abstención real. Reutilizar evaluación pareada #304 cuando existan dos candidatos compatibles y referencias independientes; no cambiar censura, máscaras ni umbrales."
     },
     {
       "id": "O01",
