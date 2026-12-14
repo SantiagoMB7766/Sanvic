@@ -55,19 +55,27 @@ def plan_segments(ticks: list[int], unit: Fraction, end_tick: int) -> dict:
         b <= a for a, b in zip(times, times[1:])
     ):
         raise ValueError("PTS ambiguos o fuera de rango")
+    # Later origins use even integer nanoseconds, which commute with ties-to-even.
+    # Work backwards so a locally valid cut also has a feasible suffix.
+    size = len(ticks)
+    next_cut = {size: size}
+    for first in range(min(size - 1, 4096), -1, -1):
+        if first and (ticks[first] * ns) % 2:
+            continue
+        limit = min(first + 256, size)
+        if first == 0:
+            limit = next((i for i in range(1, limit)
+                          if round((ticks[i] - ticks[0]) * ns) != times[i] - times[0]), limit)
+        for end in range(limit, first, -1):
+            if end in next_cut:
+                next_cut[first] = end
+                break
+    if 0 not in next_cut:
+        raise ValueError("No hay partición exacta dentro del perfil")
     segments = []
     first = 0
-    while first < len(ticks):
-        end = min(first + 256, len(ticks))
-        if end < len(ticks):
-            # An even, integral ns origin commutes with ties-to-even rounding.
-            while end > first and (ticks[end] * ns) % 2:
-                end -= 1
-        if end == first or first > 4096 or any(
-            round((ticks[i] - ticks[first]) * ns) != times[i] - times[first]
-            for i in range(first, end)
-        ):
-            raise ValueError("No hay partición exacta dentro del perfil")
+    while first < size:
+        end = next_cut[first]
         segments.append({
             "first": first, "count": end - first,
             "first_ns": str(times[first]), "last_ns": str(times[end - 1]),
@@ -210,6 +218,7 @@ if __name__ == "__main__":
     operation = parser.add_mutually_exclusive_group()
     operation.add_argument("--derive", type=Path)
     operation.add_argument("--plan", action="store_true")
+    operation.add_argument("--upright", action="store_true")
     parser.add_argument("--first", type=int, default=0)
     parser.add_argument("--count", type=int)
     args = parser.parse_args()
@@ -225,7 +234,7 @@ if __name__ == "__main__":
         elif args.plan:
             print(json.dumps(inspect_plan(args.source)))
         else:
-            print(json.dumps(probe(args.source)))
+            print(json.dumps(probe(args.source, upright=args.upright)))
     except ImportError:
         sys.exit("Falta PyAV: consultar docs/ACTION_ANNOTATION.md")
     except (ValueError, OSError) as exc:
