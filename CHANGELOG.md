@@ -4,6 +4,10 @@ Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificaci
 
 ## En desarrollo
 
+- Studio #300: agenda exacta por perfil, límites NDJSON, métricas obligatorias,
+  cancelación durante arranque, resúmenes volátiles, ensayo de segmentos generados
+  y medición aislada CPU/MPS. Entrada privada pendiente de acuerdo.
+
 - [Studio #280](docs/STUDIO.md): consola local opt-in con perfiles generados,
   vídeo VFR, comparación de detectores, asociación offline y verificación
   temporal. Pendiente de cotejo R3; sin cambios en `/api/v1`.

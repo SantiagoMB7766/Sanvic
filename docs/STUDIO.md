@@ -72,7 +72,7 @@ dos ejemplos independientes, nunca detecciones convertidas en alertas.
 y `POST /studio/cancel` con `X-Studio-Job` de la ejecución y mismo principal.
 Sin parámetros de ruta de disco ni subida. Un trabajo por proceso; tras
 cancelación reiniciar desde cero. En la pestaña se conservan hasta cinco
-resultados completos. Revisiones y auditoría usan la persistencia existente;
+resultados completos y hasta veinte resúmenes sin imágenes, vaciables. Revisiones y auditoría usan la persistencia existente;
 no hay historial durable de vídeo ni reanudación. Validar R3 de integración,
 autorización, cancelación, temporales, composición y retención antes de merge.
 `VITE_STUDIO_PREVIEW=experimental` solo en una compilación aislada de prueba:
@@ -90,3 +90,106 @@ Pruebas: `python -m pytest -q tests/test_studio*.py` y desde `frontend`
 `npm run build && npm run test:e2e -- studio.spec.ts`. Sin descarga de pesos.
 Siguiente puerta: cotejo independiente y admisión de entradas autorizadas antes
 de conectar otros vídeos o nuevos modelos.
+
+## Contrato del ensayo y mediciones C14
+
+Límite 200 000 bytes por línea, incluso parcial. Decimal canónico de 0 a
+2⁶³−1; nunca pasar por `Number` antes de restar. Señal y asociación: 50
+índices desde cero a 40 ms; solo la señal admite además MKV 50/30 ms desde
+cero, con extremo posterior al último PTS. AVI y símbolos: 40 cuadros a
+200 ms con los dos orígenes distintos descritos arriba. Tiempo total positivo
+y CPU, carga, inferencia y codificación finitos no negativos. Un fallo no
+publica el análisis parcial. Cerrar sesión aborta el trabajo. Durante el
+arranque se conserva la tarea que crea el hijo hasta recuperar su handle,
+incluso ante cancelación directa de asyncio; se termina y recoge antes de
+liberar el turno. Regresión con hijo real y pausa artificial en la entrega
+del handle; no estima frecuencia de la carrera en un sistema sin instrumentar.
+
+Medición local M3, PyTorch 2.15.0, un hilo CPU, eager, pesos fijados de
+#288, c3 generado sin reentrenar. En el entorno neuronal, ejecutar en
+procesos separados `python -m tools.studio_bench "$RUN" "$SAFETENSORS" cpu`
+y lo mismo con `mps`. Una carga por dispositivo (incluye imports desde el
+constructor, no arranque del intérprete; caché de disco sin controlar),
+primera pasada y tres calientes de 40 cuadros cada una. Se conserva solo
+el extractor congelado: `predict` crea productor e historia en cada pasada.
+
+| Medida | CPU | MPS |
+|---|---:|---:|
+| Carga / primer embedding (ms) | 2638 / 56 | 2462 / 505 |
+| Primera pasada sin carga (s) | 1,171 | 1,395 |
+| FPS calientes, mediana [mín, máx] | 35,50 [35,12; 35,59] | 49,13 [45,57; 50,98] |
+| Embedding p50 / p95 (ms, mediana entre pasadas) | 27,87 / 28,94 | 19,86 / 25,21 |
+| RSS máximo del proceso (MiB, macOS) | 507 | 624 |
+
+FPS incluye lectura BGR y productor, no HTTP/JPEG. Latencia incluye preparación
+y normalización. MPS caliente: mediana de medianas ~0,54 ms de entrada
+sincronizada, 12,60 ms esperando tras encolar (incluye cálculo en GPU),
+0,40 ms de retorno y normalización. Memoria del driver al terminar ~107 MiB,
+no sumarla al RSS. CPU reproduce todo el sello; MPS cambia scores hasta
+3,24×10⁻⁶, sin cambios de argmax en los 24 cuadros puntuados ni en las
+decisiones, cierres o abstenciones. Mantener CPU y aislamiento por trabajo;
+un residente compartido exigiría R3 sobre vida útil, cancelación y aislamiento.
+
+OpenCV CPU un hilo, OpenCL desactivado, mismo `synthetic_object_moving`
+de 50 cuadros, tres cargas por detector, solo `detect`: mediana de p50/p95
+194,4/211,5 ms YOLOX-S (5,06 FPS; 5,06–5,08) y 31,73/32,27 ms NanoDet
+(31,38 FPS; 31,33–31,46). No comparar precisión ni extrapolar a V4.
+
+## DEC-M-STUDIO-LOCAL r2 (propuesta R3)
+
+Ampliación de DEC-M-STUDIO r1, desactivada. Solicitud conjunta a Santiago:
+aceptar o señalar discrepancias sobre este bloque completo antes de conectar
+medios. El acuerdo de diseño no sustituye el cotejo del código ni el permiso
+humano por material. No autoriza captura, piloto ni evaluación independiente.
+
+1. Selección en proceso local POSIX, directorio privado propio 0700 permitido
+   explícitamente fuera de Git/sincronización, archivo ordinario 0600. Rechazar
+   enlaces, rutas externas o de red y cambios de identidad. Sin ruta o carga
+   HTTP. Verificar permiso de uso, finalidad, titular, caducidad y SHA-256
+   independiente antes de decodificar. Comprobar descriptor y camino al abrir
+   y cerrar, SHA de copia y original, no modificar original. Identificador
+   opaco por trabajo; denegar por defecto. Navegador solo loopback autenticado,
+   sin tokens en URL, historial, logs o almacenamiento web. Para facilitar acceso,
+   proponer que el lanzador abra la URL y señale el archivo temporal de acceso
+   sin copiar credenciales al portapapeles. Mantener roles existentes; lectura
+   de alertas no concede acceso a medios. Revalidar principal, concesión y
+   revocación en cada lectura; auditoría sin imágenes.
+2. Una sesión y una barra de tiempo original. `inspect_plan`/`plan_segments`
+   de #299, `derive` y orientación #298, relectura y verificación de mapas con
+   [sesiones largas](ACTION_LONG_SESSIONS.md). Una pista, matriz constante
+   admitida, normalizar antes de marcar la ROI; conservar índice, ticks, base,
+   PTS, hash, geometría, exposición y procedencia por segmento. Rechazar
+   cambios de matriz, relojes ambiguos o no representables. Máximo 256 cuadros
+   por derivado, primer índice ≤4096, total ≤4352 y demás límites vigentes.
+   Mostrar duración y presupuesto antes de procesar. Una cola serial y un
+   derivado temporal por turno; navegación global por mapa, regeneración
+   verificada bajo demanda. Para más de 4352 rechazar antes de inferir;
+   ampliar solo con otra revisión del planificador, nunca trocear a ciegas.
+3. Prefijo, costura técnica y cola se contabilizan aparte, no son fondo ni
+   cortes físicos. Documentar cortes reales por revisión de los dos lados con
+   índice y PTS; ante duda interrumpir y marcar desconocido. Reiniciar historia,
+   referencia y productor por segmento/discontinuidad sin enlazar decisiones
+   ni extrapolar cobertura. No borrar FN de eventos completos entre costuras.
+   No convertir confirmación en cierre sin borde válido. Censura r1 intacta.
+4. V4 requiere paquete verificado, inventario NPZ sin pickle, formas y valores
+   finitos, código/entorno congelados, paridad DEV desde descriptores sin fit,
+   prueba causal sin etiquetas ni cuadros futuros, ROI inicial manual explícita
+   y cotejo de reinicios. Única candidata `head-flowbase_strict.npz`. Sin
+   autorización de promoción. Etiquetar procedencia por ejecución: replay,
+   inferencia nueva generada o privada autorizada. Separar no cubierto,
+   abstención, confirmación y cierre; entrega a revisión solo bajo contrato r1.
+5. Un trabajo por proceso. Cancelar por propietario, desconexión, salida,
+   caducidad o error: detener hijo, liberar detector, invalidar accesos,
+   eliminar copia, derivados y ROI. Antes de reiniciar limpiar solo temporales
+   propios identificados, reautorizar y recalcular desde cero. Sin guardar
+   vídeo, embeddings ni historial adicional. Propuesta de registro mínimo
+   de alta, denegación, cancelación, revisión y limpieza por ID opaco, sin
+   rutas ni secretos; asociar persistencia e idempotencia a API/SQLite vigente,
+   sin borrar auditoría al revocar medios. Aplicar retención y borrado lógico
+   vigentes, registrar fallos de limpieza y bloquear reuso hasta resolverlos.
+6. Aceptación previa: acceso cruzado denegado incluso tras revocación, fichero
+   sustituido rechazado, reloj íntegro y exposición reconciliada, cancelación
+   en arranque e inferencia sin hijos ni restos, reinicio y reenvío idempotentes,
+   sin acceso externo. `tools.studio_segments.rehearsal` solo crea material
+   generado; PyAV 19.1.0, 12/265/600 cuadros, 5/30/24 FPS, horizontal, giro
+   de cuarto de vuelta y vertical. No es un importador privado.

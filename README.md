@@ -3,6 +3,8 @@
 [Studio #280 · reproductor, inferencia CPU y revisión generada](docs/STUDIO.md)
 — borrador local opt-in: con el entorno de desarrollo y la consola compilada,
 `.venv/bin/python -m tools.studio`. Sin datos privados ni pesos incluidos.
+El consumidor comprueba agenda y costes antes de guardar resultados.
+Siguiente puerta: [cotejo de cancelación y propuesta R3 de entrada local](docs/STUDIO.md#dec-m-studio-local-r2-propuesta-r3).
 
 [Demo de acciones #280: arranque, anotación, recuperación y entrega generada](docs/ACTION_RUN.md) · checkouts experimentales separados.
 

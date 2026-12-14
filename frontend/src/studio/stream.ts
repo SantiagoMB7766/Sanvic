@@ -17,10 +17,24 @@ type Header = { mode: string; count: number; step: number; duration?: string }
 type Timing = { seconds: number; cpu: number; load: number; inference: number; encoding: number }
 export type Run = Header & Timing & { frames: Frame[]; profile: string; date: string; id: string }
 
+function nanos(value: unknown): bigint {
+  if (typeof value !== 'string' || !/^(0|[1-9]\d{0,18})$/.test(value) || BigInt(value) >= 2n ** 63n)
+    throw new Error('Tiempo no válido.')
+  return BigInt(value)
+}
+
+function checkSize(line: string) {
+  if (line.length > 200000 || new TextEncoder().encode(line).length > 200000)
+    throw new Error('Respuesta demasiado grande.')
+}
+
 export async function collect(response: Response, profile: string, progress: (n: number, total: number) => void): Promise<Run> {
   if (!response.body || !response.headers.get('content-type')?.includes('application/x-ndjson'))
     throw new Error('Abre la URL de tools.studio.')
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  const reader = response.body.pipeThrough(new TextDecoderStream('utf-8', { fatal: true })).getReader()
+  const dino = profile === 'DINO' || profile === 'DINO-CPU'
+  const symbols = dino || profile === 'AVI'
+  const origin = dino ? 2n ** 53n + 1n : 0n
   let buffer = ''
   let header: Header | undefined
   let timing: Timing | undefined
@@ -32,20 +46,33 @@ export async function collect(response: Response, profile: string, progress: (n:
       buffer += value
       const lines = buffer.split('\n')
       buffer = lines.pop()!
-      if (buffer.length > 200000) throw new Error('Respuesta demasiado grande.')
+      checkSize(buffer)
       for (const line of lines) {
+        checkSize(line)
         const row = JSON.parse(line)
         if (row.error) throw new Error('Recurso ocupado o incompatible. Prueba la reproducción sin inferencia.')
-        if (!header && row.count === (profile.startsWith('DINO') || profile === 'AVI' ? 40 : 50)) header = row
-        else if (header && !timing && frames.length < header.count && typeof row.pts === 'string' &&
-          /^\d{1,19}$/.test(row.pts) && (header.step === 0 ?
-            header.duration && BigInt(row.pts) < BigInt(header.duration) &&
-            (!frames.length || BigInt(row.pts) > BigInt(frames.at(-1)!.pts)) :
-            !frames.length || BigInt(row.pts) - BigInt(frames.at(-1)!.pts) === BigInt(header.step) * 1000000n)) {
+        if (!header) {
+          const vfr = !symbols && profile !== 'Trayectoria' && row.step === 0
+          if (typeof row.mode !== 'string' || !row.mode || row.count !== (symbols ? 40 : 50) ||
+            row.step !== (symbols ? 200 : vfr ? 0 : 40) ||
+            (vfr ? nanos(row.duration) <= 1970000000n : row.duration !== undefined))
+            throw new Error('Cabecera incompatible.')
+          header = { count: row.count, mode: row.mode, step: row.step, duration: row.duration }
+        } else if (frames.length < header.count) {
+          const i = frames.length
+          // The generated MKV alternates 50/30 ms; never derive its clock from browser playback.
+          const offset = header.step === 0 ? 40*i + 10*(i % 2) : i*header.step
+          if (row.index !== i + (dino ? 70 : 0) || nanos(row.pts) !== origin + BigInt(offset)*1000000n ||
+            typeof row.jpeg !== 'string' || !row.jpeg || !Array.isArray(row.boxes))
+            throw new Error('Cuadro o reloj incompatible.')
           frames.push(row)
           progress(frames.length, header.count)
-        } else if (header && !timing && frames.length === header.count && row.seconds > 0) timing = row
-        else throw new Error('Secuencia incompatible.')
+        } else {
+          const { seconds, cpu, load, inference, encoding } = row
+          if (timing || seconds <= 0 || ![seconds, cpu, load, inference, encoding].every(n => Number.isFinite(n) && n >= 0))
+            throw new Error('Medición final incompatible.')
+          timing = { seconds, cpu, load, inference, encoding }
+        }
       }
     }
     if (buffer || !header || !timing) throw new Error('Análisis interrumpido. Vuelve a iniciarlo.')

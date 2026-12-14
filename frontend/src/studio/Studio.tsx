@@ -79,6 +79,7 @@ export function Studio({ active, request }: Props) {
   const [profile, select] = useState('Video')
   const [speed, setSpeed] = useState(1)
   const [history, update] = useState<Run[]>([])
+  const [summaries, summarize] = useState<Pick<Run, 'id' | 'profile' | 'date' | 'seconds' | 'mode'>[]>([])
   const [run, view] = useState<Run>()
   const [busy, setBusy] = useState(false)
   const [percent, progress] = useState(0)
@@ -114,6 +115,8 @@ export function Studio({ active, request }: Props) {
       const response = await request(profile, task.signal, speed)
       const result = await collect(response, profile, (n,total) => progress(100*n/total))
       task.signal.throwIfAborted()
+      const { id, profile: name, date, seconds, mode } = result
+      summarize(previous => [{ id, profile: name, date, seconds, mode }, ...previous.slice(0, 19)])
       update(previous => [result, ...previous.slice(0,4)])
       view(result)
       report('Análisis completado.')
@@ -158,11 +161,17 @@ export function Studio({ active, request }: Props) {
       </>}
     <details><summary>Historial de esta pestaña · {history.length}/5</summary>
       {history.map(item => <button key={item.id} aria-pressed={item === run} onClick={() => view(item)}>{item.date} · {item.profile} · {item.count} cuadros · {item.seconds.toFixed(2)} s</button>)}
-      <p>Solo análisis completos. Al salir se libera el historial; la revisión del backend es independiente.</p>
+      {summaries.length > 5 && <details><summary>Anterior · solo tiempos, sin cuadros</summary>
+        {summaries.slice(5).map(item => <p key={item.id}>{item.date} · {item.profile} · {item.mode} · {item.seconds.toFixed(2)} s</p>)}
+      </details>}
+      <p>Se guardan aquí los cinco últimos vídeos y hasta 20 resúmenes hasta cerrar sesión. La revisión del servidor es independiente.</p>
+      {!!history.length && <button disabled={busy} onClick={() => { update([]); summarize([]); view(undefined) }}>Vaciar historial de esta pestaña</button>}
     </details>
     <details><summary>Modelos disponibles y revisión</summary>
       {Object.entries(models).map(([name,state]) => <p key={name}>{name} · {state}</p>)}
-      <p>Detectores experimentales ONNX · OpenCV CPU. DINOv2: símbolos generados; ejecución opcional en CPU con cotejo exacto. V4 sin conectar.</p>
+      <p>Detectores experimentales ONNX · OpenCV CPU. DINOv2: replay de predicciones guardadas o inferencia nueva en CPU, cotejada sobre símbolos generados.</p>
+      <p>V4 experimental · no disponible. Requiere el paquete privado de desarrollo verificado, cabeza flowbase_strict, DINOv2-Small y una región inicial manual. Sin entrada privada habilitada.</p>
+      <p>Sin cobertura no significa fondo. Una confirmación todavía necesita un borde final válido para cerrar. Una abstención no entrega una alerta.</p>
       <p>El AVI usa PTS de contenedor desde cero. El ensayo DINO tiene su propio origen e índices. No se infiere continuidad física.</p>
       <p>Las alertas sintéticas del panel son ejemplos independientes. En la composición con Acciones observables revisa los cierres del replay.</p>
     </details>

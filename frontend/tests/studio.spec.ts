@@ -33,8 +33,26 @@ test('estudio local: reproducción, límites, teclado e historial sin pesos', as
     await page.getByRole('button', { name: 'Panel de control' }).click()
     await page.getByRole('button', { name: 'Analizar vídeo' }).click()
     await expect(page.getByText('Historial de esta pestaña · 1/5')).toBeVisible()
+    for (let i = 0; i < 5; i++) {
+      await page.getByRole('button', { name: 'Analizar', exact: true }).click()
+      await expect(page.getByText('Análisis completado.')).toBeVisible()
+    }
+    await page.getByText('Historial de esta pestaña · 5/5').click()
+    await expect(page.getByText('Anterior · solo tiempos, sin cuadros')).toBeVisible()
+    await page.getByRole('button', { name: 'Vaciar historial de esta pestaña' }).click()
+    await expect(page.getByText('Sin resultados en esta sesión')).toBeVisible()
+    await page.route('**/studio/Video?*', route => route.abort('aborted'))
+    const request = page.waitForRequest('**/studio/Video?*')
+    await page.getByRole('button', { name: 'Analizar', exact: true }).click()
+    await request
+    await expect(page.getByText('Historial de esta pestaña · 0/5')).toBeVisible()
     await page.getByRole('button', { name: 'Cerrar sesión' }).click()
     await expect(page.getByLabel('Token de desarrollo')).toBeVisible()
+    await page.unroute('**/studio/Video?*')
+    await page.getByLabel('Token de desarrollo').fill(JSON.parse(readFileSync(access, 'utf8')).reviewer)
+    await page.getByRole('button', { name: 'Acceder' }).click()
+    await expect(page.getByText('Listo para analizar.')).toBeVisible()
+    await expect(page.getByText('Historial de esta pestaña · 0/5')).toBeVisible()
   } finally {
     if (child.exitCode === null && child.signalCode === null) {
       const done = once(child, 'exit')

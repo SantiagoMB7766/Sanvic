@@ -32,24 +32,28 @@ BASE = Path(__file__).resolve().parents[1]
 
 async def neural(python: Path, root: Path, weights: Path) -> dict:
     with CancelScope(shield=True):
-        child = await asyncio.create_subprocess_exec(
+        # AnyIO's shield alone does not defer a direct asyncio Task.cancel().
+        spawn = asyncio.create_task(asyncio.create_subprocess_exec(
             str(python), "-m", "tools.studio_dino", str(root), str(weights),
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=BASE,
             env={**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"},
-        )
+        ))
     try:
+        child = await asyncio.shield(spawn)
         output, _ = await asyncio.wait_for(child.communicate(), timeout=60)
         if child.returncode:
             raise ValueError("Inference unavailable")
         return json.loads(output)
     finally:
         with CancelScope(shield=True):
+            # Retain ownership even if cancelled before the process handle arrived.
+            child = await spawn
             if child.returncode is None:
                 try:
                     child.kill()
                 except ProcessLookupError:
                     pass
-                await child.wait()
+                await child.communicate()
 
 
 def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
@@ -141,9 +145,11 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                 yield b'{"error":"resource"}\n'
             finally:
                 running.pop(key, None)
-                idle.set()
-                if rows is not None:
-                    rows.close()
+                try:
+                    if rows is not None:
+                        rows.close()
+                finally:
+                    idle.set()
 
         return StreamingResponse(chunks(), media_type="application/x-ndjson")
 
