@@ -262,6 +262,17 @@ POSIX autorizada, auditoría y recuperación de residuos tras caída abrupta,
 navegación global y reanclaje por segmentos, cadena de origen y paridad del
 extractor completo. Sin TEST ni habilitación privada.
 
+## Caducidad de la sesión en el laboratorio generado
+
+Tras la espera por el turno se valida de nuevo la credencial antes de comenzar.
+Durante la inferencia V4 o DINO-CPU, la espera se limita al tiempo restante y
+se revisa el reloj como máximo cada 500 ms mientras el bucle pueda ejecutarse.
+La caducidad cancela el trabajo, espera la recogida del proceso hijo y libera
+el turno. El flujo comprueba la credencial antes de entregar cada fila. Una
+respuesta ya iniciada puede terminar sin resumen final. No se retiran los
+eventos admitidos previamente. Este control de caducidad no sustituye la
+revocación por medio de la futura admisión DEV.
+
 ## DEC-M-STUDIO-LOCAL r2 (propuesta R3)
 
 Ampliación de DEC-M-STUDIO r1, desactivada. Solicitud conjunta a Santiago:
