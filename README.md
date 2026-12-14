@@ -1,5 +1,7 @@
 # Sanvic
 
+Último cierre Santiago (14-12-2026): #285 integrada en a76e78db tras E2E generado y ambos cotejos. Censura r1 adoptada con recibo privado, TEST sigue sin candidato autorizado. #301 acredita10/10NTFS por Python3.12 y3.14, pendiente cotejo Miguel. Studio#300 corrigió sus seis vectores; el recotejo detectó paddingBGR160×90 y se corrige en el caller sin alterar reloj ni contrato. V4 sin artefacto/trazas recuperados; no otro entrenamiento. Progreso oficial8/25,32%.
+
 [Demo de acciones #280: arranque, anotación, recuperación y entrega generada](docs/ACTION_RUN.md) · checkouts experimentales separados.
 
 Prototipo de visión artificial local para investigar acontecimientos observables en vídeo. Proyecto empresarial y base de investigación del TFG de Matemáticas e Ingeniería de Software.

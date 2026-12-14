@@ -1,5 +1,7 @@
 # Historial
 
+- Derivación orientada: normalización contigua del BGR con padding de PyAV; conserva contrato estricto, píxeles previos a recodificar, índices/PTS y exposición. Regresión generada160×90/265cuadros. #285 integrada; #301 ya tiene prueba NTFS, pendiente cotejo independiente. TEST sin autorización ni scores, progreso32%.
+
 Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificación del paquete generado desde #289.
 
 ## En desarrollo
