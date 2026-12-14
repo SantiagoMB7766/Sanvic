@@ -17,13 +17,15 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import ValidationError
 from starlette.exceptions import HTTPException
 
+from sanvic.action_events import ActionEvent, decode_action_event
 from sanvic.alerts import MAX_EVENT_BYTES, MAX_NS, AlertError, ReviewRequest, decode_event, decode_message
 from sanvic.synthetic_alerts import synthetic_events
 
 from .auth import PERMISSIONS, Authenticator, Credential, Permission
 from .config import Settings
 from .schemas import (
-    AlertPage, AlertQuery, AlertResponse, AuditEntry, AuditPage, DeleteResponse, ErrorResponse,
+    ActionAlertPage, ActionAlertResponse, AlertPage, AlertQuery, AlertResponse,
+    AuditEntry, AuditPage, DeleteResponse, ErrorResponse,
     Health, PageQuery, ReviewInput,
 )
 from .storage import Repository, StorageError
@@ -267,6 +269,60 @@ def create_app(settings: Settings, *, clock_ns: Callable[[], int] = time.time_ns
             alert_id, body.expected_revision, body.decision, credential.principal, body.reason_code,
         )
         return AlertResponse.from_record(await run_in_threadpool(repo.review, command))
+
+    if settings.action_contexts:
+        contexts = dict(settings.action_contexts)
+
+        @app.post(
+            f"{_PREFIX}/action-events", status_code=201, dependencies=[Depends(require("ingest"))],
+            responses={200: {"model": ActionAlertResponse, "description": "Equivalent replay"}, **_ERRORS},
+            openapi_extra={"requestBody": {"required": True, "content": {
+                "application/json": {"schema": ActionEvent.model_json_schema()},
+            }}},
+        )
+        async def submit_action(request: Request, response: Response) -> ActionAlertResponse:
+            event = decode_action_event(await _json_body(request))
+            if contexts.get(event.clip_id) != event.context_id:
+                raise HTTPException(403)
+            record, created = await run_in_threadpool(repo.submit, event)
+            if not created:
+                response.status_code = 200
+            return ActionAlertResponse.from_record(record)
+
+        @app.get(f"{_PREFIX}/action-alerts", dependencies=[Depends(require("read"))], responses=_ERRORS)
+        def action_alerts(request: Request, page: Annotated[AlertQuery, Query()]) -> ActionAlertPage:
+            items = repo.list_alerts(
+                _cursor(request, page), page.limit + 1, pending_only=page.state == "pending_review", actions=True,
+            )
+            rows = items[:page.limit]
+            return ActionAlertPage(
+                items=[ActionAlertResponse.from_record(row) for row in rows],
+                next_cursor=str(rows[-1].sequence) if len(items) > page.limit else None,
+            )
+
+        @app.get(f"{_PREFIX}/action-alerts/{{alert_id}}", dependencies=[Depends(require("read"))], responses=_ERRORS)
+        def action_alert(alert_id: _ALERT_ID) -> ActionAlertResponse:
+            return ActionAlertResponse.from_record(repo.get(alert_id, actions=True))
+
+        @app.post(
+            f"{_PREFIX}/action-alerts/{{alert_id}}/review", responses=_ERRORS,
+            openapi_extra=_request_body(ReviewInput.model_json_schema(), {
+                "expected_revision": 0, "decision": "confirmed_observation", "reason_code": "visible_example",
+            }),
+        )
+        async def review_action(
+            alert_id: _ALERT_ID,
+            request: Request,
+            credential: Annotated[Credential, Depends(require("review"))],
+        ) -> ActionAlertResponse:
+            try:
+                body = ReviewInput.model_validate(decode_message(await _json_body(request)))
+            except (ValidationError, AlertError):
+                raise AlertError("invalid_review") from None
+            command = ReviewRequest(
+                alert_id, body.expected_revision, body.decision, credential.principal, body.reason_code,
+            )
+            return ActionAlertResponse.from_record(await run_in_threadpool(repo.review, command, actions=True))
 
     @app.get(f"{_PREFIX}/audit", dependencies=[Depends(require("audit"))], responses=_ERRORS)
     def audit(request: Request, page: Annotated[PageQuery, Query()]) -> AuditPage:

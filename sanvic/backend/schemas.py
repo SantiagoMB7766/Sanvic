@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from sanvic.action_events import ActionEvent
 from sanvic.alerts import MAX_NS, AlertState, Decision, Review, Uncertainty
 
 from .auth import TechnicalId
@@ -128,3 +129,34 @@ class DeleteResponse(BaseModel):
             events_deleted=deletion.events, reviews_deleted=deletion.reviews,
             verified_at_ns=str(deletion.at_ns),
         )
+
+
+class ActionAlertResponse(BaseModel):
+    schema_version: Literal[1] = 1
+    kind: Literal["action_alert"] = "action_alert"
+    alert_id: TechnicalId
+    event_id: TechnicalId
+    event: ActionEvent
+    admitted_at_ns: str
+    state: AlertState
+    revision: int
+    review: ReviewSummary | None
+
+    @classmethod
+    def from_record(cls, record: StoredAlert) -> "ActionAlertResponse":
+        alert = record.alert
+        event, review = alert.event, alert.review
+        if not isinstance(event, ActionEvent):
+            raise ValueError("Expected action record")
+        return cls(
+            alert_id=record.alert_id, event_id=event.event_id, event=event,
+            admitted_at_ns=str(record.admitted_at_ns), state=alert.state, revision=alert.revision,
+            review=ReviewSummary(reason_code=review.reason_code, reviewed_at_ns=str(review.reviewed_at_ns))
+            if review else None,
+        )
+
+
+class ActionAlertPage(BaseModel):
+    schema_version: Literal[1] = 1
+    items: list[ActionAlertResponse]
+    next_cursor: str | None
