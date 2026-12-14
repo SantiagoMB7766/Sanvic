@@ -124,6 +124,7 @@ def inspect_plan(path: Path) -> dict:
 def derive(path: Path, dest: Path, first: int, count: int) -> None:
     """Reduce a single bounded segment, keeping original order and tick deltas."""
     import av
+    import numpy as np
 
     from sanvic.offline_video_orientation import orient_bgr, rotation_ccw
 
@@ -181,7 +182,9 @@ def derive(path: Path, dest: Path, first: int, count: int) -> None:
                     if matrix is None:
                         frame.pts -= origin
                     else:
-                        pixels = orient_bgr(frame.to_ndarray(format="bgr24"), matrix)
+                        # PyAV may return rows with padding; preserve pixel values
+                        # while meeting the orientation helper's strict layout contract.
+                        pixels = orient_bgr(np.ascontiguousarray(frame.to_ndarray(format="bgr24")), matrix)
                         frame = av.VideoFrame.from_ndarray(pixels, format="bgr24")
                         frame.pts, frame.time_base = end-origin, unit
                     output.mux(video.encode(frame))

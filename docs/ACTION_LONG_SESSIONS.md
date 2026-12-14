@@ -300,5 +300,13 @@ contra otro escritor del mismo directorio ni un canal de autenticación.
 
 La prueba nativa aislada ejecuta unittest en Windows/Python 3.12 y 3.14,
 sin modelos, dependencias extra ni artefactos publicados. No cambiar
-protecciones/checks requeridos. Pendiente cotejo independiente y resultados
-NTFS antes de integrar; Linux no acredita el comportamiento de Windows.
+protecciones/checks requeridos. El head `9fb9e928` acredita 10/10 pruebas
+NTFS en Python 3.12.10 y 10/10 en 3.14.10
+([run 49313289070](https://github.com/SantiagoMB7766/Sanvic/actions/runs/49313289070)).
+Los eventos PR/push repiten los mismos casos; no son muestras independientes.
+La identidad nativa se compara íntegra: volumen de 64 bits y fileID de 128,
+sin truncar ni sustituir comprobaciones. La sincronización con main `af655c98`
+conserva exactamente los cinco blobs funcionales de lector, pruebas y workflow.
+Pendiente cotejo independiente de Miguel sobre el head sincronizado y checks
+vigentes antes de integrar. Linux no acredita el comportamiento de Windows.
+No repetir el transporte de originales ya verificado.
