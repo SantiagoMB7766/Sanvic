@@ -1,5 +1,17 @@
 # Contexto de continuidad de Santiago
 
+## Relevo 2026-12-14 · consola integrada y corrección de padding
+
+#285 integrada en a76e78db desde ec16997f, revisión independiente6332780524, cotejo Miguel7702673260 y8checks verdes. E2E generado1/1 nuevo (2,6s de caso,4,9s total), sin repetir17focales ni fit. Composición3689/7omitidas, frontend17/17, build/contrato/lint/auditoría/CLI correctos. No son métricas de acciones humanas.
+
+DEC-S-ACTION-CENSOR r1 aceptada definitivamente en d8fd7046/7702349594; reutilizadas46.080comprobaciones+4vectores. v9/proyección sellada/canónicos verificados; recibo privado de adopción guardado en Drive, sin modificar originales ni adjudicar otra vez. Autorización TEST=false hasta verificar candidato congelado compatible. V4 no recuperada por Miguel al corte; faltan parámetros/manifest/trazas DEV, sin nuevo fit ni scoresTEST. Reusar revisiónDEV existente; no equivale a referencia final exhaustiva.
+
+#3019fb9e928: split Windows con hash externo y guardia NTFS, identidad64/128 completa, snapshots por vista y reapertura antes de publicar;10/10nativos3.12 y10/10nativos3.14. Fallo inicial seguro documentado, corregida comparación legacy32/moderna64. Pendiente cotejo independiente Miguel y CI vigente antes de integrar; no repetir transferencia ni usar originales.
+
+Studio#3000dd17575:6vectores previos resueltos,16Vitest y6pruebas independientes de cancelación/roles/privacidad pasan. Fallo real nuevo en160×90/265/giro con PyAV19.1.0; RES-S-PTS-PADDING-20261214 corrige únicamente el caller con normalización contigua. Mismos píxeles antes de recodificar, reloj/orientación/exposición reconciliados. DEC-M-STUDIO-LOCAL r2 diseño aceptado íntegramente en7702894872; no activa medios/preview, ni sustituye permisos ni custodiaTEST. Tras integrar el arreglo, Miguel debe sincronizar#300 preservando ambas vistas y mantener ese caso.
+
+T02/T03/T04 e I01/I02 siguen pendientes: faltan candidato real compatible congelado, evaluación independiente por eventos/abstenciones/cobertura y comparación de costes bajo mismas entradas/referencias. No convertir ventana, dibujo o volumen de tests en cierre oficial.8/25,32%; no necesita nuevas grabaciones ni preparación repetida.
+
 Referencia de trabajo del 7 de diciembre de 2026. Consultar GitHub al comenzar cada sesión: este documento fija el alcance, no congela el estado del repositorio. Revisión base: `dfa1d2dee71cc4a091e4379f70f9d1d77eb8f3ed`. El reparto de IA/visión está confirmado por ambos socios en el comentario de Miguel en #48 y recogido en la PR #60; la propuesta de contratos y otras decisiones conjuntas de #48 no se consideran aprobadas por ello.
 
 ## Estado vigente — 14 de diciembre de 2026

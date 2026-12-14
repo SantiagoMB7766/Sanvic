@@ -61,7 +61,7 @@
       "criterion": "Grupos, particiones reservadas y alineación con medios revisados",
       "weight": 4,
       "status": "pending",
-      "evidence": "#50: 46 medios espejo Open Images preparados/auditados (48406837313), 22 positivos/24 negativos de Bottle; derechos individuales no verificados (48414724124). Fuente fluvial: 14 pares originales, 11 candidatos estructurales, 11 sesiones/6 grupos conservadores, 3 excluidos por orientación (48416378043); todos train, falta revisión de independencia y particiones reservadas."
+      "evidence": "Admisión privada orientación/segmentos y mapas verificados en #298/#299, declaración de tres tomas independientes y separación por grupos conservada. Expedientes privados en Drive. Falta cierre conjunto aplicado al corpus final y sus referencias; no confundir admisión técnica con representatividad."
     },
     {
       "id": "C04",
@@ -110,21 +110,21 @@
       "criterion": "Componente temporal del evento con errores e incertidumbre",
       "weight": 4,
       "status": "pending",
-      "evidence": "Issue #52; no confundir episodios de cambio con acciones"
+      "evidence": "Productor/cabeza temporal r1 y componente de evaluación implementados; censura DEC-S-ACTION-CENSOR r1 adoptada bilateralmente en d8fd7046/7702349594,46.080 comprobaciones matemáticas+4 vectores reutilizados. Falta candidato real compatible congelado y acreditación del evento completo con incertidumbre; no ventana=acción."
     },
     {
       "id": "T03",
       "criterion": "Validación temporal independiente con omisiones y falsos avisos",
       "weight": 4,
       "status": "pending",
-      "evidence": "Issue #52; referencias anotadas"
+      "evidence": "Referencia TEST independiente v9 y proyección sellada verificadas y conservadas privadamente; recibo de adopción r1 en Drive. Evaluación autorizada=false, sin consultar predicciones, por falta de candidato congelado compatible. Trazas V4 DEV pendientes para contraste de la revisión independiente existente."
     },
     {
       "id": "T04",
       "criterion": "Abstención o calibración evaluadas con criterios predeclarados",
       "weight": 4,
       "status": "pending",
-      "evidence": "Issue #52; score no equivale a probabilidad"
+      "evidence": "Censura r1 y conservación de exposición/negativos/desconocido predeclaradas; abstención y cierres generados comprobados en #285. Falta evaluación real compatible congelada bajo autorización específica, con omisiones/falsos avisos/cobertura; no score=probabilidad."
     },
     {
       "id": "O01",
@@ -159,7 +159,7 @@
       "criterion": "Contribución IA a integración extremo a extremo comprobada",
       "weight": 4,
       "status": "pending",
-      "evidence": "Colaboración con Miguel en #53-#56"
+      "evidence": "#285 integrada en a76e78db con replay canónico generado, dos procesos HTTP201/200, revisión/ID persistentes y auditoría única; revisión independiente6332780524, cotejo Miguel7702673260,8checks verdes. Falta E2E con candidato IA real, referencias independientes y criterios oficiales; demo generada no completaI02."
     },
     {
       "id": "I03",
@@ -2021,6 +2021,36 @@
         "Candidato compatible congelado y autorización específica antes de scores TEST; censura r1 adoptada, ningún score consultado",
         "Trazas V4 DEV y comparación independiente a igual entrada/cobertura, sin otro fit",
         "Cotejo y correcciones R3 Studio300; garantías y validación nativa Windows; criterios oficiales pendientes"
+      ]
+    },
+    {
+      "date": "2026-12-14",
+      "main_checked": "a76e78dbd8226376a87ea12cb8a2d46ed647b501",
+      "branch": "fix/santi-pts-padding",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "#285 integrada, censura r1 adoptada y fallo real de padding PyAV corregido sin alterar contrato/PTS/exposición; sin nuevo criterio oficial.",
+      "checks": "Padding: regresión nueva falla antes y43focales pasan después; píxeles previos a recodificar, rotación,265PTS recuperados y exposición reconciliada. #285 E2E generado1/1 y3689/7omitidas reutilizados por blobs. #3019fb9e928:10/10NTFS Python3.12 y10/10Python3.14;43focales/10Winomitidas; regresión base3693/17omitidas, no eficacia real. Studio30016Vitest,6vectores originales y6pruebas independientes de cancelación/privacidad correctos, pendiente incorporar padding y sincronizar base. Auditoría estricta del entorno sin cambios reutilizada del lote; CI vigente exigida. Regresión del nuevo caller3690 passed/7 skipped (132,37s); CLI300/58 yRuff correctos.",
+      "coordination": {
+        "notes": "RES-S-PTS-PADDING-20261214 en43b7ba52; DEC-S-ACTION-CENSOR r1 definitiva d8fd7046/7702349594; DEC-M-STUDIO-LOCAL r2 diseño aceptado7702894872. Ambas memorias desde mismo SHA remoto. Recibo de adopción privado en Drive, fuentes selladas intactas."
+      },
+      "remaining_blockers": [
+        "V4 paquete/cabeza congelados y trazasDEV aún ausentes: no reproducir fit ni inspeccionarTEST",
+        "Verificar candidato compatible y autorización específica antes de consultar scoresTEST; v9/proyección conservados",
+        "Cotejo Miguel de implementaciónWindows301 y cierreStudio300 tras arreglo/sync; T02/T03/T04 e integración real siguen pendientes"
       ]
     }
   ]
