@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "santiago-mvp-v1",
-  "updated_date": "2026-12-12",
+  "updated_date": "2026-12-14",
   "owner": "SantiagoMB7766",
   "scope": "Contribución de IA/visión al primer MVP: un contexto, un evento observable, una cámara, revisión humana; excluye infraestructura de Miguel e investigación futura abierta. T01 acordado e integrado en #197; validación física, criterios restantes y condiciones de piloto pendientes.",
   "baseline_commit": "dfa1d2d",
@@ -184,9 +184,9 @@
     }
   ],
   "last_review": {
-    "date": "2026-12-12",
-    "main_checked": "cda9f2fca345660ca3f29b02ee93741176acdc1a",
-    "branch": "docs/48-santi-private-recovery",
+    "date": "2026-12-14",
+    "main_checked": "21e8528864bbcb073ed32b517f6ba2736e2da91a",
+    "branch": "feat/santi-video-orientation",
     "integrated_before": 32,
     "integrated_after": 32,
     "prepared_points": 0,
@@ -202,15 +202,15 @@
       "C02",
       "T01"
     ],
-    "reason": "#274 integrada. Recuperación del archivo original y expediente candidato; procedencia y PTS corroborados, no nuevos criterios.",
-    "checks": "API: #274 12/12 y árbol exacto. Listado directo de raíz: 23 archivos históricos. Integridad local SHA-256 original y tres ZIP contra Drive; hashes de original/derivado contra expediente; FFprobe 33/33 mapeos PTS y ns exactos, inspección visual de 33 frames, stream vídeo único del derivado. No productor, inferencia, escena, nueva suite local ni optimización. CI documental requerida.",
+    "reason": "Cotejo real32/32 r2, importación técnica completa sin etiquetas/BGR, paquete privado compartido con Miguel como lector por autorización del fundador y ensamblado de evaluación original. Adjudicación/sello TEST, entrenamiento TRAIN/DEV y comparación real pendientes. Sin nuevos criterios.",
+    "checks": "32 segmentos/7632 cuadros exactos por PyAV/PhysicalVideoSource/timeline/mapa; originales inalterados. Una pasada reproduce los32 hashes de derive, recorre7632 cuadros de original frente47266 por separado, sin ahorro CPU global inferido. Gate/importador70365d5c acepta32/7632 con32 inicios, todos ambiguous, cero BGR y seis corrupciones rechazadas. 18 focales de ese head y3550/7; evaluación propia18 nuevas/54 con regresiones,3655/7 completas, CLI300/58, Ruff/pip check/auditoría estricta correctos. Paquete126627121B conservado en Drive y cotejado por tamaño/SHA-256; solo ZIP compartido con lector autorizado, referencias fuera.",
     "coordination": {
-      "notes": "RES-S-PRIVATE-RECOVERY-20261212; Y17 de Miguel privada, sin solapamiento. Pendiente cotejo independiente y acuerdo de escena r1."
+      "notes": "RES-S-CLOCK-REAL-20261213; r2 aceptada por Miguel 7681298386, REQ-S-PTS-ROUNDING cotejada sobre originales. Fundador confirma tres tomas independientes. TEST sigue sin adjudicación/sello ni scores; inspección visual independiente iniciada. Originales intactos; paquete técnico privado reutilizable, sin BGR masivo."
     },
     "remaining_blockers": [
-      "#48/#52: cota externa, huella, apoyo e identidad/continuidad corroborados y referencias independientes; acuerdo de escena y medición integral Aorus; conservar replay sintético acreditado y registrar entorno Node cuando proceda",
-      "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
-      "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
+      "Miguel: anotación TRAIN/DEV tras acceso privado y condiciones compartidas de integración R3 restantes; cotejo de #296 recibido",
+      "Santiago: referencias TEST de acciones y exposición por adjudicar/sellar independientemente antes de scores; entrenamiento TRAIN/DEV de Miguel",
+      "Comparación de calidad y recursos con candidatos/entradas/referencias compatibles y host objetivo; criterios vigentes pendientes"
     ]
   },
   "history": [
@@ -1871,6 +1871,156 @@
         "#48/#52: cota externa, huella, apoyo e identidad/continuidad corroborados y referencias independientes; acuerdo de escena y medición integral Aorus; conservar replay sintético acreditado y registrar entorno Node cuando proceda",
         "C03–C05/M01–M03: corpus, revisión de referencias, grupos y test reservado",
         "T02–T04/I01–I03/O01–O03/R01–R02: evidencia y aceptación según criterios vigentes; piloto no autorizado"
+      ]
+    },
+    {
+      "date": "2026-12-13",
+      "main_checked": "e90f6b76fa49a35a6b3318365f6202a39c05a5b4",
+      "branch": "feat/santiago-long-session-evaluation",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "Candidatura R3: transporte privado reversible y auditoría independiente de segmentos largos. Sin nuevos criterios aceptados ni integración.",
+      "checks": "3563 aprobadas y 7 omitidas en suite completa, 114,64 s; 48 focales nuevas y 6464 contrastes exhaustivos de exposición. Generado >256 MiB recombinado exactamente en tres partes de hasta 128 MiB; recuperación/corrupciones/interrupción. Python 3.12.16 Linux con lock limpio, CLI sintética 12 s 300/58, Ruff, pip check y auditoría estricta del inventario completo sin vulnerabilidades conocidas. Sin vídeo real ni medida de calidad neuronal; CI remota y cotejo R3 pendientes.",
+      "coordination": {
+        "notes": "RES-S-LONG-SESSION-20261213; DEC-S-LONG-SESSION r1 propuesta a Miguel en #280; admite revisar candidato sin cambiar sus rutas. Referencias TEST sin abrir; no duplicar entrenamiento. Progreso mide criterios, no PR ni pruebas."
+      },
+      "remaining_blockers": [
+        "Transferir bytes de tres originales mediante acceso privado existente; fragmentador listo, no transferencia real acreditada",
+        "Acuerdo/cotejo R3 de admisión por segmentos #288/#290, continuidad causal y exposición completa; referencias TEST independientes selladas antes de consultar scores",
+        "Contraste neuronal/geometría/alternativas con entradas y referencias compatibles, calidad y recursos de host objetivo; T02–T04/I02 y criterios restantes siguen pendientes"
+      ]
+    },
+    {
+      "date": "2026-12-13",
+      "main_checked": "e90f6b76fa49a35a6b3318365f6202a39c05a5b4",
+      "branch": "docs/santi-real-intake-20261213",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "Transferencia real resuelta: tres originales íntegros contra Drive y agenda técnica completa privada. Plan de 32 segmentos preparado, admisión R3 por orientación/parentesco y referencias TEST todavía pendientes. Sin nuevos criterios.",
+      "checks": "Tres tamaños y SHA-256 exactos contra metadatos de Drive. PyAV 19.1.0: 7632 cuadros, recuentos coincidentes, ticks/PTS crecientes, orientación -90, sin audio ni cuadros marcados corruptos; no certificado de EOF ni continuidad física. Plan: 32 segmentos, todos los índices una vez y 29 costuras conservadas. Sin nuevas pruebas de código: cinco rutas solo documentales sobre árbol de #296 con 3563/7 locales y 12/12 CI acreditados; CI del delta documental exigida.",
+      "coordination": {
+        "notes": "RES-S-REAL-INTAKE-20261213; #280 transferencia 7680662092 y propuesta DEC-S-LONG-SESSION r2 7680741668. No nuevas grabaciones, transformaciones, inferencia, entrenamiento ni scores TEST. Originales intactos y expediente técnico privado persistido; sin medios ni hashes privados en Git."
+      },
+      "remaining_blockers": [
+        "Acuerdo y cotejo R3 de DEC-S-LONG-SESSION r2: orientación explícita, grupos/independencia, segmentos y continuidad/exposición; #296 conserva su cotejo pendiente",
+        "Referencias de acciones/exposición TEST todavía por adjudicar y sellar bajo custodia de Santiago antes de abrir scores; entrenamiento TRAIN/DEV a cargo de Miguel",
+        "Comparación de calidad y recursos con candidatos/entradas/referencias compatibles y host objetivo; criterios T02–T04/I02 y restantes pendientes"
+      ]
+    },
+    {
+      "date": "2026-12-13",
+      "main_checked": "e90f6b76fa49a35a6b3318365f6202a39c05a5b4",
+      "branch": "feat/santi-video-orientation",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "Normalización espacial exacta de matrices de presentación preparada en módulo propio aislado. No activa admisión compartida ni cierra criterios.",
+      "checks": "38 focales y 576 perfiles contra oráculo escalar; fuente inalterada/salida contigua, giros reversibles, rechazo de matrices/reflejos/sesgos/perspectiva/traslaciones no soportadas y cotas. FFmpeg 7.1.6: primer cuadro TRAIN gris normalizado exacto en 8294400 píxeles, sin TEST. Siete parejas alternadas con mismo BGR4K: CPU mediana 10,927 vs 41,224 ms (−73,49%) frente a NumPy con copia contigua; RSS pico proceso completo 217776128 B. Suite completa 3601 aprobadas/7 omitidas (117,55s), CLI sintética 12s 300/58, Ruff, pip check y auditoría estricta del inventario completo correctos, sin inferir mejora global/neuronal.",
+      "coordination": {
+        "notes": "RES-S-ORIENTATION-20261213; utilidad propia R2 sin cambios en rutas de Miguel ni interfaces compartidas. #296 y #297 sin integrar; DEC-S-LONG-SESSION r2 aún sin respuesta de Miguel. No repetir transferencia o agenda completa; datos/TEST y 32 segmentos conservados."
+      },
+      "remaining_blockers": [
+        "Acuerdo/cotejo R3 de r2 e integración del normalizador en importador/anotador de Miguel, preservando matriz completa, reloj, segmentos y exposición",
+        "Grupos/independencia y referencias de acciones/exposición TEST todavía por adjudicar y sellar bajo custodia de Santiago antes de abrir scores; entrenamiento TRAIN/DEV de Miguel",
+        "Comparación de calidad y recursos con candidatos/entradas/referencias compatibles y host objetivo; criterios T02–T04/I02 y restantes pendientes"
+      ]
+    },
+    {
+      "date": "2026-12-14",
+      "main_checked": "21e8528864bbcb073ed32b517f6ba2736e2da91a",
+      "branch": "feat/santi-video-orientation",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "Cotejo real32/32 r2, importación técnica completa sin etiquetas/BGR, paquete privado compartido con Miguel como lector por autorización del fundador y ensamblado de evaluación original. Adjudicación/sello TEST, entrenamiento TRAIN/DEV y comparación real pendientes. Sin nuevos criterios.",
+      "checks": "32 segmentos/7632 cuadros exactos por PyAV/PhysicalVideoSource/timeline/mapa; originales inalterados. Una pasada reproduce los32 hashes de derive, recorre7632 cuadros de original frente47266 por separado, sin ahorro CPU global inferido. Gate/importador70365d5c acepta32/7632 con32 inicios, todos ambiguous, cero BGR y seis corrupciones rechazadas. 18 focales de ese head y3550/7; evaluación propia18 nuevas/54 con regresiones,3655/7 completas, CLI300/58, Ruff/pip check/auditoría estricta correctos. Paquete126627121B conservado en Drive y cotejado por tamaño/SHA-256; solo ZIP compartido con lector autorizado, referencias fuera.",
+      "coordination": {
+        "notes": "RES-S-CLOCK-REAL-20261213; r2 aceptada por Miguel 7681298386, REQ-S-PTS-ROUNDING cotejada sobre originales. Fundador confirma tres tomas independientes. TEST sigue sin adjudicación/sello ni scores; inspección visual independiente iniciada. Originales intactos; paquete técnico privado reutilizable, sin BGR masivo."
+      },
+      "remaining_blockers": [
+        "Miguel: anotación TRAIN/DEV tras acceso privado y condiciones compartidas de integración R3 restantes; cotejo de #296 recibido",
+        "Santiago: referencias TEST de acciones y exposición por adjudicar/sellar independientemente antes de scores; entrenamiento TRAIN/DEV de Miguel",
+        "Comparación de calidad y recursos con candidatos/entradas/referencias compatibles y host objetivo; criterios vigentes pendientes"
+      ]
+    },
+    {
+      "date": "2026-12-14",
+      "main_checked": "c937fe76d869d01177971cbb24e5d688385675a0",
+      "branch": "feat/santi-285-final-20261214",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "Cierre de cotejo generado #285 y composición con main vigente; V9/propuesta de evaluación verificadas, no permiso TEST ni criterio nuevo.",
+      "checks": "E2E generado independiente 1/1 (2,6s de caso;4,9s total), dos procesos, dos cierres/dos abstenciones, revisión persistente y auditoría única. Reutilizados17 focales canónicos,46.080 casos matemáticos y4 vectores de censura donde blobs exactos; sin reentrenar. Regresión de composición3689 passed/7 skipped (132,14s), CLI300/58, Ruff/pip check/auditoría estricta correctos; build/contrato/lint/Vitest17 correctos. CI vigente exigida en la PR.",
+      "coordination": {
+        "notes": "RES-S-280-CLOSE-R3-20261214; DEC-S-ACTION-CENSOR r1 exacta adoptada bilateralmente en d8fd7046, sin scores TEST. Studio300 conserva seis hallazgos y cotejo R3; corrección Windows requiere acuerdo y prueba nativa."
+      },
+      "remaining_blockers": [
+        "Candidato compatible congelado y autorización específica antes de scores TEST; censura r1 adoptada, ningún score consultado",
+        "Trazas V4 DEV y comparación independiente a igual entrada/cobertura, sin otro fit",
+        "Cotejo y correcciones R3 Studio300; garantías y validación nativa Windows; criterios oficiales pendientes"
       ]
     }
   ]

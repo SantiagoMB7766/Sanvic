@@ -291,3 +291,66 @@ def evaluate_action_trials(trials: Iterable[ActionTrial], *, iou_numerator: int 
         reports.append(report)
         groups.setdefault(trial.group, []).append(report)
     return _combine(reports), {group: _combine(v) for group,v in sorted(groups.items())}
+
+
+@dataclass(frozen=True, slots=True)
+class ActionBlock:
+    """Local evaluation trial with its exact span in the original clip."""
+
+    clip_span: Interval
+    trial: ActionTrial
+
+
+def _partition_coverage(spans: tuple[Interval, ...], edges: tuple[int, ...]) -> list[list[Interval]]:
+    rows: list[list[Interval]] = [[] for _ in edges[1:]]
+    i = 0
+    for span in spans:
+        while edges[i + 1] <= span.start_ns:
+            i += 1
+        while True:
+            origin, end = edges[i], edges[i + 1]
+            rows[i].append(Interval(max(span.start_ns, origin) - origin, min(span.end_ns, end) - origin))
+            if span.end_ns <= end:
+                break
+            i += 1
+    return rows
+
+
+def partition_action_trial(trial: ActionTrial, cuts_ns: tuple[int, ...]) -> tuple[ActionBlock, ...]:
+    """Split an r1 evaluation clip at explicit cuts, never inferred from scores.
+
+    Preserve every reference, prediction and nanosecond of exposure. A reference
+    or prediction straddling a cut requires adjudication before any partitioned
+    metrics can be published. Never split the action into artificial positives.
+    """
+    if type(trial) is not ActionTrial or type(cuts_ns) is not tuple:
+        raise ValueError('Expected an action trial and explicit cuts tuple')
+    previous = 0
+    for cut in cuts_ns:
+        if not _ns(cut) or not previous < cut < trial.duration_ns:
+            raise ValueError('Cuts must be strictly ordered inside the clip')
+        previous = cut
+    edges = (0, *cuts_ns, trial.duration_ns)
+    refs: list[list[ReferenceAction]] = [[] for _ in edges[1:]]
+    preds: list[list[PredictedAction]] = [[] for _ in edges[1:]]
+    for index, item in enumerate(trial.reference):
+        i = bisect_right(cuts_ns, item.span.start_ns)
+        origin, end = edges[i], edges[i + 1]
+        if item.span.end_ns > end:
+            raise ValueError(f'Reference index {index} crosses cut; adjudication required')
+        refs[i].append(ReferenceAction(item.label, Interval(item.span.start_ns - origin, item.span.end_ns - origin)))
+    for index, item in enumerate(trial.predicted):
+        i = bisect_right(cuts_ns, item.span.start_ns)
+        origin, end = edges[i], edges[i + 1]
+        if item.span.end_ns > end:
+            raise ValueError(f'Prediction index {index} crosses cut; adjudication required')
+        if item.confirmation_ns >= item.span.end_ns:
+            raise ValueError(f'Prediction index {index} lacks a strict exclusive end')
+        preds[i].append(PredictedAction(item.label, Interval(item.span.start_ns - origin, item.span.end_ns - origin),
+                                        item.confirmation_ns - origin))
+    reviewed = _partition_coverage(trial.reviewed, edges)
+    observed = _partition_coverage(trial.observed, edges)
+    return tuple(ActionBlock(Interval(origin, end),
+                             ActionTrial(f'{trial.session}:block:{i}', trial.group, end - origin,
+                                         tuple(reviewed[i]), tuple(observed[i]), tuple(refs[i]), tuple(preds[i])))
+                 for i, (origin, end) in enumerate(zip(edges, edges[1:])))

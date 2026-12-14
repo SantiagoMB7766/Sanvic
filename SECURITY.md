@@ -28,7 +28,7 @@ python -m pytest -q
 python -m sanvic.cli --seconds 12
 ```
 
-Ruff 0.17.6 (MIT) y pip-audit 2.10.1 (Apache-2.0) no forman parte del motor instalado normalmente. `requirements-dev.lock` fija versiones y hashes, incluidas las transitivas y las herramientas de construcción. No se resuelven dependencias nuevas al instalar el código local en modo editable. CI conserva los checks Linux 3.11/3.12 y añade una única configuración macOS 3.12 sin cámara ni descarga de pesos.
+Ruff 0.17.7 (MIT) y pip-audit 2.10.1 (Apache-2.0) no forman parte del motor instalado normalmente. `requirements-dev.lock` fija versiones y hashes, incluidas las transitivas y las herramientas de construcción. No se resuelven dependencias nuevas al instalar el código local en modo editable. CI conserva los checks Linux 3.11/3.12 y añade una única configuración macOS 3.12 sin cámara ni descarga de pesos.
 
 El backend de construcción y el extra `quality` exigen `setuptools>=84.1.0`; el extra también exige `pip>=26.2`. Los ensayos de CI detectaron vulnerabilidades conocidas en setuptools 79.0.1 del runner Python 3.11 y en pip 25.0.1 sembrado por el entorno virtual Python 3.12. El lock instala las versiones fijadas antes de construir el paquete local, sin excluir estas herramientas de la auditoría.
 
