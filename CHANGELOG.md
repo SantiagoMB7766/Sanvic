@@ -3,6 +3,10 @@
 Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificación del paquete generado desde #289.
 
 ## En desarrollo
+
+- [Studio #280](docs/STUDIO.md): consola local opt-in con perfiles generados,
+  vídeo VFR, comparación de detectores, asociación offline y verificación
+  temporal. Pendiente de cotejo R3; sin cambios en `/api/v1`.
 - #280: `tools.action_check` comprueba una versión del productor, incluidos mapa y BGR, sin repetir la importación.
 - #280: editor local de intervalos, diagnóstico y mapa 1:1, borrador recuperable, export validado y referencias de test en custodia separada.
 - #280: salto al primer hueco entre clips y aviso de espacio en la confirmación del editor.

@@ -1,0 +1,227 @@
+"""Opt-in local generated studio. No upload, camera, or user-supplied media paths."""
+
+import argparse
+import asyncio
+import json
+import os
+from pathlib import Path
+import re
+import socket
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from time import perf_counter
+
+import cv2
+from anyio import CancelScope
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.testclient import TestClient
+import uvicorn
+
+from sanvic.backend.api import create_app
+from sanvic.backend.auth import PERMISSIONS, Authenticator
+from sanvic.backend.config import Settings
+from sanvic.synthetic_alerts import synthetic_events
+from tools.studio_engine import MODELS, analyse, fixture, inventory, make_example
+
+BASE = Path(__file__).resolve().parents[1]
+
+
+async def neural(python: Path, root: Path, weights: Path) -> dict:
+    with CancelScope(shield=True):
+        child = await asyncio.create_subprocess_exec(
+            str(python), "-m", "tools.studio_dino", str(root), str(weights),
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=BASE,
+            env={**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"},
+        )
+    try:
+        output, _ = await asyncio.wait_for(child.communicate(), timeout=60)
+        if child.returncode:
+            raise ValueError("Inference unavailable")
+        return json.loads(output)
+    finally:
+        with CancelScope(shield=True):
+            if child.returncode is None:
+                try:
+                    child.kill()
+                except ProcessLookupError:
+                    pass
+                await child.wait()
+
+
+def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
+           dino: tuple[Path, Path] | None = None, example: tuple[Path, str] | None = None) -> None:
+    auth = Authenticator(settings.credentials_path)
+    available = inventory(models, root)
+    if dino and available.get("DINO") == "Replay verificado":
+        available["DINO-CPU"] = "Validar al ejecutar" if all(p.is_file() for p in dino) else "Ausente"
+    idle = asyncio.Event()
+    idle.set()
+
+    running: dict[tuple[str, str], asyncio.Event] = {}
+
+    @app.middleware("http")
+    async def local_content(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; img-src 'self' data:; media-src blob:; style-src 'self' 'unsafe-inline'; "
+            "object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+        )
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+
+    @app.post("/studio/{profile}", include_in_schema=False)
+    @app.get("/studio/{profile}", include_in_schema=False)
+    async def studio(request: Request, profile: str):
+        headers = request.headers.getlist("authorization")
+        token = headers[0].removeprefix("Bearer ") if len(headers) == 1 and headers[0].startswith("Bearer ") else ""
+        user = auth.authenticate(token)
+        if not user:
+            raise HTTPException(401)
+        if "read" not in PERMISSIONS[user.role]:
+            raise HTTPException(403)
+        if (profile == "cancel") != (request.method == "POST"):
+            raise HTTPException(405)
+        if profile == "models":
+            return {"profiles": available, "sample": example[1] if example else None}
+        job = request.headers.get("x-studio-job", "")
+        if job and not re.fullmatch("[a-f0-9-]{36}", job):
+            raise HTTPException(400)
+        key = (user.principal, job)
+        if profile == "cancel" and job:
+            if key in running:
+                running[key].set()
+            return {"requested": True}
+        if profile not in (*MODELS, "Video", "Trayectoria", "DINO") and profile not in available:
+            raise HTTPException(404)
+        speed = request.query_params.get("speed", "1")
+        if speed not in ("1", "2", "4"):
+            raise HTTPException(400)
+        if not idle.is_set():
+            # A cancelled browser may reconnect before the current CPU frame returns.
+            try:
+                await asyncio.wait_for(idle.wait(), timeout=0.5)
+            except TimeoutError:
+                raise HTTPException(409) from None
+
+        async def chunks():
+            if not idle.is_set():
+                yield b'{"error":"busy"}\n'
+                return
+            idle.clear()
+            cancel = running[key] = asyncio.Event()
+            rows = None
+            try:
+                started = perf_counter()
+                live = None
+                if profile == "DINO-CPU" and dino and root:
+                    work = asyncio.create_task(neural(dino[0], root, dino[1]))
+                    stop = asyncio.create_task(cancel.wait())
+                    try:
+                        await asyncio.wait((work, stop), return_when=asyncio.FIRST_COMPLETED)
+                        if cancel.is_set():
+                            return
+                        live = work.result()
+                    finally:
+                        with CancelScope(shield=True):
+                            stop.cancel()
+                            work.cancel()
+                            await asyncio.gather(work, stop, return_exceptions=True)
+                rows = analyse(profile, models, root, live, int(speed), example)
+                while (row := await run_in_threadpool(next, rows, None)) is not None:
+                    if cancel.is_set():
+                        return
+                    if "seconds" in row:
+                        row["seconds"] = perf_counter() - started
+                    yield (json.dumps(row, allow_nan=False) + "\n").encode()
+            except (OSError, ValueError, RuntimeError, cv2.error, KeyError, subprocess.TimeoutExpired):
+                yield b'{"error":"resource"}\n'
+            finally:
+                running.pop(key, None)
+                idle.set()
+                if rows is not None:
+                    rows.close()
+
+        return StreamingResponse(chunks(), media_type="application/x-ndjson")
+
+
+def prepare(state: Path, work: Path, root: Path | None, actions: bool,
+            dino: tuple[Path, Path] | None = None, example: bool = False) -> FastAPI:
+    credentials = work / "credentials.json"
+    tokens = json.loads(subprocess.check_output([
+        sys.executable, "-m", "sanvic.backend", "provision", "--credentials", str(credentials),
+        "--identity", "writer:ingest", "--identity", "reader:reader",
+        "--identity", "reviewer:reviewer", "--identity", "audit:admin",
+    ]))
+    contexts = ()
+    if actions:
+        # Optional local composition with #285; never import on standalone main.
+        from tools.action_dino_demo import generated
+        from sanvic.action_demo import deliver
+
+        if root is None:
+            raise ValueError("Missing canonical fixture")
+        fixture(root)
+        demo, stream = generated(root / "generated")
+        contexts = ((demo.clip, demo.context),)
+    settings = Settings(state / ("actions.db" if actions else "studio.db"), credentials,
+                        action_contexts=contexts)
+    app = create_app(settings)
+    attach(app, settings, BASE / "models/public", root, dino, make_example(work) if example else None)
+    with TestClient(app, base_url="http://127.0.0.1") as api:
+        headers = {"Authorization": "Bearer " + tokens.pop("writer"), "Content-Type": "application/json"}
+        for event in synthetic_events(2, scenario_id="studio-independent"):
+            api.post("/api/v1/events", content=event, headers=headers).raise_for_status()
+        if actions:
+            def post(event) -> int:
+                response = api.post("/api/v1/action-events", json=event.model_dump(), headers=headers)
+                response.raise_for_status()
+                return response.status_code
+
+            deliver(stream, post, demo=demo)
+    access = work / "access.json"
+    with access.open("x", encoding="utf-8") as file:
+        json.dump(tokens, file, indent=2)
+    app.mount("/", StaticFiles(directory=BASE / "frontend/dist", html=True))
+    return app
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--generated", type=Path, help="Canonical generated #288 run directory")
+    parser.add_argument("--actions", action="store_true", help="Requires local #285 composition")
+    parser.add_argument("--example", action="store_true", help="Encode the sign to a temporary VFR MKV with PyAV")
+    parser.add_argument("--dino", type=Path, nargs=2, metavar=("PYTHON", "WEIGHTS"),
+                        help="Trusted local offline neural environment and pinned safetensors")
+    args = parser.parse_args()
+    if os.name != "posix":
+        parser.error("Se requiere un directorio privado POSIX.")
+    os.umask(0o077)
+    state = Path.home() / ".sanvic-studio"
+    state.mkdir(mode=0o700, exist_ok=True)
+    if state.is_symlink() or state.stat().st_uid != os.getuid() or state.stat().st_mode & 0o077:
+        parser.error("Se requiere estado privado propio (0700).")
+    if not (BASE / "frontend/dist/index.html").is_file():
+        parser.error("Ejecuta npm --prefix frontend run build.")
+    with TemporaryDirectory(dir=state) as work, socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        try:
+            app = prepare(state, Path(work), args.generated, args.actions, args.dino, args.example)
+        except (ImportError, OSError, ValueError, subprocess.TimeoutExpired):
+            parser.error("Comprueba los recursos generados y la composición opcional #285.")
+        print(f"Acceso local: {work}/access.json")
+        print(f"http://127.0.0.1:{sock.getsockname()[1]}/?studio=1&actions={int(args.actions)}", flush=True)
+        if args.example:
+            print(f"Vídeo generado VFR: {work}/signal.mkv", flush=True)
+        config = uvicorn.Config(app, proxy_headers=False, access_log=False, server_header=False)
+        try:
+            uvicorn.Server(config).run(sockets=[sock])
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()

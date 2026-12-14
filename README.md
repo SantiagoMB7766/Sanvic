@@ -1,5 +1,9 @@
 # Sanvic
 
+[Studio #280 · reproductor, inferencia CPU y revisión generada](docs/STUDIO.md)
+— borrador local opt-in: con el entorno de desarrollo y la consola compilada,
+`.venv/bin/python -m tools.studio`. Sin datos privados ni pesos incluidos.
+
 [Demo de acciones #280: arranque, anotación, recuperación y entrega generada](docs/ACTION_RUN.md) · checkouts experimentales separados.
 
 Prototipo de visión artificial local para investigar acontecimientos observables en vídeo. Proyecto empresarial y base de investigación del TFG de Matemáticas e Ingeniería de Software.

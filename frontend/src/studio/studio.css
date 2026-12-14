@@ -1,0 +1,36 @@
+.studio { font-size: .88rem; line-height: 1.55; overflow-wrap: anywhere; }
+.studio h1, .studio h2 { margin: .45rem 0; }
+.studio section, .studio details, .sv-empty { padding: 1rem; }
+.studio details { border-bottom: 1px solid var(--border); }
+.studio summary { cursor: pointer; font-weight: 650; }
+.studio p:not(.eyebrow), .studio small, .sv-tools span { color: var(--muted); }
+.studio button:not(.primary), .studio select, .studio input:not([type=checkbox]) {
+  background: #19263d; border: 1px solid #354969; border-radius: .45rem; color: #eef3ff;
+  padding: .45rem .65rem; max-width: 100%; font-size: .82rem;
+}
+.studio button:hover:not(:disabled), .studio button[aria-pressed=true] { background: #214780; }
+.studio svg:not(.sv-boxes) { width: 18px; height: 18px; }
+.studio video { width: 100%; max-height: 60vh; }
+.sv-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .8rem 0; }
+.sv-player:fullscreen { overflow: auto; }
+.sv-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(255px,29%); }
+.sv-grid section { border-left: 1px solid var(--border); }
+.sv-grid input[placeholder] { width: 100%; }
+.sv-player .sv-tools, .sv-track, .sv-foot { padding: .6rem 1rem; }
+.sv-stage { background: #050913; display: grid; place-items: center; overflow: hidden; }
+.sv-stage > div { width: min(100%,52vh); position: relative; aspect-ratio: 1; }
+.sv-player:fullscreen .sv-stage > div { width: min(100%,70vh); }
+.sv-stage img, .sv-stage svg { position: absolute; width: 100%; height: 100%; inset: 0; }
+.sv-list { display: grid; max-height: 225px; overflow: auto; gap: .3rem; }
+.sv-list button { text-align: left; }
+.sv-list code { margin-right: .55rem; color: #accdff; }
+.sv-track input { width: 100%; accent-color: var(--blue); }
+.sv-track div { display: flex; gap: 1px; }
+.studio .sv-track button { flex: 1; padding: 0; min-width: 0; height: 19px; border-radius: 2px; border: 0; }
+.studio .sv-track .seen { background: #4a87e2; }
+.studio .sv-track .gap { background: #ffbf60; }
+.studio .sv-track .closed { background: #40cda1; }
+.studio .sv-track button[aria-pressed=true] { outline: 2px solid white; z-index: 1; }
+.sv-foot, .sv-track p { font-size: .76rem; margin-top: .5rem; }
+.sv-evidence { margin: .6rem 0; padding: .6rem; border-left: 3px solid #40cda1; background: #0e1626; font-size: .79rem; }
+@media (max-width: 1000px) { .sv-grid { grid-template-columns: minmax(0,1fr); } .workspace-body:has(.studio) { min-width: 0; } }
