@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-M-MVP16 ampliación Miguel** a96d7f0 sin delta desde reserva, #280 misma base/rama: tools/studio_local.py y sanvic/offline_video_orientation.py solo diferir import cv2 para proceso PyAV en dibujo sin giro. Cotejar igualdad BGR/PTS y regresión histórica, sin cambiar orientación.
+
 - **RES-M-MVP16 activa · Miguel #280 R3**. 0bd7593 ambas completas, main 99c3ae2; feat/miguel-mvp16 sobre #316 7e0485b por dependencia. Solo lectura #313–316, rerun frontend y guía de composición. Inventario local Y16 y 40 por metadatos, Y17 aparte; tools/mvp16*, tests/test_mvp16*, frontend/src/*Mvp16*, docs/MVP16.md, docs/decisions/MVP16.md, README y CHANGELOG. Experimentos aislados: revisión ciega sin medios reales, persistencia/reanudación por segmentos generados con equivalencia exacta y retirada, procesos BGR/PTS, banco de oclusión y coste CPU/MPS sintéticos, visor sin activar. Sin TEST, transferencias, cambios algorítmicos, contratos compartidos, activación ni merge. Acuerdo y cotejo antes de integrar.
 
 - **RES-M-MVP15 liberada (incluidas ampliaciones locales) · Miguel**. Main 99c3ae2; acf5963 ambas completas 1053550 bytes, 1c448a7 igualdad remota, registros #280/C14/Y16/#314–316. [Informe #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7716095835). Sin merge.
