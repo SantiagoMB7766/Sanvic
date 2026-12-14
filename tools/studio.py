@@ -29,7 +29,7 @@ from sanvic.backend.auth import PERMISSIONS, Authenticator
 from sanvic.backend.config import Settings
 from sanvic.synthetic_alerts import synthetic_events
 from tools.studio_engine import MODELS, analyse, fixture, inventory, make_example
-from tools import studio_history, studio_local
+from tools import studio_history, studio_import, studio_local
 
 BASE = Path(__file__).resolve().parents[1]
 
@@ -115,10 +115,14 @@ async def generated_v4(dino: tuple[Path, Path], script: Path, base: str,
 
 def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
            dino: tuple[Path, Path] | None = None, example: tuple[Path, str] | None = None,
-           v4: Path | None = None, writer: str | None = None, demo_events: list | None = None) -> None:
+           v4: Path | None = None, writer: str | None = None, demo_events: list | None = None,
+           *, rehearse_import: bool = False) -> None:
     auth = Authenticator(settings.credentials_path)
     available = inventory(models, root)
     workspace = settings.credentials_path.parent
+    examples = studio_import.catalog(workspace) if rehearse_import else {}
+    used_imports: set[tuple[str, str]] = set()
+    cleanup_failed = False
     catalog = studio_local.drawing_catalog(workspace) if v4 and v4.name == "visual_adapter.py" else {}
     drawing = catalog[50].previews[0] if catalog else studio_local.preview() if v4 else None
     extended = catalog[265].previews if catalog else None
@@ -140,10 +144,12 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
 
     @app.middleware("http")
     async def local_content(request: Request, call_next):
-        # Bodyless resume has one receiver. Keep the outer ASGI channel so
+        # Bodyless resume and preparation each have one receiver. Keep the outer ASGI channel so
         # nested BaseHTTPMiddleware task groups cannot delay an already
         # queued disconnect until after the first internal POST.
-        if request.method == "POST" and request.url.path.startswith("/studio/resume-"):
+        if request.method == "POST" and (
+            request.url.path.startswith("/studio/resume-") or request.url.path == "/studio/prepare"
+        ):
             request.state.resume_receive = request.receive
         response = await call_next(request)
         response.headers["Content-Security-Policy"] = (
@@ -157,6 +163,7 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
     @app.post("/studio/{profile}", include_in_schema=False)
     @app.get("/studio/{profile}", include_in_schema=False)
     async def studio(request: Request, profile: str):
+        nonlocal cleanup_failed
         headers = request.headers.getlist("authorization")
         token = headers[0].removeprefix("Bearer ") if len(headers) == 1 and headers[0].startswith("Bearer ") else ""
         user = auth.authenticate(token)
@@ -164,7 +171,7 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             raise HTTPException(401)
         if "read" not in PERMISSIONS[user.role]:
             raise HTTPException(403)
-        if (profile in ("cancel", "V4") or profile.startswith(("revoke-", "resume-"))) != (request.method == "POST"):
+        if (profile in ("cancel", "V4", "prepare") or profile.startswith(("revoke-", "resume-"))) != (request.method == "POST"):
             raise HTTPException(405)
         enabled = bool(v4 and dino and writer and user.role == "reviewer")
 
@@ -187,6 +194,8 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
 
         if profile == "models":
             result = {"profiles": available, "sample": example[1] if example else None}
+            if examples and user.role == "reviewer":
+                result["imports"] = [entry.summary() for entry in examples.values()]
             if enabled:
                 result.update(profiles={**available, "V4": "Validar al ejecutar"}, drawing=drawing, extended=extended)
                 result["drawings"] = {count: entry.original for count, entry in catalog.items()}
@@ -238,15 +247,92 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
         job = jobs[0] if jobs else ""
         if (profile == "V4" or profile.startswith("resume-")) and not enabled:
             raise HTTPException(403)
-        if (jobs or profile in ("V4", "cancel") or profile.startswith("resume-")) and (
+        if (jobs or profile in ("V4", "cancel", "prepare") or profile.startswith("resume-")) and (
             len(jobs) != 1 or not re.fullmatch("[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}", job)
         ):
             raise HTTPException(400)
         key = (user.principal, job)
+
+        async def watch_connection(ready, signal):
+            # Event.set does not yield. Drain queued messages before the
+            # first operation, then wait for a live socket to disconnect.
+            try:
+                ready.set()
+                while (await request.state.resume_receive())["type"] != "http.disconnect":
+                    pass
+            finally:
+                signal.set()
+
         if profile == "cancel":
             if key in running:
                 running[key].set()
+            if examples and user.role == "reviewer" and request.headers.get("x-studio-purpose") == "prepare-generated":
+                if len(used_imports) < 1024:
+                    used_imports.add(key)
             return {"requested": True}
+        if profile == "prepare":
+            if user.role != "reviewer" or not examples:
+                raise HTTPException(403)
+            sources = request.headers.getlist("x-generated-source")
+            if (len(sources) != 1 or sources[0] not in examples
+                    or request.headers.getlist("x-studio-purpose") != ["prepare-generated"]
+                    or request.headers.get("content-length", "0") != "0" or "transfer-encoding" in request.headers):
+                raise HTTPException(403)
+            if cleanup_failed:
+                raise HTTPException(503)
+            if key in used_imports or len(used_imports) >= 1024:
+                raise HTTPException(403)
+            if not idle.is_set():
+                raise HTTPException(409)
+            used_imports.add(key)
+            entry = examples[sources[0]]
+            grant = studio_local.DrawingGrant(entry.digest, monotonic()+60, principal=user.principal)
+            idle.clear()
+            cancel = running[key] = asyncio.Event()
+            ready = asyncio.Event()
+            watcher = asyncio.create_task(watch_connection(ready, cancel))
+            temp = None
+
+            def check_access():
+                if cancel.is_set() or auth.authenticate(token) != user or monotonic() >= grant.expires:
+                    raise HTTPException(403)
+
+            try:
+                await ready.wait()
+                check_access()
+                with TemporaryDirectory(dir=workspace) as temp:
+                    entry.stage(Path(temp), grant, user.principal)
+                    check_access()
+                    work = asyncio.create_task(worker(Path(sys.executable), [
+                        "-m", "tools.studio_import", temp, str(entry.count), entry.digest]))
+                    stop = asyncio.create_task(cancel.wait())
+                    try:
+                        while not work.done():
+                            check_access()
+                            await asyncio.wait((work, stop), timeout=max(0, min(
+                                0.5, grant.expires-monotonic(), user.expires_at_s-time())),
+                                return_when=asyncio.FIRST_COMPLETED)
+                        check_access()
+                        result = work.result()
+                        entry.verify()
+                    finally:
+                        with CancelScope(shield=True):
+                            stop.cancel()
+                            work.cancel()
+                            await asyncio.gather(work, stop, return_exceptions=True)
+                check_access()
+                return result
+            except (OSError, ValueError, RuntimeError, TimeoutError, asyncio.TimeoutError):
+                raise HTTPException(422) from None
+            finally:
+                # Never reuse the preparation service after incomplete cleanup.
+                if temp is not None and os.path.lexists(temp):
+                    cleanup_failed = True
+                running.pop(key, None)
+                watcher.cancel()
+                with CancelScope(shield=True):
+                    await asyncio.gather(watcher, return_exceptions=True)
+                idle.set()
         if profile.startswith("resume-"):
             match = re.fullmatch(r"resume-([1-9][0-9]{0,17})-([0-9a-f]{64})", profile)
             if not match:
@@ -257,16 +343,6 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             cancel = running[key] = asyncio.Event()
 
             ready = asyncio.Event()
-
-            async def monitor():
-                # Event.set does not yield. Drain immediately available ASGI
-                # messages before the sender resumes, or yield on a live socket.
-                try:
-                    ready.set()
-                    while (await request.state.resume_receive())["type"] != "http.disconnect":
-                        pass
-                finally:
-                    cancel.set()
 
             watcher = None
             try:
@@ -287,7 +363,7 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                 events = studio_local.closures(data, data["base"])
                 if [e.event_id for e in events] != data["events"]:
                     raise ValueError("Incompatible analysis")
-                watcher = asyncio.create_task(monitor())
+                watcher = asyncio.create_task(watch_connection(ready, cancel))
                 await ready.wait()
                 return {"delivered": await submit(events, run, cancel)}
             except (ValueError, KeyError, OSError, sqlite3.Error):
@@ -392,7 +468,8 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
 
 
 def prepare(state: Path, work: Path, root: Path | None, actions: bool,
-            dino: tuple[Path, Path] | None = None, example: bool = False, v4: Path | None = None) -> FastAPI:
+            dino: tuple[Path, Path] | None = None, example: bool = False, v4: Path | None = None,
+            *, rehearse_import: bool = False) -> FastAPI:
     credentials = work / "credentials.json"
     tokens = json.loads(subprocess.check_output([
         sys.executable, "-m", "sanvic.backend", "provision", "--credentials", str(credentials),
@@ -421,7 +498,7 @@ def prepare(state: Path, work: Path, root: Path | None, actions: bool,
     app = create_app(settings)
     demo_events = []
     attach(app, settings, BASE / "models/public", root, dino, make_example(work) if example else None,
-           v4, tokens["writer"] if v4 else None, demo_events)
+           v4, tokens["writer"] if v4 else None, demo_events, rehearse_import=rehearse_import)
     with TestClient(app, base_url="http://127.0.0.1") as api:
         headers = {"Authorization": "Bearer " + tokens.pop("writer"), "Content-Type": "application/json"}
         for event in synthetic_events(2, scenario_id="studio-independent"):
@@ -443,6 +520,7 @@ def prepare(state: Path, work: Path, root: Path | None, actions: bool,
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rehearse-import", action="store_true", help="Prepare generated long videos only")
     parser.add_argument("--open-local", action="store_true", help="Open browser and reveal access file on macOS")
     parser.add_argument("--generated", type=Path, help="Canonical generated #288 run directory")
     parser.add_argument("--actions", action="store_true", help="Enable the #285 view with the canonical generated fixture")
@@ -464,7 +542,7 @@ def main() -> None:
         sock.bind(("127.0.0.1", 0))
         try:
             app = prepare(state, Path(work), args.generated, args.actions, args.dino, args.example,
-                          args.generated_v4_worker)
+                          args.generated_v4_worker, rehearse_import=args.rehearse_import)
         except (ImportError, OSError, ValueError, subprocess.TimeoutExpired):
             parser.error("Comprueba los recursos generados y la composición opcional #285.")
         # Queue the first connection even if the browser opens before ASGI startup.

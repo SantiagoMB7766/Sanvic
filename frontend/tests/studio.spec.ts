@@ -182,3 +182,53 @@ test('estudio local: reproducción, límites, teclado e historial sin pesos', as
     rmSync(home, { recursive: true, force: true })
   }
 })
+
+test('preparación local con PyAV · permiso por vídeo, segmentos y retirada', async ({ page }) => {
+  test.skip(process.env.SANVIC_IMPORT_REHEARSAL !== '1' || process.platform === 'win32', 'Requiere PyAV local y POSIX')
+  test.setTimeout(60000)
+  const home = mkdtempSync(join(tmpdir(), 'studio-preparation-'))
+  const child = spawn(process.env.SANVIC_PYTHON ?? resolve('..', '.venv/bin/python'),
+    ['-m', 'tools.studio', '--rehearse-import'],
+    { cwd: resolve('..'), env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'inherit'] })
+  try {
+    const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
+    const access = (await lines.next()).value?.replace('Acceso local: ', '')
+    const url = (await lines.next()).value
+    if (!access || !url) throw Error('No arrancó Studio')
+    await page.goto(url)
+    await page.locator('input[accept=".json"]').setInputFiles(access)
+    const approve = page.getByLabel('Autorizar una preparación')
+    const submit = page.getByRole('button', { name: 'Preparar segmentos' })
+    const select = page.getByLabel('Vídeo de ensayo')
+    await expect(submit).toBeDisabled()
+    await approve.check()
+    await select.selectOption('1')
+    await expect(approve).not.toBeChecked()
+    await expect(submit).toBeDisabled()
+    await approve.check()
+    const first = page.waitForRequest('**/studio/prepare?*')
+    await submit.click()
+    const request = await first
+    expect(request.postData()).toBeNull()
+    const cancel = page.waitForRequest('**/studio/cancel')
+    await page.getByText('Retirar permiso y cancelar').click()
+    expect((await cancel).headers()['x-studio-job']).toBe(request.headers()['x-studio-job'])
+    await expect(submit).toBeDisabled()
+    await select.selectOption('0')
+    await approve.check()
+    await submit.click()
+    await expect(page.getByText(/Preparación verificada · 600 cuadros · 3 segmentos/)).toBeVisible({ timeout: 20000 })
+    await expect(page.getByText(/Cuadros 512–599/)).toBeVisible()
+    await expect(approve).not.toBeChecked()
+    await expect(submit).toBeDisabled()
+    await page.setViewportSize({ width: 390, height: 844 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) {
+      const done = once(child, 'exit')
+      child.kill('SIGINT')
+      await done
+    }
+    rmSync(home, { recursive: true, force: true })
+  }
+})

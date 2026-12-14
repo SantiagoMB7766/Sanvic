@@ -262,6 +262,50 @@ POSIX autorizada, auditoría y recuperación de residuos tras caída abrupta,
 navegación global y reanclaje por segmentos, cadena de origen y paridad del
 extractor completo. Sin TEST ni habilitación privada.
 
+## Preparación temporal de vídeos generados
+
+Con el entorno de desarrollo, PyAV 19.1.0, POSIX y la consola compilada, ejecuta desde la raíz en macOS
+
+```bash
+.venv/bin/python -m tools.studio --rehearse-import --open-local
+```
+
+En Linux omite `--open-local`. Elige **Revisión** y usa el archivo de acceso
+de la sesión. En **Analizar vídeo** abre **Preparar un vídeo largo**, elige
+un dibujo y autoriza una preparación. El cambio de vídeo borra la autorización.
+Al terminar, compara los índices y los tiempos del primero y último cuadro
+de cada tramo. Para 600 cuadros son 256 + 256 + 88, para 1500 son cinco
+tramos de 256 y uno de 220. A 25 Hz quedan fuera de evaluación 40 ms por
+unión y 40 ms de cola. Son tiempos de reproducción, sin etiquetas de acciones.
+
+El servidor crea los ejemplos al arrancar en la carpeta privada de sesión.
+La opción está apagada por defecto. El navegador recibe el catálogo con el
+rol reviewer. Solo solicita una huella del catálogo con finalidad fija y
+UUIDv4. El endpoint de preparación no recibe rutas, archivos ni pesos.
+La operación queda ligada al principal y al contenido, con vigencia máxima de
+60 s y límite de 1024 identificadores consumidos o cancelados por sesión de
+servidor. Al agotarlos, reinicia Studio. La retirada afecta al trabajo en curso.
+Una nueva preparación requiere otra autorización. La sesión comparte el
+turno de procesamiento con los análisis y la recuperación.
+
+Una copia verificada alimenta un proceso local que contrasta los mapas, la
+geometría, los PTS y las huellas, manteniendo un derivado a la vez. El tamaño
+mostrado corresponde al MP4 del tramo mayor. El tiempo cubre la comprobación
+del hijo, sin arranque ni copia inicial. La respuesta contiene solo métricas
+y tiempos. Se eliminan los temporales antes de devolver resultados. Si falla
+la limpieza y persiste el directorio, se bloquean nuevas preparaciones hasta
+reiniciar. Los dos originales generados se conservan hasta cerrar la sesión
+del lanzador. No se escribe en el historial V4.
+
+El ensayo no concede acceso a material privado. No implementa todavía la
+autorización externa por titular y medio, auditoría persistente de permisos,
+admisión de fuentes reales, NTFS ni inferencia neuronal en estos segmentos.
+Se conserva la validación independiente de DEC-M-STUDIO-LOCAL r2.
+
+Con PyAV, ejecutar `python -m pytest -q tests/test_studio_import.py`.
+Para la prueba de navegador, usar `SANVIC_IMPORT_REHEARSAL=1` al ejecutar
+Playwright con Studio compilado y el intérprete local en `SANVIC_PYTHON`.
+
 ## Caducidad de la sesión en el laboratorio generado
 
 Tras la espera por el turno se valida de nuevo la credencial antes de comenzar.

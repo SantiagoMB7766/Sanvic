@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { ImportPanel, type Example } from './ImportPanel'
 import { Player } from './Player'
 import { LibraryView } from './Evidence'
 import { collect } from './stream'
@@ -92,6 +93,8 @@ function Preview({ active }: { active: boolean }) {
 }
 
 export function Studio({ active, request }: Props) {
+  const [examples, setExamples] = useState<Example[]>([])
+  const [preparing, setPreparing] = useState(false)
   const [models, setModels] = useState<Record<string, string>>({})
   const [sample, setSample] = useState<string>()
   const [drawing, setDrawing] = useState<string>()
@@ -123,6 +126,7 @@ export function Studio({ active, request }: Props) {
       if (controller.signal.aborted) return
       if (!data.profiles) throw new Error('Servicio de estudio no disponible')
       setModels(data.profiles)
+      setExamples(data.imports ?? [])
       setSample(data.sample)
       setDrawing(data.drawing)
       setDrawings(data.drawings)
@@ -162,6 +166,8 @@ export function Studio({ active, request }: Props) {
   return <div hidden={!active} className="studio">
     <p className="eyebrow">Laboratorio local · demostración generada</p>
     <h1>Analizar vídeo</h1>
+    {active && examples.length > 0 && <ImportPanel examples={examples} request={request}
+      busy={busy} onBusy={setPreparing} />}
     {!busy && (sample || models.AVI || models.DINO === 'Replay verificado') && <GeneratedFile sample={sample}
       drawings={drawings} choose={count => {
         setBase(undefined); reanchor(undefined); authorize(false); expand(count === 265)
@@ -183,7 +189,7 @@ export function Studio({ active, request }: Props) {
         {[1,2,4].map(v => <option value={v} key={v}>Fuente ×{v}</option>)}
       </select>}
       {busy ? <button onClick={() => current.current?.abort()}>Cancelar</button> :
-        <button className="button primary" disabled={profile === 'V4' && (!base || !allowed || (long && !second))} onClick={start}>
+        <button className="button primary" disabled={preparing || (profile === 'V4' && (!base || !allowed || (long && !second)))} onClick={start}>
           {profile === 'V4' ? 'Analizar y guardar cierres generados' : 'Analizar'}</button>}
       <span role="status">{status}</span>
       {busy && <progress aria-label="Procesamiento" max="100" value={percent || undefined} />}

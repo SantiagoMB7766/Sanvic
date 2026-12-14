@@ -1,0 +1,170 @@
+"""Generated-only acceptance checks for local preparation."""
+import asyncio
+import os
+from pathlib import Path
+import uuid
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("av")
+from fastapi.testclient import TestClient
+from tools import studio
+
+pytestmark = pytest.mark.skipif(os.name != "posix", reason="POSIX workspace")
+
+
+@pytest.fixture
+def lab(tmp_path):
+    import json
+    work = tmp_path / "session"
+    work.mkdir(mode=0o700)
+    from sanvic.backend.auth import new_credential
+
+    tokens, records = {}, []
+    for role in ("reader", "reviewer"):
+        tokens[role], c = new_credential(role, role, 600)
+        records.append({**c.model_dump(), "token_sha256": c.token_sha256.get_secret_value()})
+    credentials = work / "credentials.json"
+    credentials.write_text(json.dumps(records))
+    settings = studio.Settings(tmp_path / "studio.db", credentials)
+    app = studio.create_app(settings)
+    studio.attach(app, settings, tmp_path, None, rehearse_import=True)
+    with TestClient(app, base_url="http://127.0.0.1") as api:
+        api.headers["Authorization"] = "Bearer " + tokens["reviewer"]
+        yield api, work, tokens
+
+
+def permission(example):
+    return {"X-Studio-Job": str(uuid.uuid4()), "X-Generated-Source": example["digest"],
+            "X-Studio-Purpose": "prepare-generated"}
+
+
+def test_preparation_preserves_pts_without_history(lab):
+    api, work, tokens = lab
+    examples = api.get("/studio/models").json()["imports"]
+    assert [row["count"] for row in examples] == [600, 1500]
+    for entry in examples:
+        headers = permission(entry)
+        before = set(work.iterdir())
+        response = api.post("/studio/prepare", headers=headers)
+        assert response.status_code == 200, response.text
+        result = response.json()
+        assert result["count"] == entry["count"]
+        assert len(result["segments"]) == entry["segments"]
+        assert result["excludedNs"] == str(entry["segments"]*40_000_000)
+        n = 0
+        for part in result["segments"]:
+            assert part["first"] == n and part["start"] == str(n*40_000_000)
+            assert 0 < part["count"] <= 256
+            n += part["count"]
+            assert part["last"] == str((n-1)*40_000_000)
+        assert n == entry["count"]
+        assert set(work.iterdir()) == before
+        assert api.post("/studio/prepare", headers=headers).status_code == 403
+    assert not list(work.parent.glob("*.drawings.db"))
+
+
+def test_reject_wrong_grant_and_substitution(lab):
+    api, work, tokens = lab
+    entry = api.get("/studio/models").json()["imports"][0]
+    h = permission(entry)
+    reader = {"Authorization": "Bearer " + tokens["reader"]}
+    assert "imports" not in api.get("/studio/models", headers=reader).json()
+    assert api.post("/studio/prepare", headers={**h, **reader}).status_code == 403
+    assert api.get("/studio/prepare", headers=h).status_code == 405
+    assert api.post("/studio/prepare").status_code == 400
+    assert api.post("/studio/prepare", headers=h, content=b"untrusted").status_code == 403
+    for name, value in [("X-Studio-Purpose", "private"), ("X-Generated-Source", "a"*64)]:
+        assert api.post("/studio/prepare", headers={**h, name: value}).status_code == 403
+        assert api.post("/studio/prepare", headers=[*h.items(), (name, value)]).status_code == 403
+    assert api.post("/studio/cancel", headers=h).status_code == 200
+    assert api.post("/studio/prepare", headers=h).status_code == 403
+    source = work / "ensayo-600.mp4"
+    source.rename(work / "old")
+    source.symlink_to(work / "old")
+    assert api.post("/studio/prepare", headers=permission(entry)).status_code == 422
+    source.unlink()
+    source.write_bytes((work / "old").read_bytes())
+    source.chmod(0o600)
+    assert api.post("/studio/prepare", headers=permission(entry)).status_code == 422
+
+
+def test_revocation_is_scoped_and_cleanup_precedes_reuse(lab, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    api, work, tokens = lab
+    entry = api.get("/studio/models").json()["imports"][0]
+    h = permission(entry)
+    started, stopped = Event(), Event()
+
+    async def hold(python, args):
+        assert (Path(args[2]) / "verified.mp4").exists()
+        started.set()
+        try:
+            await asyncio.sleep(6)
+        finally:
+            stopped.set()
+
+    before = set(work.iterdir())
+    with monkeypatch.context() as patch, ThreadPoolExecutor(1) as pool:
+        patch.setattr(studio, "worker", hold)
+        job = pool.submit(api.post, "/studio/prepare", headers=h)
+        assert started.wait(4)
+        assert api.post("/studio/cancel", headers={**h, "Authorization": "Bearer "+tokens["reader"]}).is_success
+        assert api.post("/studio/prepare", headers=permission(entry)).status_code == 409
+        assert not stopped.is_set()
+        assert api.post("/studio/cancel", headers=h).is_success
+        assert job.result(timeout=3).status_code == 403
+        assert stopped.is_set() and set(work.iterdir()) == before
+    assert api.get("/studio/Video").is_success
+
+
+def test_expired_permission_stops_before_reading_media(lab, monkeypatch):
+    api, work, _ = lab
+    entry = api.get("/studio/models").json()["imports"][0]
+    before = set(work.iterdir())
+    ticks = iter((0., 61.))
+    monkeypatch.setattr(studio, "monotonic", lambda: next(ticks))
+    monkeypatch.setattr(studio.studio_import.Example, "stage", lambda *_: pytest.fail("expired grant"))
+    assert api.post("/studio/prepare", headers=permission(entry)).status_code == 403
+    assert set(work.iterdir()) == before
+
+
+def test_rehearsal_off_by_default(tmp_path):
+    import json
+    from sanvic.backend.auth import new_credential
+
+    token, c = new_credential("reviewer", "reviewer", 600)
+    credentials = tmp_path / "credentials.json"
+    credentials.write_text(json.dumps([{**c.model_dump(), "token_sha256": c.token_sha256.get_secret_value()}]))
+    settings = studio.Settings(tmp_path / "studio.db", credentials)
+    app = studio.create_app(settings)
+    studio.attach(app, settings, tmp_path, None)
+    with TestClient(app, base_url="http://127.0.0.1") as api:
+        api.headers["Authorization"] = "Bearer " + token
+        assert "imports" not in api.get("/studio/models").json()
+        assert api.post("/studio/prepare", headers=permission({"digest": "a"*64})).status_code == 403
+
+
+def test_cleanup_failure_blocks_next_preparation(lab, monkeypatch):
+    from contextlib import contextmanager
+    api, work, _ = lab
+    entry = api.get("/studio/models").json()["imports"][0]
+
+    @contextmanager
+    def incomplete(*, dir):
+        path = Path(dir) / "unfinished"
+        path.mkdir(mode=0o700)
+        yield str(path)
+        raise OSError("cleanup failed")
+
+    async def computed(*args):
+        return {"count": 600}
+
+    monkeypatch.setattr(studio, "TemporaryDirectory", incomplete)
+    monkeypatch.setattr(studio, "worker", computed)
+    assert api.post("/studio/prepare", headers=permission(entry)).status_code == 422
+    assert (work / "unfinished").exists()
+    assert api.post("/studio/prepare", headers=permission(entry)).status_code == 503
