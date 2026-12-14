@@ -1,0 +1,184 @@
+import { expect, test } from '@playwright/test'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { createInterface } from 'node:readline'
+
+test('V4 local opcional · reanclaje, evidencia y recuperación tras terminación', async ({ page }) => {
+  const { SANVIC_DRAWING_ADAPTER, SANVIC_GENERATED_ROOT, SANVIC_NEURAL_PYTHON, SANVIC_DINO_WEIGHTS } = process.env
+  test.skip(!SANVIC_DRAWING_ADAPTER, 'Requiere recursos locales verificados')
+  test.setTimeout(120000)
+  const home = mkdtempSync(join(tmpdir(), 'studio-visual-'))
+  const errors: string[] = []
+  page.on('pageerror', e => errors.push(e.name))
+  try {
+    for (const first of [true, false]) {
+      const child = spawn(process.env.SANVIC_PYTHON ?? resolve('..', '.venv/bin/python'), ['-m', 'tools.studio',
+        '--example', '--actions', '--generated', SANVIC_GENERATED_ROOT!, '--dino', SANVIC_NEURAL_PYTHON!,
+        SANVIC_DINO_WEIGHTS!, '--generated-v4-worker', SANVIC_DRAWING_ADAPTER!],
+      { cwd: resolve('..'), env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'inherit'] })
+      try {
+        const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
+        const access = (await lines.next()).value?.replace('Acceso local: ', '')
+        const url = (await lines.next()).value
+        if (!access || !url) throw Error('No arrancó Studio')
+        await page.goto(url)
+        await page.locator('input[accept=".json"]').setInputFiles(access)
+        if (first) {
+          const denied = await page.request.post(new URL('/studio/V4', url).href, { headers: {
+            Authorization: `Bearer ${JSON.parse(readFileSync(access, 'utf8')).reviewer}`,
+            'X-Studio-Job': crypto.randomUUID(),
+            'X-Generated-Base': '90,200', 'X-Generated-Source': '0'.repeat(64),
+          } })
+          expect(denied.status()).toBe(403)
+          await page.getByText(/Seleccionar vídeo generado/).click()
+          await page.getByLabel('Vídeo generado', { exact: true }).setInputFiles({
+            name: 'dibujo-265.mp4', mimeType: 'video/mp4', buffer: Buffer.from('alterado'),
+          })
+          await expect(page.getByText(/Archivo distinto/)).toBeVisible()
+          const bytes = Array.from(readFileSync(join(dirname(access),'dibujo-265.mp4')))
+          await page.getByText(/Seleccionar vídeo generado/).evaluate((target, bytes) => {
+            const transfer = new DataTransfer()
+            transfer.items.add(new File([Uint8Array.from(bytes)], 'ejemplo.mp4', { type: 'video/mp4' }))
+            target.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true }))
+          }, bytes)
+          await expect(page.getByLabel('Ensayo largo')).toBeChecked()
+          await page.getByAltText('Base del dibujo generado').click({ position: { x: 90, y: 200 } })
+          await expect(page.getByLabel('Autorizar este ensayo')).toBeDisabled()
+          const submit = page.getByText('Analizar y guardar cierres generados')
+          await expect(submit).toBeDisabled()
+          await page.getByAltText('Reanclaje del dibujo').click({ position: { x: 90, y: 188 } })
+          await page.getByLabel('Autorizar este ensayo').check()
+          await page.getByAltText('Reanclaje del dibujo').click({ position: { x: 90, y: 188 } })
+          await expect(submit).toBeDisabled()
+          await page.getByLabel('Autorizar este ensayo').check()
+          await submit.click()
+          await expect(page.getByText('Análisis completado.')).toBeVisible({ timeout: 60000 })
+          await expect(page.getByText(/Monitor · V4 · 265 cuadros/)).toBeVisible()
+          await expect(page.getByText(/^10 cierres · \d+ abstenciones del productor/)).toBeVisible()
+        }
+        await expect(page.getByText(/Historial local V4 · 1 análisis/)).toBeVisible()
+        await page.getByRole('button', { name: 'Acciones observables' }).click()
+        await expect(page.getByText(/Total · 12 acciones/)).toBeVisible()
+        await page.getByLabel('Fuente', { exact: true }).selectOption({ label: '5f9158c6eb86' })
+        await expect(page.getByText(/^Con filtros · 10 acciones/)).toBeVisible()
+        await expect(page.getByText(/Total · 12 acciones/)).toBeVisible()
+        await page.getByLabel('Fuente', { exact: true }).selectOption('')
+        const article = page.getByRole('article').filter({ hasText: 'fuente 5f9158c6eb86' }).first()
+        await expect(article.getByText('Preparar decisión')).toHaveCount(0)
+        await article.getByText('Ver acontecimiento').click()
+        await expect(article.getByText('Preparar decisión')).toBeVisible()
+        await expect(article.locator('.sv-stage img')).toBeVisible()
+        await article.getByLabel('Velocidad').selectOption('0.25')
+        await article.getByLabel('Contexto antes').selectOption('25')
+        await article.getByLabel('Cuadro siguiente').click()
+        await article.getByText('Ir a la confirmación').click()
+        await expect(article.locator('.sv-stage polyline')).toHaveCount(1)
+        await expect(article.locator('.sv-stage rect')).toBeVisible()
+        if (!first) {
+          await article.getByText('Preparar decisión').click()
+          await article.getByText('Enviar decisión').click()
+          await expect(page.getByText(/11 pendientes · 1 confirmada · 0 descartadas/)).toBeVisible()
+          await page.getByRole('button', { name: 'Analizar vídeo' }).click()
+          await page.getByText(/Historial local V4/).click()
+          page.once('dialog', dialog => dialog.accept())
+          await page.getByText('Retirar evidencia y repeticiones').click()
+          await expect(page.getByText(/Historial local V4 · 0 análisis/)).toBeVisible()
+          await page.getByRole('button', { name: 'Acciones observables' }).click()
+          await expect(article.getByText(/Sin evidencia visual disponible/)).toBeVisible()
+          await expect(page.getByText(/11 pendientes · 1 confirmada · 0 descartadas/)).toBeVisible()
+          // Hold a simulated pending delivery across logout; the cancel must
+          // still carry the same job after the session signal has fired.
+          await page.route('**/studio/history-*', route => route.fulfill({ json: {
+            total: 1, unique: 1, storage: 1, runs: [{ id: 1, key: 'a'.repeat(64), created: 1,
+              count: 50, seconds: 1, cpu: 1, stages: {}, events: [], delivered: false }],
+          } }))
+          let release!: () => void
+          const held = new Promise<void>(resolve => { release = resolve })
+          await page.route('**/studio/resume-*', async route => { await held; await route.abort() })
+          await page.getByRole('button', { name: 'Analizar vídeo' }).click()
+          await page.getByText(/Historial local V4/).click()
+          const started = page.waitForRequest('**/studio/resume-*')
+          await page.getByText('Recuperar entrega pendiente').click()
+          const job = (await started).headers()['x-studio-job']
+          const cancelled = page.waitForRequest(r => r.url().endsWith('/studio/cancel') && r.headers()['x-studio-job'] === job)
+          try {
+            await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+            expect((await cancelled).method()).toBe('POST')
+          } finally { release() }
+        }
+        expect(errors).toEqual([])
+      } finally {
+        if (child.exitCode === null && child.signalCode === null) {
+          const done = once(child, 'exit')
+          child.kill(first ? 'SIGKILL' : 'SIGINT')
+          await done
+        }
+      }
+    }
+  } finally { rmSync(home, { recursive: true, force: true }) }
+})
+
+test('estudio local: reproducción, límites, teclado e historial sin pesos', async ({ page }) => {
+  test.skip(process.platform === 'win32', 'Launcher requires POSIX private directory')
+  const home = mkdtempSync(join(tmpdir(), 'studio-'))
+  const child = spawn(process.env.SANVIC_PYTHON ?? resolve('..', '.venv/bin/python'), ['-m', 'tools.studio'],
+    { cwd: resolve('..'), env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'inherit'] })
+  try {
+    const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
+    const access = (await lines.next()).value?.replace('Acceso local: ', '')
+    const url = (await lines.next()).value
+    if (!access || !url) throw new Error('No arrancó Studio')
+    await page.goto(url)
+    await page.getByLabel('Token de desarrollo').fill(JSON.parse(readFileSync(access, 'utf8')).reviewer)
+    await page.getByRole('button', { name: 'Acceder' }).click()
+    await expect(page.getByText('Listo para analizar.')).toBeVisible()
+    await page.getByLabel('Perfil de análisis').selectOption('Video')
+    await page.getByRole('button', { name: 'Analizar', exact: true }).click()
+    await expect(page.getByText('PTS 0 ns')).toBeVisible()
+    await page.getByLabel('Reproductor de análisis').focus()
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByText('PTS 40000000 ns')).toBeVisible()
+    await page.getByLabel('Velocidad').selectOption('2')
+    await page.getByRole('button', { name: 'Reproducir' }).click()
+    await expect(page.getByText('PTS 1960000000 ns')).toBeVisible()
+    await page.getByRole('button', { name: 'Panel de control' }).click()
+    await page.getByRole('button', { name: 'Analizar vídeo' }).click()
+    await expect(page.getByText('Historial de esta pestaña · 1/5')).toBeVisible()
+    await page.getByLabel('Perfil de análisis').selectOption('Trayectoria')
+    await expect(page.getByText('Análisis completado.')).toHaveCount(0)
+    await expect(page.getByLabel('Reproductor de análisis')).toHaveCount(0)
+    await expect(page.getByText('Historial de esta pestaña · 1/5')).toBeVisible()
+    await page.getByLabel('Perfil de análisis').selectOption('Video')
+    for (let i = 0; i < 5; i++) {
+      await page.getByRole('button', { name: 'Analizar', exact: true }).click()
+      await expect(page.getByText('Análisis completado.')).toBeVisible()
+    }
+    await page.getByText('Historial de esta pestaña · 5/5').click()
+    await expect(page.getByText('Anterior · solo tiempos, sin cuadros')).toBeVisible()
+    await page.getByRole('button', { name: 'Vaciar historial de esta pestaña' }).click()
+    await expect(page.getByText('Sin resultados en esta sesión')).toBeVisible()
+    await page.route('**/studio/Video?*', route => route.abort('aborted'))
+    const request = page.waitForRequest('**/studio/Video?*')
+    await page.getByRole('button', { name: 'Analizar', exact: true }).click()
+    await request
+    await expect(page.getByText('Historial de esta pestaña · 0/5')).toBeVisible()
+    await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+    await expect(page.getByLabel('Token de desarrollo')).toBeVisible()
+    await page.unroute('**/studio/Video?*')
+    await page.getByLabel('Token de desarrollo').fill(JSON.parse(readFileSync(access, 'utf8')).reviewer)
+    await page.getByRole('button', { name: 'Acceder' }).click()
+    await expect(page.getByText('Listo para analizar.')).toBeVisible()
+    await expect(page.getByText('Historial de esta pestaña · 0/5')).toBeVisible()
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) {
+      const done = once(child, 'exit')
+      child.kill('SIGINT')
+      await done
+    }
+    rmSync(home, { recursive: true, force: true })
+  }
+})

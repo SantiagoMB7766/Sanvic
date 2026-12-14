@@ -8,15 +8,18 @@ import { Audit } from './audit/Audit'
 import { Dashboard } from './dashboard/Dashboard'
 import { AlertDetail } from './review/Review'
 import { Login } from './session/Login'
+import { Studio } from './studio/Studio'
 import { PREFERENCE_KEY, Technical } from './technical/Technical'
 import type { Preference } from './technical/Technical'
 import { DemoBadge, Notice } from './ui/components'
 
-type View = 'dashboard' | 'alerts' | 'detail' | 'audit' | 'technical' | 'actions'
-type Session = { client: Client; scope: Scope }
+type View = 'dashboard' | 'alerts' | 'detail' | 'audit' | 'technical' | 'studio' | 'actions'
+type Session = { client: Client; scope: Scope; studio: (profile: string, signal: AbortSignal, speed?: number, base?: string, source?: string) => Promise<Response> }
+const enabled = new URLSearchParams(location.search).get('studio') === '1'
 
 const MENU = {
   dashboard: { title: 'Panel de control', icon: LayoutDashboard },
+  studio: { title: 'Analizar vídeo', icon: ScanLine },
   alerts: { title: 'Alertas sintéticas', icon: ListChecks },
   actions: { title: 'Acciones observables', icon: ScanLine },
   audit: { title: 'Auditoría', icon: History },
@@ -30,13 +33,14 @@ function readDensity(): Preference {
 
 function Workspace({ session, leave }: { session: Session; leave: () => void }) {
   const { client, scope } = session
-  const [view, setView] = useState<View>(scope === 'audit' ? 'audit' : 'dashboard')
+  const [view, setView] = useState<View>(scope === 'audit' ? 'audit' : enabled ? 'studio' : 'dashboard')
   const [id, setId] = useState('')
   const [unavailable, setUnavailable] = useState(false)
   const [density, setDensity] = useState(readDensity)
   const main = useRef<HTMLElement>(null)
   const started = useRef(false)
   const nav: (keyof typeof MENU)[] = scope === 'audit' ? ['audit', 'technical'] : ['dashboard', 'alerts', 'technical']
+  if (enabled && scope !== 'audit') nav.splice(1, 0, 'studio')
   if (scope !== 'audit' && new URLSearchParams(location.search).get('actions') === '1') nav.splice(2, 0, 'actions')
   const selected = view === 'detail' ? 'alerts' : view
 
@@ -74,13 +78,15 @@ function Workspace({ session, leave }: { session: Session; leave: () => void }) 
     <div className="workspace-body">
       <header className="topbar"><span>Sanvic <span aria-hidden="true">/</span> {MENU[selected].title}</span><DemoBadge /></header>
       <main className="content" id="content" ref={main} tabIndex={-1}>
+        {enabled && scope !== 'audit' && <Studio active={view === 'studio'} request={session.studio} />}
         {view === 'dashboard' && <Dashboard client={client} open={open} goAlerts={() => setView('alerts')} />}
         {view === 'alerts' && <Alerts client={client} open={open}
           notice={unavailable && <Notice>La alerta ya no está disponible. Se actualizó la cola.</Notice>} />}
         {view === 'detail' && <AlertDetail key={id} client={client} id={id} mayReview={scope === 'reviewer'}
           onMissing={onMissing} back={() => setView('alerts')} />}
         {view === 'audit' && <Audit client={client} />}
-        {view === 'actions' && <Actions client={client} mayReview={scope === 'reviewer'} />}
+        {view === 'actions' && <Actions client={client} mayReview={scope === 'reviewer'}
+          request={enabled && scope === 'reviewer' ? session.studio : undefined} />}
         {view === 'technical' && <Technical density={density} onDensity={saveDensity} />}
       </main>
     </div>
@@ -108,7 +114,24 @@ export function App() {
       if (current.current === controller) signOut('La credencial ha caducado o ya no es válida.')
     }, controller.signal)
     setMessage('')
-    setSession({ client, scope })
+    async function studio(profile: string, signal: AbortSignal, speed = 1, base?: string, source?: string) {
+      const job = crypto.randomUUID()
+      const headers = { Authorization: `Bearer ${token}`, 'X-Studio-Job': job }
+      const combined = AbortSignal.any([signal, controller.signal])
+      if (profile !== 'models' && !/^(event|thumb|history|drawing|revoke)-/.test(profile)) combined.addEventListener('abort', () => {
+        void fetch('/studio/cancel', { method: 'POST', headers, cache: 'no-store', credentials: 'omit', redirect: 'error' }).catch(() => undefined)
+      }, { once: true })
+      const response = await fetch(`/studio/${encodeURIComponent(profile)}?speed=${speed}`, {
+        signal: combined, credentials: 'omit', redirect: 'error',
+        cache: 'no-store', method: profile === 'V4' || /^(revoke|resume)-/.test(profile) ? 'POST' : 'GET',
+        headers: profile === 'V4' && base ? { ...headers, 'X-Generated-Base': base,
+          ...(source ? { 'X-Generated-Source': source } : {}) } : headers,
+      })
+      if (response.status === 401 && current.current === controller) signOut('La credencial ha caducado.')
+      if (!response.ok) throw new Error(response.status === 409 ? 'Hay otro análisis en curso.' : 'Servicio no disponible.')
+      return response
+    }
+    setSession({ client, scope, studio })
   }
 
   return session ? <Workspace session={session} leave={() => signOut()} /> : <Login message={message} onLogin={enter} />

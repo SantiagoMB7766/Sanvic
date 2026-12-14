@@ -6,7 +6,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
-from threading import Barrier
+from threading import Barrier, Event
 import time
 
 import pytest
@@ -25,6 +25,44 @@ from sanvic.synthetic_alerts import synthetic_events
 
 
 _API = "/api/v1"
+
+
+def test_write_turn_fifo_after_rollback_and_timeout(tmp_path, monkeypatch):
+    repo = Repository(Settings(tmp_path / "test.db", tmp_path / "access.json"))
+    repo.initialize()
+    waiting = Event()
+    original = repo._changed.wait
+    order = []
+
+    def wait(timeout):
+        waiting.set()
+        return original(timeout)
+
+    def write(i):
+        with repo._transaction(write=True):
+            order.append(i)
+            if i == 1:
+                raise ValueError("rollback")
+
+    monkeypatch.setattr(repo._changed, "wait", wait)
+    with ThreadPoolExecutor(2) as pool:
+        with repo._transaction(write=True):
+            first = pool.submit(write, 1)
+            assert waiting.wait(2)
+            waiting.clear()
+            second = pool.submit(write, 2)
+            assert waiting.wait(2)
+            repo.healthy()
+        with pytest.raises(ValueError, match="rollback"):
+            first.result()
+        second.result()
+        with repo._transaction(write=True):
+            with pytest.raises(StorageError, match="storage_unavailable"):
+                pool.submit(write, 3).result(timeout=3)
+    write(4)
+    assert order == [1, 2, 4]
+
+
 _REVIEW = {"expected_revision": 0, "decision": "confirmed_observation", "reason_code": "visible_example"}
 
 
