@@ -3,6 +3,10 @@
 Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificación del paquete generado desde #289.
 
 ## En desarrollo
+- #280: cotejo real de #299, 32 derivados orientados y 7.632 PTS/índices íntegros por PyAV, lector Sanvic y mapa. Paquete técnico privado, sin BGR masivos ni referencias/scores TEST; admisión multisegmento todavía pendiente.
+- #280: normalizador espacial independiente para matrices de presentación ortogonales completas, con permutación exacta de BGR y errores explícitos; cotejado con autorrotación FFmpeg sobre TRAIN. Sin activar admisión/entrenamiento ni modificar importador, lector o modelo.
+- #280: transferencia privada real completada; tres originales íntegros contra Drive y agenda técnica privada. Sigue pendiente admisión R3 por segmentos/orientación y referencias TEST separadas; sin entrenamiento nuevo.
+- #280: transporte privado reversible por partes de 128 MiB y auditor offline de segmentos en el reloj original; exposición en costuras/omisiones conservada. Candidatura R3, sin cambiar admisión #288/#290 ni entrenar con TEST.
 - #280: inventario y receta de importación, tiempos por etapa y `--verify` del export temporal con replay ciego en proceso nuevo. Ensayo solo generado.
 - #288: importación local con `PhysicalVideoSource`, PTS e índices de origen, cortes explícitos, cobertura desconocida y test sin etiquetas.
 - #280: [entrada privada y cabeza temporal causal sobre DINOv2-Small](docs/ACTION_DINO.md); pendiente de clips autorizados y evaluación ciega.
