@@ -1,11 +1,13 @@
 """SQLite repository; event admission and review decisions are atomic."""
 
+from collections import deque
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager, nullcontext
 from dataclasses import asdict, dataclass
 import json
 import os
 import sqlite3
+from threading import Condition
 import time
 from uuid import uuid4
 
@@ -103,6 +105,29 @@ class Repository:
         self._clock = clock_ns
         self._uri = settings.db_path.resolve().as_uri() + "?mode=rw"
         self._admission = Admission(settings.db_path) if settings.synthetic_maintenance else None
+        self._changed = Condition()
+        self._writers: deque[object] = deque()
+
+    @contextmanager
+    def _write_turn(self) -> Iterator[float]:
+        # SQLite's busy handler can repeatedly yield to a newer connection.
+        # Queue before taking a maintenance lease; never retry a transaction.
+        ticket = object()
+        deadline = time.monotonic() + 1.0
+        with self._changed:
+            self._writers.append(ticket)
+        try:
+            with self._changed:
+                self._changed.wait_for(lambda: self._writers[0] is ticket,
+                                       timeout=deadline - time.monotonic())
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or self._writers[0] is not ticket:
+                    raise StorageError()
+            yield remaining
+        finally:
+            with self._changed:
+                self._writers.remove(ticket)
+                self._changed.notify_all()
 
     def initialize(self) -> None:
         """Create a private database file and apply migrations in a single transaction."""
@@ -137,7 +162,10 @@ class Repository:
     def _transaction(self, *, write: bool = False) -> Iterator[sqlite3.Connection]:
         try:
             lease = self._admission.write() if write and self._admission is not None else nullcontext()
-            with lease, closing(sqlite3.connect(self._uri, uri=True, timeout=1.0, isolation_level=None)) as db:
+            turn = self._write_turn() if write else nullcontext(1.0)
+            with turn as timeout, lease, closing(sqlite3.connect(
+                self._uri, uri=True, timeout=timeout, isolation_level=None,
+            )) as db:
                 db.row_factory = sqlite3.Row
                 db.execute("PRAGMA foreign_keys = ON")
                 db.execute("PRAGMA trusted_schema = OFF")

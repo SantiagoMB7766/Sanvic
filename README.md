@@ -1,8 +1,28 @@
 # Sanvic
 
-Último cierre Santiago (14-12-2026): #285 integrada en a76e78db tras E2E generado y ambos cotejos. Censura r1 adoptada con recibo privado, TEST sigue sin candidato autorizado. #301 acredita10/10NTFS por Python3.12 y3.14, pendiente cotejo Miguel. Studio#300 corrigió sus seis vectores; el recotejo detectó paddingBGR160×90 y se corrigió en #302 sin alterar reloj ni contrato. V4 sin artefacto/trazas recuperados; no otro entrenamiento. Progreso oficial8/25,32%.
+Candidatura conjunta de Studio para #280. El perfil V4 solo admite ejemplos generados. El cambio de perfil conserva el resultado anterior en el historial. La revisión distingue el total de las acciones filtradas. La recuperación comprueba la desconexión antes de enviar el primer evento. Pendientes el cotejo conjunto y la admisión DEV independiente.
 
-Transferencia privada Windows: corrección R3 en revisión, hash externo obligatorio en split, bloqueo nativo NTFS y snapshots separados. Validación solo con archivos generados pequeños; no repetir los paquetes ya preparados. Prueba NTFS acreditada: 10/10 en Python 3.12 y 10/10 en 3.14; pendiente cotejo independiente de implementación antes de integrar.
+Backend experimental: los escritores de una misma instancia de `Repository`
+esperan por orden de llegada. La espera se descuenta del segundo de bloqueo
+SQLite; otros procesos y lectores siguen sujetos a SQLite. Comprobar con
+`python -m pytest -q tests/test_backend.py tests/test_local_ops_loadtest.py`.
+
+[Studio #280 · reproductor, inferencia CPU y revisión generada](docs/STUDIO.md)
+— borrador local opt-in: con el entorno de desarrollo y la consola compilada,
+`.venv/bin/python -m tools.studio`. Sin datos privados ni pesos incluidos.
+El consumidor comprueba agenda y costes antes de guardar resultados.
+En Studio visual, vuelve a autorizar después de ajustar la base. Si se corta
+la entrega, abre Historial local V4 y recupera solo el resultado ya guardado.
+Experimento adicional: [anclaje y V4 sobre dibujo generado](docs/STUDIO.md#ensayo-v4-generado).
+Studio visual permite elegir o arrastrar los MP4 generados junto al fichero
+de acceso, reanclar entre dos segmentos, recuperar entregas, abrir el cuadro
+de confirmación desde la alerta y retirar evidencia local del historial V4.
+Requiere trabajador privado verificado localmente. Siguiente puerta: cotejo
+independiente de implementación y del extractor desde píxeles. Sin entrada privada.
+
+Último cierre Santiago (14-12-2026): #285 integrada en a76e78db tras E2E generado y ambos cotejos. Censura r1 adoptada con recibo privado, TEST sigue sin candidato autorizado. #301 acredita10/10NTFS por Python3.12 y3.14. Integrada en 93169bf6. Studio#300 corrigió sus seis vectores; el recotejo detectó paddingBGR160×90 y se corrigió en #302 sin alterar reloj ni contrato. V4 en recuperación privada; no otro entrenamiento. Progreso oficial8/25,32%.
+
+Transferencia privada Windows: corrección R3 integrada, hash externo obligatorio en split, bloqueo nativo NTFS y snapshots separados. Validación solo con archivos generados pequeños; no repetir los paquetes ya preparados. Prueba NTFS acreditada: 10/10 en Python 3.12 y 10/10 en 3.14.
 
 [Demo de acciones #280: arranque, anotación, recuperación y entrega generada](docs/ACTION_RUN.md) · checkouts experimentales separados.
 

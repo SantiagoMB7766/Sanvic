@@ -1,5 +1,24 @@
 # Historial
 
+- #280 reúne Studio, los recuentos por filtro y la recuperación con desconexión previa al primer envío. Sin habilitar vídeo privado.
+
+- DEC-M-WRITE-FIFO r1: orden de escritores locales antes de admisión, sin
+  reintentar operaciones ni ampliar la espera. Se conserva 503 ante indisponibilidad.
+
+- Studio generado: cancelación al salir y al desconectar durante la recuperación,
+  cotejo de derivados y fotogramas por el servidor, limpieza al reiniciar de
+  sesiones marcadas sin propietario activo. Pendiente cotejo R3.
+
+- Studio visual: selector de MP4 generados con huellas de fuente y derivados,
+  recuperación explícita de entregas pendientes y tiempos por etapa.
+
+- Studio visual (#306, borrador): validación causal del lote antes de entrega,
+  anclajes vinculados al perfil, reproducción por evento y archivo generado
+  con caducidad y retirada independiente de la revisión. Sin entrada privada.
+
+- Studio r2 experimental: perfil generado con base manual, trabajador V4 local
+  opcional y cierres revisables en SQLite separado. Sin importación de medios.
+
 - Derivación orientada: normalización contigua del BGR con padding de PyAV; conserva contrato estricto, píxeles previos a recodificar, índices/PTS y exposición. Regresión generada160×90/265cuadros. #285 integrada; #301 ya tiene prueba NTFS, pendiente cotejo independiente. TEST sin autorización ni scores, progreso32%.
 
 - Candidatura R3 de private_transfer Windows: lectura NTFS con denegación de escritura/borrado, digest externo en split, identidad y nacimiento nativos, ctime estable por vista; POSIX y join conservados. CI nativa aislada Python3.12/3.14 con archivos generados. No implica nueva transferencia ni validación sobre originales.
@@ -7,6 +26,15 @@
 Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificación del paquete generado desde #289.
 
 ## En desarrollo
+
+- Studio #300: agenda exacta por perfil, límites NDJSON, métricas obligatorias,
+  cancelación durante arranque, resúmenes volátiles, ensayo de segmentos generados
+  y medición aislada CPU/MPS. Entrada privada pendiente de acuerdo.
+
+- [Studio #280](docs/STUDIO.md): consola local opt-in con perfiles generados,
+  vídeo VFR, comparación de detectores, asociación offline y verificación
+  temporal. Pendiente de cotejo R3; sin cambios en `/api/v1`.
+
 - #280: [demo opt-in de acciones](docs/ACTION_DEMO.md) con productor, API v1, revisión persistente y consola con PTS exactos. Fixture sintético o replay neuronal generado fijado por hash.
 - #280: `tools.action_check` comprueba una versión del productor, incluidos mapa y BGR, sin repetir la importación.
 - #280: editor local de intervalos, diagnóstico y mapa 1:1, borrador recuperable, export validado y referencias de test en custodia separada.
