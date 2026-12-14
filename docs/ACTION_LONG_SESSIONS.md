@@ -1,66 +1,131 @@
 # Sesiones largas, transporte privado y exposición original
 
-## Actualización de acceso real · 13/12
+## Estado del cotejo real · 14/12
 
-La transferencia se completó por navegador autenticado tras intervención del
-fundador. Los tres archivos completos coinciden, por tamaño y SHA-256, con
-los metadatos de Drive consultados por separado. Los originales permanecen
-intactos. La fragmentación de #296 sigue como alternativa reutilizable; no
-fue necesaria para esta recuperación. El bloqueo actual es la admisión y la
-preparación, no la ausencia de archivos. No se generaron predicciones ni
-referencias semánticas TEST.
+Los tres originales autorizados se recuperaron completos por la sesión privada
+existente y se volvieron a verificar contra el expediente conservado. La
+transferencia está resuelta en el entorno de Santiago. No se piden nuevas tomas
+ni se conservan copias adicionales de los originales. El fundador confirma que
+TRAIN, DEV y TEST son tres tomas independientes: se adjudica una unidad de
+grabación por partición, sin afirmar diversidad de escenarios o independencia
+estadística de cada cuadro.
 
-El recorrido completo acredita 7.632 cuadros, recuentos declarados coincidentes,
-PTS estrictamente crecientes y ninguna marca de cuadro corrupto del decodificador.
-Cada fuente tiene una pista H.264 3840×2160, sin audio, base temporal 1/600
-y orientación de presentación −90°.
+Miguel aceptó DEC-S-LONG-SESSION r2 y publicó #299 `70365d5c`, sobre #290
+`6794f0c`. Reutiliza el blob exacto del normalizador #298. Santiago cotejó
+su plan con la agenda completa ya persistida. derive/probe/_display_matrix
+son literalmente iguales al head anterior: se reutilizaron 30 verificaciones
+y se completaron las dos restantes con 70365d5c. Tras el reinicio se reconstruyó
+el paquete en una pasada por original: los 32 MP4 coinciden byte por byte con
+esos resultados y se releyeron por PyAV 19.1, PhysicalVideoSource y mapa v1.
+Todos los originales permanecen inalterados.
 
-| Partición declarada | Cuadros decodificados | Segmentos de hasta 256 cuadros |
-|---|---:|---:|
-| TRAIN | 2.893 | 12 |
-| DEV | 2.416 | 10 |
-| TEST | 2.323 | 10 |
+| Partición | Cuadros codificados/releídos | Segmentos | Costuras técnicas (ns) | Cola técnica (ns) |
+|---|---:|---:|---:|---:|
+| TRAIN | 2.893 | 12 | 458.333.337 | 40.000.000 |
+| DEV | 2.416 | 10 | 375.000.003 | 40.000.000 |
+| TEST | 2.323 | 10 | 375.000.003 | 40.000.000 |
 
-El plan incluye todos los índices una sola vez. Las 29 costuras abarcan
-1.208.333.330 ns entre cuadros y se conservan explícitamente. Esto es
-contabilidad temporal técnica: la cobertura revisada de acciones y la continuidad
-física todavía no están adjudicadas. No se fabrican referencias a partir del plan.
-Los inicios de los 32 segmentos caben en el límite first≤4.096; el bloqueo
-comprobado es parentesco repetido y orientación en #290, no ese límite para
-estas fuentes concretas.
+Los 7.632 índices aparecen exactamente una vez, sin solapes ni descartes.
+Cada mapa conserva el original, el índice inicial y todos los PTS absolutos;
+el reloj local relecto coincide exactamente con su resta, sin tolerancia ni
+interpolación. El plan elige orígenes enteros/pares en ns: se resuelve la
+discrepancia de hasta 1 ns del plan fijo de 256. Longitudes 35..256; todos los
+inicios caben en first≤4.096. Las costuras del plan nuevo suman
+**1.208.333.343 ns**, distintas del plan inicial **1.208.333.330 ns**.
+Prefijo 0 y cola total 120.000.000 ns se conservan por separado. Su suma con
+los interiores es exactamente el límite temporal técnico de los originales;
+**no es exposición revisada ni cobertura observada acreditada**. Una costura
+de archivo tampoco establece un corte físico. Conservar referencias completas,
+FN, calentamiento y desconocidos al evaluar.
 
-No se han creado BGR ni derivados de vídeo. A 1280×720, los 7.632 BGR
-sumarían 21.100.953.600 B (19,65 GiB antes de deduplicación), más metadatos
-y copias de vídeo. Se evita materializar esa expansión mientras no esté
-acordado el plan. Recorrido técnico único en Linux x86_64/Python 3.12.16
-y PyAV 19.1.0: 233,968 s de pared, 233,788 s de CPU y RSS máximo del
-proceso 113.872.896 B. No incluye descarga, hash previo, inferencia ni
-productor físico; no valida el presupuesto Aorus ni acredita ahorro comparativo.
+Cada derivado es 720×1280, sin matriz residual que vuelva a girar los píxeles;
+orientation.json registra matriz completa y dimensiones originales. La
+transformación ortogonal previa a reducir usa #298; MPEG4 y reducción espacial
+son con pérdida y todavía no tienen comparación de calidad neuronal. Las
+pruebas generadas/oráculos de orientación acreditadas se conservan.
 
-El diagnóstico técnico privado conserva ticks y base racional de todos los
-cuadros. La derivación de #290 rechaza orientación distinta de cero y repeticiones
-del original: no se elimina esa validación para admitir los archivos. Antes de
-entrenar requiere acuerdo R3 sobre normalización espacial explícita, mapas 1:1,
-segmentos y custodia. La revisión de grupos e independencia tampoco se deduce
-de un hash o de nombres TRAIN/DEV/TEST.
+Preparación completa secuencial, Linux x86_64/Python 3.12.16/OpenCV 4.14/
+PyAV 19.1.0: **414.668 s pared, 609.703 s CPU, 397,848,576 B RSS máximo
+del proceso completo**. Incluye hashes, codificación y las relecturas, en una pasada por original; no descarga, entrenamiento,
+inferencia, empaquetado ni presupuesto Aorus. Coste de una ejecución técnica,
+sin repeticiones ni comparación pareada de rendimiento global. El recorrido privado evita releer prefijos: 7.632 cuadros de original frente
+a 47.266 que recorre derive por separado, con los mismos 32 MP4 exactos. Son
+39.634 iteraciones evitadas; no un porcentaje de ahorro CPU. Se usó solo para
+preparar este paquete, sin cambiar rutas de Miguel ni defaults. No es una
+comparación pareada de tiempo entre hosts o con inferencia.
 
-DEC-S-LONG-SESSION **r2 propuesta** conserva r1 y añade normalización explícita
-de la orientación de presentación sin alterar número de cuadros, ticks ni
-deltas: registrar transformación espacial, dimensiones, huellas y correspondencia
-al original; contrastar todos los PTS y el cruce entre segmentos. Mantener el
-estado causal por original solo cuando exista soporte independiente; conservar
-en el denominador las omisiones, calentamiento y costuras. Miguel conserva
-implementación de importador/anotador/entrenamiento; Santiago custodia referencias
-y evaluación. Sin aceptación bilateral e implementación cotejada no se activa.
+Los MP4 suman **124,295,707 B**, con mapas y matrices privados. No se han
+materializado los 21.100.953.600 B de BGR que producirían todos los cuadros
+a 720p. Se conserva un solo paquete técnico privado de derivados para
+reutilizar esta preparación costosa; los originales permanecen en Drive.
+Esto no demuestra igual eficacia ni autoriza sustituir o borrar originales.
 
-Los apartados siguientes conservan la evidencia y límites de la candidatura
-anterior, incluido el estado de transferencia que tenía al publicarse #296.
+18 focales del head 70365d5c, incluida la corrección DP y admisión/aislamiento,
+suite del head #299 **3550 aprobadas/7 omitidas**, CLI 300/58, Ruff, pip check
+y auditoría estricta correctos. La composición propia #298 con #289/#295
+conserva 3655/7 con el ensamblado de evaluación descrito abajo. La inspección visual de custodia ha comenzado; no hay referencias de acciones
+adjudicadas/selladas ni predicciones o puntuaciones TEST consultadas, y no
+se ha entrenado otra cabeza.
 
-Estado 13/12/2026, #280. Candidatura R3 de transporte y auditoría offline;
-sin integración, nueva autorización de datos ni cambio de #288/#290.
-Las tres sesiones existentes están autorizadas para uso interno. La descarga
-directa supera el límite del conector de 256 MiB; la recuperación por navegador
-autenticado ya está acreditada arriba. No se requieren nuevas grabaciones.
+## Admisión técnica y anotación pendiente
+
+check_sources de 70365d5c acepta los 32 clips del borrador y los 10 TEST en
+custodia separada. Seis corrupciones independientes de grupo/sesión/partición,
+índices, digest y PTS son rechazadas. El importador real acepta los 32 clips y los 7.632 cuadros, con 32 inicios;
+todos los estados se declaran ambiguous y no se escribe ningún BGR. La
+validación de entrenamiento sigue sin ventanas útiles, como corresponde a
+un borrador no adjudicado. Las marcas permanecen vacías: ningún
+estado visible/acción se ha inventado para pasar. No es un export completo
+listo para entrenar ni una adjudicación de continuidad. El paquete privado
+contiene MP4, mapas/matrices, borradores y evidencia, sin referencias/scores TEST.
+
+La subida del conector rechazó el ZIP por su límite real de 100 MiB. Se conservó
+un único paquete completo mediante la sesión privada existente del navegador;
+tamaño y SHA-256 cotejados con metadatos de Drive, solo propietario al conservarlo. Después el fundador autorizó compartir
+únicamente ese ZIP con la cuenta concreta de Miguel como lector; permiso
+cotejado, sin abrir la carpeta o las referencias. El expediente privado conserva el localizador y la huella;
+no se publican en GitHub. Si Miguel no tiene acceso, usar su cuenta Google
+explícitamente autorizada como lector del archivo, no abrir toda la carpeta.
+
+Santiago debe terminar la adjudicación y sellar las referencias de acciones y
+exposición TEST bajo custodia independiente antes de scores. El expediente
+técnico y su hash no son ese sello. Después Miguel ajusta solo TRAIN/DEV,
+congela cabeza/perfil y entrega predicciones; Santiago coteja entradas y
+referencias iguales con alternativas compatibles, preserva denominadores/FN
+y mide calidad y recursos. No cerrar #280 antes de esos criterios.
+
+## Evaluación independiente de todo el original
+
+sanvic.offline_action_segment_evaluation.assemble_dino_original_trial reúne
+replays ya autenticados con OriginalTimeline y SegmentMap del auditor #296.
+Conserva las referencias y exposición independientes completas del original;
+no las recorta a archivos, no une predicciones y no rellena costuras, cola,
+calentamiento o huecos. Una selección parcial o vacía conserva FN y duración.
+Los cortes físicos se adjudican independientemente y se aplican con el
+partition_action_trial existente; nunca se deducen de un límite de archivo.
+
+Tras verificar sellos y hashes, proporcionar reference y original.reviewed de
+la custodia del original, no su unión recortada de exports por segmento:
+
+```python
+combined = assemble_dino_original_trial(original, maps, replays, reference)
+report = evaluate_action_trial(combined.trial)
+```
+
+La frase «costuras fuera de exposición revisada» del manual de preparación
+solo describe lo que representa el export por partes. No permite retirar
+exposición que la custodia haya revisado en el original. Donde no exista
+adjudicación, conservar desconocido; no inventar exposición ni fondo.
+
+18 focales nuevas: acción cruzando costura conserva FN y denominador frente
+a ActionTrial original directo, selección parcial/vacía, replays reordenados,
+PTS mayores de 2^53 y rechazos de identidad, mezcla, solape, retiming,
+cobertura/predicción fuera de parte y límites. 54 focales con las regresiones
+de segmentos/replay; suite 3655/7, CLI 300/58, Ruff, pip check y auditoría
+estricta correctos. No modelo o vídeo abierto por este módulo puro; no cambia
+matching, umbrales, contratos ni defaults y no mide eficacia real.
+
+Los apartados siguientes conservan la receta de transporte y auditoría #296.
 
 ## Transporte reversible, sin recodificación
 
@@ -166,11 +231,11 @@ No se ha medido una mejora frente a un sistema previo equivalente.
 
 ## Revisión compartida necesaria
 
-DEC-S-LONG-SESSION r1 se propuso a Miguel en
+La propuesta inicial DEC-S-LONG-SESSION r1 se registró en
 [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7679879149).
 Santiago aporta auditor y transporte; Miguel conserva importador, anotador
-y entrenamiento. Sin aceptación bilateral e implementación cotejada no se
-activa la admisión nueva. #290 6794f0c aún limita 256 cuadros por clip,
+y entrenamiento. r2 ya está aceptada bilateralmente; la puerta técnica está cotejada; completar la anotación y custodia
+antes de validar un lote de entrenamiento. #290 6794f0c aún limita 256 cuadros por clip,
 inicio de derivación ≤4.096 y una selección por original. Para superarlo:
 
 1. Fijar agenda completa y plan de selección antes de predicciones TEST.
