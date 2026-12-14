@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · adjudicación ciega v9 congelada, 14/12.** Main c937fe76, coordinación inicial7b167d0. Reutilizado original autenticado; 381 inspecciones seleccionadas de extremos pendientes y costuras, 9/9 costuras sin salto visual detectado (no certifica continuidad causal). Todos los anteriores desconocidos explícitamente adjudicados, conserva incertidumbre físicamente irresoluble, exposición binaria, referencias observables y censuras; partición íntegra y v8 sin modificación. SHA privado del bloque canónico y archivo, propietario verificado Drive. [Propuesta R3 genérica de censura](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7700414388), no sello final de evaluación ni acceso a predicciones; no publicar etiquetas/distribución. V4 y DEV previos conservados sin repetir fit; #285 pendiente de JSON; #294 integrada. Windows: falta identificar qué campos stat difieren, pedir diagnóstico solo lectura; sin cambio de garantías ni código. 8/25 (32%).
+
 - Miguel · RES-M-280-STUDIO #280: verificando replay generado #285 y consola opt-in sobre main c937fe76; sin integración ni cambio de criterios.
 
 - **Santiago · revisión final de incertidumbre TEST reservada.** V8 y original disponibles; revisar regiones restantes sin predicciones ni ajuste; congelar solo evidencia realmente corroborada.
