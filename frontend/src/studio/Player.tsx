@@ -133,7 +133,10 @@ export function Player({ run, active, reference }: { run: Run; active: boolean; 
         <code>PTS {f.pts} ns</code>
         {f.decision && <p>Bloque {f.block} · {labels[f.decision]} {f.boundary && `· ${labels[f.boundary]}`}</p>}
         {f.scores && <p>Levantar / depositar / fondo<br/>{f.scores.map(s => s.toFixed(4)).join(' / ')}</p>}
-        {f.boxes.map((b,k) => <p key={k}>{b.label} · {b.score.toFixed(5)}</p>)}
+        {f.reference && <p>MobileNet · similitud con el mismo dibujo. Recorte de referencia: {f.reference.similarity?.toFixed(4) ?? 'sin detalle'}</p>}
+        {f.boxes.map((b,k) => <div key={k}><p>{b.label} · {b.score.toFixed(5)}</p>
+          {b.control && <p>Recorte detectado: {b.control.similarity?.toFixed(4) ?? 'sin detalle'} · {b.control.label ? 'coincide con control' : `abstención (${b.control.reason})`}</p>}
+        </div>)}
         {other && <div className="sv-evidence"><strong>{reference?.profile} · línea discontinua</strong>
           {other.boxes.length ? other.boxes.map((b,k) => <p key={k}>{b.label} · {b.score.toFixed(5)}</p>) : <p>Sin localización</p>}
           <small>Mismos cuadros. Las escalas de los modelos no son equivalentes.</small>

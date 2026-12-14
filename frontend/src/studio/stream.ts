@@ -1,11 +1,13 @@
 type Point = { frame_index: number; timestamp_ns: string }
+type Control = { label: string | null; similarity: number | null; reason: string | null }
 type Evidence = {
   end_ns: string | null; reason?: string
   run: { action: { first: Point; confirmation: Point; label: number }; last: Point }
 }
 export type Frame = {
   jpeg: string; index: number; pts: string
-  boxes: { label: string; score: number; box_xyxy: number[] }[]
+  boxes: { label: string; score: number; box_xyxy: number[]; control?: Control }[]
+  reference?: Control
   block?: number; decision?: string; boundary?: string; scores?: number[]
   track?: { box: number[] | null; reason: string; error?: number }
   late_ms?: number

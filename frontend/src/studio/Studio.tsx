@@ -150,7 +150,8 @@ export function Studio({ active, request }: Props) {
         {busy && <p>Se conserva el último resultado completo mientras termina el nuevo análisis.</p>}
         <Player key={run.id} run={run} active={active} reference={reference} />
         <details open><summary>Monitor · {run.profile} · {run.count} cuadros · {run.seconds.toFixed(3)} s de servidor</summary>
-          {['YOLOX-S', 'NanoDet'].includes(run.profile) && <p>{run.frames.filter(f => f.boxes.length).length} cuadros con localización · {run.frames.reduce((n,f) => n + f.boxes.length,0)} cajas. No mide precisión.</p>}
+          {['YOLOX-S', 'NanoDet'].includes(run.profile.split('+')[0]) && <p>{run.frames.filter(f => f.boxes.length).length} cuadros con localización · {run.frames.reduce((n,f) => n + f.boxes.length,0)} cajas. No mide precisión.</p>}
+          {run.profile.endsWith('+MobileNet') && <p>Control del dibujo (coseno ≥ 0,99): {run.frames.filter(f => f.reference?.label).length} referencias y {run.frames.filter(f => f.boxes.some(b => b.control?.label)).length} cuadros con recorte detectado aceptado. No valida categorías reales.</p>}
           {run.profile.startsWith('DINO') && <p>{run.frames.filter(f => f.result).length} cierres · {run.frames.filter(f => f.interrupted || f.eof).length} abstenciones del productor · {run.frames.filter(f => f.decision === 'warmup').length} cuadros de calentamiento. Sin exposición revisada acreditada.</p>}
           <p>CPU medida {run.cpu.toFixed(3)} s · carga {run.load.toFixed(3)} s · inferencia {run.inference.toFixed(3)} s · JPEG {run.encoding.toFixed(3)} s · {(run.count/run.seconds).toFixed(1)} cuadros/s con envío al flujo. Sin garantía de tiempo real.</p>
         </details>

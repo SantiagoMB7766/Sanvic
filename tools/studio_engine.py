@@ -6,6 +6,7 @@ from dataclasses import asdict
 from hashlib import sha256
 from importlib.util import find_spec
 import json
+from math import ceil, floor
 from pathlib import Path
 import subprocess
 import sys
@@ -14,10 +15,12 @@ from time import perf_counter, process_time, sleep
 
 import cv2
 
-from sanvic import detection, nanodet
+from sanvic import detection, nanodet, offline_object_recognition as mobile
 from sanvic.extract_frames import snapshot
+from sanvic.object_prototypes import ObjectPrototypes
 from sanvic.offline_association import OfflineTemplateAssociation
 from sanvic.sources import open_source
+from sanvic.synthetic import object_scene_reference, stop_sign_frame
 from sanvic.temporal import ObservationRef
 from tools.action_dino_import import container_clock
 from tools.action_annotation import digest
@@ -28,6 +31,7 @@ MODELS = {
     "YOLOX-S": ("yolox_s.onnx", detection, detection.YoloXDetector),
     "NanoDet": ("nanodet_m.onnx", nanodet, nanodet.NanoDetDetector),
 }
+MOBILE = "mobilenetv3_small_100_Opset17.onnx"
 MANIFEST = "040ab3100b76f54dccd3946d4f6b78eeaed84cf2b8dea9417c67229c77a3a48c"
 BLIND = "0fb5c6d8767ce1417ad8b44e5eb3414e24a4c31e72f729210d9ee42fafeca8c1"
 AVI = "7714dd642a10d4e0208627452b829e84a25978f7f9173ae81912a8b3cc614c57"
@@ -93,6 +97,13 @@ def inventory(models: Path, root: Path | None) -> dict:
             status[name] = "Verificado"
         except (ValueError, OSError):
             status[name] = "Incompatible" if (models / file).exists() else "Ausente"
+    if (models / MOBILE).is_file():
+        try:
+            detection._verified_model_bytes(models / MOBILE, mobile.MODEL_BYTES, mobile.MODEL_SHA256)
+            for name in MODELS:
+                status[name + "+MobileNet"] = status[name]
+        except (ValueError, OSError):
+            status["MobileNet"] = "Incompatible"
     if root:
         if find_spec("av") and (root / "c3.avi").is_file():
             status["AVI"] = "Validar al ejecutar"
@@ -102,6 +113,28 @@ def inventory(models: Path, root: Path | None) -> dict:
         except (ValueError, OSError):
             status["DINO"] = "Incompatible"
     return status
+
+
+def reference_crop(frame, index: int):
+    box = object_scene_reference("moving", index)[0].box
+    return frame[round(640*box.y1):round(640*box.y2), round(640*box.x1):round(640*box.x2)]
+
+
+class DrawingControl:
+    """Same-drawing positive control only, never a trained semantic category."""
+
+    def __init__(self, models: Path):
+        self.encoder = mobile.MobileNetEmbedding(models / MOBILE)
+        self.catalog = ObjectPrototypes(self.encoder.dimension)
+        self.catalog.add("control", self.encoder.extract(reference_crop(stop_sign_frame(), 0)))
+
+    def check(self, crop) -> dict:
+        try:
+            vector = self.encoder.extract(crop)
+        except (mobile.InsufficientDetail, mobile.InvalidCrop):
+            return {"reason": "insufficient_detail", "similarity": None, "label": None}
+        # Same fixed self-check as test_exact_local_onnx_produces_reproducible_unit_embedding.
+        return asdict(mobile.recognize(self.catalog, vector, min_similarity=.99, min_margin=0.0))
 
 
 def image(frame) -> str:
@@ -207,10 +240,16 @@ def analyse(profile: str, models: Path, root: Path | None, live: dict | None = N
             yield dict(row, jpeg=jpeg, boxes=[], eof=rows[-1]["eof"] if i == len(frames)-1 else None)
     else:
         detector = None
+        control = None
+        if profile.endswith("+MobileNet"):
+            before = perf_counter()
+            control = DrawingControl(models)
+            load = perf_counter()-before
+            profile = profile.removesuffix("+MobileNet")
         if profile != "Video":
             file, _, constructor = MODELS[profile]
             detector = constructor(models / file)
-            load = detector.metadata()["load_wall_seconds"]
+            load += detector.metadata()["load_wall_seconds"]
         mode = "Inferencia CPU" if detector else "Sin inferencia"
         with open_source("synthetic_object_moving", 2) as source:
             frames = ((round(t*1e9), frame) for t, frame in source.frames)
@@ -223,11 +262,17 @@ def analyse(profile: str, models: Path, root: Path | None, live: dict | None = N
             for index, (pts, frame) in enumerate(frames):
                 before = perf_counter()
                 boxes = [asdict(d) for d in detector.detect(frame)] if detector else []
+                reference = None
+                if control:
+                    reference = control.check(reference_crop(frame, index))
+                    for box in boxes:
+                        x, y, right, bottom = box["box_xyxy"]
+                        box["control"] = control.check(frame[floor(y):ceil(bottom), floor(x):ceil(right)])
                 if detector:
                     inference += perf_counter() - before
                 before = perf_counter()
                 jpeg = image(frame)
                 encoding += perf_counter() - before
-                yield dict(index=index, pts=str(pts), boxes=boxes, jpeg=jpeg)
+                yield dict(index=index, pts=str(pts), boxes=boxes, jpeg=jpeg, reference=reference)
     yield dict(seconds=perf_counter()-start, cpu=process_time()-cpu, load=load,
                inference=inference, encoding=encoding)

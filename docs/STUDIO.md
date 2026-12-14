@@ -38,6 +38,11 @@ dos ejemplos independientes, nunca detecciones convertidas en alertas.
    Ejecuta ambos y activa **Comparar**: exige mismo reloj, índices y vistas
    JPEG dentro de la misma sesión de la fuente fija. Las cajas conservan
    coordenadas del dibujo 640×640. Los scores no son probabilidades calibradas.
+   Opcional: con el ONNX `mobilenetv3_small_100_Opset17.onnx` de
+   `offline_object_recognition` en ese directorio, **+MobileNet** compara
+   recortes exactos del generador y propuestas redondeadas hacia fuera.
+   Prototipo en memoria de la misma señal, control de similitud 0,99 del
+   test de reproducibilidad. Ni categoría operativa ni muestras independientes.
 4. `--generated "$RUN"` admite el [ensayo generado canónico](ACTION_DINO.md)
    con `batch/clips.json`, BGR y `generated/{head,blind}.json` fijados.
    `c3.avi` y PyAV habilitan el directo simulado (1/2/4×, lectura de un
