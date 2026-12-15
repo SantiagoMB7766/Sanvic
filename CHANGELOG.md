@@ -4,7 +4,8 @@
   evidencia, comparación por grupo y perfiles, medición acotada y ensayo de
   retirada por candidato. Consulta del registro oficial en solo lectura.
   #325: extremos observados en PTS y fin exclusivo, inventario de partes
-  SQLite, vínculo por intento y revisión, control de receta al reabrir.
+  SQLite, vínculo por intento y revisión, control de receta al reabrir y
+  al conceder el primer trabajo del host aislado.
 
 - #280 · Laboratorio #321 de trabajos locales generados en Studio, aislado y apagado
   por defecto. Supervisión, reinicio dentro de la concesión, revisión humana,

@@ -7,6 +7,7 @@ the custodian must recheck withdrawal before constructing a new host.
 
 import asyncio
 from collections.abc import Callable
+from contextlib import asynccontextmanager
 
 from tools import studio_jobs
 from tools.support_provenance import digest
@@ -27,6 +28,30 @@ class CandidateHost(studio_jobs.Jobs):
         self.affected: frozenset[str] = frozenset()
         self._drain: asyncio.Task | None = None
 
+    @asynccontextmanager
+    async def lifespan(self):
+        async with super().lifespan():
+            # start returns before the child reports its actual recipe. Guard the
+            # parent's INSERT itself, before Jobs creates a permit or replies.
+            # TEMP keeps the gate local to this host and out of the child DB.
+            def admissible(recipe):
+                return (self.reason is None and self.model == self._approved
+                        and recipe == self._recipe and self._available())
+
+            self.db.create_function("candidate_admissible", 1, admissible)
+            self.db.execute("""
+                CREATE TEMP TRIGGER check_candidate BEFORE INSERT ON main.jobs
+                WHEN candidate_admissible(NEW.recipe) IS NOT 1
+                BEGIN SELECT RAISE(ABORT, 'Unapproved candidate grant'); END
+            """)
+            yield
+
+    def _available(self) -> bool:
+        try:
+            return self._resources(self._approved, self._recipe) is True
+        except (OSError, ValueError, MemoryError):
+            return False
+
     async def _check_candidate(self) -> None:
         # A mistaken directory reuse must not expose OR purge another version.
         if self.db is None or self.db.execute(
@@ -35,11 +60,7 @@ class CandidateHost(studio_jobs.Jobs):
             raise PermissionError("Incompatible candidate journal")
 
         # Consult the custodian even for the first cached read after restart.
-        try:
-            available = self._resources(self._approved, self._recipe) is True
-        except (OSError, ValueError, MemoryError):
-            available = False
-        if not available:
+        if not self._available():
             await self.retire("resources_unavailable")
             raise PermissionError("Candidate resources unavailable")
 

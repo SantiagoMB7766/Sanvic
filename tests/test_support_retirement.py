@@ -1,5 +1,6 @@
 import asyncio
 import os
+import sys
 from time import time
 from uuid import uuid4
 
@@ -9,6 +10,51 @@ from tools import mvp16, studio_jobs
 from tools.support_retirement import CandidateHost
 
 pytestmark = pytest.mark.skipif(os.name != "posix", reason="POSIX generated lab")
+
+
+@pytest.mark.parametrize("case", ["approved", "different_recipe", "permission_lost"])
+def test_first_ipc_grant_checks_effective_recipe_and_authority(tmp_path, case):
+    async def scenario():
+        idle = asyncio.Event()
+        idle.set()
+        worker = tmp_path / "request"
+        recipe = "c"*64
+        requested = "d"*64 if case == "different_recipe" else recipe
+        worker.write_text(f"""#!{sys.executable}
+import json, sys
+from pathlib import Path
+root = Path(json.loads(sys.stdin.readline())["directory"])
+(root / "started").touch()
+print(json.dumps(["grant", "source", {requested!r}]), flush=True)
+(root / "reply").write_text(json.loads(sys.stdin.readline()))
+""")
+        worker.chmod(0o700)
+        root = tmp_path / "state"
+
+        def available(model, version):
+            return (model, version) == ("a"*64, recipe) and not (
+                case == "permission_lost" and (root / "started").exists()
+            )
+
+        host = CandidateHost(root, tmp_path, (worker, worker), worker, "a"*64, idle,
+                             approved_model="a"*64, approved_recipe=recipe, resource_check=available)
+        async with host.lifespan():
+            nonce = str(uuid4())
+            await host.command(dict(op="start", count=600, nonce=nonce), "a", "token", lambda: True)
+            await asyncio.wait_for(idle.wait(), 5)
+            assert (root / "started").exists()
+            jobs = host.db.execute("SELECT id,recipe FROM jobs").fetchall()
+            key, = host.db.execute("SELECT job FROM grants WHERE nonce=?", (nonce,)).fetchone()
+            if case == "approved":
+                assert jobs == [(key, recipe)] and (root / "reply").read_text() == key
+                assert studio_jobs.permit_path(root, key).is_file()
+            else:
+                assert (jobs, key, len(list(root.glob("permit-*"))), (root / "reply").exists()) == (
+                    [], None, 0, False
+                )
+                assert "a" in host.failed
+
+    asyncio.run(scenario())
 
 
 @pytest.mark.parametrize("reason", ["model_retired", "version_replaced", "resources_unavailable"])
