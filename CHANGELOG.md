@@ -1,5 +1,7 @@
 # Historial
 
+- #280 · Atajo `--demo` y diagnóstico separado del intento fallido.
+
 - #280 · Studio: arranque básico sin PyAV, demo rápida, progreso en cuadros,
   recuperación de consultas y cancelación del AVI al recargar. Historial de
   pestaña numerado y diagnóstico copiable. Acceso por cierre al replay,

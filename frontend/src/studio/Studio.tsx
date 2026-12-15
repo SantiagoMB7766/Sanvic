@@ -4,7 +4,7 @@ import { Player } from './Player'
 import { Mvp16 } from '../Mvp16'
 import { LibraryView } from './Evidence'
 import { collect } from './stream'
-import { DemoHistory, DemoDiagnostic, ReplayLinks, type DemoRun, type ReplayTarget, type Summary } from './DemoHistory'
+import { DemoHistory, DemoDiagnostic, Diagnostic, ReplayLinks, type DemoRun, type ReplayTarget, type Summary } from './DemoHistory'
 import { DemoStart, DemoStatus } from './DemoStart'
 import { Notice } from '../ui/components'
 import './studio.css'
@@ -122,6 +122,7 @@ export function Studio({ active, request, actions }: Props) {
   const [frames, progress] = useState<{ received: number; total: number }>()
   const [status, report] = useState('')
   const [failure, fail] = useState('')
+  const [incident, setIncident] = useState('')
   const [resources, setResources] = useState<'loading' | 'ready' | 'failed'>('loading')
   const ready = resources === 'ready'
   const resultHeading = useRef<HTMLHeadingElement>(null)
@@ -190,6 +191,8 @@ export function Studio({ active, request, actions }: Props) {
     // The local worker can spend up to 60 s starting. Bound a stalled stream,
     // not the total duration, and never retry an analysis automatically.
     let stalled = false
+    let stage = 'solicitud'
+    let observed = 0
     const timeout = () => { stalled = true; task.abort() }
     let timer = window.setTimeout(timeout, 75000)
     // A reload can leave the paced reader occupying the service until EOF.
@@ -198,7 +201,9 @@ export function Studio({ active, request, actions }: Props) {
     if (target === 'AVI') window.addEventListener('pagehide', leavePage)
     try {
       const response = await request(target, task.signal, speed, long ? `${base};${second}` : base, drawings?.[long ? 265 : 50])
+      stage = 'lectura'
       const result = await collect(response, target, (received, total) => {
+        observed = received
         window.clearTimeout(timer)
         timer = window.setTimeout(timeout, 75000)
         progress({ received, total })
@@ -213,6 +218,10 @@ export function Studio({ active, request, actions }: Props) {
       report(`Análisis completado. ${result.mode} · ${result.count} cuadros`)
     } catch (e) {
       report('')
+      // Never interpolate a response, URL, exception or user-supplied profile.
+      const mode = ['Video', 'Trayectoria', 'AVI', 'DINO'].includes(target) ? target : 'otro perfil'
+      const code = stalled ? 'espera agotada' : task.signal.aborted ? 'cancelación' : 'error'
+      setIncident(`Sanvic Studio · demo generada · ${mode} · ${stage} · ${code} · ${observed} cuadros recibidos`)
       fail(stalled ? 'Sin respuesta durante 75 s. Se interrumpió la espera.' :
         task.signal.aborted ? 'Lectura cancelada. Puedes iniciar otro análisis.' :
         e instanceof Error && !(e instanceof TypeError || e instanceof DOMException || e instanceof SyntaxError)
@@ -224,8 +233,10 @@ export function Studio({ active, request, actions }: Props) {
     }
   }
   const quick = !drawing && !jobs
-  const feedback = <DemoStatus busy={busy} status={status} frames={frames} failure={failure}
-    cancel={() => current.current?.abort()} />
+  const feedback = <>
+    <DemoStatus busy={busy} status={status} frames={frames} failure={failure} cancel={() => current.current?.abort()} />
+    {failure && <Diagnostic text={incident} title="Copiar incidencia" success="Incidencia copiada." />}
+  </>
   return <div hidden={!active} className="studio">
     <p className="eyebrow">Laboratorio local · demostración generada</p>
     <h1>Analizar vídeo</h1>

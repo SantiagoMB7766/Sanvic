@@ -5,6 +5,8 @@ preparado abre `./Sanvic-Studio.command` → Revisión → **Iniciar demo**. La 
 funciona sin pesos ni PyAV. Con el replay generado y `--actions` puedes pasar
 del resultado a su confirmación, revisarla y recuperarla al volver a entrar.
 El historial de vídeos es de pestaña; el de decisiones se consulta al servicio.
+Con el paquete generado #288, `./Sanvic-Studio.command --demo` abre la demo
+revisable.
 
 La composición #320 (cadencia y EOF) se integró en `96600a3` y el laboratorio
 de [trabajos generados de Studio](docs/STUDIO_JOBS.md) #321 en `5c34323`.

@@ -1,37 +1,11 @@
-import { expect, test, type Page } from '@playwright/test'
-import { spawn } from 'node:child_process'
+import { expect, test } from '@playwright/test'
 import { EventEmitter, once } from 'node:events'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { createInterface } from 'node:readline'
+import { join } from 'node:path'
+import { studio } from './studio-process'
 
 test.skip(process.platform === 'win32', 'Studio requiere directorio privado POSIX')
-
-async function studio(page: Page, home: string, generated?: string, prepare = false) {
-  const python = process.env.SANVIC_PYTHON ?? resolve('..', '.venv/bin/python')
-  const child = spawn(python, ['-m', 'tools.studio', ...(generated ? ['--actions', '--generated', generated] : []),
-    ...(prepare ? ['--rehearse-import'] : [])],
-    { cwd: resolve('..'), env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'inherit'] })
-  async function stop() {
-    if (child.exitCode === null && child.signalCode === null) {
-      const done = once(child, 'exit')
-      child.kill('SIGINT')
-      await done
-    }
-  }
-  try {
-    const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
-    const access = (await lines.next()).value?.replace('Acceso local: ', '')
-    const url = (await lines.next()).value
-    if (!access || !url) throw Error('No arrancó Studio')
-    await page.goto(url)
-    return { stop, enter: () => page.getByLabel(/Arrastra aquí el access.json/).setInputFiles(access) }
-  } catch (error) {
-    await stop()
-    throw error
-  }
-}
 
 test('recuperar recursos y análisis sin duplicar la demo ni perder el resultado anterior', async ({ page }) => {
   const home = mkdtempSync(join(tmpdir(), 'demo-'))
@@ -91,6 +65,22 @@ test('historial por teclado y diagnóstico del resultado seleccionado', async ({
 })
 
 const generated = process.env.SANVIC_GENERATED_ROOT
+test('copiar la incidencia de una solicitud de replay fallida', async ({ page, context }) => {
+  test.skip(!generated, 'Requiere el replay canónico generado de #288')
+  const home = mkdtempSync(join(tmpdir(), 'demo-'))
+  const app = await studio(page, home, generated)
+  try {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin })
+    await app.enter()
+    await page.route('**/studio/DINO?*', route => route.abort(), { times: 1 })
+    await page.getByText('Iniciar demo', { exact: true }).click()
+    await page.getByText('Copiar incidencia').click()
+    await expect(page.getByText('Incidencia copiada.')).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      'Sanvic Studio · demo generada · DINO · solicitud · error · 0 cuadros recibidos')
+  } finally { await app.stop(); rmSync(home, { recursive: true, force: true }) }
+})
+
 test('directo AVI: progreso visible, cambio de vista, cancelación y recarga sin dejar el servicio ocupado', async ({ page }) => {
   test.skip(!generated || process.env.SANVIC_IMPORT_REHEARSAL !== '1', 'Requiere PyAV y el AVI generado')
   const home = mkdtempSync(join(tmpdir(), 'demo-'))
