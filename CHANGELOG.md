@@ -1,5 +1,9 @@
 # Historial
 
+- #280 · Diagnóstico aislado del soporte de cinco cuadros y la exposición
+  de una referencia DEV congelada. Distingue reloj nativo, PTS de mapas,
+  costuras, censura y ausencia de huellas sin ejecutar modelos.
+
 - #280 · Laboratorio #321 de trabajos locales generados en Studio, aislado y apagado
   por defecto. Supervisión, reinicio dentro de la concesión, revisión humana,
   trayectoria y marcas temporales en evidencia verificada. Sin cambios de modelo.

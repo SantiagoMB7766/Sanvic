@@ -1,5 +1,9 @@
 # Sanvic
 
+[Revisión única DEV](docs/ACTION_DEV_ONE.md): diagnóstico offline de PTS,
+exposición y ventanas existentes. Solo desarrollo. Siguiente paso: cotejo
+independiente del diagnóstico antes de adoptarlo en Studio.
+
 La composición #320 (cadencia y EOF) se integró en `96600a3` y el laboratorio
 de [trabajos generados de Studio](docs/STUDIO_JOBS.md) #321 en `5c34323`.
 En modo aislado y opt-in: 600/1500 cuadros, DINOv2 y V4 CPU, pausa en EOF,
