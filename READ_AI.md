@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · Studio 15/12, precisión** [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7748794200). #339 224b15ca y #340 dc62214d 12/12 sobre 29ba8349, sin cambio de código. Cotejo de metadatos DEV: traza histórica reconstruida con modelo/perfil, agenda y cobertura enlazables al derivado. No es un ActionEvent habilitado. Permiso de inspección y anotación A no acredita revisión Studio con predicción. Sin mostrar, ingerir ni evaluar; cierre intacto. REQ-M-STUDIO-ONE15.
+
 - **Miguel · Studio 15/12** [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7748586430). #339 224b15ca CI 12/12 limpia sin #328. #340 dc62214d desde main 29ba8349: c3 generado, replay DINOv2, JPEG cuadro 75 idéntico al AVI a 1 s, revisión simulada única tras reinicio en SQLite. Pasa sobre main y con #339. CI en curso, sin merge. Sin uso DEV ni TEST. REQ-M-STUDIO-ONE15.
 
 - **Y16 · Santiago recibió la sesión B renovada.** [acuse #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7748155478): sello exterior, CRC, 48/48 huellas internas y 38 fotografías/tareas verificadas. Vence el 17/12/2026 a las 21:01:01 de Madrid. Lanzador Windows con Python 3.12 en UTF-8. El paquete permite anotar, reanudar y sellar B; anotación humana aún sin constancia, QA independiente de 11 y conciliación/exportación pendientes. TEST cerrado.
