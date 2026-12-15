@@ -3,6 +3,32 @@ import type { Run } from './stream'
 
 export type DemoRun = Run & { number: number }
 export type Summary = Pick<DemoRun, 'id' | 'number' | 'profile' | 'date' | 'seconds' | 'mode'>
+export type ReplayTarget = {
+  action: 'lift' | 'place'; start_ns: string; confirmation_ns: string; last_admitted_ns: string; end_ns: string
+}
+
+export function ReplayLinks({ run, actions }: { run: DemoRun; actions?: (target: ReplayTarget) => void }) {
+  if (run.profile !== 'DINO') return null
+  const closures = run.frames.flatMap(frame => {
+    const result = frame.result
+    if (!result?.end_ns) return []
+    const { action, last } = result.run
+    if (action.label !== 0 && action.label !== 1) return []
+    const target: ReplayTarget = {
+      action: action.label === 0 ? 'lift' : 'place', start_ns: action.first.timestamp_ns,
+      confirmation_ns: action.confirmation.timestamp_ns, last_admitted_ns: last.timestamp_ns, end_ns: result.end_ns,
+    }
+    return [{ target, index: action.confirmation.frame_index }]
+  })
+  if (!closures.length) return <p>Este replay no contiene cierres revisables.</p>
+  if (!actions) return <p>Para revisar estos cierres, entra en Revisión con Acciones observables habilitadas.</p>
+  return <div className="sv-tools">
+    <span>Acciones del replay · ya registradas al arrancar</span>
+    {closures.map(({ target, index }) => <button key={target.confirmation_ns} onClick={() => actions(target)}>
+      Ver {target.action === 'lift' ? 'Levantar' : 'Depositar'} · cuadro {index}
+    </button>)}
+  </div>
+}
 
 export function DemoHistory({ history, summaries, run, busy, show, clear, actions }: {
   history: DemoRun[]; summaries: Summary[]; run?: DemoRun; busy: boolean

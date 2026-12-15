@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ActionAlert } from '../api/client'
+import { ApiError } from '../api/client'
 import { useRemote } from '../ui/useRemote'
 import { Player } from './Player'
 import type { Frame } from './stream'
@@ -12,51 +13,87 @@ function matches(a: Event, b: Event) {
   return Object.entries(a).every(([key, value]) => b[key as keyof Event] === value)
 }
 
-export function RecordingPlayer({ request, path, event, viewed }: {
-  request: Request; path: string; event?: Event; viewed?: () => void
+async function evidence<T>(request: Request, path: string, signal: AbortSignal): Promise<T | null> {
+  try {
+    const response = await request(path, AbortSignal.any([signal, AbortSignal.timeout(8000)]))
+    return await response.json()
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null
+    throw error
+  }
+}
+
+function Unavailable({ missing, retry }: { missing: boolean; retry: () => void }) {
+  return <div className="sv-tools" role="alert">
+    <span>Sin evidencia visual disponible para esta alerta. Revisión desactivada en Studio.{' '}
+      {missing ? 'El servicio no encuentra la evidencia. Puede haber caducado o sido retirada.' :
+        'No se pudo verificar la lectura.'}</span>
+    <button onClick={retry}>Reintentar evidencia</button>
+  </div>
+}
+
+export function RecordingPlayer({ request, path, event, children }: {
+  request: Request; path: string; event?: Event; children?: React.ReactNode
 }) {
-  const load = useCallback(async (signal: AbortSignal): Promise<Recording> => {
-    const data: Recording = await (await request(path, signal)).json()
+  const [seen, mark] = useState(false)
+  const [broken, setBroken] = useState(false)
+  const review = useRef<HTMLDivElement>(null)
+  const load = useCallback(async (signal: AbortSignal) => {
+    const data = event ? await evidence<Recording>(request, path, signal) :
+      await (await request(path, signal)).json() as Recording
+    if (!data) return null
     if (event && !data.events.some(candidate => matches(event, candidate))) throw Error()
     return data
   }, [request, path, event])
-  const { data, error, loading } = useRemote(load)
-  if (loading) return <p>Recuperando cuadros…</p>
-  if (error || !data) return <p>Evidencia no disponible.</p>
+  const { data, error, loading, refresh } = useRemote(load)
+  if (loading) return <p role="status">Recuperando cuadros…</p>
+  if (error || !data || broken) return event ?
+    <Unavailable missing={data === null && !error} retry={() => { mark(false); setBroken(false); void refresh() }} /> :
+    <p>Evidencia no disponible.</p>
   const { frames, base } = data
   const locate = (pts: string) => frames.findIndex(f => f.pts === pts)
   const focus = event && { first: locate(event.start_ns), confirm: locate(event.confirmation_ns), end: locate(event.end_ns) }
   if (focus && (focus.first < 0 || focus.confirm < focus.first || focus.end <= focus.confirm))
-    return <p>No se pudo verificar el reloj de la alerta.</p>
+    return <p role="alert">No se pudo verificar el reloj de la alerta. Revisión desactivada.</p>
   return <>
-    <Player active focus={focus} onFrame={pts => { if (pts === event?.confirmation_ns) viewed?.() }}
-      run={{ frames, count: frames.length, step: base ? 40 : 200, profile: base ? 'V4' : 'DINO',
-        mode: base ? `Cuadrado generado · base ${base}` : 'Símbolos generados · reproducción verificada' }} />
+    {children && <div className="sv-tools">
+      {seen ? <button onClick={() => review.current?.focus()}>Ir a revisión</button> :
+        <span role="status">Para revisar, visualiza el cuadro de confirmación.</span>}
+    </div>}
+    <div onErrorCapture={() => setBroken(true)}>
+      <Player active focus={focus} onFrame={pts => { if (pts === event?.confirmation_ns) mark(true) }}
+        run={{ frames, count: frames.length, step: base ? 40 : 200, profile: base ? 'V4' : 'DINO',
+          mode: base ? `Cuadrado generado · base ${base}` : 'Símbolos generados · reproducción verificada' }} />
+    </div>
     <details><summary>Identidad del análisis</summary>
       <p>Modelo {data.model}</p><p>Perfil {data.profile}</p>
       {data.sources?.map(([source, part], i) => <p key={i}>Fuente {source} · segmento {i+1}: {part}</p>)}
     </details>
+    {seen && children && <div ref={review} tabIndex={-1}>{children}</div>}
   </>
 }
 
-export function Evidence({ request, alert, children }: { request: Request; alert: ActionAlert; children: React.ReactNode }) {
-  const [open, show] = useState(false)
-  const [seen, mark] = useState(false)
-  const load = useCallback(async (signal: AbortSignal): Promise<string> => {
-    const data = await (await request(`thumb-${alert.event_id}`, signal)).json()
+export function Evidence({ request, alert, children, open, toggle }: {
+  request: Request; alert: ActionAlert; children: React.ReactNode; open: boolean; toggle: () => void
+}) {
+  const load = useCallback(async (signal: AbortSignal) => {
+    const data = await evidence<{ event: Event; jpeg: string }>(request, `thumb-${alert.event_id}`, signal)
+    if (!data) return null
     if (!matches(alert.event, data.event)) throw Error()
     return data.jpeg
   }, [request, alert])
-  const { data, loading, error } = useRemote(load)
-  if (loading) return <p>Comprobando evidencia…</p>
-  if (error || !data) return <p>Sin evidencia visual disponible para esta alerta. Revisión desactivada en Studio.</p>
+  const { data, loading, error, refresh } = useRemote(load)
+  if (loading) return <p role="status">Comprobando evidencia…</p>
+  if (error || !data) return <Unavailable missing={data === null && !error} retry={() => void refresh()} />
   return <div className="studio">
-    <button className="sv-thumbnail" aria-expanded={open} onClick={() => show(!open)}>
+    <button className="sv-thumbnail" aria-expanded={open} onClick={toggle}>
       <img width="96" height="96" src={`data:image/jpeg;base64,${data}`} alt="Cuadro de confirmación" />
       {open ? 'Cerrar vídeo' : 'Ver acontecimiento'}
     </button>
-    {open && <RecordingPlayer request={request} path={`event-${alert.event_id}`} event={alert.event} viewed={() => mark(true)} />}
-    {children && (open && seen ? children : <p>Abre el vídeo para revisar la predicción.</p>)}
+    {open && <RecordingPlayer key={alert.event_id} request={request} path={`event-${alert.event_id}`} event={alert.event}>
+      {children}
+    </RecordingPlayer>}
+    {children && !open && <p>Abre el vídeo para revisar la predicción.</p>}
   </div>
 }
 

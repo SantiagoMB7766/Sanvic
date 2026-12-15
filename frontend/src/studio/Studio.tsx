@@ -4,12 +4,16 @@ import { Player } from './Player'
 import { Mvp16 } from '../Mvp16'
 import { LibraryView } from './Evidence'
 import { collect } from './stream'
-import { DemoHistory, DemoDiagnostic, type DemoRun, type Summary } from './DemoHistory'
+import { DemoHistory, DemoDiagnostic, ReplayLinks, type DemoRun, type ReplayTarget, type Summary } from './DemoHistory'
 import { DemoStart, DemoStatus } from './DemoStart'
 import { Notice } from '../ui/components'
 import './studio.css'
 
-type Props = { active: boolean; request: (profile: string, signal: AbortSignal, speed?: number, base?: string, source?: string, revision?: number, sample?: string) => Promise<Response> }
+type Props = {
+  active: boolean
+  actions?: (target?: ReplayTarget) => void
+  request: (profile: string, signal: AbortSignal, speed?: number, base?: string, source?: string, revision?: number, sample?: string) => Promise<Response>
+}
 
 function GeneratedFile({ select, sample, avi, drawings, choose }: { select: (signal: boolean) => void; sample?: string; avi: boolean; drawings?: Record<number,string>; choose: (count?: number) => void }) {
   const [message, show] = useState('')
@@ -95,7 +99,7 @@ function Preview({ active }: { active: boolean }) {
   </section>
 }
 
-export function Studio({ active, request }: Props) {
+export function Studio({ active, request, actions }: Props) {
   const [examples, setExamples] = useState<Example[]>([])
   const [preparing, setPreparing] = useState(false)
   const [models, setModels] = useState<Record<string, string>>({})
@@ -218,7 +222,9 @@ export function Studio({ active, request }: Props) {
         {' '}<button onClick={() => { setUnavailable(false); retry(n => n + 1) }}>Reintentar consulta</button></span>
     </Notice> : <p role="status">Consultando recursos…</p>)}
     {ready && quick && <DemoStart replay={models.DINO === 'Replay verificado'} disabled={busy || preparing}
-      start={start}>{feedback}</DemoStart>}
+      start={start}>{feedback}
+      {actions && !busy && <button onClick={() => actions()}>Historial de acciones y revisiones</button>}
+    </DemoStart>}
     {active && jobs && <Mvp16 request={request} blocked={busy || preparing} />}
     {!busy && drawing && <section className="panel">
       <h2>Tu primera demostración</h2>
@@ -290,12 +296,13 @@ export function Studio({ active, request }: Props) {
       <p>{!base ? 'Falta seleccionar la base.' : long && !second ? 'Selecciona también la base del segundo segmento.' : `Base ${base}. Autoriza el ensayo para continuar.`} Los cierres se revisan en Acciones observables. Cancelar no borra cierres ya enviados.</p>
     </section>}
     {drawing && active && !busy && <LibraryView request={request} clear={clearHistory} />}
-    <DemoHistory history={history} summaries={summaries} run={busy ? undefined : run} busy={busy} clear={clearHistory}
+    <DemoHistory history={history} summaries={summaries} run={busy ? undefined : run} busy={busy} clear={clearHistory} actions={actions}
       show={item => { showResult(item); report(`Historial · #${item.number} · ${item.profile}`) }} />
     {ready && !busy && (!run ? <div className="panel sv-empty"><h2>{history.length ? 'Selecciona un resultado del historial o inicia otro análisis' : 'Sin resultados en esta sesión'}</h2>
       <p>La señal permite recorrer los cuadros. El dibujo muestra una trayectoria geométrica. Ninguno genera alertas para revisar.</p></div> :
       <>
         <h2 tabIndex={-1} ref={resultHeading} className="sv-result">{failure ? 'Resultado anterior' : 'Resultado'} #{run.number} · {run.profile} · {run.date}</h2>
+        <ReplayLinks run={run} actions={actions} />
         {['Video', 'Trayectoria', 'AVI'].includes(run.profile) && <p>Sin alertas de revisión en este perfil.</p>}
         <details><summary>Monitor · {run.profile} · {run.count} cuadros · {run.seconds.toFixed(3)} s de servidor</summary>
           {['Video', 'Trayectoria', 'AVI', 'DINO'].includes(run.profile) && <DemoDiagnostic key={run.id} run={run} />}

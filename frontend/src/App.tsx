@@ -2,13 +2,14 @@ import { Activity, History, LayoutDashboard, ListChecks, LogOut, ScanLine } from
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alerts } from './alerts/Alerts'
 import { Actions } from './actions/Actions'
-import { createClient } from './api/client'
+import { ApiError, createClient } from './api/client'
 import type { Client, Scope } from './api/client'
 import { Audit } from './audit/Audit'
 import { Dashboard } from './dashboard/Dashboard'
 import { AlertDetail } from './review/Review'
 import { Login } from './session/Login'
 import { Studio } from './studio/Studio'
+import type { ReplayTarget } from './studio/DemoHistory'
 import { PREFERENCE_KEY, Technical } from './technical/Technical'
 import type { Preference } from './technical/Technical'
 import { DemoBadge, Notice } from './ui/components'
@@ -35,6 +36,7 @@ function Workspace({ session, leave }: { session: Session; leave: () => void }) 
   const { client, scope } = session
   const [view, setView] = useState<View>(scope === 'audit' ? 'audit' : enabled ? 'studio' : 'dashboard')
   const [id, setId] = useState('')
+  const [replay, setReplay] = useState<ReplayTarget>()
   const [unavailable, setUnavailable] = useState(false)
   const [density, setDensity] = useState(readDensity)
   const main = useRef<HTMLElement>(null)
@@ -65,7 +67,7 @@ function Workspace({ session, leave }: { session: Session; leave: () => void }) 
         {nav.map(item => {
           const { title, icon: Icon } = MENU[item]
           return <button key={item} type="button" className={selected === item ? 'nav-active' : undefined}
-            aria-current={selected === item ? 'page' : undefined} onClick={() => setView(item)}>
+            aria-current={selected === item ? 'page' : undefined} onClick={() => { setReplay(undefined); setView(item) }}>
             <Icon size={18} aria-hidden="true" />{title}
           </button>
         })}
@@ -78,14 +80,15 @@ function Workspace({ session, leave }: { session: Session; leave: () => void }) 
     <div className="workspace-body">
       <header className="topbar"><span>Sanvic <span aria-hidden="true">/</span> {MENU[selected].title}</span><DemoBadge /></header>
       <main className="content" id="content" ref={main} tabIndex={-1}>
-        {enabled && scope !== 'audit' && <Studio active={view === 'studio'} request={session.studio} />}
+        {enabled && scope !== 'audit' && <Studio active={view === 'studio'} request={session.studio}
+          actions={nav.includes('actions') && scope === 'reviewer' ? target => { setReplay(target); setView('actions') } : undefined} />}
         {view === 'dashboard' && <Dashboard client={client} open={open} goAlerts={() => setView('alerts')} />}
         {view === 'alerts' && <Alerts client={client} open={open}
           notice={unavailable && <Notice>La alerta ya no está disponible. Se actualizó la cola.</Notice>} />}
         {view === 'detail' && <AlertDetail key={id} client={client} id={id} mayReview={scope === 'reviewer'}
           onMissing={onMissing} back={() => setView('alerts')} />}
         {view === 'audit' && <Audit client={client} />}
-        {view === 'actions' && <Actions client={client} mayReview={scope === 'reviewer'}
+        {view === 'actions' && <Actions client={client} mayReview={scope === 'reviewer'} replay={replay}
           request={enabled && scope === 'reviewer' ? session.studio : undefined} />}
         {view === 'technical' && <Technical density={density} onDensity={saveDensity} />}
       </main>
@@ -132,6 +135,7 @@ export function App() {
           ...(source ? { 'X-Generated-Source': source } : {}) } : headers,
       })
       if (response.status === 401 && current.current === controller) signOut('La credencial ha caducado.')
+      if (!response.ok && /^(event|thumb)-/.test(profile)) throw new ApiError(response.status, 'evidence')
       if (!response.ok) throw new Error(response.status === 409 ? 'Hay otro análisis en curso.' : 'Servicio no disponible.')
       return response
     }
