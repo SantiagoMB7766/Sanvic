@@ -70,14 +70,20 @@ def group_sensitivity(groups: Mapping[str, Metrics], *, replicates: int, seed: i
     samples: list[list[float]] = [[] for _ in _NAMES]
     executed = replicates if len(rows) >= 2 else 0
     for _ in range(executed):
-        nums = [0] * len(_NAMES)
-        dens = [0] * len(_NAMES)
+        tp = predicted = positives = covered = scheduled = false_alerts = negative_ns = 0
         for _ in rows:
             row = rows[rng.randrange(len(rows))]
-            for j, (n, d) in enumerate(row):
-                nums[j] += n
-                dens[j] += d
-        for j, (n, d) in enumerate(zip(nums, dens, strict=True)):
+            # Precision and recall share the same TP numerator. Accumulate
+            # integer supports directly, preserving every seeded group draw.
+            tp += row[0][0]
+            predicted += row[0][1]
+            positives += row[1][1]
+            covered += row[2][0]
+            scheduled += row[2][1]
+            false_alerts += row[3][0]
+            negative_ns += row[3][1]
+        for j, (n, d) in enumerate(((tp, predicted), (tp, positives),
+                                    (covered, scheduled), (false_alerts, negative_ns))):
             if d:
                 samples[j].append(n / d)
     result = {}
