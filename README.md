@@ -9,6 +9,10 @@ Con el paquete generado #288, `./Sanvic-Studio.command --demo` abre la demo
 revisable. En **Historial de acciones y revisiones → Solo pendientes** puedes
 ordenar el lote, abrir el cuadro y retomar un borrador de la misma sesión.
 
+[Revisión única DEV](docs/ACTION_DEV_ONE.md): diagnóstico offline de PTS,
+exposición y ventanas existentes. Solo desarrollo. Siguiente paso: cotejo
+independiente del diagnóstico antes de adoptarlo en Studio.
+
 La composición #320 (cadencia y EOF) se integró en `96600a3` y el laboratorio
 de [trabajos generados de Studio](docs/STUDIO_JOBS.md) #321 en `5c34323`.
 

@@ -1,5 +1,9 @@
 # Historial
 
+- #280 · Diagnóstico aislado del soporte de cinco cuadros y la exposición
+  de una referencia DEV congelada. Distingue reloj nativo, PTS de mapas,
+  costuras, censura y ausencia de huellas sin ejecutar modelos.
+
 - #280 · Studio evita anunciar la URL con JS o CSS vacío y muestra en la
   Terminal la etapa y el código de arranque mientras reintenta.
 
