@@ -74,8 +74,24 @@ export function DemoHistory({ history, summaries, run, busy, show, clear, action
 
 // Only fields from the selected generated run. Do not copy the DOM, server
 // messages, raw frames, credentials or other items from the session.
-export function DemoDiagnostic({ run }: { run: DemoRun }) {
+export function Diagnostic({ text, title, success }: { text: string; title: string; success: string }) {
   const [message, report] = useState('')
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+      report(success)
+    } catch { report('No se pudo copiar. Selecciona el texto del diagnóstico y cópialo manualmente.') }
+  }
+  return <div className="sv-diagnostic">
+    <p>{text}</p>
+    <div className="sv-tools">
+      <button onClick={copy}>{title}</button>
+      <span role="status">{message}</span>
+    </div>
+  </div>
+}
+
+export function DemoDiagnostic({ run }: { run: DemoRun }) {
   const first = run.frames[0]
   const last = run.frames[run.frames.length - 1]
   const timing = `CPU medida ${run.cpu.toFixed(3)} s · carga ${run.load.toFixed(3)} s · inferencia ${run.inference.toFixed(3)} s · JPEG ${run.encoding.toFixed(3)} s`
@@ -85,17 +101,5 @@ export function DemoDiagnostic({ run }: { run: DemoRun }) {
     `${run.count} cuadros · índices ${first.index}–${last.index} · PTS ${first.pts}–${last.pts} ns`,
     `Servidor ${run.seconds.toFixed(3)} s · ${timing}`,
   ].join('\n')
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text)
-      report(`Diagnóstico de #${run.number} copiado.`)
-    } catch { report('No se pudo copiar. Selecciona el texto del diagnóstico y cópialo manualmente.') }
-  }
-  return <div className="sv-diagnostic">
-    <p>{text}</p>
-    <div className="sv-tools">
-      <button onClick={copy}>Copiar diagnóstico</button>
-      <span role="status">{message}</span>
-    </div>
-  </div>
+  return <Diagnostic text={text} title="Copiar diagnóstico" success={`Diagnóstico de #${run.number} copiado.`} />
 }
