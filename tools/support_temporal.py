@@ -41,18 +41,22 @@ def check_dev_clock(
     if not expected_clips or {s.clip: fingerprint(asdict(s)) for s in segments} != expected_clips:
         raise ValueError("Missing or changed segment map")
     ordered = sorted(segments, key=lambda s: s.first_index)
+    clock = set(original.pts_ns)
     for spans in (trial.observed, (p.span for p in trial.predicted)):
         index = 0
         for span in spans:
+            if span.start_ns not in clock or span.end_ns not in clock:
+                raise ValueError("Support endpoint is not an original PTS")
             while index < len(ordered) and ordered[index].original_pts_ns[-1] <= span.start_ns:
                 index += 1
             if (index == len(ordered) or span.start_ns < ordered[index].original_pts_ns[0]
                     or span.end_ns > ordered[index].original_pts_ns[-1]):
                 raise ValueError("Unsupported seam, gap or tail")
-    clock = set(original.pts_ns)
-    if any(t not in clock for p in trial.predicted
-           for t in (p.span.start_ns, p.confirmation_ns, p.span.end_ns)):
-        raise ValueError("Action timestamp is not an original PTS")
+    for action in trial.predicted:
+        if action.confirmation_ns not in clock:
+            raise ValueError("Confirmation is not an original PTS")
+        if action.confirmation_ns >= action.span.end_ns:
+            raise ValueError("Confirmation must precede the exclusive end")
     return dict(selected_frames=exposure.selected_frames, original_frames=exposure.original_frames,
                 scheduled_ns=original.duration_ns, reviewed_ns=exposure.reviewed_ns,
                 unknown_ns=original.duration_ns-exposure.reviewed_ns,

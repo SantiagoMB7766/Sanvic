@@ -15,15 +15,33 @@ from tools.support_provenance import digest
 class CandidateHost(studio_jobs.Jobs):
     """A closed gate denies every operation, including cache reads and resume."""
 
-    def __init__(self, *args, approved_model: str, resource_check: Callable[[], bool], **kwargs):
+    def __init__(self, *args, approved_model: str, approved_recipe: str,
+                 resource_check: Callable[[str, str], bool], **kwargs):
         super().__init__(*args, **kwargs)
-        if not digest(approved_model) or self.model != approved_model:
+        if not digest(approved_model) or self.model != approved_model or not digest(approved_recipe):
             raise ValueError("Unapproved candidate")
         self._approved = approved_model
+        self._recipe = approved_recipe
         self._resources = resource_check
         self.reason: str | None = None
         self.affected: frozenset[str] = frozenset()
         self._drain: asyncio.Task | None = None
+
+    async def _check_candidate(self) -> None:
+        # A mistaken directory reuse must not expose OR purge another version.
+        if self.db is None or self.db.execute(
+            "SELECT 1 FROM jobs WHERE NOT withdrawn AND recipe IS NOT ? LIMIT 1", (self._recipe,)
+        ).fetchone():
+            raise PermissionError("Incompatible candidate journal")
+
+        # Consult the custodian even for the first cached read after restart.
+        try:
+            available = self._resources(self._approved, self._recipe) is True
+        except (OSError, ValueError, MemoryError):
+            available = False
+        if not available:
+            await self.retire("resources_unavailable")
+            raise PermissionError("Candidate resources unavailable")
 
     async def command(self, data, owner, token, valid):
         def authorized():
@@ -31,17 +49,11 @@ class CandidateHost(studio_jobs.Jobs):
 
         if not authorized():
             raise PermissionError("Candidate or session unavailable")
-        if type(data) is dict and data.get("op") in ("start", "resume"):
-            try:
-                available = self._resources() is True
-            except (OSError, ValueError, MemoryError):
-                available = False
-            if not available:
-                await self.retire("resources_unavailable")
-                raise PermissionError("Candidate resources unavailable")
+        await self._check_candidate()
         result = await super().command(data, owner, token, authorized)
         if not authorized():
             raise PermissionError("Candidate or session unavailable")
+        await self._check_candidate()
         return result
 
     async def retire(self, reason: str) -> None:

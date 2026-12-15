@@ -30,10 +30,10 @@ llamada con entradas mínimas, nunca evidencia de eficacia.
 
 No usar `synthetic-mvp/v1` (#53/#66, ADR 0033–34) para etiquetar reales.
 No hay aquí una traza neuronal real previamente autorizada con todos los
-testigos. No reconstruir `result`/`eof` desde el resumen. Extensión mínima
-propuesta para cotejo: conservar, en custodia y bajo la misma revocación, el
-enlace entre intento, original/sesión, receta, observaciones y cierre/revisión.
-No ampliar la API ni introducir un evento de cruce sin acuerdo propio.
+testigos. No reconstruir `result`/`eof` desde el resumen. En #285 el adaptador
+generado omite calentamiento y reduce los scores antes de `deliver`; conservar
+las filas nativas separadas. [r1](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7660303035)
+se limita a acciones experimentales; la admisibilidad para I01 sigue pendiente.
 
 ## Secuencia de custodia y reproducibilidad
 
@@ -55,14 +55,27 @@ No ampliar la API ni introducir un evento de cruce sin acuerdo propio.
    de asociarlas a referencias. Mantener separado el productor de referencias.
 4. #285: `expected_input = fingerprint([asdict(profile), muestras])`, donde
    cada muestra es `asdict(sample)` o una interrupción literal; cotejar en
-   `audit_delivery` contra una lectura completa de la misma revisión. #321:
+   `audit_delivery` contra una lectura completa de la misma revisión. Cuando
+   exista `Run` admisible, `audit_linked_delivery` comprueba además el sello
+   independiente `fingerprint([run.seal, session, job, attempt, fingerprint(native_rows),
+   expected_input, evidence, responses])` de esa revisión y orden. El custodio
+   conserva las filas y el vínculo bajo igual finalidad, permiso y retirada;
+   `permitted(run.seal, job, attempt)` verifica vigencia antes y después. No
+   autentica la inferencia ni valida por sí mismo la transformación de filas.
+   No inventar un `Run`, referencias ni un intento para un replay histórico.
+   #321:
    pasar a `audit_job` conexión ya abierta, vista `jobs[i]`, filas originales
-   tras unir EOF y recibos independientes por offset. No admite vídeos externos.
+   tras unir EOF y recibos independientes por offset. Contrasta las posiciones
+   reales de SQLite con el prefijo, sin reparar. Un intento reanudado puede
+   heredar partes: la tabla no guarda el intento de origen por parte. No
+   atribuir el prefijo al último intento. No admite vídeos externos.
 5. Para DEV compatible con v1, `action_trial` proyecta **solo** cierres
    verificados de un original en PTS absolutos. `reference_seal` liga referencias
    completas y exposición. `check_dev_clock` recibe sellos independientes por
    clip (`fingerprint(asdict(segment))`), conserva omisiones y rechaza puentes
-   entre segmentos. `replay_dino_clip` y `assemble_dino_original_trial` requieren
+   entre segmentos. Los extremos de `observed` y las acciones deben ser PTS
+   originales; confirmación anterior al fin exclusivo. No cuantizar `reviewed`.
+   `replay_dino_clip` y `assemble_dino_original_trial` requieren
    `test`; no cambiar etiquetas para usarlos. Aplicar `partition_action_trial`
    con cortes independientes, `evaluate_action_trials` y `evaluate_negative_exposure`.
    Guardar informes, entorno y denominadores en custodia. `model_card` genera
@@ -115,7 +128,7 @@ No ampliar la API ni introducir un evento de cruce sin acuerdo propio.
 | Inicio, corrupción, rollback, incompatibilidad | #58, Linux/Windows 48417106094/48417288633: dos exports al inicio, no cambio en caliente. |
 | Pausa/cancelación, permiso y fuente | #321: cancelar conserva prefijo; retirar concesión elimina evidencia del trabajo. No existe fuente física en este host. |
 | Retirada de modelo/sustitución | `CandidateHost` aislado: un directorio dedicado por candidato y loop; `retire` cierra la publicación antes del primer await, detiene reproducción, retira permisos, recoge el hijo y purga. No registrar en Studio. Reinicio exige consultar de nuevo la autoridad externa. Sin selección automática, caché compartida ni rollback en caliente. |
-| Recurso ausente, fallo o bloqueo | `resource_check` del custodio antes de iniciar/reanudar, retirada explícita durante ejecución; `support_cost.measure` falla sin informe si falta permiso, espacio, RSS, CPU, respuesta o cierre. No garantiza cuotas duras ni recuperación ante caída del SO. |
+| Reapertura y recursos | `approved_recipe` debe coincidir con todos los trabajos vivos; un diario ajeno se rechaza sin retirarlos. El custodio aporta `resource_check(model, recipe)` local, acotado y vigente antes y después de cada operación, incluida lectura. Un rechazo retira el host desechable. Durante trabajo activo notificar `retire` explícitamente. No hay autoridad durable interna ni sustitución automática. |
 
 `measure` usa spawn, una fábrica de confianza como gestor de contexto,
 un paso por cuadro y `stages[nombre].run(...)` para etapas seriales.

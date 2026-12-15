@@ -16,7 +16,13 @@ from tools.support_temporal import (
 )
 
 
-def test_original_clock_does_not_authorize_cross_segment_support():
+@pytest.mark.parametrize("invalid", [
+    {"observed": (Interval(1, 2),)},
+    {"observed": (Interval(0, 2),)},
+    {"observed": (Interval(1, 3),)},
+    {"predicted": (PredictedAction(0, Interval(0, 3), 3),)},
+])
+def test_original_clock_does_not_authorize_cross_segment_support(invalid):
     pts = (0, 3, 5, 11)
     original = OriginalTimeline("a"*64, "s", "g", "dev", pts, 16, (Interval(0, 12),))
     segments = tuple(SegmentMap(k, original.sha256, k*64, "s", "g", "dev", i, pts[i:i+2],
@@ -37,6 +43,9 @@ def test_original_clock_does_not_authorize_cross_segment_support():
         check(replace(trial, predicted=(PredictedAction(0, Interval(0, 3), 1),)))
     with pytest.raises(ValueError, match="changed segment"):
         check(trial, (replace(segments[0], sha256="d"*64), segments[1]))
+    assert check(replace(trial, predicted=(PredictedAction(0, Interval(0, 3), 0),))) == report
+    with pytest.raises(ValueError, match="PTS|exclusive"):
+        check(replace(trial, **invalid))
 
 
 def test_unassigned_exposure_and_no_publishable_identifiers():

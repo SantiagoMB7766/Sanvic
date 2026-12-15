@@ -16,7 +16,7 @@ from tools.mvp16 import canonical, check, fingerprint, history
 from tools.mvp16_media import valid_receipt
 from tools.mvp16_worker import STEP, validate_track
 from tools.studio_local import witnessed
-from tools.support_provenance import digest
+from tools.support_provenance import Run, digest
 
 
 def audit_delivery(
@@ -74,6 +74,36 @@ def audit_delivery(
         reviewed += record.alert.review is not None
     return {"observations": sum(isinstance(x, Sample) for x in observations),
             "events": len(stored), "reviewed": reviewed, "abstentions": dict(abstentions)}
+
+
+def audit_linked_delivery(
+    profile: DemoFixture, observations: tuple[Sample | Interruption, ...],
+    evidence: list[dict], stored: list[StoredAlert], responses: list[dict],
+    *, run: Run, session: str, job: str, attempt: str, native_rows: list[dict],
+    expected_input: str, expected_link: str, permitted: Callable[[str, str, str], bool],
+) -> dict:
+    """Verify a custodian-pinned, single-attempt #285 readback without new storage.
+
+    The producer must retain the pre-projection rows separately. Their seal
+    binds the snapshot, not the truth of its origin or the model's efficacy.
+    """
+    def authorize() -> None:
+        if (not all(type(k) is str and k.strip() for k in (session, job, attempt))
+                or permitted(run.seal, job, attempt) is not True):
+            raise PermissionError("Missing current run, job or attempt grant")
+
+    authorize()
+    if (profile.model_hash, profile.profile_hash) != (run.candidate, run.profile):
+        raise ValueError("Candidate or profile differs from the sealed run")
+    if not native_rows or any(type(row) is not dict or not row for row in native_rows):
+        raise ValueError("Missing native rows")
+    if expected_link != fingerprint([
+        run.seal, session, job, attempt, fingerprint(native_rows), expected_input, evidence, responses,
+    ]):
+        raise ValueError("Unbound native trace, delivery or revision")
+    result = audit_delivery(profile, observations, evidence, stored, responses, expected_input=expected_input)
+    authorize()
+    return result
 
 
 def audit_segment(part: dict, rows: list[dict], *, original: str, offset: int) -> dict:
@@ -164,6 +194,10 @@ def audit_job(
     parts, reviews = history(db, job, owner)
     verdicts = {(p, i): v for p, i, v in reviews}
     ready = {i*256: p for i, p in enumerate(parts) if p is not None}
+    # history probes only scheduled offsets. One extra row suffices to reject.
+    positions = db.execute("SELECT pos FROM parts WHERE job=? ORDER BY pos", (job,))
+    if [row[0] for row in positions.fetchmany(len(ready)+1)] != list(ready):
+        raise ValueError("Stored part positions disagree with the scheduled prefix")
     if not ready or ready.keys() != traces.keys() or ready.keys() != receipts.keys():
         raise ValueError("Missing or unexpected segment evidence")
     events = []

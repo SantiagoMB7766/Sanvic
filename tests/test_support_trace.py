@@ -8,11 +8,12 @@ import pytest
 from sanvic.action_demo import SYNTHETIC, deliver, fixture
 from sanvic.backend.storage import Repository
 from test_backend import _API, _REVIEW, _client
+from test_support_provenance import plan
 from tools import action_dino_lab as lab, mvp16
 from tools.mvp16 import canonical, fingerprint
 from tools.mvp16_media import PROTOCOL
 from tools.mvp16_worker import STEP
-from tools.support_trace import audit_delivery, audit_job, audit_segment
+from tools.support_trace import audit_delivery, audit_job, audit_linked_delivery, audit_segment
 
 pytest_plugins = ("test_backend",)
 
@@ -46,6 +47,27 @@ def test_compare_stored_and_api_with_omissions_and_non_identity_fields(local):
     with pytest.raises(ValueError, match="Stored"):
         check(reviewed, stored=replace(record, alert=replace(record.alert, event=event)))
 
+    run = replace(plan()[0], candidate=SYNTHETIC.model_hash, profile=SYNTHETIC.profile_hash)
+    native = [{"decision": "warmup"}, *[asdict(x) if not isinstance(x, str) else {"cut": True}
+                                        for x in fixture()]]
+    link = fingerprint([run.seal, "s", "j", "a", fingerprint(native), pin, rows, [reviewed]])
+
+    def linked(**changes):
+        options = dict(run=run, session="s", job="j", attempt="a", native_rows=native,
+                       expected_input=pin, expected_link=link, permitted=lambda *_: True)
+        return audit_linked_delivery(SYNTHETIC, fixture(), rows, [record], [reviewed], **(options | changes))
+
+    assert linked() == check(reviewed)
+    before_review = fingerprint([run.seal, "s", "j", "a", fingerprint(native), pin, rows, [item]])
+    for changed in (dict(attempt="b"), dict(session="t"), dict(job="k"), dict(native_rows=native[1:]),
+                    dict(expected_link=before_review),
+                    dict(run=replace(run, source="e"*64)), dict(run=replace(run, profile="b"*64))):
+        with pytest.raises(ValueError):
+            linked(**changed)
+    grant = iter((True, False))
+    with pytest.raises(PermissionError):
+        linked(permitted=lambda *ids: ids == (run.seal, "j", "a") and next(grant))
+
 
 def test_projected_timeline_cannot_hide_clock_geometry_or_phantom_event():
     rows = [dict(index=0, pts="0", decision="warmup", track={"box": [140, 0, 500, 640]},
@@ -69,7 +91,8 @@ def test_projected_timeline_cannot_hide_clock_geometry_or_phantom_event():
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX journal")
-def test_job_reconciles_real_journal_attempt_and_review(tmp_path):
+@pytest.mark.parametrize("off_schedule", [1, 768])
+def test_job_reconciles_real_journal_attempt_and_review(tmp_path, off_schedule):
     source, recipe = "a"*64, "b"*64
     gate = lab.ActionProducer(lab.PROFILE, 256*STEP)
     rows = []
@@ -109,6 +132,14 @@ def test_job_reconciles_real_journal_attempt_and_review(tmp_path):
             audit_job(db, view, **args)
         view["events"][0]["verdict"] = "uncertain"
         assert audit_job(db, view, **args)["reviewed"] == 1
+        db.execute("INSERT INTO parts VALUES(?,?,?,?)", (
+            key, off_schedule, canonical(part), fingerprint([key, off_schedule, part])))
+        assert mvp16.history(db, key, "owner")[0] == [part, None, None]
+        changes = db.total_changes
+        with pytest.raises(ValueError, match="positions"):
+            audit_job(db, view, **args)
+        assert db.total_changes == changes
+        db.execute("DELETE FROM parts WHERE job=? AND pos=?", (key, off_schedule))
         db.execute("UPDATE jobs SET attempt='other'")
         with pytest.raises(PermissionError):
             audit_job(db, view, **args)
