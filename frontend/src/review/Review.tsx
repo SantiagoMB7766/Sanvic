@@ -30,6 +30,7 @@ export function ReviewForm<T extends Alert | ActionAlert>({ alert, client, onUpd
   const [message, setMessage] = useState('')
   const request = useRef<AbortController | null>(null)
   const confirmButton = useRef<HTMLButtonElement>(null)
+  const prepareButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => () => request.current?.abort(), [])
   useEffect(() => { if (confirm) confirmButton.current?.focus() }, [confirm])
@@ -91,14 +92,22 @@ export function ReviewForm<T extends Alert | ActionAlert>({ alert, client, onUpd
           {decision === 'confirmed_observation' ? <option value="visible_example">Ejemplo visible</option> :
             <><option value="insufficient_evidence">Evidencia insuficiente</option><option value="test_discard">Descarte de prueba</option></>}
         </select></label>
-        <button className="button primary" type="submit">Preparar decisión</button>
+        <button ref={prepareButton} className="button primary" type="submit">Preparar decisión</button>
       </fieldset>
       {confirm && <div className="confirmation">
         <p><strong>Verifica la decisión</strong> · {decision === 'dismissed' ? 'Descartar' : 'Confirmar'} · {REASONS[reason]}</p>
+        {busy && <p role="status">{blocked ? 'Verificando el estado sin reenviar…' : 'Esperando confirmación del servicio…'}</p>}
         <div className="actions">
           <button ref={confirmButton} className="button primary" type="button" disabled={busy || blocked}
+            onKeyDown={event => {
+              // Holding Enter on “Preparar” must not also submit after focus moves.
+              if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault()
+            }}
             onClick={() => void send()}>{busy ? 'Comprobando…' : 'Enviar decisión'}</button>
-          <button className="button secondary" type="button" disabled={busy} onClick={() => setConfirm(false)}>Cancelar</button>
+          <button className="button secondary" type="button" disabled={busy} onClick={() => {
+            setConfirm(false)
+            requestAnimationFrame(() => prepareButton.current?.focus())
+          }}>Cancelar</button>
         </div>
       </div>}
       {blocked && <button className="button secondary" type="button" disabled={busy} onClick={() => void send(true)}>Verificar estado actual</button>}
