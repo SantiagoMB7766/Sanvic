@@ -20,10 +20,11 @@ BASE = 2**53+1
 PTS = (0, 40, 101, 190, 245, 346, 455, 521)
 
 
-def _segment(k, *, closed=True, break_at=None, absolute=False):
+def _segment(k, *, closed=True, break_at=None, absolute=False, local_origin=0):
     session = str(k)*32
-    pts = tuple(x*1_000_000 for x in PTS)
-    original = tuple(t+BASE+600_000_000*k for t in pts)
+    deltas = tuple(x*1_000_000 for x in PTS)
+    pts = tuple(local_origin+t for t in deltas)
+    original = tuple(t+BASE+600_000_000*k for t in deltas)
     mapping = SegmentMap(session, "a"*64, str(k)*64, "take", "group", "dev", k*8, original, pts)
     frame_pts = original if absolute else pts
     index_base = mapping.first_index if absolute else 0
@@ -31,8 +32,9 @@ def _segment(k, *, closed=True, break_at=None, absolute=False):
                    edge="start" if not i else "cut" if i == break_at else "covered", status="ok")
               for i, t in enumerate(frame_pts)]
     # Deterministic mathematical inputs, no model files or pixels.
-    end = original[-1]+1 if absolute else None
-    clip = dict(session=session, duration=str(end if absolute else 600_000_000), frames=frames)
+    # Two contiguous slices of the same original; the last has a 1 ns tail.
+    end = (original[0]+600_000_000 if k == 0 else original[-1]+1) if absolute else None
+    clip = dict(session=session, duration=str(end if absolute else local_origin+600_000_000), frames=frames)
     head = np.zeros((6, 3))
     head[0] = [4, 0, -4]
     rows = lab.predict(clip, lambda f: np.array([-1. if closed and f["index"] == index_base+7 else 1.]), head)
@@ -178,20 +180,44 @@ def test_historical_ledger_checks_nested_refs_at_original_precision():
         project(**_inputs(first, second))
 
 
-def test_absolute_overlap_rejected_even_with_new_seal():
+@pytest.mark.parametrize("delta", [1, -1])
+def test_absolute_seam_rejected_even_with_new_seal(delta):
     second = _segment(1, absolute=True)
-    first = replace(_segment(0, absolute=True), historical_end_ns=second.mapping.original_pts_ns[0]+1)
-    with pytest.raises(ValueError, match="Overlapping"):
+    first = replace(_segment(0, absolute=True), historical_end_ns=second.mapping.original_pts_ns[0]+delta)
+    assert first.mapping.original_pts_ns[-1] < first.historical_end_ns
+    with pytest.raises(ValueError, match="endpoint"):
         project(**_inputs(first, second))
 
 
-@pytest.mark.parametrize("case", ["exact", "short", "last", "local", "wrong_manifest", "wrong_attempt", "absent"])
+def test_order_before_replay_with_a_resealed_permutation():
+    first, second = (_segment(i, absolute=True) for i in range(2))
+    args = _inputs(first, second)
+    args["segments"] = (second, first)
+    args["expected"] = ledger_seal(args["source"], args["segments"], run=RUN,
+                                   attempt="first", reference=args["reference"])
+    with pytest.raises(ValueError, match="order"):
+        project(**args)
+
+
+@pytest.mark.parametrize("origin", [17_000_003, 2**53+3])
+def test_local_nonzero_origin_preserves_original_trial(origin):
+    local = _inputs(*(_segment(i, local_origin=origin) for i in range(2)))
+    absolute = _inputs(*(_segment(i, absolute=True) for i in range(2)))
+    trial = project(**local).trial
+    assert trial == project(**absolute).trial
+    assert trial.predicted[0].confirmation_ns == BASE+455_000_000
+
+
+@pytest.mark.parametrize("case", [
+    "exact", "overlap", "short", "last", "local", "wrong_manifest", "wrong_attempt",
+    "wrong_original", "wrong_run", "wrong_ledger", "absent", "denied", "withdrawn", "float",
+])
 def test_historical_comparison_requires_three_matching_clocks(case):
     first, second = (_segment(i, absolute=case != "local") for i in range(2))
     seam = second.mapping.original_pts_ns[0]
-    duration = second.mapping.original_pts_ns[-1]+10
+    duration = second.mapping.original_pts_ns[-1]+11
     if case != "local":
-        first = replace(first, historical_end_ns=seam-int(case == "short"))
+        first = replace(first, historical_end_ns=seam+int(case == "overlap")-int(case == "short"))
         second = replace(second, historical_end_ns=duration-int(case == "last"))
     segments = (first, second)
     args = _inputs(*segments)
@@ -199,16 +225,43 @@ def test_historical_comparison_requires_three_matching_clocks(case):
     frozen = Frozen(source, (first.mapping, second.mapping), args["reference"], "f"*64)
     ledger = ledger_seal(source, segments, run=RUN, attempt="first", reference=frozen.reference)
     plan = Comparison(RUN, "first", ledger, frozen.seal, (), 1, 2, 0)
-    record = AttemptManifest(source.sha256, RUN, "retry" if case == "wrong_attempt" else "first",
-                             ledger, (seam-int(case == "wrong_manifest"), duration))
+    record = AttemptManifest(source.sha256, RUN, "first", ledger, (seam, duration))
+    if case == "wrong_manifest":
+        record = replace(record, ends_ns=(seam-1, duration))
+    elif case == "float":
+        # A representable float may compare equal to an integer.
+        record = replace(record, ends_ns=(seam, float(duration)))
+    elif case.startswith("wrong_"):
+        field = "original_sha256" if case == "wrong_original" else case.removeprefix("wrong_")
+        record = replace(record, **{field: "d"*64})
+
+    resolved = False
+
+    def resolve(key):
+        nonlocal resolved
+        assert case != "denied" and key == plan.seal
+        resolved = True
+        return None if case == "absent" else record
+
+    def authorized(key):
+        return key == plan.seal and case != "denied" and not (case == "withdrawn" and resolved)
 
     def evaluate():
-        return evaluate_dev(frozen, segments, plan, authorized=lambda key: key == plan.seal,
-                            resolve=lambda key: record if key == plan.seal and case != "absent" else None)
+        return evaluate_dev(frozen, segments, plan, authorized=authorized, resolve=resolve)
 
     if case == "exact":
         assert seam > 2**53
-        assert evaluate()["report"].counts.tp == 1
+        result = evaluate()
+        assert result["scope"] == "dev-single-review" and result["seal"] == plan.seal
+        assert result["report"].counts.tp == 1
+        with pytest.raises(ValueError, match="Local"):
+            evaluate_lab(frozen, segments, plan, authorized=authorized)
+    elif case in ("denied", "withdrawn"):
+        with pytest.raises(PermissionError):
+            evaluate()
     else:
         with pytest.raises(ValueError, match="absolute|endpoint"):
             evaluate()
+    if case in ("overlap", "short", "last"):
+        with pytest.raises(ValueError, match="endpoint"):
+            project(**(args | {"source": source, "expected": ledger}))

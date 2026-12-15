@@ -73,15 +73,21 @@ def project(source: OriginalTimeline, segments: tuple[Segment, ...], *,
     if exposure.selected_frames != exposure.original_frames or exposure.standalone_unobserved_ns:
         raise ValueError("Incomplete agenda or reviewed seam")
     absolute = segments[0].historical_end_ns is not None
-    for i, s in enumerate(segments):
+    # The exposure audit accepts unordered maps. Check the original sequence
+    # and every exclusive boundary before replaying even the first score.
+    cursor = 0
+    for s in segments:
+        if s.mapping.first_index != cursor:
+            raise ValueError("Unexpected segment order")
+        n = len(s.mapping.local_pts_ns)
+        cursor += n
         end = s.historical_end_ns
         if (end is not None) != absolute:
             raise ValueError("Mixed historical and local ledger clocks")
-        if absolute and (type(end) is not int or not s.mapping.original_pts_ns[-1] < end <= source.duration_ns):
-            raise ValueError("Invalid historical exclusive endpoint")
-        if absolute and i+1 < len(segments) and end > segments[i+1].mapping.original_pts_ns[0]:
-            raise ValueError("Overlapping historical segments")
-        n = len(s.mapping.local_pts_ns)
+        if absolute:
+            limit = source.pts_ns[cursor] if cursor < len(source.pts_ns) else source.duration_ns
+            if type(end) is not int or end != limit:
+                raise ValueError("Invalid historical exclusive endpoint")
         if (not s.session.strip() or len(s.rows) != n+1 or len(s.edges) != n or len(s.status) != n):
             raise ValueError("Incomplete segment or EOF")
     seal = ledger_seal(source, segments, run=run, attempt=attempt, reference=reference)
@@ -93,7 +99,6 @@ def project(source: OriginalTimeline, segments: tuple[Segment, ...], *,
     decisions: Counter[str] = Counter()
     abstentions: Counter[str] = Counter()
     streams = []
-    cursor = 0
 
     def collect(result, offset: int) -> dict | None:
         if isinstance(result, ActionCandidate):
@@ -106,8 +111,6 @@ def project(source: OriginalTimeline, segments: tuple[Segment, ...], *,
 
     for s in segments:
         m = s.mapping
-        if m.first_index != cursor:
-            raise ValueError("Unexpected segment order")
         pts = m.original_pts_ns if absolute else m.local_pts_ns
         first_index = m.first_index if absolute else 0
         offset = 0 if absolute else m.original_pts_ns[0] - m.local_pts_ns[0]
@@ -165,7 +168,6 @@ def project(source: OriginalTimeline, segments: tuple[Segment, ...], *,
             wanted["decision"] = decision
             if canonical(row) != canonical(wanted):
                 raise ValueError("Unwitnessed native row")
-            cursor += 1
         if canonical(s.rows[-1]) != canonical({"eof": collect(gate.finish(), offset)}):
             raise ValueError("Unwitnessed terminal result")
         streams.append(tuple(stream))
@@ -195,7 +197,11 @@ class Comparison:
 
 @dataclass(frozen=True)
 class AttemptManifest:
-    """Independent custody record, never reconstructed from the score rows."""
+    """Custodian's absolute-clock projection, never inferred from score rows.
+
+    The resolver verifies the original attempt and its binding to this ledger
+    independently of the Comparison grant. No local-clock fallback.
+    """
     original_sha256: str
     run: str
     attempt: str
@@ -215,7 +221,8 @@ def evaluate_dev(frozen: Frozen, segments: tuple[Segment, ...], plan: Comparison
     # Neither a re-sealed ledger nor that adjacency proves custody of the attempt.
     ends = tuple(m.original_pts_ns[0] for m in frozen.maps[1:]) + (frozen.source.duration_ns,)
     record = resolve(plan.seal)
-    if (type(record) is not AttemptManifest or any(type(t) is not int for t in record.ends_ns)
+    if (type(record) is not AttemptManifest or type(record.ends_ns) is not tuple
+            or any(type(t) is not int for t in record.ends_ns)
             or record != AttemptManifest(frozen.source.sha256, plan.run, plan.attempt, plan.ledger, ends)
             or tuple(s.historical_end_ns for s in segments) != ends):
         raise ValueError("Historical attempt or endpoint mismatch")

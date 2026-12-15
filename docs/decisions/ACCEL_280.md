@@ -41,13 +41,21 @@ aplicable. Nunca reconstruirlo de métricas o de respuestas humanas.
    manifiesto autenticado. `project` compara índices globales y PTS originales,
    incluso las referencias anidadas y el EOF, sin aplicar otro offset. El sello
    histórico tiene su propio dominio e incluye todos los extremos exclusivos.
-   Se rechazan relojes mezclados, solapamientos y extremos inválidos.
+   Antes de reproducir una fila, `project` coteja el orden de entrada contra
+   los índices del original. Tras cada tramo, el primer PTS sin consumir
+   (o la duración al agotar la agenda) fija el extremo exclusivo absoluto.
+   Esta igualdad en ns enteros evita tanto huecos artificiales como solapes;
+   no añade tiempo observado ni rellena la costura.
    `evaluate_lab` conserva el ensayo local (`local-lab`). `evaluate_dev` solo
    admite el dominio absoluto: el custodio resuelve por sello de `Comparison`
    el `AttemptManifest` autenticado fuera del ledger (original, Run, intento,
    ledger y extremos). Cada fin debe coincidir con el manifiesto y con el
    primer PTS siguiente o la duración final de dev-unica-r1. El callback es
    una frontera de confianza; falta acreditar el registro real en custodia.
+   `resolve` debe devolver `None` si el registro no acredita la procedencia
+   absoluta, incluida la vinculación del intento a las filas originales.
+   `authorized` consulta por separado la autorización vigente del plan exacto.
+   Ni la referencia ni recalcular el sello del ledger conceden ese permiso.
    `ledger_seal` liga estos datos, la referencia y el perfil. Congelar por
    canal independiente antes de cotejar. `project` verifica cada decisión,
    pérdida, bloque, confirmación y cierre tras las puntuaciones. No reproduce
@@ -69,6 +77,17 @@ aplicable. Nunca reconstruirlo de métricas o de respuestas humanas.
    cobertura y horas negativas. Los conteos de decisiones y las abstenciones
    de acciones confirmadas tienen denominadores distintos. Sin inferencia
    estadística desde un grupo, calibración o validación independiente de T01.
+
+Vector mínimo sin ficheros privados (dos segmentos, PTS por encima de 2^53):
+
+```sh
+python -m pytest -q tests/test_accel_trace.py -k 'absolute_seam or order_before or local_nonzero or historical_comparison'
+```
+
+La frontera ±1 ns y la cola corta deben fallar aun con un sello coherente.
+El control exacto admite solo la comparación autorizada; modificar la identidad
+del original, Run, intento o ledger en custodia debe invalidarla. Un origen
+local distinto de cero conserva los tiempos originales del ensayo.
 
 ## Imágenes y control independiente
 
