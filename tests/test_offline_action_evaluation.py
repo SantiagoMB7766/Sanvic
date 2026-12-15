@@ -240,3 +240,22 @@ def test_per_class_accumulation_preserves_order_and_all_outcomes():
     }
     assert out.counts == Counts(tp=3, fp=2, fn=2, unknown=1, duplicates=1,
                                 unsupported=1, delays_ns=(-2, 3, 2))
+
+
+
+def test_streamed_aggregate_preserves_session_and_class_delay_order():
+    def sessions():
+        for i, group in enumerate(('z', 'a', 'z')):
+            yield trial([r(2, 0, 10), r(0, 10, 20)],
+                        [p(2, 0, 10, i + 1), p(0, 10, 20, 15 + i)],
+                        session=str(i), group=group)
+
+    total, groups = evaluate_action_trials(sessions())
+    assert list(groups) == ['a', 'z']
+    assert list(total.by_class) == [0, 2]
+    assert total.counts.delays_ns == (5, 1, 6, 2, 7, 3)
+    assert total.by_class[0].delays_ns == (5, 6, 7)
+    assert total.by_class[2].delays_ns == (1, 2, 3)
+    assert groups['z'].counts.delays_ns == (5, 1, 7, 3)
+    assert total.transitions == Counts(tp=3)
+    assert total.scheduled_ns == total.reviewed_observed_ns == 300

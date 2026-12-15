@@ -160,7 +160,8 @@ class OfflineGeometricAssociation:
         x, y = self._center
         m = self._side//2+r
         try:
-            region = cv2.cvtColor(frame[y-m:y+m+1, x-m:x+m+1], cv2.COLOR_BGR2GRAY).astype(np.float32)/255
+            region = cv2.cvtColor(frame[y-m:y+m+1, x-m:x+m+1], cv2.COLOR_BGR2GRAY).astype(np.float32)
+            region /= 255
             moments = IntegralMoments(region) if any(s is not None for s in self._supports) else None
             squared = region*region if any(s is None for s in self._supports) else None
             best = np.full((2*r+1, 2*r+1), np.inf, dtype=np.float32)
@@ -168,11 +169,19 @@ class OfflineGeometricAssociation:
                 if support is None:
                     total = self._correlate(region, v.mask)
                     variance = self._correlate(squared, v.mask)
-                    variance -= total*total/v.count
+                    # These correlation surfaces are private, so their storage
+                    # can be reused without changing the order or dtype of operations.
+                    total *= total
+                    total /= v.count
+                    variance -= total
                 else:
                     assert moments is not None
                     total, square = moments.moments(support)
-                    variance = (square - total*total/v.count).astype(np.float32)
+                    total *= total
+                    total /= v.count
+                    square -= total
+                    variance = square.astype(np.float32)
+                    del square
                 numerator = self._correlate(region, v.centered)
                 if not all(np.isfinite(a).all() for a in (variance, numerator)):
                     return self._lose(ref, "invalid_match_surface")

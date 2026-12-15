@@ -123,3 +123,37 @@ def test_pixels_through_detector_protocol():
     assert d.calls == 8
     assert m.observe_frame(ref(8),frame,d,scene_valid=False,center_error_px=0).scores is None
     assert d.calls == 8
+
+
+@pytest.mark.parametrize('bad_ref,shape,error', [
+    (None, (100, 100, 3), 0),
+    (ref(1, session='other'), (100, 100, 3), 0),
+    (ref(0), (100, 100, 3), 0),
+    (ref(2, 0), (100, 100, 3), 0),
+    (ref(2), (100, 100, 3), -1),
+    (ref(2), (100, 100, 3), float('nan')),
+    (ref(2), (100, 100, 3), 200),
+    (ref(2), (1, 16385, 3), 0),
+])
+def test_invalid_frame_observation_rejected_before_detector(bad_ref, shape, error):
+    m, d = motion(), PixelDetector()
+    update(m, 1, pair(70))
+    with pytest.raises(ValueError):
+        m.observe_frame(bad_ref, np.zeros(shape, np.uint8), d,
+                        scene_valid=True, center_error_px=error)
+    assert d.calls == 0
+    assert update(m, 2, pair(60)).label == 0
+
+
+def test_detector_failure_does_not_consume_valid_observation():
+    m = motion()
+    update(m, 1, pair(70))
+
+    class FailingDetector:
+        def detect(self, frame):
+            raise RuntimeError('detector failure')
+
+    with pytest.raises(RuntimeError, match='detector failure'):
+        m.observe_frame(ref(2), np.zeros((100, 100, 3), np.uint8), FailingDetector(),
+                        scene_valid=True, center_error_px=0)
+    assert update(m, 2, pair(60)).label == 0
