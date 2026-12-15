@@ -19,6 +19,9 @@
   distractores y rechazo de pares posición/velocidad imposibles, sin tomar
   decisiones de identidad ni cambiar V4.
 
+- #280 · Studio espera la salud del servicio y el build servido en su propio
+  puerto antes de abrir el navegador; reintenta sin duplicar la instancia.
+
 - Composición revisable de #314–317, cadencia corregida de #316 y EOF de
   #319, preservando los blobs funcionales de origen y el progreso 32 %.
   Sin activación; conserva controles de custodia y cotejo R3 pendientes.
