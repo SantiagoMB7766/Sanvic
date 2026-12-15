@@ -24,7 +24,7 @@ def test_native_receipts_bind_pixels_and_keep_missing_positives():
                       *(_session(x, x, "validation") for x in "abc"), dict(kind="end", sessions=3))
     refs = _dataset(_frame("a", 1), _frame("b"), _frame("c", 1))
     export = _dataset(_frame("a", 1, True), _frame("b", predicted=True), predicted=True)
-    receipts = [Receipt((x, 0), x*64, 640, 480, 0, "policy" if x == "c" else None,
+    receipts = [Receipt((x, 0), x*64, 640, 480, None, "policy" if x == "c" else None,
                         ("blur",)) for x in "abc"]
     ledger = sha256("".join(canonical(vars(r))+"\n" for r in receipts).encode()).hexdigest()
     req = CorpusRequirements((1,), ("validation",))

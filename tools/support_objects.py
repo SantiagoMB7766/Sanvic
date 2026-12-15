@@ -90,7 +90,7 @@ class Receipt:
     pixels: str
     width: int
     height: int
-    pts_ns: int
+    pts_ns: int | None  # No native PTS for an independent still.
     rejected: str | None
     conditions: tuple[str, ...]
 
@@ -117,7 +117,7 @@ def compare_validation(
     for stream in (manifest, annotations, baseline, candidate):
         stream.seek(0)
     inventory = CorpusManifest(manifest)
-    groups = {s.session_id: s.group_id for s in inventory.sessions()}
+    sessions = {s.session_id: s for s in inventory.sessions()}
     if inventory.sha256 != left.groups:
         raise ValueError("Manifest drift")
     refs = FrameReader(annotations, "reference")
@@ -138,8 +138,11 @@ def compare_validation(
         if (type(a) is not Receipt or type(b) is not Receipt or a.key != ref.key
                 or type(a.key[1]) is not int or not digest(a.pixels)
                 or any(type(v) is not int or v <= 0 for v in (a.width, a.height))
-                or type(a.pts_ns) is not int or not 0 <= a.pts_ns < 2**63
-                or (previous and previous.key[0] == ref.session_id and a.pts_ns <= previous.pts_ns)
+                or ref.session_id not in sessions
+                or (a.pts_ns is None and sessions[ref.session_id].frame_count != 1)
+                or (a.pts_ns is not None and (type(a.pts_ns) is not int or not 0 <= a.pts_ns < 2**63))
+                or (previous and previous.key[0] == ref.session_id and
+                    (a.pts_ns is None or previous.pts_ns is None or a.pts_ns <= previous.pts_ns))
                 or a.rejected not in (None, "policy", "unavailable", "error", "abstention")
                 or type(a.conditions) is not tuple or len(set(a.conditions)) != len(a.conditions)
                 or any(type(k) is not str or not k or len(k) > 64 for k in a.conditions)
@@ -161,7 +164,7 @@ def compare_validation(
             by_group = strata.setdefault(condition, {})
             if len(strata) > 32:
                 raise ValueError("Condition budget exceeded")
-            group = groups[ref.session_id]
+            group = sessions[ref.session_id].group_id
             if group not in by_group:
                 by_group[group] = (ObjectEvaluator(min_iou, score_threshold),
                                    ObjectEvaluator(min_iou, score_threshold))

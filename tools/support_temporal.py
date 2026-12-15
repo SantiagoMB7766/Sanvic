@@ -25,7 +25,7 @@ def reference_seal(trials: Iterable[ActionTrial]) -> str:
 
 def check_dev_clock(
     run: Run, original: OriginalTimeline, segments: tuple[SegmentMap, ...], trial: ActionTrial,
-    *, approved_seal: str, expected_clips: frozenset[str],
+    *, approved_seal: str, expected_clips: Mapping[str, str],
 ) -> dict:
     """Single-original DEV only. Check *after* independent seals and delivery audit.
 
@@ -38,8 +38,8 @@ def check_dev_clock(
             != (original.session, original.group, original.duration_ns, original.reviewed)):
         raise ValueError("Unbound original or independent reference")
     exposure, = audit_action_segments((original,), segments)
-    if not expected_clips or {s.clip for s in segments} != expected_clips:
-        raise ValueError("Missing or unrelated segment")
+    if not expected_clips or {s.clip: fingerprint(asdict(s)) for s in segments} != expected_clips:
+        raise ValueError("Missing or changed segment map")
     ordered = sorted(segments, key=lambda s: s.first_index)
     for spans in (trial.observed, (p.span for p in trial.predicted)):
         index = 0

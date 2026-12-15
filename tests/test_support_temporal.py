@@ -24,9 +24,9 @@ def test_original_clock_does_not_authorize_cross_segment_support():
     trial = ActionTrial("s", "g", 16, original.reviewed, (Interval(0, 3),), (), ())
     run = replace(plan()[0], reference=reference_seal((trial,)))
 
-    def check(value):
-        return check_dev_clock(run, original, segments, value, approved_seal=run.seal,
-                               expected_clips=frozenset({"b", "c"}))
+    def check(value, actual=segments):
+        return check_dev_clock(run, original, actual, value, approved_seal=run.seal,
+                               expected_clips={s.clip: fingerprint(asdict(s)) for s in segments})
 
     report = check(trial)
     assert report["unknown_ns"] == 4 and report["boundary_reviewed_ns"] == 2
@@ -35,6 +35,8 @@ def test_original_clock_does_not_authorize_cross_segment_support():
         check(replace(trial, observed=(Interval(0, 11),)))
     with pytest.raises(ValueError, match="PTS"):
         check(replace(trial, predicted=(PredictedAction(0, Interval(0, 3), 1),)))
+    with pytest.raises(ValueError, match="changed segment"):
+        check(trial, (replace(segments[0], sha256="d"*64), segments[1]))
 
 
 def test_unassigned_exposure_and_no_publishable_identifiers():

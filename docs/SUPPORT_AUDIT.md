@@ -1,0 +1,142 @@
+# Cotejo offline de evidencia · #280
+
+Propuesta aislada para revisión R3. Desde el checkout con los extras de
+[desarrollo](../SECURITY.md):
+
+```sh
+python -m tools.support_audit
+python -m tools.support_audit I01 I02 R01 R02 --json
+python -m pytest -q tests/test_support_*.py
+```
+
+`support_audit` lee los 25 `items` de `SANTIAGO_PROGRESS.json` y añade rutas
+y sugerencias operativas. La existencia de una ruta no demuestra conformidad.
+El resto son **funciones locales** con entradas explícitas en memoria o flujos
+ya aislados. No hay endpoints ni selección de paquetes, acceso a TEST,
+activación de modelos o cambios del registro. Las pruebas son ejemplos de
+llamada con entradas mínimas, nunca evidencia de eficacia.
+
+## I01/I02: qué se conserva
+
+| Frontera | Conservado / cotejo | Límite |
+|---|---|---|
+| Admisión → lector | `OriginalTimeline`, `SegmentMap`, orientación r2, índice original y PTS enteros; `check_dev_clock` coteja propiedad, reloj, mapa, exposición y acciones | La autorización, la matriz de orientación y los bytes se verifican en custodia. Ni FPS ni ns reconstruyen ticks nativos. |
+| Extractor → cabeza | `Worker.recipe` liga extractor, adaptador, cabeza y código; `verify_package` comprueba tres recursos. `audit_segment` contrasta el digest completo previo a proyectar | No hay tensor en el diario. DINO aislado, C14 y compatibilidad estructural no prueban V4 integral. |
+| Cabeza → productor | `witnessed` reproduce decisiones, bloque, scores, primer PTS, confirmación, última admisión, cierre y EOF del dibujo; `deliver` repite las muestras de acción v1 | Los scores no son probabilidades calibradas. `Sample.scores=None` significa fondo observado; ausencia exige interrupción explícita. |
+| Productor → SQLite/API #285 | `audit_delivery` compara evidencia, índices, abstenciones, códigos 200/201, JSON estricto, registro releído y DTO completo incluyendo revisión y ns decimales | `event_id` no liga por sí solo contexto, duración, confirmación o razón. `ActionEvent` v1 solo admite cierres lift/place, no abstenciones ni cruce. |
+| SQLite → Studio Jobs #321 | `audit_job` coteja concesión, trabajo, intento actual, receta, original, recibos EOF, cronología, pérdidas, acciones y veredictos de un trabajo en reposo | Es otro diario. Conservar instantáneas de filas y recibos del mismo intento fuera de la vista. Un prefijo pausado no es una ejecución completa. |
+| Reproducción → pantalla | `snapshot` verifica imagen al releer. `audit_segment` compara digest del JPEG, caja y rastro en lienzo 640 (original 180×320, padding 70, escala 2), confirmación global y tick racional | El hash del JPEG no prueba procedencia visual. Player redondea scores para mostrar y usa PTS exactos; nunca recuperar datos del texto de pantalla. |
+| Exportación | JSONL de objetos conserva claves, cajas y scores; `support_objects` exige además recibos nativos | El DTO de acciones no lleva job/intento, sesión/fuente originales, resolución, caja, seguimiento, incertidumbre ni evidencia de omisiones. Los resúmenes no son export íntegro. |
+
+No usar `synthetic-mvp/v1` (#53/#66, ADR 0033–34) para etiquetar reales.
+No hay aquí una traza neuronal real previamente autorizada con todos los
+testigos. No reconstruir `result`/`eof` desde el resumen. Extensión mínima
+propuesta para cotejo: conservar, en custodia y bajo la misma revocación, el
+enlace entre intento, original/sesión, receta, observaciones y cierre/revisión.
+No ampliar la API ni introducir un evento de cruce sin acuerdo propio.
+
+## Secuencia de custodia y reproducibilidad
+
+1. Verificar fuera del proceso elegibilidad, aislamiento, recursos, medio y
+   referencias independientes. Suministrar a `support_provenance.preflight`
+   la proyección lógica de [custodia v4/1](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7733825550)
+   y la lista independiente de segmentos. `0` acredita integridad, `2`
+   incompleto, `1` discrepancia. Desconocido o `1` numérico no sirve como
+   `True`. La matriz proyecta descriptor e integral **por separado**.
+2. `Run` indexa sellos externos. Cotejar plan congelado, observado y
+   `approved_seal` independiente; `inventory_seal` consume solo el inventario
+   verificado, no comprueba pesos privados. Usar `tools.mvp16.fingerprint`
+   para JSON canónico y SHA-256 de bytes para archivos. `Run.differences`
+   identifica deriva. Una coincidencia no autentica al custodio ni garantiza
+   reproducción numérica. Ningún sello privado se publica.
+3. Un preflight sin errores **no autoriza ejecución**. Solo el custodio,
+   con permiso específico vigente, podrá iniciar el productor acordado.
+   Recoger entrada, evidencia completa y salidas con sellos externos antes
+   de asociarlas a referencias. Mantener separado el productor de referencias.
+4. #285: `expected_input = fingerprint([asdict(profile), muestras])`, donde
+   cada muestra es `asdict(sample)` o una interrupción literal; cotejar en
+   `audit_delivery` contra una lectura completa de la misma revisión. #321:
+   pasar a `audit_job` conexión ya abierta, vista `jobs[i]`, filas originales
+   tras unir EOF y recibos independientes por offset. No admite vídeos externos.
+5. Para DEV compatible con v1, `action_trial` proyecta **solo** cierres
+   verificados de un original en PTS absolutos. `reference_seal` liga referencias
+   completas y exposición. `check_dev_clock` recibe sellos independientes por
+   clip (`fingerprint(asdict(segment))`), conserva omisiones y rechaza puentes
+   entre segmentos. `replay_dino_clip` y `assemble_dino_original_trial` requieren
+   `test`; no cambiar etiquetas para usarlos. Aplicar `partition_action_trial`
+   con cortes independientes, `evaluate_action_trials` y `evaluate_negative_exposure`.
+   Guardar informes, entorno y denominadores en custodia. `model_card` genera
+   un borrador privado con ausencias explícitas, resultados autorizados del
+   mismo run y soporte indefinido en 0/0. Metadatos de licencia, origen y
+   resultados son responsabilidad de quien aporta la evidencia.
+
+## M01–02, T02–04 y O02
+
+- Imágenes: `verified_detectors` verifica los exports públicos exactos sin
+  llamar a OpenCV DNN. `object_preflight` exige validación aislada, C05,
+  atestaciones y `CorpusRequirements` predeclarados. `compare_validation`
+  contrasta recibos previos al preprocesamiento por modelo con ambos JSONL,
+  y reutiliza `compare_grouped_objects`, `ObjectEvaluator` y el remuestreo
+  agrupado. `Run.groups` y `reference` son hashes del manifiesto y anotaciones;
+  para `prepared_image_partition_v1`, `source` liga `[media_index_sha256,
+  image_provenance_sha256]`, `environment` liga el objeto environment.
+  `protocol` liga `[asdict(requirements), seed, resamples, min_iou, score_threshold]`.
+  Cada export se sella como `fingerprint([run.seal, sha256_del_jsonl])`.
+  `admissions` es SHA-256 de líneas `canonical(vars(receipt))` + LF en orden.
+  Foto independiente sin PTS: `None`. Sin recibos nativos, usar solo el
+  diagnóstico de claves existente.
+- Condiciones: etiquetas técnicas predeclaradas por el custodio (p. ej.
+  oclusión, visibilidad parcial, desenfoque, orientación, escala, cercanía,
+  distractores, iluminación, fondo, perspectiva, pérdida). Pueden solaparse:
+  no sumar estratos. Una omisión mantiene los FN, una fila vacía es presente.
+  No incluir referencias parciales como exhaustivas. Para desconocidos usar
+  `corpus_group_support`; no convertir una abstención en negativo correcto.
+- Perfiles: `compare_profiles` exige una única diferencia de perfil, mismo
+  candidato, recursos, receta, host, referencias y ledger nativo (`canonical`
+  de `[session,index,pts_ns,pixels,admitted]` + LF). `protocol` liga
+  `[cuts_by_session,iou_numerator,iou_denominator,max_transition_gap_ns]`.
+  Contrastar scores sin redondeo, decisiones, abstenciones y eventos; #304
+  conserva cobertura asimétrica, duplicados, omisiones, negativos y retardo.
+  Las trazas y trials deben estar autenticadas por perfil antes del cotejo.
+  [Sin margen aprobado por perfil](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7734134244).
+- Cruce Bottle39: usar por separado `assess_physical` y `crossing_support`
+  sobre ventanas independientes. Informar `unassigned_ns` incluso para una
+  sesión totalmente ausente; la cobertura de `metrics` usa solo las ventanas
+  aportadas. No decidir aceptación si falta agenda. Distinguir ambigüedad,
+  censura, tiempo negativo evaluable y desconocido. Retardo en PTS no mide
+  latencia de notificación. Ver [objetivos y muestra propuesta](SANTIAGO.md#Acuerdo-T01--DEC-M-EVENT-ACCEPTANCE-r1-9-de-diciembre-de-2026).
+  Una toma DEV (~100,68 s), aunque toda fuera negativa, aportaría menos
+  de 0,028 h y un grupo; diez segmentos no son diez grupos.
+
+## R02, O01/O03 e I03
+
+| Caso | Cobertura y límite |
+|---|---|
+| Inicio, corrupción, rollback, incompatibilidad | #58, Linux/Windows 48417106094/48417288633: dos exports al inicio, no cambio en caliente. |
+| Pausa/cancelación, permiso y fuente | #321: cancelar conserva prefijo; retirar concesión elimina evidencia del trabajo. No existe fuente física en este host. |
+| Retirada de modelo/sustitución | `CandidateHost` aislado: un directorio dedicado por candidato y loop; `retire` cierra la publicación antes del primer await, detiene reproducción, retira permisos, recoge el hijo y purga. No registrar en Studio. Reinicio exige consultar de nuevo la autoridad externa. Sin selección automática, caché compartida ni rollback en caliente. |
+| Recurso ausente, fallo o bloqueo | `resource_check` del custodio antes de iniciar/reanudar, retirada explícita durante ejecución; `support_cost.measure` falla sin informe si falta permiso, espacio, RSS, CPU, respuesta o cierre. No garantiza cuotas duras ni recuperación ante caída del SO. |
+
+`measure` usa spawn, una fábrica de confianza como gestor de contexto,
+un paso por cuadro y `stages[nombre].run(...)` para etapas seriales.
+Usar desde un `main` protegido. Un solo proceso de trabajo, sin nietos;
+`Budget` limita duración, CPU acumulada, RSS pico, disco libre, muestreo,
+silencio y cuadros. CPU/RSS se comprueban entre pasos; un bloqueo se corta
+por tiempo. El coste de sondeo aparece en `checkpoint_wall_ns`, no incluye
+toda la instrumentación. Las etapas no llamadas son nulas y no se suman a
+`frame`. Guardar identidad, geometría, host, perfil, versiones, concurrencia
+y repeticiones por separado; `cost_delta` contrasta un par, no incertidumbre.
+
+Reutilizar [Studio](STUDIO.md) M3 CPU/MPS (40 cuadros, primera y tres
+calientes, 35,50/49,13 FPS sin HTTP/JPEG), [MVP16](MVP16.md) M3 (3×96,
+solo extractor, máximo 1,07e-6; diario 600/1500 con carga concurrente) y
+[Aorus](AORUS_STAGE_COMPARE.md) Windows 11/Python 3.12.10 (120 cuadros,
+57,296 s pared, 56,203 s CPU, 312500224 B pico). No comparar esos alcances
+entre sí ni sumar máximos RSS. Falta host/material representativo.
+
+`aggregate_crossings` solo exporta conteos y exposición de cohorte completa
+con permiso y mínimo de grupos explícitos. No garantiza anonimato de grupos
+pequeños. Antes de piloto faltan configuración y fuente autorizadas, horario,
+política de retención/divulgación, registro de incidencias, disponibilidad,
+revisiones y coste vinculados al mismo periodo. Conservarlos en custodia;
+el [diagnóstico de operaciones](DIAGNOSTIC_EXPORT.md) no acredita piloto.

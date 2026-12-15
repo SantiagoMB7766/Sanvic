@@ -1,5 +1,9 @@
 # Historial
 
+- #280 · Diagnóstico offline de identidad, entrega y revisión, preflight de
+  evidencia, comparación por grupo y perfiles, medición acotada y ensayo de
+  retirada por candidato. Consulta del registro oficial en solo lectura.
+
 - #280 · Laboratorio #321 de trabajos locales generados en Studio, aislado y apagado
   por defecto. Supervisión, reinicio dentro de la concesión, revisión humana,
   trayectoria y marcas temporales en evidencia verificada. Sin cambios de modelo.
