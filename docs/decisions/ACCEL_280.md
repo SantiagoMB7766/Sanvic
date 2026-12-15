@@ -41,7 +41,13 @@ aplicable. Nunca reconstruirlo de métricas o de respuestas humanas.
    manifiesto autenticado. `project` compara índices globales y PTS originales,
    incluso las referencias anidadas y el EOF, sin aplicar otro offset. El sello
    histórico tiene su propio dominio e incluye todos los extremos exclusivos.
-   Se rechazan relojes mezclados y extremos inválidos.
+   Se rechazan relojes mezclados, solapamientos y extremos inválidos.
+   `evaluate_lab` conserva el ensayo local (`local-lab`). `evaluate_dev` solo
+   admite el dominio absoluto: el custodio resuelve por sello de `Comparison`
+   el `AttemptManifest` autenticado fuera del ledger (original, Run, intento,
+   ledger y extremos). Cada fin debe coincidir con el manifiesto y con el
+   primer PTS siguiente o la duración final de dev-unica-r1. El callback es
+   una frontera de confianza; falta acreditar el registro real en custodia.
    `ledger_seal` liga estos datos, la referencia y el perfil. Congelar por
    canal independiente antes de cotejar. `project` verifica cada decisión,
    pérdida, bloque, confirmación y cierre tras las puntuaciones. No reproduce

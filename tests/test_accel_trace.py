@@ -11,7 +11,7 @@ from sanvic.temporal import Interval
 from test_backend import _API, _REVIEW, _client
 from tools import action_dino_lab as lab
 from tools.accel_reference import Frozen
-from tools.accel_trace import Comparison, Segment, evaluate_dev, ledger_seal, project
+from tools.accel_trace import AttemptManifest, Comparison, Segment, evaluate_dev, evaluate_lab, ledger_seal, project
 
 pytest_plugins = ("test_backend",)
 
@@ -129,9 +129,10 @@ def test_one_candidate_one_group_independent_grant_and_predeclared_cuts():
     allowed = plan.seal
 
     def evaluate(current):
-        return evaluate_dev(frozen, segments, current, authorized=lambda key: key == allowed)
+        return evaluate_lab(frozen, segments, current, authorized=lambda key: key == allowed)
 
     summary = evaluate(plan)
+    assert summary["scope"] == "local-lab"
     assert summary["groups"] == 1 and summary["negative"].false_alerts == 1
     assert summary["report"].counts.tp == summary["report"].counts.fp == 1
     with pytest.raises(PermissionError):
@@ -175,3 +176,39 @@ def test_historical_ledger_checks_nested_refs_at_original_precision():
     confirmation["timestamp_ns"] = str(int(confirmation["timestamp_ns"])+1)
     with pytest.raises(ValueError, match="native row"):
         project(**_inputs(first, second))
+
+
+def test_absolute_overlap_rejected_even_with_new_seal():
+    second = _segment(1, absolute=True)
+    first = replace(_segment(0, absolute=True), historical_end_ns=second.mapping.original_pts_ns[0]+1)
+    with pytest.raises(ValueError, match="Overlapping"):
+        project(**_inputs(first, second))
+
+
+@pytest.mark.parametrize("case", ["exact", "short", "last", "local", "wrong_manifest", "wrong_attempt", "absent"])
+def test_historical_comparison_requires_three_matching_clocks(case):
+    first, second = (_segment(i, absolute=case != "local") for i in range(2))
+    seam = second.mapping.original_pts_ns[0]
+    duration = second.mapping.original_pts_ns[-1]+10
+    if case != "local":
+        first = replace(first, historical_end_ns=seam-int(case == "short"))
+        second = replace(second, historical_end_ns=duration-int(case == "last"))
+    segments = (first, second)
+    args = _inputs(*segments)
+    source = replace(args["source"], duration_ns=duration)
+    frozen = Frozen(source, (first.mapping, second.mapping), args["reference"], "f"*64)
+    ledger = ledger_seal(source, segments, run=RUN, attempt="first", reference=frozen.reference)
+    plan = Comparison(RUN, "first", ledger, frozen.seal, (), 1, 2, 0)
+    record = AttemptManifest(source.sha256, RUN, "retry" if case == "wrong_attempt" else "first",
+                             ledger, (seam-int(case == "wrong_manifest"), duration))
+
+    def evaluate():
+        return evaluate_dev(frozen, segments, plan, authorized=lambda key: key == plan.seal,
+                            resolve=lambda key: record if key == plan.seal and case != "absent" else None)
+
+    if case == "exact":
+        assert seam > 2**53
+        assert evaluate()["report"].counts.tp == 1
+    else:
+        with pytest.raises(ValueError, match="absolute|endpoint"):
+            evaluate()

@@ -73,12 +73,14 @@ def project(source: OriginalTimeline, segments: tuple[Segment, ...], *,
     if exposure.selected_frames != exposure.original_frames or exposure.standalone_unobserved_ns:
         raise ValueError("Incomplete agenda or reviewed seam")
     absolute = segments[0].historical_end_ns is not None
-    for s in segments:
+    for i, s in enumerate(segments):
         end = s.historical_end_ns
         if (end is not None) != absolute:
             raise ValueError("Mixed historical and local ledger clocks")
         if absolute and (type(end) is not int or not s.mapping.original_pts_ns[-1] < end <= source.duration_ns):
             raise ValueError("Invalid historical exclusive endpoint")
+        if absolute and i+1 < len(segments) and end > segments[i+1].mapping.original_pts_ns[0]:
+            raise ValueError("Overlapping historical segments")
         n = len(s.mapping.local_pts_ns)
         if (not s.session.strip() or len(s.rows) != n+1 or len(s.edges) != n or len(s.status) != n):
             raise ValueError("Incomplete segment or EOF")
@@ -191,9 +193,46 @@ class Comparison:
         return fingerprint(asdict(self))
 
 
+@dataclass(frozen=True)
+class AttemptManifest:
+    """Independent custody record, never reconstructed from the score rows."""
+    original_sha256: str
+    run: str
+    attempt: str
+    ledger: str
+    ends_ns: tuple[int, ...]
+
+
 def evaluate_dev(frozen: Frozen, segments: tuple[Segment, ...], plan: Comparison, *,
+                 authorized: Callable[[str], bool],
+                 resolve: Callable[[str], AttemptManifest | None]) -> dict:
+    """Historical dev-unica-r1 only. Resolve the authenticated attempt by plan."""
+    if authorized(plan.seal) is not True:
+        raise PermissionError("Separate DEV evaluation authorization required")
+    if not segments or any(s.historical_end_ns is None for s in segments):
+        raise ValueError("Historical Comparison requires absolute segments")
+    # load_frozen enforces adjacent exclusive boundaries and the final duration.
+    # Neither a re-sealed ledger nor that adjacency proves custody of the attempt.
+    ends = tuple(m.original_pts_ns[0] for m in frozen.maps[1:]) + (frozen.source.duration_ns,)
+    record = resolve(plan.seal)
+    if (type(record) is not AttemptManifest or any(type(t) is not int for t in record.ends_ns)
+            or record != AttemptManifest(frozen.source.sha256, plan.run, plan.attempt, plan.ledger, ends)
+            or tuple(s.historical_end_ns for s in segments) != ends):
+        raise ValueError("Historical attempt or endpoint mismatch")
+    return _evaluate(frozen, segments, plan, authorized=authorized, scope="dev-single-review")
+
+
+def evaluate_lab(frozen: Frozen, segments: tuple[Segment, ...], plan: Comparison, *,
                  authorized: Callable[[str], bool]) -> dict:
-    """One absolute DEV result, with a separate current evaluation grant.
+    """Local-clock lab only; its output is not historical evidence."""
+    if any(s.historical_end_ns is not None for s in segments):
+        raise ValueError("Local segments required")
+    return _evaluate(frozen, segments, plan, authorized=authorized, scope="local-lab")
+
+
+def _evaluate(frozen: Frozen, segments: tuple[Segment, ...], plan: Comparison, *,
+              authorized: Callable[[str], bool], scope: str) -> dict:
+    """One result, with a separate current evaluation grant.
 
     Physical cuts are supplied independently; a file seam is not a cut.
     Never call on a partial reference, or infer permission from custody.
@@ -215,6 +254,6 @@ def evaluate_dev(frozen: Frozen, segments: tuple[Segment, ...], plan: Comparison
     negative = evaluate_negative_exposure(trials)
     if not permitted(plan.run, plan.attempt):
         raise PermissionError("Evaluation permission withdrawn")
-    return dict(scope="dev-single-review", seal=plan.seal, groups=len(groups),
+    return dict(scope=scope, seal=plan.seal, groups=len(groups),
                 report=report, negative=negative, decisions=result.decisions,
                 abstentions=result.abstentions)
