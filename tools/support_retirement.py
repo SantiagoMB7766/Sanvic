@@ -1,0 +1,83 @@
+"""Isolated R3 exercise for one disposable Studio Jobs host per frozen candidate.
+
+Not registered with Studio or its API. Calls must share the host's ASGI loop.
+The host directory is dedicated to this candidate across restarts. On restart
+the custodian must recheck withdrawal before constructing a new host.
+"""
+
+import asyncio
+from collections.abc import Callable
+
+from tools import studio_jobs
+from tools.support_provenance import digest
+
+
+class CandidateHost(studio_jobs.Jobs):
+    """A closed gate denies every operation, including cache reads and resume."""
+
+    def __init__(self, *args, approved_model: str, resource_check: Callable[[], bool], **kwargs):
+        super().__init__(*args, **kwargs)
+        if not digest(approved_model) or self.model != approved_model:
+            raise ValueError("Unapproved candidate")
+        self._approved = approved_model
+        self._resources = resource_check
+        self.reason: str | None = None
+        self.affected: frozenset[str] = frozenset()
+        self._drain: asyncio.Task | None = None
+
+    async def command(self, data, owner, token, valid):
+        def authorized():
+            return self.reason is None and self.model == self._approved and valid()
+
+        if not authorized():
+            raise PermissionError("Candidate or session unavailable")
+        if type(data) is dict and data.get("op") in ("start", "resume"):
+            try:
+                available = self._resources() is True
+            except (OSError, ValueError, MemoryError):
+                available = False
+            if not available:
+                await self.retire("resources_unavailable")
+                raise PermissionError("Candidate resources unavailable")
+        result = await super().command(data, owner, token, authorized)
+        if not authorized():
+            raise PermissionError("Candidate or session unavailable")
+        return result
+
+    async def retire(self, reason: str) -> None:
+        """Custodian only. Deny publication before yielding, then reap and purge.
+
+        Cancellation of the caller never reopens the gate. A failed drain can
+        be retried; success means the positive permits and DB evidence are gone.
+        """
+        if reason not in ("model_retired", "version_replaced", "resources_unavailable"):
+            raise ValueError("Not a candidate-level reason")
+        if self.db is None:
+            raise RuntimeError("Host is not running")
+        if self._drain is None or (self._drain.done() and
+                                   (self._drain.cancelled() or self._drain.exception())):
+            self.reason = self.reason or reason
+            if self.active:
+                self.active.cancelled = True
+            if self.playing:
+                self.playing[1].set()
+            self._drain = asyncio.create_task(self._retire_all())
+        await asyncio.shield(self._drain)
+
+    async def _retire_all(self) -> None:
+        jobs = self.db.execute("SELECT id,owner FROM jobs WHERE NOT withdrawn").fetchall()
+        self.affected |= frozenset(key for key, _ in jobs)
+        self.revoking.update(jobs)
+        for key, _ in jobs:
+            studio_jobs.permit_path(self.directory, key).unlink(missing_ok=True)
+        studio_jobs.sync_directory(self.directory)
+        # Never contend for a SQLite writer while a child awaits an IPC permit.
+        if self.active:
+            await self.active.task
+        if self.playing:
+            await asyncio.gather(self.playing[2], return_exceptions=True)
+        for target in jobs:
+            self._withdraw(target)
+        studio_jobs.purge(self.db, self.directory)
+        if self.db.execute("SELECT 1 FROM jobs WHERE NOT withdrawn").fetchone():
+            raise RuntimeError("Pending withdrawal")
