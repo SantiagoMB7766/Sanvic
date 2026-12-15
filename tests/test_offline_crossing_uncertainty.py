@@ -93,3 +93,30 @@ def test_invalid_support(value):
 def test_invalid_group_name():
     with pytest.raises(ValueError):
         group_sensitivity({'': group(1, 0)}, replicates=1, seed=1)
+
+
+def test_all_metrics_preserve_exact_seeded_draws_with_large_supports():
+    n = 2**60
+    groups = {'c': group(n, 2, n, 3*n, 2*n, n, n),
+              'a': group(0, 0, 0, 0, 0),
+              'b': group(3, 5, 2, 20, 10, 1, 5)}
+    rows = [(0, 0, 0, 0, 0, 0, 0),
+            (3, 5, 8, 10, 20, 3_600_000_000_000, 5),
+            (n, 2*n, n+2, 2*n, 3*n, n*3_600_000_000_000, n)]
+    rng = Random(501)
+    expected = [[] for _ in range(4)]
+    for _ in range(97):
+        draw = [rows[rng.randrange(3)] for _ in range(3)]
+        tp, predicted, positives, covered, scheduled, alerts, negative = map(sum, zip(*draw, strict=True))
+        for i, (num, den) in enumerate(((tp, predicted), (tp, positives),
+                                       (covered, scheduled), (alerts, negative))):
+            if den:
+                expected[i].append(num / den)
+    result = group_sensitivity(groups, replicates=97, seed=501)
+    for name, values in zip(('precision_known', 'recall', 'coverage_fraction',
+                             'negative_fp_per_hour'), expected, strict=True):
+        metric = result.metrics[name]
+        assert metric.bootstrap_defined == len(values)
+        assert metric.bootstrap_undefined == 97-len(values)
+        values.sort()
+        assert metric.percentile_95 == ((values[2], values[94]) if len(values) == 97 else None)
