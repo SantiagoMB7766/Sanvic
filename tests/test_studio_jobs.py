@@ -5,6 +5,7 @@ from hashlib import sha256
 import json
 import os
 import sqlite3
+import sys
 from time import time
 from uuid import uuid4
 
@@ -80,6 +81,8 @@ def test_reboot_tombstone_and_identity(tmp_path, monkeypatch):
         async with jobs.lifespan():
             key = seed(jobs.db)
             other = seed_with_other_revision(jobs.db)
+            for value in (key, other):
+                studio_jobs.permit_path(jobs.directory, value).touch(mode=0o600)
         async with jobs.lifespan():
             async def call(data, owner="a"):
                 return await jobs.command(data, owner, "new-session", lambda: True)
@@ -209,3 +212,126 @@ def test_full_disk_preserves_prefix_and_first_review(tmp_path):
         mvp16.cleanup(db, (key, "a"))
         for table in ("parts", "reviews"):
             assert db.execute(f"SELECT count(*) FROM {table}").fetchone() == (0,)
+
+
+@pytest.mark.parametrize("operation", ["delete", "revoke"])
+def test_withdraw_during_pause_with_writer_blocked_before_commit(tmp_path, operation):
+    """A child holding the SQLite write lock cannot depend on the revoke handler returning."""
+    async def scenario():
+        jobs = host(tmp_path)
+        jobs.dino[0].write_text(f"""#!{sys.executable}
+import json, sqlite3, sys
+from pathlib import Path
+config = json.loads(sys.stdin.readline())
+root = Path(config['directory'])
+db = sqlite3.connect(root / 'generated-r2.sqlite')
+db.execute('BEGIN IMMEDIATE')
+db.execute("INSERT INTO parts VALUES (?,512,'uncommitted','')", (config['key'],))
+(root / 'ready').touch()
+sys.stdin.readline()
+""")
+        async with jobs.lifespan():
+            key = seed(jobs.db)
+            marker = studio_jobs.permit_path(jobs.directory, key)
+            marker.touch(mode=0o600)
+
+            async def call(op, **kwargs):
+                return await jobs.command(dict(op=op, **kwargs), "a", "session", lambda: True)
+
+            attempt = (await call("resume", id=key, attempt=None))["active"]["attempt"]
+            await call("pause", attempt=attempt)
+
+            async def ready():
+                while not (jobs.directory / "ready").exists():
+                    await asyncio.sleep(.01)
+
+            await asyncio.wait_for(ready(), 5)
+            result = await asyncio.wait_for(call(operation, id=key, attempt=attempt), 3)
+            assert jobs.idle.is_set() and not result["active"] and not result["jobs"]
+            assert not marker.exists()
+            assert jobs.db.execute("SELECT count(*) FROM parts").fetchone() == (0,)
+            with pytest.raises(PermissionError):
+                await call("resume", id=key, attempt=attempt)
+
+    asyncio.run(scenario())
+
+
+def test_missing_permit_denies_restart_after_failed_sqlite_purge(tmp_path, monkeypatch):
+    async def scenario():
+        jobs = host(tmp_path)
+        async with jobs.lifespan():
+            key = seed(jobs.db)
+            studio_jobs.permit_path(jobs.directory, key).touch(mode=0o600)
+
+            def unavailable(target):
+                raise sqlite3.OperationalError("simulated storage error")
+
+            monkeypatch.setattr(jobs, "_withdraw", unavailable)
+            with pytest.raises(sqlite3.OperationalError):
+                await jobs.command(dict(op="revoke", id=key, attempt=None), "a", "t", lambda: True)
+            assert not (await jobs.command(dict(op="list"), "a", "t", lambda: True))["jobs"]
+            assert jobs.db.execute("SELECT withdrawn FROM jobs").fetchone() == (0,)
+        reopened = host(tmp_path)
+        async with reopened.lifespan():
+            assert not (await reopened.command(dict(op="list"), "a", "new", lambda: True))["jobs"]
+            with pytest.raises(PermissionError):
+                mvp16.check(reopened.db, key, "a")
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("mode", ["cancel", "expiry", "shutdown"])
+def test_reader_owns_slot_until_thread_exits(tmp_path, monkeypatch, mode):
+    async def scenario():
+        jobs = host(tmp_path)
+        loop = asyncio.get_running_loop()
+        entered = asyncio.Event()
+        release = studio_jobs.Event()
+        valid = True
+
+        def blocked(key, owner, event, authorize):
+            loop.call_soon_threadsafe(entered.set)
+            assert release.wait(5)
+            authorize()
+            return {}
+
+        monkeypatch.setattr(jobs, "_play", blocked)
+        monkeypatch.setattr(studio_jobs, "event_at", lambda *_: (0, 0))
+        scope = jobs.lifespan()
+        await scope.__aenter__()
+        try:
+            key = seed(jobs.db)
+
+            async def call(op, **kwargs):
+                return await jobs.command(dict(op=op, **kwargs), "a", "t", lambda: valid)
+
+            target = dict(id=key, attempt=None, event=0)
+            request = asyncio.create_task(call("play", **target))
+            await asyncio.wait_for(entered.wait(), 2)
+            if mode == "cancel":
+                request.cancel()
+                await asyncio.sleep(0)
+            with pytest.raises(BlockingIOError):
+                await call("start", count=600, nonce=str(uuid4()))
+            with pytest.raises(BlockingIOError):
+                await call("play", **target)
+            if mode == "expiry":
+                valid = False
+            if mode == "shutdown":
+                stop = jobs.playing[1]
+                closing = asyncio.create_task(scope.__aexit__(None, None, None))
+                assert await asyncio.to_thread(stop.wait, 2)
+                assert not closing.done()
+            assert not jobs.idle.is_set()
+            release.set()
+            with pytest.raises(asyncio.CancelledError if mode == "cancel" else PermissionError):
+                await request
+            assert jobs.idle.is_set() and jobs.playing is None
+        finally:
+            release.set()
+            if mode == "shutdown":
+                await closing
+            else:
+                await scope.__aexit__(None, None, None)
+
+    asyncio.run(scenario())

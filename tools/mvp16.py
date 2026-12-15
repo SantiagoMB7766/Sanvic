@@ -128,7 +128,7 @@ def history(db, key, owner):
     return parts, reviews
 
 
-def snapshot(db, key, owner, *, play=None):
+def snapshot(db, key, owner, *, play=None, authorize=None):
     """Local generated-only view model. Reconstruct only the requested event window."""
     parts, reviews = history(db, key, owner)
     video, _, count = check(db, key, owner)
@@ -151,6 +151,8 @@ def snapshot(db, key, owner, *, play=None):
         frames = []
         with isolated(count, timeout=15) as (proc, stream):
             for mapping, pixels in stream:
+                if authorize:
+                    authorize()
                 pos = mapping["first"]
                 if not pos <= event["frame"] < pos+len(mapping["pts"]):
                     proc.stdin.write(b"s")
@@ -159,6 +161,8 @@ def snapshot(db, key, owner, *, play=None):
                 if video != mapping["original"] or mapping != ready[pos//256]["map"]:
                     raise ValueError("Playback identity mismatch")
                 for i, (_, image) in enumerate(pixels):
+                    if authorize:
+                        authorize()
                     if event.get("first", event["frame"])-12 <= pos+i <= event["end"]+12:
                         check(db, key, owner)
                         if pos+i == event["frame"] and jpeg(image) != event["image"]:

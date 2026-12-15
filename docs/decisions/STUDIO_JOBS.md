@@ -1,4 +1,4 @@
-# DEC-M-STUDIO-JOBS r1 · propuesta R3 para #280
+# DEC-M-STUDIO-JOBS r2 · propuesta R3 para #280
 
 Extensión de [DEC-S-MVP15-PERSIST r1](MVP16.md). El laboratorio integrado en
 #320 no autorizaba conectar el diario. Este candidato requiere acuerdo y
@@ -6,7 +6,9 @@ cotejo de implementación, independientes de la revisión de #320.
 
 - Un host local, bloqueo POSIX de directorio y un turno de inferencia
   compartido. `POST /studio/jobs` privado de Studio, JSON ≤512 bytes,
-  sesión revisor. `list`, `start` (nonce UUID y 600/1500), `pause`/`cancel`
+  sesión revisor. Se coteja digest y vencimiento contra la instantánea de
+  credenciales del arranque; editar el fichero no revoca sesiones en caliente.
+  Reiniciar sustituye las sesiones. `list`, `start` (nonce UUID y 600/1500), `pause`/`cancel`
   (intento), `resume`/`play`/`review`/`revoke`/`delete` (trabajo e intento).
   `play` y `review` identifican la acción por ordinal global del prefijo
   inmutable. Revisión primera escritura, repetición idéntica admisible.
@@ -24,6 +26,18 @@ cotejo de implementación, independientes de la revisión de #320.
   vigilancia en el hijo; los temporales del intento están en el workspace
   privado recuperable. No garantiza limpieza instantánea tras caída total.
 - Revocación o eliminación retira lógicamente partes, evidencia y revisiones.
+  r2: una marca positiva vacía y privada por concesión se crea antes del
+  commit inicial. Si el hijo posee la escritura y espera permiso IPC, el host
+  deniega nuevos accesos, retira la marca y sincroniza el directorio, recoge
+  el grupo y purga tras rollback antes de confirmar. Sin marca al arrancar,
+  incluso tras fallo SQLite, se retira el trabajo; no se migran permisos r1.
+  La marca no sustituye al diario ni da acceso por sí sola. Un fallo de disco
+  no se acusa como éxito: denegación en memoria y reintento mientras viva el
+  host. Si tampoco se pudo persistir la retirada de la marca, una caída
+  antes del acuse no demuestra retirada durable; verificar al reabrir.
+  La reproducción comprueba el permiso durante la lectura y antes de
+  responder; cancelación y cierre esperan al hilo dueño del turno y al
+  decodificador. No se sirve una respuesta tardía tras caducar.
   El barrido se ejecuta al abrir, cada segundo mientras vive el host y al
   cerrar. Con el host apagado la limpieza física espera a la siguiente apertura.
   El recibo temporal del permiso no es un registro de auditoría permanente.

@@ -7,12 +7,13 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from threading import Thread
+from threading import Event, Thread
 from time import monotonic, sleep, time
 from uuid import UUID, uuid4
 
@@ -39,7 +40,21 @@ def boot_id() -> str:
     return str(UUID(value.strip()))
 
 
-def initialize(db, boot: str) -> None:
+def permit_path(directory, key):
+    if not re.fullmatch("[0-9a-f]{64}", key):
+        raise ValueError("Invalid local grant")
+    return directory / ("permit-" + key)
+
+
+def sync_directory(directory):
+    fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def initialize(db, boot: str, directory: Path) -> None:
     db.executescript("""
         CREATE TABLE IF NOT EXISTS session(boot TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS grants(
@@ -51,16 +66,24 @@ def initialize(db, boot: str) -> None:
             db.execute("UPDATE jobs SET withdrawn=1")
             db.execute("DELETE FROM session")
             db.execute("INSERT INTO session VALUES(?)", (boot,))
-    purge(db)
+        for key, in db.execute("SELECT id FROM jobs WHERE NOT withdrawn").fetchall():
+            path = permit_path(directory, key)
+            if path.is_symlink() or not path.is_file():
+                db.execute("UPDATE jobs SET withdrawn=1 WHERE id=?", (key,))
+    purge(db, directory)
 
 
-def purge(db) -> None:
+def purge(db, directory) -> None:
     mvp16.cleanup(db)
     # Keep spent request IDs only for the lifetime of the short grant.
     db.execute("DELETE FROM grants WHERE created<=? AND NOT EXISTS "
                "(SELECT 1 FROM jobs WHERE id=grants.job AND NOT withdrawn)", (time()-300,))
     db.execute("DELETE FROM jobs WHERE withdrawn AND NOT EXISTS "
                "(SELECT 1 FROM grants WHERE job=jobs.id)")
+    live = {k for k, in db.execute("SELECT id FROM jobs WHERE NOT withdrawn")}
+    for path in directory.glob("permit-*"):
+        if re.fullmatch("permit-[0-9a-f]{64}", path.name) and path.name[7:] not in live:
+            path.unlink(missing_ok=True)
 
 
 def event_at(db, key, owner, index):
@@ -136,6 +159,8 @@ class Jobs:
         self.active = None
         self.failed = set()
         self.paused = set()
+        self.revoking = set()
+        self.playing = None
         self.db = None
 
     @asynccontextmanager
@@ -144,7 +169,7 @@ class Jobs:
         self.directory.mkdir(mode=0o700, exist_ok=True)
         with lease(self.directory, fcntl):
             with mvp16.journal(self.directory) as db:
-                initialize(db, boot_id())
+                initialize(db, boot_id(), self.directory)
                 db.execute("PRAGMA busy_timeout=100")
                 self.db = db
                 timer = asyncio.create_task(self._sweep())
@@ -157,16 +182,28 @@ class Jobs:
                     if self.active:
                         self.active.cancelled = True
                         await self.active.task
+                    if self.playing:
+                        _, stop, reader = self.playing
+                        stop.set()
+                        await asyncio.gather(reader, return_exceptions=True)
                     self.db = None
-                    purge(db)
+                    purge(db, self.directory)
 
     async def _sweep(self):
         while True:
             await asyncio.sleep(1)
             try:
-                purge(self.db)
-            except sqlite3.OperationalError:
+                for target in self.revoking.copy():
+                    if not self.active or self.active.key != target[0]:
+                        self._withdraw(target)
+                purge(self.db, self.directory)
+            except (OSError, sqlite3.OperationalError):
                 continue
+
+    def _withdraw(self, target):
+        mvp16.cleanup(self.db, target)
+        self.paused.discard(target[0])
+        self.revoking.discard(target)
 
     async def _drive(self, a, proc, valid, revision, created, nonce):
         args = dict(directory=str(self.directory), weights=str(self.dino[1]),
@@ -187,6 +224,8 @@ class Jobs:
                 with db:
                     reply = mvp16.grant(db, a.owner, *message[1:], a.count, created+300,
                                         revision=uuid4().int >> 66)
+                    permit_path(self.directory, reply).touch(mode=0o600, exist_ok=False)
+                    sync_directory(self.directory)
                     db.execute("UPDATE grants SET job=? WHERE nonce=?", (reply, nonce))
                 a.key = reply
             else:
@@ -225,13 +264,19 @@ class Jobs:
             if not a.cancelled:
                 self.failed.add(a.owner)
         finally:
-            self.active = None
-            self.idle.set()
+            # Never contend with the child for BEGIN IMMEDIATE while it awaits
+            # an IPC permit. Reap first, then purge even if the caller disconnected.
+            try:
+                if (a.key, a.owner) in self.revoking:
+                    self._withdraw((a.key, a.owner))
+            finally:
+                self.active = None
+                self.idle.set()
 
     def _view(self, owner, token, playback=None):
         db, a = self.db, self.active
         active = None
-        if a and a.owner == owner:
+        if a and a.owner == owner and (a.key, owner) not in self.revoking:
             if signature(token) != a.credential:
                 raise PermissionError
             active = dict(id=a.key, attempt=a.id, total=a.count, seconds=monotonic()-a.started,
@@ -240,6 +285,8 @@ class Jobs:
         for key, attempt, expires, created in db.execute(
                 "SELECT id,attempt,expires,created FROM jobs JOIN grants ON job=id "
                 "WHERE jobs.owner=? AND NOT withdrawn ORDER BY created DESC", (owner,)).fetchall():
+            if (key, owner) in self.revoking:
+                continue
             item = mvp16.snapshot(db, key, owner)
             if active and active["id"] == key:
                 item.update(state=active["state"], attempt=a.id)
@@ -269,6 +316,8 @@ class Jobs:
         if "id" in data:
             if type(key) is not str:
                 raise ValueError
+            if (key, owner) in self.revoking:
+                raise PermissionError
             _, _, count = mvp16.check(db, key, owner)
             previous, revision, created = db.execute(
                 "SELECT attempt,revision,created FROM jobs JOIN grants ON id=job WHERE id=?", (key,)
@@ -288,11 +337,21 @@ class Jobs:
                 a.cancelled = True
                 await asyncio.shield(a.task)
         elif op in ("delete", "revoke"):
-            mvp16.cleanup(db, (key, owner))
-            self.paused.discard(key)
+            self.revoking.add((key, owner))
             if a and a.key == key:
                 a.cancelled = True
+            if self.playing and self.playing[0] == key:
+                self.playing[1].set()
+            # This positive grant is independent of the child's SQLite write lock.
+            # Its absence also denies recovery after a crash before SQLite cleanup.
+            permit_path(self.directory, key).unlink(missing_ok=True)
+            sync_directory(self.directory)
+            if a and a.key == key:
                 await asyncio.shield(a.task)
+            else:
+                self._withdraw((key, owner))
+            if self.playing and self.playing[0] == key:
+                await asyncio.shield(asyncio.gather(self.playing[2], return_exceptions=True))
         elif op in ("start", "resume"):
             if not self.idle.is_set():
                 raise BlockingIOError
@@ -323,18 +382,37 @@ class Jobs:
                 raise BlockingIOError
             event_at(db, key, owner, data["event"])
             self.idle.clear()
+            stop = Event()
+            reader = asyncio.create_task(self._reader(key, owner, data["event"], valid, stop))
+            self.playing = key, stop, reader
             try:
-                playback = key, await asyncio.to_thread(self._play, key, owner, data["event"])
+                playback = key, await asyncio.shield(reader)
+                if stop.is_set() or (key, owner) in self.revoking:
+                    raise PermissionError
                 mvp16.check(db, key, owner, attempt)
-            finally:
-                self.idle.set()
+            except asyncio.CancelledError:
+                stop.set()
+                await asyncio.shield(asyncio.gather(reader, return_exceptions=True))
+                raise
         if not valid():
             raise PermissionError
         return self._view(owner, token, playback)
 
-    def _play(self, key, owner, event):
+    async def _reader(self, key, owner, event, valid, stop):
+        def authorize():
+            if stop.is_set() or not valid():
+                raise PermissionError
+
+        try:
+            return await asyncio.to_thread(self._play, key, owner, event, authorize)
+        finally:
+            self.playing = None
+            self.idle.set()
+
+    def _play(self, key, owner, event, authorize):
+        authorize()
         with mvp16.journal(self.directory) as db:
-            return mvp16.snapshot(db, key, owner, play=event)["playback"]
+            return mvp16.snapshot(db, key, owner, play=event, authorize=authorize)["playback"]
 
 
 @contextmanager
