@@ -7,6 +7,10 @@ recuperación y revisión local. Desactivado por defecto. Siguiente paso:
 contrastar la continuidad del dibujo progresivo sin trasladar identidades
 entre cortes ni habilitar fuentes reales.
 
+[Studio · cotejo del cuadro de confirmación](docs/STUDIO_ONE.md) con el AVI
+generado de #288, reenvío y revisión única tras reiniciar. Siguiente paso
+para DEV: acreditar una salida autorizada del productor vinculada al clip.
+
 [Fuente progresiva de mesa](docs/GENERATED_STREAM.md) · diagnóstico offline
 con `python -m tools.generated_stream --frames 100`. Solo dibujo, sin
 inferencia ni dispositivos. Incluye la sonda de hipótesis conjuntas de #280.
