@@ -100,6 +100,41 @@ def test_retire_running_candidate_across_owners(tmp_path, reason):
     asyncio.run(scenario())
 
 
+@pytest.mark.parametrize("reason", ["model_retired", "version_replaced", "resources_unavailable"])
+def test_explicit_retirement_never_purges_another_candidates_journal(tmp_path, reason):
+    async def scenario():
+        def reopen(model, recipe):
+            return CandidateHost(tmp_path / "state", tmp_path, (None, None), None, model,
+                                 asyncio.Event(), approved_model=model, approved_recipe=recipe,
+                                 resource_check=lambda *_: True)
+
+        recipe = "c"*64
+        original = reopen("a"*64, recipe)
+        async with original.lifespan():
+            key = mvp16.grant(original.db, "owner", "source", recipe, 600, time()+120)
+            marker = studio_jobs.permit_path(original.directory, key)
+            marker.touch(mode=0o600)
+            original.db.execute("INSERT INTO grants VALUES(?,?,?,?)", (str(uuid4()), "owner", time(), key))
+            original.db.execute("INSERT INTO reviews VALUES(?,?,?,?)", (key, 0, 0, "uncertain"))
+            before = list(original.db.iterdump())
+
+        wrong = reopen("b"*64, "d"*64)
+        async with wrong.lifespan():
+            with pytest.raises(PermissionError, match="journal"):
+                await wrong.retire(reason)
+            assert wrong.reason is None and not wrong.affected and not wrong.revoking
+            assert marker.is_file() and list(wrong.db.iterdump()) == before
+
+        owner = reopen("a"*64, recipe)
+        async with owner.lifespan():
+            assert mvp16.check(owner.db, key, "owner") == ("source", recipe, 600)
+            await owner.retire(reason)
+            assert owner.affected == {key} and not marker.exists()
+            assert not owner.db.execute("SELECT * FROM reviews").fetchall()
+
+    asyncio.run(scenario())
+
+
 def test_reopen_requires_same_recipe_and_current_authority_even_for_list(tmp_path):
     async def scenario():
         model, recipe = "a"*64, "c"*64

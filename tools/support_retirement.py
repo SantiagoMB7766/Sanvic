@@ -52,13 +52,15 @@ class CandidateHost(studio_jobs.Jobs):
         except (OSError, ValueError, MemoryError):
             return False
 
-    async def _check_candidate(self) -> None:
+    def _check_journal(self) -> None:
         # A mistaken directory reuse must not expose OR purge another version.
         if self.db is None or self.db.execute(
             "SELECT 1 FROM jobs WHERE NOT withdrawn AND recipe IS NOT ? LIMIT 1", (self._recipe,)
         ).fetchone():
             raise PermissionError("Incompatible candidate journal")
 
+    async def _check_candidate(self) -> None:
+        self._check_journal()
         # Consult the custodian even for the first cached read after restart.
         if not self._available():
             await self.retire("resources_unavailable")
@@ -87,6 +89,9 @@ class CandidateHost(studio_jobs.Jobs):
             raise ValueError("Not a candidate-level reason")
         if self.db is None:
             raise RuntimeError("Host is not running")
+        # The custodian can retire directly, without a prior command. Check
+        # ownership before changing state; resource loss must still allow drain.
+        self._check_journal()
         if self._drain is None or (self._drain.done() and
                                    (self._drain.cancelled() or self._drain.exception())):
             self.reason = self.reason or reason

@@ -1,5 +1,8 @@
 # Historial
 
+- #325 · La retirada directa tras reiniciar comprueba la receta del diario
+  antes de revocar permisos, incluso si todavía no se ha consultado la lista.
+
 - #280 · Diagnóstico offline de identidad, entrega y revisión, preflight de
   evidencia, comparación por grupo y perfiles, medición acotada y ensayo de
   retirada por candidato. Consulta del registro oficial en solo lectura.
