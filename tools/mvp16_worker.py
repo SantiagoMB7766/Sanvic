@@ -77,13 +77,19 @@ class Worker:
                 if remainder or not 0 <= j <= i or rows[j]["track"]["box"] is None:
                     raise ValueError("Invalid confirmation")
                 picture = studio_local.jpeg(images[j])
+                start_index = action["first"]["frame_index"]
+                if not 0 <= start_index <= j or int(action["first"]["timestamp_ns"]) != start_index*STEP:
+                    raise ValueError("Invalid generated action start")
                 events.append(dict(action=("lift", "place")[action["label"]], frame=first+j,
+                                   first=first+start_index,
                                    end=first+i, image=picture, imageDigest=sha256(picture.encode()).hexdigest(),
                                    confirmationNs=mapping["pts"][j],
                                    track=rows[j]["track"]["box"],
                                    trail=[r["track"]["box"] for r in rows[max(0, j-12):j+1]]))
         self.costs.append(dict(costs, total=perf_counter()-start))
         return dict(map=mapping, clocks=clocks, events=events, seed=list(seed),
+                    timeline=[{k: row[k] for k in ("block", "decision", "scores", "track", "boundary")
+                               if k in row} for row in rows],
                     observationDigest=fingerprint(rows), scored=sum("scores" in r for r in rows),
                     lost=sum(r["decision"] == "absent" for r in rows),
                     nextState="reset-window-producer-tracker", eof=rows[-1]["eof"])

@@ -8,6 +8,7 @@ import struct
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from threading import Timer
 
 import numpy as np
 
@@ -189,7 +190,7 @@ def segments(process: subprocess.Popen, count: int):
 
 
 @contextmanager
-def isolated(count: int):
+def isolated(count: int, *, timeout: float | None = None):
     """Consume each iterator fully or send 's' before requesting the next map."""
     with TemporaryDirectory() as root:
         import os
@@ -197,9 +198,15 @@ def isolated(count: int):
         with subprocess.Popen([sys.executable, "-m", "tools.mvp16_media", str(count)],
                               env=dict(os.environ, TMPDIR=root),
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+            watchdog = Timer(timeout, proc.kill) if timeout is not None else None
+            if watchdog:
+                watchdog.start()
             try:
                 yield proc, segments(proc, count)
             finally:
+                if watchdog:
+                    watchdog.cancel()
+                    watchdog.join()
                 if proc.poll() is None:
                     proc.terminate()
                     try:

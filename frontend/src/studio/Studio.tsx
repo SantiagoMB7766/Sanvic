@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ImportPanel, type Example } from './ImportPanel'
 import { Player } from './Player'
+import { Mvp16 } from '../Mvp16'
 import { LibraryView } from './Evidence'
 import { collect } from './stream'
 import type { Run } from './stream'
@@ -96,6 +97,7 @@ export function Studio({ active, request }: Props) {
   const [examples, setExamples] = useState<Example[]>([])
   const [preparing, setPreparing] = useState(false)
   const [models, setModels] = useState<Record<string, string>>({})
+  const [jobs, setJobs] = useState(false)
   const [sample, setSample] = useState<string>()
   const [drawing, setDrawing] = useState<string>()
   const [drawings, setDrawings] = useState<Record<number,string>>()
@@ -126,6 +128,7 @@ export function Studio({ active, request }: Props) {
       if (controller.signal.aborted) return
       if (!data.profiles) throw new Error('Servicio de estudio no disponible')
       setModels(data.profiles)
+      setJobs(data.jobs === true)
       setExamples(data.imports ?? [])
       setSample(data.sample)
       setDrawing(data.drawing)
@@ -167,6 +170,7 @@ export function Studio({ active, request }: Props) {
   return <div hidden={!active} className="studio">
     <p className="eyebrow">Laboratorio local · demostración generada</p>
     <h1>Analizar vídeo</h1>
+    {active && jobs && <Mvp16 request={request} blocked={busy || preparing} />}
     {!busy && drawing && <section className="panel">
       <h2>Tu primera demostración</h2>
       <p>1. Selecciona la base del objeto. 2. Autoriza el ensayo. 3. Revisa las predicciones en Acciones observables.</p>

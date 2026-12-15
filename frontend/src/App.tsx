@@ -120,13 +120,15 @@ export function App() {
         ...(revision !== undefined && source ? { 'X-Generated-Source': source, 'X-Studio-Purpose': 'prepare-generated',
           'X-Studio-Revision': String(revision), ...(sample ? { 'X-Studio-Sample': sample } : {}) } : {}) }
       const combined = AbortSignal.any([signal, controller.signal])
-      if (!['models', 'disable', 'restore'].includes(profile) && !/^(event|thumb|history|drawing|revoke)-/.test(profile)) combined.addEventListener('abort', () => {
+      const jobs = profile === 'jobs'
+      if (!jobs && !['models', 'disable', 'restore'].includes(profile) && !/^(event|thumb|history|drawing|revoke)-/.test(profile)) combined.addEventListener('abort', () => {
         void fetch('/studio/cancel', { method: 'POST', headers, cache: 'no-store', credentials: 'omit', redirect: 'error' }).catch(() => undefined)
       }, { once: true })
-      const response = await fetch(`/studio/${encodeURIComponent(profile)}?speed=${speed}`, {
+      const response = await fetch(jobs ? '/studio/jobs' : `/studio/${encodeURIComponent(profile)}?speed=${speed}`, {
         signal: combined, credentials: 'omit', redirect: 'error',
-        cache: 'no-store', method: profile === 'V4' || ['prepare', 'disable', 'restore'].includes(profile) || /^(revoke|resume)-/.test(profile) ? 'POST' : 'GET',
-        headers: profile === 'V4' && base ? { ...headers, 'X-Generated-Base': base,
+        cache: 'no-store', method: jobs || profile === 'V4' || ['prepare', 'disable', 'restore'].includes(profile) || /^(revoke|resume)-/.test(profile) ? 'POST' : 'GET',
+        body: jobs ? base : undefined,
+        headers: jobs ? { ...headers, 'Content-Type': 'application/json' } : profile === 'V4' && base ? { ...headers, 'X-Generated-Base': base,
           ...(source ? { 'X-Generated-Source': source } : {}) } : headers,
       })
       if (response.status === 401 && current.current === controller) signOut('La credencial ha caducado.')

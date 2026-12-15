@@ -42,7 +42,9 @@ export function Player({ run, active, reference, focus, onFrame }: { run: Pick<R
     if (frames[j].boundary) break
   }
   const evidence = f.result || f.interrupted || f.eof
-  const marks = frames.map((frame, n) => ({ n, text: marker(frame) }))
+  const marks = frames.map((frame, n) => ({ n, text: marker(frame) ||
+    (n === focus?.confirm ? 'Confirmación' : n === focus?.first ? 'Inicio detectado' :
+      n === focus?.end ? 'Cierre' : frame.decision && frame.decision !== frames[n-1]?.decision ? labels[frame.decision] : '') }))
     .filter(m => m.text && m.text.toLowerCase().includes(filter.toLowerCase()))
   const ms = (n: number) => n === count ? (run.duration ? Number(BigInt(run.duration) - BigInt(frames[0].pts))/1e6 : n*step) :
     Number(BigInt(frames[n].pts) - BigInt(frames[0].pts))/1e6

@@ -6,6 +6,87 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 
+test('laboratorio de trabajos · pausa, reinicio, revisión y retirada generada', async ({ page }) => {
+  const { SANVIC_DRAWING_ADAPTER, SANVIC_GENERATED_ROOT, SANVIC_NEURAL_PYTHON, SANVIC_DINO_WEIGHTS } = process.env
+  test.skip(process.env.SANVIC_LAB_JOBS !== '1', 'Requiere paquete V4 local verificado')
+  test.setTimeout(150000)
+  const home = mkdtempSync(join(tmpdir(), 'studio-jobs-'))
+  const panel = page.getByRole('region', { name: 'Trabajos locales' })
+  const start = () => spawn(process.env.SANVIC_PYTHON!, ['-m', 'tools.studio', '--lab-generated-jobs',
+    '--actions', '--generated', SANVIC_GENERATED_ROOT!, '--dino', SANVIC_NEURAL_PYTHON!,
+    SANVIC_DINO_WEIGHTS!, '--generated-v4-worker', SANVIC_DRAWING_ADAPTER!],
+  { cwd: resolve('..'), env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'inherit'] })
+  let child = start()
+  let credentials = ''
+  async function stop() {
+    if (child.exitCode !== null || child.signalCode !== null) return
+    const done = once(child, 'exit')
+    child.kill('SIGINT')
+    await done
+  }
+  async function open() {
+    const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
+    const access = (await lines.next()).value?.replace('Acceso local: ', '')
+    const url = (await lines.next()).value
+    if (!access || !url) throw Error('No arrancó Studio')
+    credentials = access
+    await page.goto(url)
+    await page.locator('input[accept=".json"]').setInputFiles(access)
+    await expect(panel).toBeVisible()
+  }
+  try {
+    await open()
+    await panel.getByLabel(/Autorizo iniciar/).check()
+    await panel.getByText('Iniciar trabajo', { exact: true }).click()
+    await expect(panel.getByText('Analizando · 600 cuadros')).toBeVisible({ timeout: 30000 })
+    await panel.getByText('Pausar al final del segmento').click()
+    await expect(panel.getByText('En pausa', { exact: true }).filter({ visible: true })).toBeVisible({ timeout: 40000 })
+    await expect(panel.getByRole('progressbar')).toHaveAttribute('value', '256')
+    await stop()
+    child = start()
+    await open()
+    await expect(panel.getByRole('progressbar')).toHaveAttribute('value', '256')
+    await panel.getByLabel(/Autorizo reanudar/).check()
+    await panel.getByText('Reanudar desde el último segmento completo').click()
+    await expect(panel.locator('strong', { hasText: 'Finalizado' })).toBeVisible({ timeout: 60000 })
+    await expect(panel.getByRole('progressbar')).toHaveAttribute('value', '600')
+    await panel.getByText('Recuperar secuencia').click()
+    await panel.getByText('Ir a la confirmación').click()
+    await expect(panel.locator('.sv-stage img')).toHaveJSProperty('naturalWidth', 320)
+    await expect(panel.locator('.sv-boxes rect')).toBeVisible()
+    const confirmation = await panel.locator('.sv-stage img').getAttribute('alt')
+    await panel.getByRole('button', { name: 'Inicio detectado', exact: true }).click()
+    await expect(panel.locator('.sv-stage img')).not.toHaveAttribute('alt', confirmation!)
+    await panel.getByText('Ir a la confirmación').click()
+    await expect(panel.locator('.sv-stage img')).toHaveAttribute('alt', confirmation!)
+    await expect(panel.getByText('Puntuaciones sin calibrar.', { exact: false })).toBeVisible()
+    for (const width of [1440, 1280, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+      if (process.env.SANVIC_LAB_SCREENSHOTS)
+        await panel.screenshot({ path: join(process.env.SANVIC_LAB_SCREENSHOTS, `jobs-${width}.png`) })
+    }
+    await panel.getByRole('button', { name: 'Duda', exact: true }).click()
+    await expect(panel.getByText('Revisión registrada · Dudosa')).toBeVisible()
+    await page.reload()
+    await page.locator('input[accept=".json"]').setInputFiles(credentials)
+    await expect(panel.getByText('Revisión registrada · Dudosa')).toBeVisible()
+    page.once('dialog', dialog => dialog.accept())
+    await panel.getByText('Eliminar trabajo').click()
+    await expect(panel.getByLabel(/Historial de trabajos/)).toBeDisabled()
+    await panel.getByLabel(/Autorizo iniciar/).check()
+    await panel.getByText('Iniciar trabajo', { exact: true }).click()
+    await expect(panel.getByText('Analizando · 600 cuadros')).toBeVisible({ timeout: 30000 })
+    page.once('dialog', dialog => dialog.accept())
+    await panel.getByText('Revocar autorización').click()
+    await expect(panel.getByLabel(/Historial de trabajos/)).toBeDisabled()
+    await expect(panel.getByText('Cancelar trabajo')).toHaveCount(0)
+  } finally {
+    await stop()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
 test('mesa experimental · cancelar, recuperar turno y revisar evidencia V4', async ({ page }) => {
   const { SANVIC_DRAWING_ADAPTER, SANVIC_GENERATED_ROOT, SANVIC_NEURAL_PYTHON, SANVIC_DINO_WEIGHTS } = process.env
   test.skip(process.env.SANVIC_EXPERIMENT !== '1' || !SANVIC_DRAWING_ADAPTER, 'Solo ensayo local R3')

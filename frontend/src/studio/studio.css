@@ -1,4 +1,23 @@
 .studio { font-size: .88rem; line-height: 1.55; overflow-wrap: anywhere; }
+.sv-jobs { margin-block: 1rem; font-variant-numeric: tabular-nums; }
+.sv-jobs h3 { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--border); }
+.sv-job-band {
+  margin-block: .9rem; padding: 1rem; background: #0e1626;
+  border-left: 3px solid #40cda1; border-radius: .4rem;
+}
+.sv-job-grant { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .85rem; }
+.sv-job-band select { margin-bottom: .85rem; }
+.sv-job-history { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: .85rem; }
+.sv-job-history select { display: block; width: 100%; margin-top: .3rem; }
+.sv-job-progress { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .65rem; }
+.sv-job-progress progress { flex: 1 1 10rem; min-width: 0; accent-color: #40cda1; }
+.sv-jobs .sv-grid > * { min-width: 0; }
+.sv-jobs .sv-player { margin-block: .6rem; }
+@media (max-width: 700px) {
+  .sv-job-history { grid-template-columns: minmax(0,1fr); }
+  .sv-jobs .sv-grid { grid-template-columns: minmax(0,1fr); }
+  .sv-jobs .button { max-width: 100%; white-space: normal; height: auto; }
+}
 .sv-thumbnail { display: flex; gap: 1rem; align-items: center; margin: .75rem 0; }
 .sv-thumbnail img { border-radius: .4rem; }
 .studio h1, .studio h2 { margin: .45rem 0; }
