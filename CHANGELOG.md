@@ -1,8 +1,13 @@
 # Historial
 
-- #280 · Candidato R3 de trabajos locales generados en Studio, aislado y apagado
+- #280 · Laboratorio #321 de trabajos locales generados en Studio, aislado y apagado
   por defecto. Supervisión, reinicio dentro de la concesión, revisión humana,
   trayectoria y marcas temporales en evidencia verificada. Sin cambios de modelo.
+
+- #280 · Flujo sintético por demanda, separación entre PTS y entrega,
+  contador de retrasos y cortes explícitos. Banco de oclusión: cruces,
+  distractores y rechazo de pares posición/velocidad imposibles, sin tomar
+  decisiones de identidad ni cambiar V4.
 
 - Composición revisable de #314–317, cadencia corregida de #316 y EOF de
   #319, preservando los blobs funcionales de origen y el progreso 32 %.

@@ -1,10 +1,15 @@
 # Sanvic
 
-La composición #320 (incluidas cadencia y EOF) se integró en `96600a3`
-como laboratorio inactivo. [Trabajos generados de Studio](docs/STUDIO_JOBS.md):
-candidato R3 aislado para 600/1500 cuadros, DINOv2 y V4 CPU, pausa en EOF,
+La composición #320 (cadencia y EOF) se integró en `96600a3` y el laboratorio
+de [trabajos generados de Studio](docs/STUDIO_JOBS.md) #321 en `5c34323`.
+En modo aislado y opt-in: 600/1500 cuadros, DINOv2 y V4 CPU, pausa en EOF,
 recuperación y revisión local. Desactivado por defecto. Siguiente paso:
-cotejo independiente de custodia, supervisión, retirada y recuperación.
+contrastar la continuidad del dibujo progresivo sin trasladar identidades
+entre cortes ni habilitar fuentes reales.
+
+[Fuente progresiva de mesa](docs/GENERATED_STREAM.md) · diagnóstico offline
+con `python -m tools.generated_stream --frames 100`. Solo dibujo, sin
+inferencia ni dispositivos. Incluye la sonda de hipótesis conjuntas de #280.
 
 [Recepción de revisiones de corpus](docs/REVIEW_INTAKE.md): cotejo offline de
 exports de imágenes, vinculación con originales y separación de dudas/omisiones.
