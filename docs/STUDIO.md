@@ -1,6 +1,102 @@
 # Studio · #280 · borrador de integración local R3
 
+## Demo rápida en macOS
+
+Con el [entorno de desarrollo con backend](../SECURITY.md#comprobaciones-locales) en
+`.venv` y Node de `frontend/.nvmrc`, prepara `npm --prefix frontend ci` y
+`npm --prefix frontend run build`. Desde la raíz:
+
+```bash
+./Sanvic-Studio.command
+# Paquete #288 en ~/.local/share/sanvic-generated-280/run:
+./Sanvic-Studio.command --demo
+# Otra ubicación del mismo paquete:
+SANVIC_GENERATED_ROOT="$RUN" ./Sanvic-Studio.command --demo
+# Si ya tienes el replay canónico generado de #288 en RUN:
+./Sanvic-Studio.command --actions --generated "$RUN"
+```
+
+Elige **una** entrada. Sin PyAV, el lanzador omite la preparación larga y el
+directo AVI. Para la misma demo revisable desde terminal sin abrir Finder ni
+preparar vídeos largos: `.venv/bin/python -m tools.studio --actions --generated "$RUN"`.
+Abre la URL impresa. Cada arranque usa puerto y credenciales nuevos.
+
+1. En **Revisión** selecciona el `access.json` del arranque actual. El
+   servicio y los recursos tienen reintento de lectura. Si cerraste el
+   proceso, reinícialo y usa la URL y el archivo nuevos.
+2. **Iniciar demo** reproduce la señal (50 cuadros, sin alertas) o, cuando
+   está verificado, el replay de símbolos (40 cuadros, sin inferencia nueva).
+   En **Perfil de análisis** también puedes elegir el dibujo geométrico.
+   Los recursos ausentes o incompatibles se detallan en **Modelos disponibles
+   y revisión**. En el AVI opcional puedes ver el avance y cancelar. Cambiar
+   de vista conserva el flujo; recargar interrumpe la lectura y solicita
+   cancelar el AVI propio. No se garantiza la entrega de esa solicitud si
+   se pierde la conexión. Si el servicio está ocupado, espera a que se
+   libere y vuelve a iniciar. No se reenvía un análisis automáticamente.
+3. Con `--actions`, abre **Ver Levantar · cuadro 75** o **Ver Depositar ·
+   cuadro 87**. Las propuestas se registraron al arrancar: repetir el replay
+   no las duplica. Se busca una sola coincidencia de acción y reloj completo
+   en la lista cargada, y se verifica la evidencia de esa alerta. Si falta
+   o es ambigua, elige la entrada en la lista. Visualiza la confirmación y
+   usa **Ir a revisión → Preparar decisión → Enviar decisión**. Comprueba
+   el estado devuelto. **Volver al replay** conserva la posición del visor
+   de la pestaña. Si falla el vídeo, **Reintentar evidencia** solo lee.
+4. Tras recargar vuelve a entrar, abre **Historial de acciones y revisiones**
+   y combina estado y tipo de acción. Las decisiones permanecen en la misma
+   base local, sujetas a retención. El **Historial de esta pestaña** pierde
+   sus cinco vídeos y hasta veinte resúmenes al recargar o cerrar sesión.
+5. En un resultado, **Monitor → Copiar diagnóstico** copia solo perfil,
+   número de ejecución en la pestaña, fecha, índices, PTS y tiempos para
+   señal, dibujo geométrico, AVI o replay. Es texto de soporte local, sin
+   vídeo, credenciales ni datos de revisión. No es un recibo de la decisión.
+   Si el intento falla, **Copiar incidencia** identifica la etapa (solicitud
+   o lectura), el perfil de demo, el resultado y los cuadros recibidos en ese
+   intento, por separado del monitor del último éxito.
+
+### Bandeja de revisión
+
+En **Historial de acciones y revisiones** pulsa **Solo pendientes** y elige
+el orden de alta del lote. Abre **Ver acontecimiento** con Intro. **Volver
+a la lista** devuelve el foco y mantiene orden, página y filtros. Si el filtro
+de pendientes oculta una decisión guardada, desactívalo para verla.
+El borrador de decisión y motivo se conserva en memoria durante la sesión,
+por alerta, evento y revisión. Al reabrir, vuelve a ver el cuadro y prepara
+de nuevo el envío. Recargar, cerrar o perder la sesión elimina los borradores;
+el navegador puede suprimir el aviso de salida. Nunca se reenvía al volver.
+
+Si se interrumpe el envío, comprueba el historial o usa **Verificar estado
+actual**. Si sigue pendiente, vuelve a preparar y enviar; si otra ventana
+ya decidió, prevalece la revisión del servicio. Para reproducir con datos
+generados, usa `SANVIC_GENERATED_ROOT="$RUN" npm --prefix frontend run test:e2e -- studio-inbox.spec.ts`
+con Chromium y el build actual. Usa bases temporales y decisiones simuladas.
+
+El lanzador comprueba presencia de módulos antes del único arranque que los
+importa. Si falla una importación nativa, recupera el entorno del lock.
+Mac ARM64 27.2.1, Python 3.12.15, #288 con `--actions --generated`, build
+vigente, cinco pares alternos frente a `224b15ca`: tramo de shell hasta
+`exec`, mediana (mín–máx) sin PyAV 316 (290–462) → 65 (59–73) ms;
+con PyAV 19.1.0, 348 (332–396) → 108 (97–113) ms. Medición con reloj
+monótono; excluye servidor y navegador, no estima energía ni arranque total.
+
+Regresiones desde `frontend`: `npm run test:e2e -- studio-demo.spec.ts`.
+Para incluir replay y AVI, usa `SANVIC_GENERATED_ROOT="$RUN"` (ruta absoluta)
+y `SANVIC_IMPORT_REHEARSAL=1` con PyAV. Cada prueba crea un HOME aislado.
+
 ## Mesa MVP15
+
+### Conexión al arrancar
+
+Studio reserva su propio puerto libre en `127.0.0.1`. No reutiliza servicios
+en puertos ocupados. Espera al arranque ASGI y comprueba salud, HTML y
+recursos JS/CSS de entrada antes de anunciar la URL y abrir Finder y el
+navegador en macOS. Si falta un recurso, corrige el build en otra Terminal
+(`npm --prefix frontend run build`); el mismo proceso reintenta con pausas
+de hasta 8 s. Si no hay puerto libre, espera y vuelve a lanzar el comando.
+Reabre solo la URL de la Terminal activa y selecciona su `access.json`
+(temporal). No compartas la salida privada. Ctrl+C detiene esa instancia.
+El directorio privado de este lanzador requiere POSIX; no admite Windows nativo.
+
+### Uso
 
 Desde «Analizar vídeo», «Iniciar demostración con IA» selecciona V4 sin
 autorizar ni ejecutar nada. Marca la base o usa los puntos iniciales del
