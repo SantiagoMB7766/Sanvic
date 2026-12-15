@@ -1,11 +1,23 @@
 import { ArrowRight, KeyRound, ScanLine } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { errorMessage } from '../api/client'
+import { errorMessage, health } from '../api/client'
 import type { Scope } from '../api/client'
 import { DemoBadge, Notice } from '../ui/components'
 import { validateSession } from './session'
+import { useRemote } from '../ui/useRemote'
+
+function StudioAccess() {
+  const { loading, error, data, refresh } = useRemote(health)
+  if (loading) return <p role="status">Comprobando el servicio local…</p>
+  if (error || data?.status !== 'ok') return <Notice error>
+    <span>El servicio no responde. Si se cerró, vuelve a abrir Studio y usa la nueva URL.
+      {' '}<button className="button secondary" onClick={() => void refresh()}>Reintentar conexión</button></span>
+  </Notice>
+  return <p className="muted" role="status">Servicio local disponible. Elige el archivo del arranque actual o usa tu token.</p>
+}
 
 export function Login({ onLogin, message }: { onLogin: (token: string, scope: Scope) => void; message: string }) {
+  const studio = new URLSearchParams(location.search).get('studio') === '1'
   const [scope, setScope] = useState<Scope>('reviewer')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -53,7 +65,8 @@ export function Login({ onLogin, message }: { onLogin: (token: string, scope: Sc
     <div className="login-brand">
       <header className="brand"><span className="logo"><ScanLine size={23} aria-hidden="true" /></span><div>Sanvic<small>Consola local</small></div></header>
       <div><DemoBadge /><h1>Observa, revisa<br />y verifica.</h1>
-        <p>Un espacio local para probar la revisión de alertas con datos sintéticos y trazabilidad.</p>
+        <p>{studio ? 'Sanvic Studio · Entra en Revisión para probar la demo con material generado.' :
+          'Un espacio local para probar la revisión de alertas con datos sintéticos y trazabilidad.'}</p>
       </div>
       <p className="login-footer">Sanvic · Revisión humana · Entorno de desarrollo</p>
     </div>
@@ -61,13 +74,13 @@ export function Login({ onLogin, message }: { onLogin: (token: string, scope: Sc
       onDrop={e => { e.preventDefault(); if (!busy) void access(e.dataTransfer.files[0]) }}>
       <span className="metric-icon"><KeyRound size={20} aria-hidden="true" /></span>
       <h2 id="access-title">Acceso local</h2>
-      <p className="muted">Usa la credencial emitida por tu backend.</p>
+      {studio ? <StudioAccess /> : <p className="muted">Usa la credencial emitida por tu backend.</p>}
       {(error || message) && <Notice error>{error || message}</Notice>}
       <form className="form-fields" onSubmit={event => { event.preventDefault(); void submit() }}>
         <label>Área de trabajo<select value={scope} onChange={event => setScope(event.target.value as Scope)} disabled={busy}>
           <option value="reviewer">Revisión</option><option value="reader">Solo consulta</option><option value="audit">Auditoría</option>
         </select></label>
-        {new URLSearchParams(location.search).get('studio') === '1' &&
+        {studio &&
           <label>Arrastra aquí el access.json de Finder o selecciónalo
             <input type="file" accept=".json" disabled={busy} onChange={e => {
               void access(e.target.files?.[0]); e.target.value = ''

@@ -1,5 +1,15 @@
 # Historial
 
+- #280 · Filtro rápido de pendientes, orden del lote y borrador en memoria
+  por acción y revisión. Verificación tras corte del envío y conflicto visible.
+
+- #280 · Atajo `--demo` y diagnóstico separado del intento fallido.
+
+- #280 · Studio: arranque básico sin PyAV, demo rápida, progreso en cuadros,
+  recuperación de consultas y cancelación del AVI al recargar. Historial de
+  pestaña numerado y diagnóstico copiable. Acceso por cierre al replay,
+  filtros de acción y revisión, y confirmación visual nueva al reabrir el visor.
+
 - #280 · Laboratorio #321 de trabajos locales generados en Studio, aislado y apagado
   por defecto. Supervisión, reinicio dentro de la concesión, revisión humana,
   trayectoria y marcas temporales en evidencia verificada. Sin cambios de modelo.
