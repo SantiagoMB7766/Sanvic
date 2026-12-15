@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **Santiago · relevo en formato operativo común (15/12)** [7751775135](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7751775135). Y16 responsable Santiago/custodia común: 11/11 autocontrol Windows y ZIP verificado, B 38 reproducido sin exportar; originales de progreso/cierre B custodiados en Drive privado propietario Santiago, compromiso común anterior intacto, cierre autocontrol en carpeta común privada. Próximo insumo: expediente por tarea derechos/grupo/partición/plan predeclarado y exportador B r3 compatible con guardia, sin repetir anotación ni compartir sal/respuestas antes de QA aplicable. B suficiente DEV; muestra nueva no 4+7 acreditado, discrepancias sin adjudicar, C03–05 pendientes. #337 integrada 2cab9d87, cuatro jobs y cero hilos. Studio: Santiago #340 recuperar RUN #288 generado y entorno POSIX, DNS/PyAV/Node bloquean ejecución, no pedir prueba Windows incompatible; Miguel secuencia #339→#342/#341, nueva base tras #337, preservar reserva. V4 #330: Miguel compatibilidad, Santiago cotejo/evaluación; recuperar vínculo autenticado y permiso específico separados, sin reextraer/fit. Autoservicio sigue pendiente prueba de ambos roles. No nuevas tareas humanas rutinarias, TEST cerrado, 32%.
+
 ## Aplicación operativa común · 15/12/2026
 
 Por instrucción de Miguel, aplicar desde este corte a todos los frentes el siguiente formato de trabajo dentro de DEC-S-COORD-V3 r1 y DEC-S-SHARED-OPS r1. Se aplican las reglas de riesgo, integración y custodia ya vigentes.
