@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ImportPanel, type Example } from './ImportPanel'
 import { Player } from './Player'
 import { Mvp16 } from '../Mvp16'
@@ -161,13 +161,18 @@ export function Studio({ active, request, actions }: Props) {
     fail('')
     report('Listo para analizar.')
   }
+  function focusResult() {
+    resultHeading.current?.focus({ preventScroll: true })
+    resultHeading.current?.scrollIntoView({ block: 'start' })
+  }
+  // A queued animation frame can run before React commits the new heading.
+  useLayoutEffect(() => {
+    if (run) focusResult()
+  }, [run])
   function showResult(result: DemoRun) {
+    if (result === run) focusResult()
     view(result)
     fail('')
-    requestAnimationFrame(() => {
-      resultHeading.current?.focus({ preventScroll: true })
-      resultHeading.current?.scrollIntoView({ block: 'start' })
-    })
   }
   function clearHistory() {
     update([]); summarize([]); view(undefined); fail(''); report('Listo para analizar.')
