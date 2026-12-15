@@ -1,0 +1,10 @@
+.sv-demo, .sv-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem 1rem;
+}
+.sv-demo { margin-block: 1rem; border-left: 3px solid var(--blue); }
+.sv-demo > div:first-child { flex: 1 1 18rem; }
+.sv-demo .sv-feedback, .sv-feedback small, .sv-demo .notice { flex-basis: 100%; }
+.sv-feedback progress { min-width: 0; max-width: 100%; accent-color: #40cda1; }
