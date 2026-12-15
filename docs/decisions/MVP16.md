@@ -49,3 +49,33 @@ Solicito cotejo independiente de las fronteras
 de autorización, caída, duplicados, EOF, corrupción, igualdad de píxeles y
 reloj, reanudación, retirada y selección ciega. Un acuerdo de diseño no
 autoriza integración, entrega de imágenes ni activación.
+
+## Propuesta de corrección EOF r1 · Santiago, 15/12
+
+Responde a los defectos reproducidos en #317 (reviews/comentarios
+6341971222 y 7729830962). Implementación en rama propia para cotejo de Miguel,
+sin modificar su rama ni dar esta propuesta por integrada o activada.
+
+El hijo emite un acuse por segmento después de agotar `decode` con emparejamiento
+estricto y cerrar el contenedor PyAV. Incluye versión, número de cuadros, SHA
+del mapa canónico y digest ordenado de cabeceras; cada cabecera liga reloj y
+SHA del BGR. El padre verifica los píxeles, reloj y acuse antes de confirmar
+SQLite. El trabajador no puede aportar ese acuse ni dejar cuadros sin consumir.
+En el último segmento también exige salida 0 del hijo y ausencia de bytes
+extra antes de guardar la parte o notificar su progreso. Pausar después de
+esa confirmación no evita el control terminal.
+
+Los segmentos confirmados se omiten con acuse separado del mapa, sin
+volver a decodificarlos o inferirlos; el último skip comprueba el terminal.
+Un fallo conserva el prefijo validado y deja pendiente la parte que falló.
+La lectura rechaza checkpoints del prototipo anterior sin este acuse; no
+los migra, borra ni eleva a completos. Usar un diario experimental nuevo.
+Una reanudación fallida de un trabajo que ya estaba íntegramente validado
+no invalida por sí sola la evidencia histórica válida de ese mismo análisis.
+
+El acuse es un control de integridad del proceso local de confianza, no una
+firma ni una frontera contra el usuario del sistema operativo. Se mantiene
+sin resolver la supervisión de un hijo bloqueado durante lectura, token/host,
+purga, retención y reboot. La espera terminal tiene límite de 5 s; no es una
+cota del decodificador completo ni del presupuesto de inferencia. Sin rutas
+HTTP, medios reales, nuevas autorizaciones, V4/umbrales, entrenamiento o TEST.

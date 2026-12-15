@@ -11,7 +11,7 @@ import stat
 from time import monotonic, time
 from uuid import uuid4
 
-from tools.mvp16_media import isolated
+from tools.mvp16_media import isolated, valid_receipt
 
 
 def canonical(value) -> str:
@@ -95,6 +95,8 @@ def read(db, key, owner, pos):
     part = json.loads(row[0])
     if fingerprint([key, pos, part]) != row[1]:
         raise ValueError("Corrupt checkpoint")
+    if not valid_receipt(part.get("transport"), part.get("map")):
+        raise ValueError("Unverified old checkpoint; use a fresh disposable journal")
     check(db, key, owner)
     return part
 
@@ -196,8 +198,12 @@ def run(db, key, owner, worker, pause=lambda: False, *, resume_revision=None, pr
             if pause():
                 return
             part = worker.segment(mapping, frames, authorize)
+            authorize()
             if part["map"] != mapping:
                 raise ValueError("Unbound checkpoint")
+            if "transport" in part:
+                raise ValueError("Worker cannot supply decoder proof")
+            part["transport"] = frames.finish()
             db.execute("BEGIN IMMEDIATE")
             with db:
                 authorize()

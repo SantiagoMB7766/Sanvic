@@ -1,5 +1,9 @@
 # Sanvic
 
+Propuesta de corrección [EOF de MVP16](docs/decisions/MVP16.md): verificar
+acuse del decodificador antes de confirmar SQLite, incluido el terminal del
+último segmento. Rama para cotejo R3, sin integración ni activación.
+
 [MVP16 · laboratorio sin activar](docs/MVP16.md): cotejo de composición,
 recuperación por segmentos, transporte aislado y revisión ciega. Siguiente
 paso: cotejo R3 independiente antes de conectar Studio.

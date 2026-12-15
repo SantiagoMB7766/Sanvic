@@ -1,5 +1,9 @@
 # Historial
 
+- Propuesta R3 EOF: acuse del hijo por segmento antes de persistir, terminal
+  validado antes del último commit, rechazo de checkpoints sin acuse y retry
+  del tramo pendiente. Sin activación; requiere cotejo independiente.
+
 - MVP16 experimental: diario y recuperación por costuras, PyAV separado
   para dibujos verticales, visor desmontado, hojas ciegas y bancos sintéticos.
 
