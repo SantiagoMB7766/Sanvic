@@ -2,6 +2,20 @@
 
 ## Mesa MVP15
 
+### Conexión al arrancar
+
+Studio reserva su propio puerto libre en `127.0.0.1`. No reutiliza servicios
+en puertos ocupados. Espera al arranque ASGI y comprueba salud, HTML y
+recursos JS/CSS de entrada antes de anunciar la URL y abrir Finder y el
+navegador en macOS. Si falta un recurso, corrige el build en otra Terminal
+(`npm --prefix frontend run build`); el mismo proceso reintenta con pausas
+de hasta 8 s. Si no hay puerto libre, espera y vuelve a lanzar el comando.
+Reabre solo la URL de la Terminal activa y selecciona su `access.json`
+(temporal). No compartas la salida privada. Ctrl+C detiene esa instancia.
+El directorio privado de este lanzador requiere POSIX; no admite Windows nativo.
+
+### Uso
+
 Desde «Analizar vídeo», «Iniciar demostración con IA» selecciona V4 sin
 autorizar ni ejecutar nada. Marca la base o usa los puntos iniciales del
 dibujo; autoriza, analiza y revisa cierres en Acciones observables. Las

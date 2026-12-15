@@ -2,6 +2,9 @@
 
 La composición #320 (cadencia y EOF) se integró en `96600a3` y el laboratorio
 de [trabajos generados de Studio](docs/STUDIO_JOBS.md) #321 en `5c34323`.
+
+El [arranque local de Studio](docs/STUDIO.md#conexión-al-arrancar) verifica
+servicio e interfaz antes de abrir el navegador.
 En modo aislado y opt-in: 600/1500 cuadros, DINOv2 y V4 CPU, pausa en EOF,
 recuperación y revisión local. Desactivado por defecto. Siguiente paso:
 contrastar la continuidad del dibujo progresivo sin trasladar identidades

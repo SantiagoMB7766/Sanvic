@@ -4,6 +4,9 @@
   por defecto. Supervisión, reinicio dentro de la concesión, revisión humana,
   trayectoria y marcas temporales en evidencia verificada. Sin cambios de modelo.
 
+- #280 · Studio espera la salud del servicio y el build servido en su propio
+  puerto antes de abrir el navegador; reintenta sin duplicar la instancia.
+
 - #280 · Flujo sintético por demanda, separación entre PTS y entrega,
   contador de retrasos y cortes explícitos. Banco de oclusión: cruces,
   distractores y rechazo de pares posición/velocidad imposibles, sin tomar

@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 from contextlib import asynccontextmanager, contextmanager
+from http.client import HTTPConnection, HTTPException as ProtocolError
 import json
 import os
 from pathlib import Path
@@ -612,6 +613,32 @@ def prepare(state: Path, work: Path, root: Path | None, actions: bool,
     return app
 
 
+def ready(port: int) -> bool:
+    """Only probe our still-bound socket, without proxies or redirects."""
+    connection = HTTPConnection("127.0.0.1", port, timeout=1)
+    try:
+        for path in ("/api/v1/health", "/"):
+            connection.request("GET", path)
+            response = connection.getresponse()
+            body = response.read()
+            if response.status != 200:
+                return False
+        assets = re.findall(rb'(?:src|href)="(/assets/[\w.-]+\.(?:js|css))"', body)
+        if not any(path.endswith(b".js") for path in assets):
+            return False
+        for asset in assets:
+            connection.request("HEAD", asset.decode("ascii"))
+            response = connection.getresponse()
+            response.read()
+            if response.status != 200:
+                return False
+        return True
+    except (OSError, ProtocolError):
+        return False
+    finally:
+        connection.close()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lab-generated-jobs", action="store_true", help="Isolated generated CPU jobs (R3)")
@@ -636,26 +663,47 @@ def main() -> None:
     if not (BASE / "frontend/dist/index.html").is_file():
         parser.error("Ejecuta npm --prefix frontend run build.")
     with workspace_for(state) as work, socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
+        try:
+            sock.bind(("127.0.0.1", 0))
+        except OSError:
+            parser.error("No hay puerto local disponible. Reintenta más tarde sin cerrar otros servicios.")
+        port = sock.getsockname()[1]
+        print("Preparando Studio local…", file=sys.stderr, flush=True)
         try:
             app = prepare(state, Path(work), args.generated, args.actions, args.dino, args.example,
                           args.generated_v4_worker, rehearse_import=args.rehearse_import,
                           generated_jobs=args.lab_generated_jobs)
         except (ImportError, OSError, ValueError, subprocess.TimeoutExpired):
             parser.error("Comprueba los recursos generados y la composición opcional #285.")
-        # Queue the first connection even if the browser opens before ASGI startup.
-        sock.listen(16)
-        print(f"Acceso local: {work}/access.json")
-        url = f"http://127.0.0.1:{sock.getsockname()[1]}/?studio=1&actions={int(args.actions)}"
-        print(url, flush=True)
-        if args.open_local and sys.platform == "darwin":
-            subprocess.run(["/usr/bin/open", url], check=False)
-            subprocess.run(["/usr/bin/open", "-R", f"{work}/access.json"], check=False)
-        if args.example:
-            print(f"Vídeo generado VFR: {work}/signal.mkv", flush=True)
+        url = f"http://127.0.0.1:{port}/?studio=1&actions={int(args.actions)}"
+
+        class StudioServer(uvicorn.Server):
+            async def startup(self, sockets=None):
+                await super().startup(sockets=sockets)
+                delay = 0.5
+                while self.started and not self.should_exit:
+                    if await asyncio.to_thread(ready, port):
+                        if self.should_exit:
+                            return
+                        print(f"Acceso local: {work}/access.json")
+                        print(url, flush=True)
+                        if args.example:
+                            print(f"Vídeo generado VFR: {work}/signal.mkv", flush=True)
+                        if args.open_local and sys.platform == "darwin":
+                            for params in (["-R", f"{work}/access.json"], [url]):
+                                await asyncio.to_thread(subprocess.run, ["/usr/bin/open", *params], check=False)
+                        return
+                    print("Servicio o interfaz no disponibles. Reintento automático; "
+                          "comprueba el build de frontend. Ctrl+C para salir.", file=sys.stderr)
+                    for _ in range(int(delay * 10)):
+                        if self.should_exit:
+                            return
+                        await asyncio.sleep(0.1)
+                    delay = min(8, delay * 2)
+
         config = uvicorn.Config(app, proxy_headers=False, access_log=False, server_header=False)
         try:
-            uvicorn.Server(config).run(sockets=[sock])
+            StudioServer(config).run(sockets=[sock])
         except KeyboardInterrupt:
             pass
 
