@@ -1,5 +1,10 @@
 # Historial
 
+- #280 · Flujo sintético por demanda, separación entre PTS y entrega,
+  contador de retrasos y cortes explícitos. Banco de oclusión: cruces,
+  distractores y rechazo de pares posición/velocidad imposibles, sin tomar
+  decisiones de identidad ni cambiar V4.
+
 - Composición revisable de #314–317, cadencia corregida de #316 y EOF de
   #319, preservando los blobs funcionales de origen y el progreso 32 %.
   Sin activación; conserva controles de custodia y cotejo R3 pendientes.

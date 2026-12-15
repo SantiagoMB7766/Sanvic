@@ -46,10 +46,13 @@ def continuity(worker, count: int) -> list[dict]:
 
 def scene(kind: str, duration: int):
     texture = np.random.default_rng(42).integers(0, 256, (40, 40, 3), dtype=np.uint8)
+    other = np.random.default_rng(43).integers(0, 256, (40, 40, 3), dtype=np.uint8)
     for i in range(96):
         x = 90 + min(20, i) - min(40, max(0, i-20))
         if kind == "speed":
             x = 90 + min(i, 20) - min(40, 4*max(0, i-30))
+        if kind == "rest":
+            x = 90
         image = np.full((320, 180, 3), (64, 43, 26), np.uint8)
         gone = kind == "gone" and i >= 32
         if not gone:
@@ -60,11 +63,49 @@ def scene(kind: str, duration: int):
             # Mirror around x=115; disjoint from the target throughout reappearance.
             mirror = 230-x
             image[160:200, mirror-20:mirror+20] = texture
-        if kind != "control" and 32 <= i < 32+duration:
+        if kind in ("crossing", "distinct") and i >= 32:
+            # The second object passes in front; appearance is not an identity.
+            second = max(25, 155-3*(i-32))
+            image[160:200, second-20:second+20] = texture if kind == "crossing" else other
+        if kind not in ("control", "rest") and 32 <= i < 32+duration:
             image[160:200, x-20:x+(0 if kind == "partial" else 20)] = (160, 122, 80)
         if kind == "light" and i >= 32:
             image = (image * .7).astype(np.uint8)
         yield image, None if gone else x
+
+
+def joint_interval(steps: int, acceleration: int, delta_v: int) -> tuple[int, int] | None:
+    """Integer residual position at fixed final velocity; #280 comment 7732339677."""
+    if any(type(x) is not int for x in (steps, acceleration, delta_v)) or min(steps, acceleration) < 0:
+        raise ValueError("Expected integer motion and a nonnegative horizon and bound")
+    if abs(delta_v) > acceleration * steps:
+        return None
+    if not acceleration or not steps:
+        return 0, 0
+    # Shift controls by +a. Pack the resulting mass onto the smallest/largest
+    # integer weights respectively, leaving at most one partially filled weight.
+    q, r = divmod(delta_v + acceleration * steps, 2 * acceleration)
+    margin = acceleration * steps * (steps + 1) // 2
+    lower = -margin + acceleration * q * (q+1) + r * (q+1)
+    upper = -margin + acceleration * q * (2*steps-q+1) + r * (steps-q)
+    return lower, upper
+
+
+def hypotheses(x0: int, v0: int, steps: int, acceleration: int,
+               candidates: list[tuple[int, int]]) -> dict:
+    """Reject impossible pairs only. A compatible visible copy is not an identity."""
+    if type(x0) is not int or type(v0) is not int:
+        raise ValueError("Integer origin required")
+    joint_interval(steps, acceleration, 0)
+    plausible = []
+    for x, v in candidates:
+        if type(x) is not int or type(v) is not int:
+            raise ValueError("Integer pair required")
+        bounds = joint_interval(steps, acceleration, v-v0)
+        if bounds and bounds[0] <= x-x0-steps*v0 <= bounds[1]:
+            plausible.append((x, v))
+    return dict(visible=plausible, alternatives=("hidden", "substitution"),
+                association=None, require_new_block=True)
 
 
 def reacquisition(worker, kind: str, duration: int, *, seam: int = 96) -> dict:
@@ -91,13 +132,19 @@ def reacquisition(worker, kind: str, duration: int, *, seam: int = 96) -> dict:
 
     def measure(rows):
         ious, missing, wrong, scored, false = [], 0, 0, 0, 0
+        ambiguous = warmup = absent = uncovered = 0
         first = None
         for i, row in enumerate(rows):
             x = sequence[i][1]
             rect = row["track"]["box"] if row else None
             if row:
                 scored += int("scores" in row)
+                ambiguous += row["decision"] == "ambiguous"
+                warmup += row["decision"] == "warmup"
+                absent += row["decision"] == "absent"
                 false += bool(row.get("result") and row["result"].get("end_ns"))
+            else:
+                uncovered += 1
             if not rect:
                 missing += 1
                 continue
@@ -113,6 +160,8 @@ def reacquisition(worker, kind: str, duration: int, *, seam: int = 96) -> dict:
             elif first is None and i >= 32+duration:
                 first = i-32-duration
         return dict(missing=missing, wrong=wrong, scored=scored, false=false,
+                    frames=len(rows), located=len(rows)-missing, ambiguous=ambiguous,
+                    warmup=warmup, absent=absent, uncovered=uncovered,
                     delay=first, meanIou=float(np.mean(ious)) if ious else None)
 
     if not 32 < seam <= 96:

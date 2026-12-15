@@ -1,5 +1,9 @@
 # Sanvic
 
+[Fuente progresiva de mesa](docs/GENERATED_STREAM.md) · diagnóstico offline
+con `python -m tools.generated_stream --frames 100`. Solo dibujo, sin
+inferencia ni dispositivos. Incluye la sonda de hipótesis conjuntas de #280.
+
 Composición propuesta de #314–317 con #319 y la corrección de cadencia de #316,
 sobre main actualizado. EOF cuenta con revisión independiente y está integrado
 en la rama experimental; la composición requiere cotejo R3 antes de main.
