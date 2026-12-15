@@ -48,3 +48,39 @@ anteriores y `SANVIC_PYTHON` apuntando al entorno del host:
 `SANVIC_LAB_JOBS=1 npm run test:e2e -- -g 'laboratorio de trabajos'`.
 Prueba real opcional con HOME temporal, sin traza ni capturas salvo directorio
 privado elegido explícitamente con `SANVIC_LAB_SCREENSHOTS`.
+
+## Mesa progresiva MVP20-22
+
+[Propuesta y límites R3](decisions/STUDIO_PROGRESS.md). Con los recursos
+anteriores, añadir `--lab-progressive` a `--lab-generated-jobs`. Sin vídeo
+externo. En Trabajos locales autorizar la mesa de 24 s e iniciar. La imagen
+entrante es muestreada, no una inferencia. El progreso persistente avanza al
+verificar cada tramo; la última confirmación muestra una hipótesis local
+sobre su propio cuadro, nunca sobre la entrada posterior. Alternar caja y
+trayectoria. La ventana de revisión se recupera con el turno libre.
+Para objetos, en Perfiles seleccionar YOLOX-S o NanoDet verificado y Analizar:
+es otro dibujo. No existe enlace entre esa señal y la acción de la mesa.
+
+Una pasada independiente de la prueba de navegador, macOS arm64, CPU,
+Python 3.12.15 del host, NumPy 2.5.5, trabajador serial, un hilo Torch.
+`Jobs.command(start)` hasta liberación del turno, sin navegador, SQLite
+temporal: 600 en 29,46 s (20,37 FPS incluido arranque). `ru_maxrss` de hijos
+537 575 424 B, no suma del árbol. Sin estimación de variabilidad.
+
+| Tramo | Entrada FPS | Consumo FPS | Scores/s | Captura a consumo p50 / p95 ms |
+|---|---:|---:|---:|---:|
+| 0–255 | 23,15 | 23,17 | 22,81 | 30,71 / 36,93 |
+| 256–511 | 22,59 | 22,67 | 15,59 | 30,27 / 34,52 |
+| 512–599 | 23,18 | 23,25 | 22,20 | 30,57 / 32,98 |
+
+Entrada: intervalos entre entregas. Consumo y scores: cuadros consumidos
+y filas puntuadas respectivamente por tiempo desde primera entrega a último
+retorno del consumidor del tramo, antes del commit. Los percentiles no
+incluyen persistencia ni pantalla. El navegador mide cargas de imagen, no
+refrescos físicos. Cero huecos en la agenda, 512 filas puntuadas, 76 cuadros
+con pérdida, 12 de calentamiento. Una propuesta de cada clase, sin duplicados
+ni puentes y un EOF sin cierre. No demuestra eficacia ni 25 FPS sostenidos.
+
+Pruebas: `python -m pytest -q tests/test_studio_progress.py tests/test_studio_jobs.py`.
+Para el E2E anterior añadir `SANVIC_LAB_PROGRESSIVE=1`; comprueba también
+entrada antes del primer commit, caja y proyección SVG en dos anchos.

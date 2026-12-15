@@ -57,7 +57,8 @@ class Worker:
                 images.append(pixels)
                 yield i, int(mapping["pts"][i])-int(mapping["pts"][0]), pixels, "covered" if i else "start"
 
-        seed = (90, 200 - 2*min(first % 50, 50-first % 50))
+        # Same initial base as the existing studio_import tabletop profile.
+        seed = (90, 200) if "profile" in mapping else (90, 200 - 2*min(first % 50, 50-first % 50))
         rows = self.adapter.infer(self.model, self.params, observations(), seed, size*STEP, costs)
         if len(images) != size or len(rows) != size+1 or "av" in sys.modules:
             raise ValueError("Incomplete or mixed worker")

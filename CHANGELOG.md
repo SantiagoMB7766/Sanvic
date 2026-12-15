@@ -1,5 +1,9 @@
 # Historial
 
+- #280 · Mesa progresiva opt-in de Studio: transporte generado por demanda,
+  vista previa acotada, métricas por tramo, confirmación con caja y trayectoria,
+  reproducción verificada y revisión. Guardia de reloj sin conexión a medios.
+
 - #280 · Laboratorio #321 de trabajos locales generados en Studio, aislado y apagado
   por defecto. Supervisión, reinicio dentro de la concesión, revisión humana,
   trayectoria y marcas temporales en evidencia verificada. Sin cambios de modelo.

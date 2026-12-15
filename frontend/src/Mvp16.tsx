@@ -8,6 +8,14 @@ type Props = {
 }
 type Verdict = 'confirm' | 'reject' | 'uncertain'
 type Target = { id: string; attempt: string | null }
+type Timing = {
+  index: number; first: number; pts: string; inputFps: number | null
+  processedFps: number | null; serviceMs: number
+}
+type Preview = Timing & { jpeg: string }
+type Confirmation = {
+  image: string; track: number[]; trail: (number[] | null)[]; frame: number; action: 'lift' | 'place'
+}
 type Job = Target & {
   source: 'generated' | 'real'
   permission: 'valid' | 'expired' | 'withdrawn'
@@ -17,12 +25,17 @@ type Job = Target & {
   processed: number
   total: number
   lost: number
+  metrics?: Timing & { scoreFps: number; scored: number; p50Ms: number; p95Ms: number }
+  abstentions?: number
+  openEnds?: number
+  confirmation?: Confirmation
   events: { action: 'lift' | 'place'; first?: number; frame: number; end: number; verdict: Verdict | null }[]
   playback?: Pick<Run, 'frames' | 'count' | 'step' | 'duration' | 'profile' | 'mode'>
 }
 type Snapshot = {
   jobs: Job[]
-  active: null | { id: string | null; attempt: string; state: 'starting' | 'running' | 'pausing'; total: number; seconds: number }
+  progressive?: boolean
+  active: null | { id: string | null; attempt: string; state: 'starting' | 'running' | 'pausing'; total: number; seconds: number; preview?: Preview }
   error: boolean
 }
 type Command =
@@ -124,7 +137,7 @@ function Jobs({ request, blocked }: Props) {
           void send(action)
         } else {
           wait(false)
-          timer = window.setTimeout(() => void send({ op: 'list' }), next.active ? 1000 : 3000)
+          timer = window.setTimeout(() => void send({ op: 'list' }), next.active ? (next.progressive ? 350 : 1000) : 3000)
         }
       } catch {
         if (controller.signal.aborted) return
@@ -158,7 +171,7 @@ function Jobs({ request, blocked }: Props) {
   const jobs = data?.jobs.filter(j => !filter || j.state === filter) ?? []
   const job = jobs.find(j => j.id === selection) ?? jobs[0]
   return <section className="panel sv-jobs" aria-label="Trabajos locales">
-    <p className="eyebrow">V4 · DINOv2 en CPU · Cámara apagada</p>
+    <p className="eyebrow">V4 · DINOv2-Small · CPU flowbase_strict · Cámara apagada</p>
     <h2>Trabajos locales</h2>
     <p>Inferencia real sobre un dibujo generado con anclaje automático. Este ensayo no demuestra eficacia en vídeo real.</p>
     {failed ? <div role="alert">No se pudo verificar el estado. Se ocultaron los resultados.{' '}
@@ -168,13 +181,14 @@ function Jobs({ request, blocked }: Props) {
         {active ? <div className="sv-job-band">
           <strong role="status">{states[active.state]} · {active.total} cuadros</strong>
           <span> · {Math.floor(active.seconds)} s transcurridos</span>
+          {running && active.preview && <Live key={active.attempt} frame={active.preview} />}
           {running && <Progress job={running} />}
           <div className="sv-tools">
             <button disabled={busy || active.state === 'pausing'} onClick={() => send({ op: 'pause', attempt: active.attempt })}>Pausar al final del segmento</button>
             <button disabled={busy} onClick={() => send({ op: 'cancel', attempt: active.attempt })}>Cancelar trabajo</button>
           </div>
           <small>La pausa se aplica al cerrar el segmento. Cancelar conserva los segmentos completos.</small>
-        </div> : <Grant disabled={busy || blocked} send={send} />}
+        </div> : <Grant progressive={data.progressive} disabled={busy || blocked} send={send} />}
         <div className="sv-job-history">
           <label>Filtrar por estado
             <select value={filter} onChange={e => { filterBy(e.target.value); select('') }}>
@@ -196,11 +210,13 @@ function Jobs({ request, blocked }: Props) {
   </section>
 }
 
-function Grant({ job, disabled, send }: { job?: Job; disabled: boolean; send: Send }) {
+function Grant({ job, disabled, send, progressive }: { job?: Job; disabled: boolean; send: Send; progressive?: boolean }) {
   const [allowed, allow] = useState(false)
   const [count, choose] = useState<600 | 1500>(600)
   return <div className="sv-job-band">
-    {!job && <label>Duración del dibujo <select value={count} onChange={e => {
+    {!job && progressive && <p><strong>Mesa progresiva · 24 s de contenido</strong><br />
+      600 cuadros generados. La entrada se ralentiza si la CPU lo necesita. Los resultados se publican por segmento.</p>}
+    {!job && !progressive && <label>Duración del dibujo <select value={count} onChange={e => {
       choose(e.target.value === '600' ? 600 : 1500)
       allow(false)
     }}>
@@ -216,6 +232,61 @@ function Grant({ job, disabled, send }: { job?: Job; disabled: boolean; send: Se
   </div>
 }
 
+function Live({ frame }: { frame: Preview }) {
+  const [fps, show] = useState<number>()
+  const loaded = useRef({ start: 0, count: 0 })
+  const rate = (n?: number | null) => n == null ? '—' : n.toFixed(1)
+  function presented() {
+    const now = performance.now()
+    if (!loaded.current.start) loaded.current.start = now
+    else show(++loaded.current.count * 1000 / (now - loaded.current.start))
+  }
+  return <section className="sv-live" aria-label="Entrada progresiva">
+    <img alt={`Mesa generada · cuadro ${frame.index}`} src={`data:image/jpeg;base64,${frame.jpeg}`} onLoad={presented} />
+    <div>
+      <p className="eyebrow">Entrada generada · Vista previa</p>
+      <strong>Segmento {1 + frame.first / 256} · Cuadro {frame.index}</strong>
+      <p>PTS {frame.pts} ns</p>
+      <dl>
+        <dt>Entrada</dt><dd>{rate(frame.inputFps)} FPS</dd>
+        <dt>Procesamiento</dt><dd>{rate(frame.processedFps)} FPS</dd>
+        <dt>Visor · imágenes cargadas</dt><dd>{rate(fps)} / s</dd>
+        <dt>Captura → consumo</dt><dd>{frame.serviceMs.toFixed(1)} ms</dd>
+      </dl>
+      <small>Entrega directa, sin cola de entrada ni saltos admitidos. Visor muestreado, sin medición hasta pantalla. Las cajas y acciones se verifican al cerrar el segmento.</small>
+    </div>
+  </section>
+}
+
+function LastConfirmation({ item }: { item: Confirmation }) {
+  const [overlay, boxes] = useState(true)
+  const [path, traces] = useState(true)
+  const [x, y, r, b] = item.track
+  const points = []
+  for (const rect of [...item.trail].reverse()) {
+    if (!rect) break
+    points.push(`${(rect[0]+rect[2])/2},${(rect[1]+rect[3])/2}`)
+  }
+  return <section className="sv-live" aria-label="Última propuesta neuronal">
+    <div className="sv-confirmation">
+      <img alt={`Confirmación generada ${item.frame}`} src={`data:image/jpeg;base64,${item.image}`} />
+      {overlay && <svg className="sv-boxes" viewBox="140 0 360 640" aria-hidden="true">
+        <rect x={x} y={y} width={r-x} height={b-y} fill="none" stroke="#26f6d1" strokeWidth="4" />
+        {path && <polyline points={points.join(' ')} stroke="white" strokeWidth="3" fill="none" />}
+      </svg>}
+    </div>
+    <div>
+      <p className="eyebrow">Última propuesta neuronal · V4</p>
+      <strong>{item.action === 'lift' ? 'Levantar' : 'Depositar'} · {(item.frame*.04).toFixed(2)} s</strong>
+      <p>Cuadro de confirmación {item.frame}. Plantilla local, sin categoría ni identidad acreditadas.</p>
+      <div className="sv-tools">
+        <label><input type="checkbox" checked={overlay} onChange={() => boxes(!overlay)} /> Caja</label>
+        <label><input type="checkbox" checked={path} disabled={!overlay} onChange={() => traces(!path)} /> Trayectoria</label>
+      </div>
+    </div>
+  </section>
+}
+
 function Progress({ job }: { job: Job }) {
   return <div className="sv-job-progress">
     <progress aria-label="Cuadros procesados" value={job.processed} max={job.total} />
@@ -229,6 +300,7 @@ function Results({ job, busy, running, idle, failed, send, clip }: {
 }) {
   const [index, go] = useState(0)
   const { id, attempt, events } = job
+  const timing = job.metrics
   const event = events[index]
   const run = clip?.event === index ? clip.run : undefined
   const first = run?.frames.findIndex(f => f.index === event?.first) ?? -1
@@ -247,6 +319,13 @@ function Results({ job, busy, running, idle, failed, send, clip }: {
     </div>
     <small>Trabajo · <code>{id}</code></small>
     {!running && <Progress job={job} />}
+    {!run && job.confirmation && <LastConfirmation item={job.confirmation} />}
+    {timing && <div className="sv-job-band">
+      <strong>Último segmento verificado · {timing.first / 256 + 1}</strong>
+      <p>Entrada {timing.inputFps?.toFixed(1)} FPS · Procesamiento {timing.processedFps?.toFixed(1)} FPS · V4 {timing.scoreFps.toFixed(1)} puntuaciones/s ({timing.scored})</p>
+      <p>Captura → consumo · p50 {timing.p50Ms.toFixed(1)} ms · p95 {timing.p95Ms.toFixed(1)} ms</p>
+      <small>En el prefijo verificado: 0 cuadros omitidos · {job.abstentions} ambiguos · {job.openEnds} finales sin cierre. Sin identidad entre segmentos.</small>
+    </div>}
     {job.lost > 0 && <p>Seguimiento perdido en {job.lost} cuadros. No equivale a ausencia del objeto.</p>}
     {idle && (job.state === 'paused' || job.state === 'interrupted') && <Grant job={job} disabled={busy} send={send} />}
     <h3>Acciones propuestas · {events.length} · {events.filter(e => !e.verdict).length} sin revisar</h3>
@@ -258,6 +337,7 @@ function Results({ job, busy, running, idle, failed, send, clip }: {
           </option>)}
         </select>
       </label>
+      {event.first !== undefined && <p>Segmento {1 + Math.floor(event.frame / 256)} · Inicio {(event.first * .04).toFixed(2)} s · Confirmación {(event.frame * .04).toFixed(2)} s · Fin exclusivo {(event.end * .04).toFixed(2)} s · Duración {((event.end-event.first)*.04).toFixed(2)} s</p>}
       <div className="sv-tools">
         <button disabled={!index || busy} onClick={() => go(index - 1)}>Acción anterior</button>
         <strong role="status">{event.action === 'lift' ? 'Levantar' : 'Depositar'} · Confirmación {event.frame} · Cierre {event.end}</strong>
