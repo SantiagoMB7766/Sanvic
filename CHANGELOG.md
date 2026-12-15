@@ -1,5 +1,9 @@
 # Historial
 
+- #280 · Candidato R3 de trabajos locales generados en Studio, aislado y apagado
+  por defecto. Supervisión, reinicio dentro de la concesión, revisión humana,
+  trayectoria y marcas temporales en evidencia verificada. Sin cambios de modelo.
+
 - Composición revisable de #314–317, cadencia corregida de #316 y EOF de
   #319, preservando los blobs funcionales de origen y el progreso 32 %.
   Sin activación; conserva controles de custodia y cotejo R3 pendientes.
