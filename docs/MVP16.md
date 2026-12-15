@@ -1,5 +1,17 @@
 # MVP16 · ensayos locales, sin activación
 
+Propuesta EOF r1 de Santiago para el defecto de #317: el acuse del hijo tras
+agotar el decodificador debe validarse antes de confirmar cada segmento;
+el último exige también terminación correcta y cero bytes extra. La lectura
+rechaza partes antiguas sin acuse. No hay migración ni activación: falta cotejo
+independiente de Miguel. Ver [detalle del diseño](decisions/MVP16.md).
+
+Regresiones sin pesos: `python -m pytest -q tests/test_mvp16.py tests/test_mvp16_eof.py`.
+Comprueban error del hijo, trailer, fallo de decode tras el último cuadro,
+bytes antes del acuse, mapa/cantidad/digest alterados, pausa final, prefijo/retry,
+skip, consumo parcial, diarios antiguos y lecturas cortas. Los tests del
+transporte original conservan paridad BGR/PTS para 600 y 1500 generados.
+
 Punto de partida #316 `7e0485b3`, sobre #315 `296876b1`, #314 `8dc5a690` y main
 `99c3ae23`. [Cotejo por pares](https://github.com/SantiagoMB7766/Sanvic/pull/316#issuecomment-7716621204).
 El primer verify de #316 consumió 550 s instalando Chromium/deps y agotó
