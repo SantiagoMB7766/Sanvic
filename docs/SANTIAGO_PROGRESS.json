@@ -61,21 +61,21 @@
       "criterion": "Grupos, particiones reservadas y alineación con medios revisados",
       "weight": 4,
       "status": "pending",
-      "evidence": "Admisión privada orientación/segmentos y mapas verificados en #298/#299, declaración de tres tomas independientes y separación por grupos conservada. Expedientes privados en Drive. Falta cierre conjunto aplicado al corpus final y sus referencias; no confundir admisión técnica con representatividad. Admisión técnica DEV y cotejo de 2.416 cuadros/10 segmentos ya acreditados (comentarios #280 7709227933 y 7710073711); las bandas de revisión visual DEV son provisionales, no referencias finales. Falta cierre conjunto del corpus completo y sus grupos/referencias."
+      "evidence": "Admisión de orientación/segmentos y mapas #298/#299 acreditada; tres tomas independientes declaradas, 2.416 cuadros DEV/10 segmentos cotejados y parentesco/particiones conservados. Corpus 002 v4: seis imágenes TRAIN/cuatro grupos, sin particiones reservadas ni referencias finales. Inventario Y16 recibido y cotejado: 224 tareas declaradas, 40 prioritarias originales preservadas; Y17 24 escenas separado. Inventario no acredita independencia: 0 tareas Y16/Y17 liberadas para revisión. Falta cierre conjunto aplicado al corpus final y sus referencias, sin modificar grupos ni particiones."
     },
     {
       "id": "C04",
       "criterion": "Anotaciones representativas y control de calidad completados",
       "weight": 4,
       "status": "pending",
-      "evidence": "#50: #193 integrada en 11b1416, 10 muestras de desarrollo (4 positivas BeerBB, 6 negativas preliminares IA), revisión humana Sanvic pendiente. Fuente fluvial 49 cajas humanas de origen y doble revisión declarada, 37 inferiores a 0,1% del área; taxonomía solo plástico, cero negativos, no representativo ni exhaustivo COCO. Run 48416378043. El relevo Y15–Y17 integrado en #278 documenta 224 tareas ciegas pendientes y 40 priorizadas; el inventario privado aún no está accesible a Santiago. No sumar selecciones solapadas ni usar predicciones para adjudicar."
+      "evidence": "Corpus 002 v4 recibido: revisión del fundador de seis imágenes TRAIN/cuatro cajas, aún pendiente segunda revisión humana independiente. La revisión experimental IA tiene cuatro filas/una caja y dos dudosas sin fila, human_attestation=false y usable_as_reference=false. Cotejo diagnóstico de recepción en #318 conserva dudas y omisiones, no adjudica. Y16: 224 tareas inventariadas, prioridad original40 (36 train15/4 validation15) aceptada; ninguna imagen liberada, taxonomía14 y expediente por tarea pendientes con Miguel, Y17 24 aparte. No hay corpus representativo de referencias finales. Evidencia parcial anterior #193 y fuente fluvial conservada, no cierre de C04."
     },
     {
       "id": "C05",
       "criterion": "Auditoría final aplicada al corpus y cierre de #50",
       "weight": 4,
       "status": "pending",
-      "evidence": "Auditorías parciales aplicadas: Open Images 48406837313, fuente fluvial 48416378043, corpus 002 #191 candidato; faltan derechos, revisión de procedencia/grupos y referencias completas representativas, validación/test reservado. No cierre técnico de #50. Prioridad: recuperar inventario y selección ciega Y16/Y17, comprobar procedencia, deduplicar por identificador y revisar el ámbito de anotación antes del contraste (docs/EXPERIMENTO_RECONOCIMIENTO_017.md). No sustituye corpus final ni auditoría aplicada."
+      "evidence": "Auditorías parciales Open Images 48406837313 y fuente fluvial 48416378043 conservadas; corpus002 v4 y su revisión recibidos. Inventarios Y16/Y17 y prioridad40 ya disponibles: no repetir adquisición ni confundir inventario con derechos/alineación/independencia. Falta liberación autorizada por tarea, segunda revisión humana ciega, adjudicación de discrepancias, referencias completas y auditoría final sobre corpus reservado. #318 automatiza recepción diagnóstica, no cierre de #50 ni C05."
     },
     {
       "id": "M01",
@@ -110,21 +110,21 @@
       "criterion": "Componente temporal del evento con errores e incertidumbre",
       "weight": 4,
       "status": "pending",
-      "evidence": "Productor/cabeza temporal r1 y componente de evaluación implementados; censura DEC-S-ACTION-CENSOR r1 adoptada bilateralmente en d8fd7046/7702349594,46.080 comprobaciones matemáticas+4 vectores reutilizados. Falta candidato real compatible congelado y acreditación del evento completo con incertidumbre; no ventana=acción. #311 integrada en f7b5420 con árbol exacto y cotejo R3 6337461466; acredita composición generada, no eficacia. Anclaje, flujo y motion DEV reproducidos independientemente; DINO reproducido con procedimiento independiente de Santiago, ejecutado por Miguel en host histórico y cotejo del informe por Santiago: 1865×1921, 3.582.665/3.582.665 valores idénticos bitwise, error 0, preflight/salida 0 y 41 versiones declaradas (#280 7715697477 y 7715896441). Conformidad técnica C14, no eficacia ni promoción. #312 integrada en 99c3ae23, caducidad en laboratorio generado. Falta candidato real compatible congelado y acreditación del evento completo con incertidumbre."
+      "evidence": "Productor/cabeza/evaluadores temporales r1 implementados, censura DEC-S-ACTION-CENSOR r1 adoptada bilateralmente, 46.080 comprobaciones matemáticas y cuatro vectores reutilizados. #311/#312 integradas solo para generados. C14 DEV conforme: procedimiento independiente de Santiago ejecutado por Miguel y cotejo del informe por Santiago, 1865x1921, 3.582.665 valores idénticos bitwise, máximo error0 (#280 7715896441), no eficacia. Miguel confirma una candidata V4 CPU flowbase_strict congelada (#280 7716997759); falta referencia DEV final independiente y acreditación del evento oficial completo con errores/incertidumbre. No ventana=acción ni equivalencia automática entre levantar/depositar y cruce físico T01. #317 continúa bloqueada por EOF/persistencia (6341971222,7729830962), sin activación."
     },
     {
       "id": "T03",
       "criterion": "Validación temporal independiente con omisiones y falsos avisos",
       "weight": 4,
       "status": "pending",
-      "evidence": "Referencia TEST independiente v9 y proyección sellada verificadas y conservadas privadamente; recibo de adopción r1 en Drive. Evaluación autorizada=false, sin consultar predicciones, por falta de candidato congelado compatible. Trazas V4 DEV recuperadas y contrastadas desde descriptores; extracción anclaje/flujo/motion contrastada desde píxeles DEV, con salvedad de aritmética del anclaje (#280 7706237439, 7709543631 y 7710073711). Réplica DINO DEV con procedimiento independiente de Santiago ejecutada por Miguel, informe cotejado y conformidad técnica C14 (#280 7715896441); no se ha repetido inferencia local. Diagnóstico DEV desde descriptores y revisión visual provisional ya cotejados (#280 7706237439); no constituyen referencias finales ni prueba independiente de eficacia. #311 integrada solo en alcance generado. TEST permanece bloqueado; falta candidato compatible congelado, evaluación de DEV con referencias finales y autorización específica."
+      "evidence": "V9, adjudicación/proyección y recibo de adopción de censura r1 conservados bajo custodia; evaluation_authorized=false y ninguna predicción TEST consultada. Las 205 muestras pertenecen a la revisión histórica TEST, no a DEV; reutilizar el cierre posterior y no repetirlas. DEV: 2416 cuadros y trazas/anclaje/flujo/motion/DINO cotejados con límites ya registrados; revisión visual provisional no constituye referencia final independiente de eficacia. Falta adjudicación/sello DEV definitivo, manifiesto del candidato congelado compatible y autorización específica antes de scores TEST. #318 solo diagnóstico de revisiones de imágenes, no validación temporal."
     },
     {
       "id": "T04",
       "criterion": "Abstención o calibración evaluadas con criterios predeclarados",
       "weight": 4,
       "status": "pending",
-      "evidence": "Censura r1 y conservación de exposición/negativos/desconocido predeclaradas; abstención y cierres generados comprobados en #285. Falta evaluación real compatible congelada bajo autorización específica, con omisiones/falsos avisos/cobertura; no score=probabilidad. #311 integrada con controles de recuperación, cancelación y revisión de demo generada, no acreditación de abstención real. Reutilizar evaluación pareada #304 cuando existan dos candidatos compatibles y referencias independientes; no cambiar censura, máscaras ni umbrales. #312 integrada en 99c3ae23 con caducidad y recogida del trabajador en laboratorio generado; no valida calibración ni exposición en medios reales. La igualdad binaria DINO DEV de C14 no acredita calibración ni reducción de errores de evento (#280 7715896441)."
+      "evidence": "Censura r1, desconocidos, exposición y negativos conservados sin alterar parámetros. Abstenciones/cierres de #285/#311/#312 generados y paridad DINO C14 no acreditan calibración ni reducción de errores reales. Comparador pareado #304 disponible; Miguel confirma un solo candidato V4 CPU compatible, no un segundo. Esperar referencias DEV finales independientes y candidatos compatibles congelados; mantener todas las omisiones, FP/FN, cobertura, abstenciones, incertidumbre temporal y retardo causal. TEST cerrado, sin ajuste ni evaluación nueva. Identidad ambigua tras oclusión obliga a abstención; el atajo de unicidad visual fue descartado por Miguel. Criterio pendiente."
     },
     {
       "id": "O01",
