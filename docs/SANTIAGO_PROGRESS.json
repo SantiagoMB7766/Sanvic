@@ -68,14 +68,14 @@
       "criterion": "Anotaciones representativas y control de calidad completados",
       "weight": 4,
       "status": "pending",
-      "evidence": "Corpus 002 v4 recibido: revisión del fundador de seis imágenes TRAIN/cuatro cajas, aún pendiente segunda revisión humana independiente. La revisión experimental IA tiene cuatro filas/una caja y dos dudosas sin fila, human_attestation=false y usable_as_reference=false. Cotejo diagnóstico de recepción en #318 conserva dudas y omisiones, no adjudica. Y16: 224 tareas inventariadas, prioridad original40 (36 train15/4 validation15) aceptada; ninguna imagen liberada, taxonomía14 y expediente por tarea pendientes con Miguel, Y17 24 aparte. No hay corpus representativo de referencias finales. Evidencia parcial anterior #193 y fuente fluvial conservada, no cierre de C04."
+      "evidence": "Corpus002v4: revisiones humanas de Santiago y Miguel recibidas; el fundador confirma expresamente que Miguel revisó personalmente las imágenes y que el ZIP es su entrega. Conservar los campos históricos de IA del export junto a recibo externo vinculado, sin alterar los bytes. Santiago: seis filas/cuatro cajas; Miguel: cuatro filas/una caja y dos dudosas sin fila. #318 añade cola exacta: tres imágenes con cajas vacías coincidentes y tres casos por conciliar (una diferencia de límite de caja y dos incertidumbres); IoU no adjudica. No pedir otro revisor ni repetir seis imágenes por falta de segunda persona. Pendientes adjudicación, alcance exhaustivo, controles de independencia y corpus representativo. Y16:224 inventariadas/prioridad40 original,0 imágenes liberadas; taxonomía14 y expediente por tarea pendientes con Miguel, Y17extra24 aparte. Evidencia parcial anterior #193 y fuente fluvial conservada. C04 pendiente."
     },
     {
       "id": "C05",
       "criterion": "Auditoría final aplicada al corpus y cierre de #50",
       "weight": 4,
       "status": "pending",
-      "evidence": "Auditorías parciales Open Images 48406837313 y fuente fluvial 48416378043 conservadas; corpus002 v4 y su revisión recibidos. Inventarios Y16/Y17 y prioridad40 ya disponibles: no repetir adquisición ni confundir inventario con derechos/alineación/independencia. Falta liberación autorizada por tarea, segunda revisión humana ciega, adjudicación de discrepancias, referencias completas y auditoría final sobre corpus reservado. #318 automatiza recepción diagnóstica, no cierre de #50 ni C05."
+      "evidence": "Auditorías parciales Open Images48406837313 y fuente fluvial48416378043 conservadas; corpus002v4, las dos revisiones humanas y confirmación de procedencia recibidos. Inventarios Y16/Y17 y prioridad40 disponibles: no repetir adquisición ni confundir inventario con derechos/alineación/independencia. #318 conserva originales, recibo humano y tres conciliaciones concretas, sin crear referencias finales. Expediente mínimo de conciliación guardado y verificado por checksum en Drive privado. Falta liberar tareas autorizadas Y16 con taxonomía14, resolver discrepancias y auditar referencias completas/corpus reservado. Sin cierre de #50 ni C05."
     },
     {
       "id": "M01",
