@@ -160,6 +160,15 @@ class _CountAccumulator:
     unsupported: int = 0
     delays_ns: list[int] = field(default_factory=list)
 
+    def add(self, count: Counts) -> None:
+        self.tp += count.tp
+        self.fp += count.fp
+        self.fn += count.fn
+        self.unknown += count.unknown
+        self.duplicates += count.duplicates
+        self.unsupported += count.unsupported
+        self.delays_ns.extend(count.delays_ns)
+
     def finish(self) -> Counts:
         return Counts(self.tp, self.fp, self.fn, self.unknown, self.duplicates,
                       self.unsupported, tuple(self.delays_ns))
@@ -281,18 +290,42 @@ def evaluate_action_trial(trial: ActionTrial, *, iou_numerator: int = 1,
                         reviewed.total, observed.total, _intersection(reviewed, observed))
 
 
-def _combine(reports: Iterable[ActionReport]) -> ActionReport:
-    v = tuple(reports)
-    classes: dict[int, list[Counts]] = {}
-    for report in v:
-        for label, count in report.by_class.items():
-            classes.setdefault(label, []).append(count)
-    return ActionReport(_sum_counts(x.counts for x in v),
-                        {label: _sum_counts(c) for label,c in sorted(classes.items())},
-                        _sum_counts(x.transitions for x in v), sum(x.scheduled_ns for x in v),
-                        sum(x.reviewed_ns for x in v), sum(x.observed_ns for x in v),
-                        sum(x.reviewed_observed_ns for x in v))
+@dataclass(slots=True)
+class _ReportAccumulator:
+    """Keep exact group/class totals, not one report per input session."""
 
+    counts: _CountAccumulator = field(default_factory=_CountAccumulator)
+    by_class: defaultdict[int, _CountAccumulator] = field(
+        default_factory=lambda: defaultdict(_CountAccumulator))
+    transitions: _CountAccumulator = field(default_factory=_CountAccumulator)
+    scheduled_ns: int = 0
+    reviewed_ns: int = 0
+    observed_ns: int = 0
+    reviewed_observed_ns: int = 0
+
+    def add(self, report: ActionReport) -> None:
+        # Global delays retain session order, not a regrouping by class.
+        self.counts.add(report.counts)
+        for label, count in report.by_class.items():
+            self.by_class[label].add(count)
+        self.transitions.add(report.transitions)
+        self.scheduled_ns += report.scheduled_ns
+        self.reviewed_ns += report.reviewed_ns
+        self.observed_ns += report.observed_ns
+        self.reviewed_observed_ns += report.reviewed_observed_ns
+
+    def finish(self) -> ActionReport:
+        return ActionReport(self.counts.finish(),
+                            {label: row.finish() for label, row in sorted(self.by_class.items())},
+                            self.transitions.finish(), self.scheduled_ns,
+                            self.reviewed_ns, self.observed_ns, self.reviewed_observed_ns)
+
+
+def _combine(reports: Iterable[ActionReport]) -> ActionReport:
+    accumulator = _ReportAccumulator()
+    for report in reports:
+        accumulator.add(report)
+    return accumulator.finish()
 
 def evaluate_action_trials(trials: Iterable[ActionTrial], *, iou_numerator: int = 1,
                            iou_denominator: int = 2, max_transition_gap_ns: int = 0
@@ -300,8 +333,8 @@ def evaluate_action_trials(trials: Iterable[ActionTrial], *, iou_numerator: int 
     """One whole trial per unique session; group reports are not independent CIs."""
     _threshold(iou_numerator, iou_denominator, max_transition_gap_ns)
     sessions: set[str] = set()
-    groups: dict[str, list[ActionReport]] = {}
-    reports = []
+    groups: defaultdict[str, _ReportAccumulator] = defaultdict(_ReportAccumulator)
+    total = _ReportAccumulator()
     for trial in trials:
         if type(trial) is not ActionTrial or trial.session in sessions:
             raise ValueError('Invalid or repeated session')
@@ -309,9 +342,9 @@ def evaluate_action_trials(trials: Iterable[ActionTrial], *, iou_numerator: int 
         report = evaluate_action_trial(trial, iou_numerator=iou_numerator,
                                        iou_denominator=iou_denominator,
                                        max_transition_gap_ns=max_transition_gap_ns)
-        reports.append(report)
-        groups.setdefault(trial.group, []).append(report)
-    return _combine(reports), {group: _combine(v) for group,v in sorted(groups.items())}
+        total.add(report)
+        groups[trial.group].add(report)
+    return total.finish(), {group: row.finish() for group, row in sorted(groups.items())}
 
 
 @dataclass(frozen=True, slots=True)
