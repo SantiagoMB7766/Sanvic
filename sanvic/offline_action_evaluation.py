@@ -1,7 +1,8 @@
 """Offline evaluation of exclusive action streams, not incident adjudication."""
 from bisect import bisect_right
+from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import chain
 
 from .temporal import Interval, MAX_NS
@@ -147,6 +148,23 @@ class Counts:
         return sorted(max(0, d) for d in self.delays_ns)[rank-1]
 
 
+@dataclass(slots=True)
+class _CountAccumulator:
+    """Keep counters per class instead of retaining one Counts per event."""
+
+    tp: int = 0
+    fp: int = 0
+    fn: int = 0
+    unknown: int = 0
+    duplicates: int = 0
+    unsupported: int = 0
+    delays_ns: list[int] = field(default_factory=list)
+
+    def finish(self) -> Counts:
+        return Counts(self.tp, self.fp, self.fn, self.unknown, self.duplicates,
+                      self.unsupported, tuple(self.delays_ns))
+
+
 def _sum_counts(values: Iterable[Counts]) -> Counts:
     v = tuple(values)
     return Counts(sum(x.tp for x in v), sum(x.fp for x in v), sum(x.fn for x in v),
@@ -226,18 +244,21 @@ def evaluate_action_trial(trial: ActionTrial, *, iou_numerator: int = 1,
                                  iou_numerator, iou_denominator)
     used = set(matches.values())
     # Accumulate each prediction and reference exactly once, including omissions.
-    rows: dict[int, list[Counts]] = {}
+    rows: defaultdict[int, _CountAccumulator] = defaultdict(_CountAccumulator)
     for i, x in enumerate(r):
         if i not in used:
-            rows.setdefault(x.label, []).append(Counts(fn=1))
+            rows[x.label].fn += 1
     for j, x in enumerate(p):
+        metric = rows[x.label]
         if j in matches:
-            metric = Counts(tp=1, delays_ns=(x.confirmation_ns-r[matches[j]].span.start_ns,))
+            metric.tp += 1
+            metric.delays_ns.append(x.confirmation_ns-r[matches[j]].span.start_ns)
         else:
-            metric = Counts(fp=int(known[j]), unknown=int(not known[j]),
-                            duplicates=int(j in candidates), unsupported=int(not supported[j]))
-        rows.setdefault(x.label, []).append(metric)
-    by_class = {label: _sum_counts(v) for label,v in sorted(rows.items())}
+            metric.fp += int(known[j])
+            metric.unknown += int(not known[j])
+            metric.duplicates += int(j in candidates)
+            metric.unsupported += int(not supported[j])
+    by_class = {label: row.finish() for label, row in sorted(rows.items())}
     # A transition is between consecutive segments, not a jump over another action.
     ref_pairs = {(i, i+1) for i in range(len(r)-1)
                  if r[i+1].span.start_ns-r[i].span.end_ns <= max_transition_gap_ns
