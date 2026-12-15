@@ -292,10 +292,14 @@ class Jobs:
                 item.update(state=active["state"], attempt=a.id)
             elif item["state"] != "complete" and key not in self.paused:
                 item["state"] = "interrupted"
-            if playback and playback[0] == key:
-                item["playback"] = playback[1]
             item.update(id=key, expires=expires, created=created)
             item.setdefault("attempt", attempt)
+            if playback and playback[0] == key:
+                # Resume can already own the slot before its child writes SQLite.
+                # Compare both identities in this synchronous publication step.
+                if playback[1] != attempt or playback[1] != item["attempt"]:
+                    raise BlockingIOError
+                item["playback"] = playback[2]
             jobs.append(item)
         return dict(jobs=jobs, active=active, error=owner in self.failed)
 
@@ -386,7 +390,7 @@ class Jobs:
             reader = asyncio.create_task(self._reader(key, owner, data["event"], valid, stop))
             self.playing = key, stop, reader
             try:
-                playback = key, await asyncio.shield(reader)
+                playback = key, attempt, await asyncio.shield(reader)
                 if stop.is_set() or (key, owner) in self.revoking:
                     raise PermissionError
                 mvp16.check(db, key, owner, attempt)

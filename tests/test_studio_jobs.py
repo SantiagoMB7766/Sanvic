@@ -335,3 +335,52 @@ def test_reader_owns_slot_until_thread_exits(tmp_path, monkeypatch, mode):
                 await scope.__aexit__(None, None, None)
 
     asyncio.run(scenario())
+
+
+def test_play_cannot_publish_under_concurrent_resume(tmp_path, monkeypatch):
+    async def scenario():
+        jobs = host(tmp_path)
+        loop = asyncio.get_running_loop()
+        entered = asyncio.Event()
+        waiting = asyncio.Event()
+        release = studio_jobs.Event()
+
+        def replay(key, owner, event, authorize):
+            loop.call_soon_threadsafe(entered.set)
+            assert release.wait(5)
+            return {"frames": ["previous attempt"]}
+
+        monkeypatch.setattr(jobs, "_play", replay)
+        monkeypatch.setattr(studio_jobs, "event_at", lambda *_: (0, 0))
+        async with jobs.lifespan():
+            key = seed(jobs.db)
+            old = str(uuid4())
+            jobs.db.execute("UPDATE jobs SET attempt=? WHERE id=?", (old, key))
+
+            async def call(op, **extra):
+                command = dict(op=op, id=key, attempt=old, **extra)
+                return await jobs.command(command, "a", "t", lambda: True)
+
+            async def resume():
+                waiting.set()
+                await jobs.idle.wait()
+                return await call("resume")
+
+            first = asyncio.create_task(call("play", event=0))
+            await asyncio.wait_for(entered.wait(), 2)
+            second = asyncio.create_task(resume())
+            await waiting.wait()
+            release.set()
+            result = await asyncio.wait_for(second, 2)
+            assert result["active"]["attempt"] != old
+            assert jobs.db.execute("SELECT attempt FROM jobs WHERE id=?", (key,)).fetchone() == (old,)
+            with pytest.raises(BlockingIOError):
+                await first
+            await jobs.command(dict(op="cancel", attempt=result["active"]["attempt"]),
+                               "a", "t", lambda: True)
+            # The blocked child never took over SQLite. A fresh request for the
+            # still-current durable attempt can publish its own evidence.
+            item = (await call("play", event=0))["jobs"][0]
+            assert item["attempt"] == old and item["playback"]["frames"] == ["previous attempt"]
+
+    asyncio.run(scenario())
