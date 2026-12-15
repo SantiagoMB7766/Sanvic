@@ -7,6 +7,11 @@ recuperación y revisión local. Desactivado por defecto. Siguiente paso:
 contrastar la continuidad del dibujo progresivo sin trasladar identidades
 entre cortes ni habilitar fuentes reales.
 
+I01 · [preflight de reloj](tools/action_annot_pts.py) inactivo, sin CLI. Solo
+para los bytes autorizados de la vista superior del episodio 27 de la propuesta
+[r1](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7735564177).
+Pendientes permiso específico, aislamiento por el custodio y cotejo R3.
+
 [Fuente progresiva de mesa](docs/GENERATED_STREAM.md) · diagnóstico offline
 con `python -m tools.generated_stream --frames 100`. Solo dibujo, sin
 inferencia ni dispositivos. Incluye la sonda de hipótesis conjuntas de #280.

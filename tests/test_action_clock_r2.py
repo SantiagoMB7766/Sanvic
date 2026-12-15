@@ -1,14 +1,98 @@
 from fractions import Fraction
+from hashlib import sha256
 from itertools import combinations
 import shutil
 import json
+import sys
+from types import SimpleNamespace
+from contextlib import nullcontext
 
 import pytest
 
+from tools import action_annot_pts as clocks
 from tools.action_annot_pts import derive, inspect_plan, plan_segments, probe
 from tools.action_annotation import check_sources, compile_clip, timeline
 from tools.action_dino_import import import_clips
 from tools.physical_video_source import PhysicalVideoSource
+
+
+def test_top27_rejects_denied_or_unpinned_input_before_decoder():
+    payload = bytes(4_908_522)
+    with pytest.raises(PermissionError):
+        clocks.inspect_top27_clock(payload, permitted=lambda _: 1)
+    for data in (payload, b"", bytearray(payload)):
+        with pytest.raises(ValueError, match="Identidad"):
+            clocks.inspect_top27_clock(data, permitted=lambda _: True)
+
+
+@pytest.fixture
+def top27(monkeypatch):
+    # No media: substitute both the public seal and decoder for this test.
+    payload = bytes(4_908_522)
+    seal = sha256(payload).hexdigest()
+    unit = Fraction(1, 600)
+    track = SimpleNamespace(cctx=SimpleNamespace(width=640, height=480, codec=SimpleNamespace(id=222)),
+                            time_base=unit, frames=0)
+    frames = [SimpleNamespace(width=640, height=480, pts=i*20, duration=20, time_base=unit,
+                              is_corrupt=False, side_data={}, rotation=0, format=SimpleNamespace(name="yuv420p"))
+              for i in range(326)]
+
+    class Streams(list):
+        video = [track]
+
+    media = SimpleNamespace(streams=Streams([track]), decode=lambda video: iter(frames))
+    decoder = SimpleNamespace(open=lambda *a, **k: nullcontext(media), Codec=lambda *a: SimpleNamespace(id=222))
+    monkeypatch.setattr(clocks, "_TOP27_SHA256", seal)
+    monkeypatch.setattr(clocks, "sys", SimpleNamespace(modules={}))
+    monkeypatch.setitem(sys.modules, "av", decoder)
+    return payload, media, frames
+
+
+def test_top27_native_clock_not_fps_or_inclusive_end(top27):
+    payload, _, frames = top27
+    frames[1].pts = 19
+    frames[-1].duration = 9
+    seal = sha256(payload).hexdigest()
+    clock = clocks.inspect_top27_clock(payload, permitted=lambda key: key == seal)
+    assert clock["ticks"] == [f.pts for f in frames]
+    assert (clock["unit"], clock["end_tick"]) == ("1/600", 6509)
+    assert clock["plan"]["tail"] == ["10833333333", "10848333333"]
+    assert [(s["first"], s["count"]) for s in clock["plan"]["segments"]] == [(0, 255), (255, 71)]
+
+
+@pytest.mark.parametrize("at_eof", [False, True])
+def test_top27_no_partial_result_after_withdrawal(top27, at_eof):
+    payload, media, frames = top27
+    allowed = True
+
+    def decode(video):
+        nonlocal allowed
+        yield from frames if at_eof else frames[:1]
+        allowed = False
+        if not at_eof:
+            yield frames[1]
+            pytest.fail("continued decoding after withdrawal")
+
+    media.decode = decode
+    with pytest.raises(PermissionError):
+        clocks.inspect_top27_clock(payload, permitted=lambda _: allowed)
+
+
+@pytest.mark.parametrize("change", [
+    lambda m, f: m.streams.append(object()),
+    lambda m, f: setattr(m.streams[0].cctx.codec, "id", 1),
+    lambda m, f: setattr(f[2], "rotation", 90),
+    lambda m, f: setattr(f[2], "pts", f[1].pts),
+    lambda m, f: setattr(f[2], "time_base", Fraction(1, 601)),
+    lambda m, f: setattr(f[-1], "duration", 0),
+    lambda m, f: f.pop(),
+    lambda m, f: f.append(f[-1]),
+])
+def test_top27_rejects_incompatible_original(top27, change):
+    payload, media, frames = top27
+    change(media, frames)
+    with pytest.raises(ValueError):
+        clocks.inspect_top27_clock(payload, permitted=lambda _: True)
 
 
 def test_partition_conserves_frames_and_time_without_rounding_tolerance():
