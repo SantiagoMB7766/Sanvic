@@ -1,5 +1,9 @@
 # Historial
 
+- #280 · Adaptadores aislados para el cierre DEV único y la evaluación absoluta
+  de una traza autenticada; enlace de QA 38/11 por copia, recibos previos al
+  detector y regresión de retirada tras reinicio. Sin activar datos o modelos.
+
 - #280 · Laboratorio #321 de trabajos locales generados en Studio, aislado y apagado
   por defecto. Supervisión, reinicio dentro de la concesión, revisión humana,
   trayectoria y marcas temporales en evidencia verificada. Sin cambios de modelo.

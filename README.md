@@ -1,5 +1,11 @@
 # Sanvic
 
+[#280 · Custodia y conexión offline](docs/decisions/ACCEL_280.md) (candidato R3):
+lector del cierre DEV único, proyección de filas nativas a reloj original,
+QA selectivo, recibos BGR y prueba de retirada. `python -m pytest -q tests/test_accel_*.py`.
+Sin conexión al servicio ni permisos de ejecución. Siguiente paso: cotejo
+independiente y contraste del ledger histórico autorizado con la referencia.
+
 La composición #320 (cadencia y EOF) se integró en `96600a3` y el laboratorio
 de [trabajos generados de Studio](docs/STUDIO_JOBS.md) #321 en `5c34323`.
 En modo aislado y opt-in: 600/1500 cuadros, DINOv2 y V4 CPU, pausa en EOF,
