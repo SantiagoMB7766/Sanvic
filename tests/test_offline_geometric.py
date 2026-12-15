@@ -184,3 +184,31 @@ def test_padding_explicit_and_default(monkeypatch):
 
     monkeypatch.setattr(geometric, "padded_ccorr", forbidden)
     assert start().update(ObservationRef("lab", 10, 1), frame((63, 58)), scene_valid=True).center == (63, 58)
+
+
+@pytest.mark.parametrize("integral", [False, True])
+@pytest.mark.parametrize("padding", [False, True])
+def test_maximum_search_with_readonly_noncontiguous_frame(integral, padding):
+    patch = np.random.default_rng(42).integers(45, 205, (64, 64), dtype=np.uint8)
+    gray = np.full((200, 400), 20, dtype=np.uint8)[:, ::2]
+    gray[68:132, 68:132] = patch
+    initial = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+    model = OfflineGeometricAssociation(
+        ObservationRef("lab", 0, 0), initial, (68, 68, 132, 132),
+        radius=32, distinct_radius=3, max_error=.12, min_separation=.03,
+        min_texture=.025, max_gap_ns=100, use_integral_moments=integral,
+        use_padded_correlation=padding,
+    )
+    bank = [(v.mask.copy(), v.centered.copy()) for v in model._bank]
+    backing = np.full((200, 400, 3), 20, dtype=np.uint8)
+    image = backing[:, ::2]
+    image[69:133, 71:135] = patch[:, :, None]
+    before = backing.copy()
+    image.setflags(write=False)
+    result = model.update(ObservationRef("lab", 10, 1), image, scene_valid=True)
+    assert result.center == (103, 101) and result.reason == "visual_candidate"
+    assert result.error < .01
+    np.testing.assert_array_equal(backing, before)
+    for variant, (mask, centered) in zip(model._bank, bank, strict=True):
+        np.testing.assert_array_equal(variant.mask, mask)
+        np.testing.assert_array_equal(variant.centered, centered)
