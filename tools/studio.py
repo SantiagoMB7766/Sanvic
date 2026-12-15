@@ -613,28 +613,44 @@ def prepare(state: Path, work: Path, root: Path | None, actions: bool,
     return app
 
 
-def ready(port: int) -> bool:
+def ready(port: int, *, replay: bool = False) -> bool:
     """Only probe our still-bound socket, without proxies or redirects."""
+    def failed(code: str) -> bool:
+        mode = "replay" if replay else "señal"
+        remedy = ("Comprueba el servicio local." if stage == "servicio" else
+                  "Reconstruye la interfaz con npm --prefix frontend run build en otra Terminal.")
+        print(f"Studio · arranque · {mode} · {stage} · {code}. {remedy} "
+              "Reintento automático. Ctrl+C para salir.", file=sys.stderr, flush=True)
+        return False
+
     connection = HTTPConnection("127.0.0.1", port, timeout=1)
     try:
-        for path in ("/api/v1/health", "/"):
+        for stage, path in (("servicio", "/api/v1/health"), ("HTML", "/")):
             connection.request("GET", path)
             response = connection.getresponse()
             body = response.read()
             if response.status != 200:
-                return False
+                return failed(f"HTTP {response.status}")
         assets = re.findall(rb'(?:src|href)="(/assets/[\w.-]+\.(?:js|css))"', body)
         if not any(path.endswith(b".js") for path in assets):
-            return False
+            return failed("SIN_JS")
         for asset in assets:
+            stage = "JS" if asset.endswith(b".js") else "CSS"
             connection.request("HEAD", asset.decode("ascii"))
             response = connection.getresponse()
             response.read()
             if response.status != 200:
-                return False
+                return failed(f"HTTP {response.status}")
+            # StaticFiles supplies the size on HEAD even when the file is
+            # empty. A 200 alone would open a blank page during a rebuild.
+            length = response.getheader("Content-Length")
+            if length == "0":
+                return failed("VACÍO")
+            if not length or not re.fullmatch(r"[1-9][0-9]*", length):
+                return failed("SIN_TAMAÑO")
         return True
     except (OSError, ProtocolError):
-        return False
+        return failed("CONEXIÓN")
     finally:
         connection.close()
 
@@ -682,7 +698,7 @@ def main() -> None:
                 await super().startup(sockets=sockets)
                 delay = 0.5
                 while self.started and not self.should_exit:
-                    if await asyncio.to_thread(ready, port):
+                    if await asyncio.to_thread(ready, port, replay=args.actions):
                         if self.should_exit:
                             return
                         print(f"Acceso local: {work}/access.json")
@@ -693,8 +709,6 @@ def main() -> None:
                             for params in (["-R", f"{work}/access.json"], [url]):
                                 await asyncio.to_thread(subprocess.run, ["/usr/bin/open", *params], check=False)
                         return
-                    print("Servicio o interfaz no disponibles. Reintento automático; "
-                          "comprueba el build de frontend. Ctrl+C para salir.", file=sys.stderr)
                     for _ in range(int(delay * 10)):
                         if self.should_exit:
                             return
