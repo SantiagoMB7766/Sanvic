@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Y16 · Santiago recibió la sesión B renovada.** [acuse #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7748155478): sello exterior, CRC, 48/48 huellas internas y 38 fotografías/tareas verificadas. Vence el 17/12/2026 a las 21:01:01 de Madrid. Lanzador Windows con Python 3.12 en UTF-8. El paquete permite anotar, reanudar y sellar B; anotación humana aún sin constancia, QA independiente de 11 y conciliación/exportación pendientes. TEST cerrado.
+
 - **Miguel · delta #339 224b15ca.** Foco del resultado tras montaje: fallo CI Linux de 0c269794 reproducido en Chromium ×8 CPU (2/6 → 0/6 fallos). Historial y replay 2/2 sin cambiar tests. [Relevo](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7747422216), verificar CI de este head.
 
 - **Miguel · 15/12 · Studio sin pesos, R2 UI.** [#339 0c269794](https://github.com/SantiagoMB7766/Sanvic/pull/339) · [resultados y límites](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7747422216). Chromium y SQLite reales: replay → confirmación 75 → decisión recuperada tras recarga y reinicio; directo AVI cancelable, filtros y diagnóstico por resultado. Cinco vídeos y veinte resúmenes solo en pestaña; revisión vía servicio y retención vigentes. Sin cambiar API, reglas, Jobs ni #328. CI pendiente, sin integración.

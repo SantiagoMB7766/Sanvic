@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **Y16 · entrega B acreditada, pendiente de anotación y QA.** [acuse #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7748155478): Santiago recibió y verificó el ZIP y su sello en Drive privado. Sesión hasta el 17/12/2026 a las 21:01:01 de Madrid; la parte de emisión/entrega de REQ-M-Y16-SESSION queda atendida. Santiago anota y sella 38; conservar el control predeclarado independiente de 11 y la conciliación/exportación posterior. No duplicar traslado ni interpretar recepción como anotación realizada. TEST cerrado.
+
 - **RES-M-STUDIO-DEMO-15-FIX liberada · Miguel R2.** [#339](https://github.com/SantiagoMB7766/Sanvic/pull/339) `224b15ca77d2bd9f150917883aa24cd8915d3b7f` sobre `29ba8349`. [Mismo relevo actualizado](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7747422216), foco en montaje, CI nueva en curso; sin merge. Relectura completa 1aa78a2 y 81596f6 (742033 + 531623 B), igualdad remota, solo delta de reserva y estado propio.
 
 - **RES-M-STUDIO-DEMO-15-FIX activa · Miguel 15/12 19:40 UTC R2 #339.** `feat/280-miguel-studio-demo` 0c269794, base 29ba8349, control 1aa78a2. Solo `frontend/src/studio/Studio.tsx` foco del título de resultado; [CI Linux 152845938210](https://github.com/SantiagoMB7766/Sanvic/actions/runs/49629375774/job/152845938210) encontró título sin foco. Alinear con montaje, probar con CPU ralentizada y aserción intacta, sin tocar mesa #328, reglas ni CI. Liberar al actualizar PR.
