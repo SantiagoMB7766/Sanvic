@@ -1,8 +1,10 @@
 """Read container timestamps in isolation from OpenCV's bundled FFmpeg."""
 
 import argparse
+from collections.abc import Callable
 from fractions import Fraction
-from hashlib import file_digest
+from hashlib import file_digest, sha256
+from io import BytesIO
 import json
 from pathlib import Path
 from struct import unpack
@@ -97,6 +99,23 @@ def _display_matrix(frame):
     return unpack("=9i", matrices[0])
 
 
+def _read_clock(track, frames, limit: int) -> tuple[list[int], Fraction, int]:
+    unit = track.time_base
+    w, h = track.cctx.width, track.cctx.height
+    if not 16 <= min(w, h) or max(w, h) > 3840 or w*h > 3840*2160:
+        raise ValueError("Fuera de perfil para derivación")
+    ticks = []
+    for frame in frames:
+        if (len(ticks) >= limit or frame.is_corrupt or frame.pts is None
+                or frame.time_base != unit or (frame.width, frame.height) != (w, h)):
+            raise ValueError("Cuadro fuera de perfil o sin PTS fiable")
+        ticks.append(frame.pts)
+        last = frame.duration
+    if not ticks or not last or last < 0 or track.frames not in (0, len(ticks)):
+        raise ValueError("Recuento o límite exclusivo de pista sin verificar")
+    return ticks, unit, ticks[-1] + last
+
+
 def inspect_plan(path: Path) -> dict:
     """Read the whole bounded source agenda without materializing pixels."""
     import av
@@ -104,21 +123,56 @@ def inspect_plan(path: Path) -> dict:
     with path.open("rb") as stream, av.open(stream, options=OPTIONS) as media:
         if len(media.streams.video) != 1:
             raise ValueError("Pista ambigua")
-        track = media.streams.video[0]
-        unit = track.time_base
-        w, h = track.cctx.width, track.cctx.height
-        if not 16 <= min(w, h) or max(w, h) > 3840 or w*h > 3840*2160:
-            raise ValueError("Fuera de perfil para derivación")
-        ticks = []
+        return plan_segments(*_read_clock(media.streams.video[0], media.decode(video=0), 4352))
+
+
+# DEC-M-I01-NEUTRAL r1: lerobot/svla_so100_pickplace @ 87169e502b742f989b96c952bff7af55e248d467
+# videos/chunk-000/observation.images.top/episode_000027.mp4 (external train).
+_TOP27_SHA256 = "0c8fa60a88b992f79ef583f2c2cadd286af5b6d8c927049f580ace08a60d7a73"
+
+
+def inspect_top27_clock(payload: bytes, *, permitted: Callable[[str], bool]) -> dict:
+    """Clock only, in a custodian-isolated decoder. No CLI, acquisition or pixel output.
+
+    The trusted caller checks the single-purpose grant, including expiry and
+    withdrawal. A successful read does not authorize inference or prove support.
+    """
+    def authorize() -> None:
+        if permitted(_TOP27_SHA256) is not True:
+            raise PermissionError("Inspección de reloj no autorizada")
+
+    authorize()
+    if (type(payload) is not bytes or len(payload) != 4_908_522
+            or sha256(payload).hexdigest() != _TOP27_SHA256):
+        raise ValueError("Identidad de episodio incompatible")
+    if "cv2" in sys.modules:
+        raise RuntimeError("Separar el lector PyAV de OpenCV")
+    import av
+
+    def checked_frames(media):
+        authorize()
         for frame in media.decode(video=0):
-            if (len(ticks) >= 4352 or frame.is_corrupt or frame.pts is None
-                    or frame.time_base != unit or (frame.width, frame.height) != (w, h)):
-                raise ValueError("Cuadro fuera de perfil o sin PTS fiable")
-            ticks.append(frame.pts)
-            last = frame.duration
-        if not ticks or not last or last < 0 or track.frames not in (0, len(ticks)):
-            raise ValueError("Recuento o límite exclusivo de pista sin verificar")
-        return plan_segments(ticks, unit, ticks[-1] + last)
+            authorize()
+            if frame.format.name != "yuv420p" or _display_matrix(frame) is not None:
+                raise ValueError("Formato u orientación sin aprobar")
+            yield frame
+            authorize()
+
+    authorize()
+    with av.open(BytesIO(payload), format="mov", options=OPTIONS) as media:
+        if len(media.streams) != 1 or len(media.streams.video) != 1:
+            raise ValueError("Se requiere una sola pista, de vídeo")
+        track = media.streams.video[0]
+        if ((track.cctx.width, track.cctx.height) != (640, 480)
+                or track.cctx.codec.id != av.Codec("av1", "r").id):
+            raise ValueError("Perfil de vídeo incompatible")
+        track.cctx.thread_count = 1
+        ticks, unit, end = _read_clock(track, checked_frames(media), 326)
+    if len(ticks) != 326:
+        raise ValueError("Episodio incompleto")
+    plan = plan_segments(ticks, unit, end)
+    authorize()
+    return dict(sha256=_TOP27_SHA256, ticks=ticks, unit=str(unit), end_tick=end, plan=plan)
 
 
 def derive(path: Path, dest: Path, first: int, count: int) -> None:
