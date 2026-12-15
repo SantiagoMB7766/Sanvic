@@ -4,7 +4,7 @@ import { Player } from './Player'
 import { Mvp16 } from '../Mvp16'
 import { LibraryView } from './Evidence'
 import { collect } from './stream'
-import type { Run } from './stream'
+import { DemoHistory, DemoDiagnostic, type DemoRun, type Summary } from './DemoHistory'
 import { DemoStart, DemoStatus } from './DemoStart'
 import { Notice } from '../ui/components'
 import './studio.css'
@@ -110,9 +110,10 @@ export function Studio({ active, request }: Props) {
   const [allowed, authorize] = useState(false)
   const [profile, select] = useState('Video')
   const [speed, setSpeed] = useState(1)
-  const [history, update] = useState<Run[]>([])
-  const [summaries, summarize] = useState<Pick<Run, 'id' | 'profile' | 'date' | 'seconds' | 'mode'>[]>([])
-  const [run, view] = useState<Run>()
+  const [history, update] = useState<DemoRun[]>([])
+  const [summaries, summarize] = useState<Summary[]>([])
+  const [run, view] = useState<DemoRun>()
+  const sequence = useRef(0)
   const [busy, setBusy] = useState(false)
   const [frames, progress] = useState<{ received: number; total: number }>()
   const [status, report] = useState('')
@@ -157,6 +158,14 @@ export function Studio({ active, request }: Props) {
     fail('')
     report('Listo para analizar.')
   }
+  function showResult(result: DemoRun) {
+    view(result)
+    fail('')
+    requestAnimationFrame(() => resultHeading.current?.focus())
+  }
+  function clearHistory() {
+    update([]); summarize([]); view(undefined); fail(''); report('Listo para analizar.')
+  }
   async function start(target = profile) {
     if (!ready || current.current || preparing) return
     const task = new AbortController()
@@ -181,11 +190,12 @@ export function Studio({ active, request }: Props) {
       })
       task.signal.throwIfAborted()
       const { id, profile: name, date, seconds, mode } = result
-      summarize(previous => [{ id, profile: name, date, seconds, mode }, ...previous.slice(0, 19)])
-      update(previous => [result, ...previous.slice(0,4)])
-      view(result)
+      const number = ++sequence.current
+      const entry = { ...result, number }
+      summarize(previous => [{ id, profile: name, date, seconds, mode, number }, ...previous.slice(0, 19)])
+      update(previous => [entry, ...previous.slice(0,4)])
+      showResult(entry)
       report(`Análisis completado. ${result.mode} · ${result.count} cuadros`)
-      requestAnimationFrame(() => resultHeading.current?.focus())
     } catch (e) {
       report('')
       fail(stalled ? 'Sin respuesta durante 75 s. Se interrumpió la espera.' :
@@ -279,29 +289,23 @@ export function Studio({ active, request }: Props) {
         Autorizar este ensayo y conservar localmente los cuadros generados y sus resultados</label>
       <p>{!base ? 'Falta seleccionar la base.' : long && !second ? 'Selecciona también la base del segundo segmento.' : `Base ${base}. Autoriza el ensayo para continuar.`} Los cierres se revisan en Acciones observables. Cancelar no borra cierres ya enviados.</p>
     </section>}
-    {drawing && active && !busy && <LibraryView request={request} clear={() => {
-      update([]); summarize([]); view(undefined); report('Listo para analizar.')
-    }} />}
+    {drawing && active && !busy && <LibraryView request={request} clear={clearHistory} />}
+    <DemoHistory history={history} summaries={summaries} run={busy ? undefined : run} busy={busy} clear={clearHistory}
+      show={item => { showResult(item); report(`Historial · #${item.number} · ${item.profile}`) }} />
     {ready && !busy && (!run ? <div className="panel sv-empty"><h2>{history.length ? 'Selecciona un resultado del historial o inicia otro análisis' : 'Sin resultados en esta sesión'}</h2>
       <p>La señal permite recorrer los cuadros. El dibujo muestra una trayectoria geométrica. Ninguno genera alertas para revisar.</p></div> :
       <>
-        <h2 tabIndex={-1} ref={resultHeading}>{failure ? 'Resultado anterior' : 'Resultado'} · {run.profile} · {run.date}</h2>
-        <Player key={run.id} run={run} active={active} reference={reference} />
+        <h2 tabIndex={-1} ref={resultHeading} className="sv-result">{failure ? 'Resultado anterior' : 'Resultado'} #{run.number} · {run.profile} · {run.date}</h2>
+        {['Video', 'Trayectoria', 'AVI'].includes(run.profile) && <p>Sin alertas de revisión en este perfil.</p>}
         <details><summary>Monitor · {run.profile} · {run.count} cuadros · {run.seconds.toFixed(3)} s de servidor</summary>
+          {['Video', 'Trayectoria', 'AVI', 'DINO'].includes(run.profile) && <DemoDiagnostic key={run.id} run={run} />}
           {['YOLOX-S', 'NanoDet'].includes(run.profile.split('+')[0]) && <p>{run.frames.filter(f => f.boxes.length).length} cuadros con localización · {run.frames.reduce((n,f) => n + f.boxes.length,0)} cajas. No mide precisión.</p>}
           {run.profile.endsWith('+MobileNet') && <p>Control del dibujo (coseno ≥ 0,99): {run.frames.filter(f => f.reference?.label).length} referencias y {run.frames.filter(f => f.boxes.some(b => b.control?.label)).length} cuadros con recorte detectado aceptado. No valida categorías reales.</p>}
           {(run.profile.startsWith('DINO') || run.profile === 'V4') && <p>{run.frames.filter(f => f.result?.end_ns).length} cierres · {run.frames.filter(f => f.interrupted || f.eof || (f.result && !f.result.end_ns)).length} abstenciones del productor · {run.frames.filter(f => f.decision === 'warmup').length} cuadros de calentamiento. Sin exposición revisada acreditada.</p>}
           <p>CPU medida {run.cpu.toFixed(3)} s · carga {run.load.toFixed(3)} s · inferencia {run.inference.toFixed(3)} s · JPEG {run.encoding.toFixed(3)} s · {(run.count/run.seconds).toFixed(1)} cuadros/s con envío al flujo. Sin garantía de tiempo real.</p>
         </details>
+        <Player key={run.id} run={run} active={active} reference={reference} />
       </>)}
-    <details><summary>Historial de esta pestaña · {history.length}/5</summary>
-      {history.map(item => <button key={item.id} aria-pressed={item === run} disabled={busy} onClick={() => { view(item); report(`Historial · ${item.profile}`) }}>{item.date} · {item.profile} · {item.count} cuadros · {item.seconds.toFixed(2)} s</button>)}
-      {summaries.length > 5 && <details><summary>Anterior · solo tiempos, sin cuadros</summary>
-        {summaries.slice(5).map(item => <p key={item.id}>{item.date} · {item.profile} · {item.mode} · {item.seconds.toFixed(2)} s</p>)}
-      </details>}
-      <p>Se guardan aquí los cinco últimos vídeos y hasta 20 resúmenes hasta cerrar sesión. La revisión del servidor es independiente.</p>
-      {!!history.length && <button disabled={busy} onClick={() => { update([]); summarize([]); view(undefined); report('Listo para analizar.') }}>Vaciar historial de esta pestaña</button>}
-    </details>
     <details><summary>Modelos disponibles y revisión</summary>
       {Object.entries(models).map(([name,state]) => <p key={name}>{name} · {state}</p>)}
       <p>Detectores experimentales ONNX · OpenCV CPU. DINOv2: replay de predicciones guardadas o inferencia nueva en CPU, cotejada sobre símbolos generados.</p>

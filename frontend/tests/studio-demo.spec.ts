@@ -60,3 +60,31 @@ test('recuperar recursos y análisis sin duplicar la demo ni perder el resultado
     expect(runs).toBe(3)
   } finally { await app.stop(); rmSync(home, { recursive: true, force: true }) }
 })
+
+test('historial por teclado y diagnóstico del resultado seleccionado', async ({ page, context }) => {
+  const home = mkdtempSync(join(tmpdir(), 'demo-'))
+  const app = await studio(page, home)
+  try {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin })
+    await app.enter()
+    await page.getByText('Iniciar demo', { exact: true }).click()
+    await expect(page.getByText(/Sin alertas de revisión/)).toBeVisible()
+    await page.getByLabel('Perfil de análisis').selectOption('Trayectoria')
+    await page.getByText('Analizar', { exact: true }).click()
+    await expect(page.getByRole('heading', { name: /Resultado #2 · Trayectoria/ })).toBeFocused()
+    await page.getByText('Resultado anterior', { exact: true }).press('Enter')
+    await expect(page.getByRole('heading', { name: /Resultado #1 · Video/ })).toBeFocused()
+    await page.getByText('Volver al historial').press('Enter')
+    await expect(page.getByRole('button', { name: /#1 · Video/, pressed: true })).toBeFocused()
+    await page.getByText(/Monitor · Video/).click()
+    await page.getByText('Copiar diagnóstico').click()
+    await expect(page.getByText('Diagnóstico de #1 copiado.')).toBeVisible()
+    const text = await page.evaluate(() => navigator.clipboard.readText())
+    expect(text).toContain('#1 · Video')
+    expect(text).toContain('PTS 0–1960000000 ns')
+    expect(text).not.toMatch(/Trayectoria|#2|access\.json|Bearer|[a-f0-9]{64}|base64|\/Users\//)
+    await page.getByText('Resultado siguiente', { exact: true }).press('Enter')
+    await expect(page.getByText('Diagnóstico de #1 copiado.')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /#2 · Trayectoria/, pressed: true })).toBeVisible()
+  } finally { await app.stop(); rmSync(home, { recursive: true, force: true }) }
+})
