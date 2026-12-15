@@ -6,7 +6,7 @@ import { ApiError, createClient } from './api/client'
 import type { Client, Scope } from './api/client'
 import { Audit } from './audit/Audit'
 import { Dashboard } from './dashboard/Dashboard'
-import { AlertDetail } from './review/Review'
+import { AlertDetail, type Draft } from './review/Review'
 import { Login } from './session/Login'
 import { Studio } from './studio/Studio'
 import type { ReplayTarget } from './studio/DemoHistory'
@@ -37,6 +37,14 @@ function Workspace({ session, leave }: { session: Session; leave: () => void }) 
   const [view, setView] = useState<View>(scope === 'audit' ? 'audit' : enabled ? 'studio' : 'dashboard')
   const [id, setId] = useState('')
   const [replay, setReplay] = useState<ReplayTarget>()
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({})
+  const dirty = Object.keys(drafts).length > 0
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
   const [unavailable, setUnavailable] = useState(false)
   const [density, setDensity] = useState(readDensity)
   const main = useRef<HTMLElement>(null)
@@ -78,7 +86,9 @@ function Workspace({ session, leave }: { session: Session; leave: () => void }) 
       </nav>
       <div className="sidebar-footer">
         <span className="workspace-kind"><span aria-hidden="true" />{scope === 'audit' ? 'Área de auditoría' : scope === 'reader' ? 'Área de consulta' : 'Área de revisión'}</span>
-        <button className="button secondary" onClick={leave}><LogOut size={16} aria-hidden="true" /> Cerrar sesión</button>
+        <button className="button secondary" onClick={() => {
+          if (!dirty || window.confirm('Hay decisiones en preparación. ¿Cerrar sesión y perder los borradores?')) leave()
+        }}><LogOut size={16} aria-hidden="true" /> Cerrar sesión</button>
       </div>
     </aside>
     <div className="workspace-body">
@@ -93,6 +103,12 @@ function Workspace({ session, leave }: { session: Session; leave: () => void }) 
           onMissing={onMissing} back={() => setView('alerts')} />}
         {view === 'audit' && <Audit client={client} />}
         {view === 'actions' && <Actions client={client} mayReview={scope === 'reviewer'} replay={replay}
+          drafts={drafts} updateDraft={(key, draft) => setDrafts(previous => {
+            const next = { ...previous }
+            if (draft) next[key] = draft
+            else delete next[key]
+            return next
+          })}
           backToReplay={replay ? () => setView('studio') : undefined}
           request={enabled && scope === 'reviewer' ? session.studio : undefined} />}
         {view === 'technical' && <Technical density={density} onDensity={saveDensity} />}

@@ -53,6 +53,23 @@ Abre la URL impresa. Cada arranque usa puerto y credenciales nuevos.
    o lectura), el perfil de demo, el resultado y los cuadros recibidos en ese
    intento, por separado del monitor del último éxito.
 
+### Bandeja de revisión
+
+En **Historial de acciones y revisiones** pulsa **Solo pendientes** y elige
+el orden de alta del lote. Abre **Ver acontecimiento** con Intro. **Volver
+a la lista** devuelve el foco y mantiene orden, página y filtros. Si el filtro
+de pendientes oculta una decisión guardada, desactívalo para verla.
+El borrador de decisión y motivo se conserva en memoria durante la sesión,
+por alerta, evento y revisión. Al reabrir, vuelve a ver el cuadro y prepara
+de nuevo el envío. Recargar, cerrar o perder la sesión elimina los borradores;
+el navegador puede suprimir el aviso de salida. Nunca se reenvía al volver.
+
+Si se interrumpe el envío, comprueba el historial o usa **Verificar estado
+actual**. Si sigue pendiente, vuelve a preparar y enviar; si otra ventana
+ya decidió, prevalece la revisión del servicio. Para reproducir con datos
+generados, usa `SANVIC_GENERATED_ROOT="$RUN" npm --prefix frontend run test:e2e -- studio-inbox.spec.ts`
+con Chromium y el build actual. Usa bases temporales y decisiones simuladas.
+
 El lanzador comprueba presencia de módulos antes del único arranque que los
 importa. Si falla una importación nativa, recupera el entorno del lock.
 Mac ARM64 27.2.1, Python 3.12.15, #288 con `--actions --generated`, build

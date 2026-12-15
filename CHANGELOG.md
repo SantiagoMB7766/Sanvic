@@ -1,5 +1,8 @@
 # Historial
 
+- #280 · Filtro rápido de pendientes, orden del lote y borrador en memoria
+  por acción y revisión. Verificación tras corte del envío y conflicto visible.
+
 - #280 · Atajo `--demo` y diagnóstico separado del intento fallido.
 
 - #280 · Studio: arranque básico sin PyAV, demo rápida, progreso en cuadros,
