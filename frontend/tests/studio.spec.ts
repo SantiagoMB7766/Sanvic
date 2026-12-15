@@ -12,7 +12,9 @@ test('laboratorio de trabajos · pausa, reinicio, revisión y retirada generada'
   test.setTimeout(150000)
   const home = mkdtempSync(join(tmpdir(), 'studio-jobs-'))
   const panel = page.getByRole('region', { name: 'Trabajos locales' })
+  const progressive = process.env.SANVIC_LAB_PROGRESSIVE === '1'
   const start = () => spawn(process.env.SANVIC_PYTHON!, ['-m', 'tools.studio', '--lab-generated-jobs',
+    ...(progressive ? ['--lab-progressive'] : []),
     '--actions', '--generated', SANVIC_GENERATED_ROOT!, '--dino', SANVIC_NEURAL_PYTHON!,
     SANVIC_DINO_WEIGHTS!, '--generated-v4-worker', SANVIC_DRAWING_ADAPTER!],
   { cwd: resolve('..'), env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'inherit'] })
@@ -39,9 +41,36 @@ test('laboratorio de trabajos · pausa, reinicio, revisión y retirada generada'
     await panel.getByLabel(/Autorizo iniciar/).check()
     await panel.getByText('Iniciar trabajo', { exact: true }).click()
     await expect(panel.getByText('Analizando · 600 cuadros')).toBeVisible({ timeout: 30000 })
+    if (progressive) {
+      await expect(panel.getByRole('region', { name: 'Entrada progresiva' })).toBeVisible()
+      await expect(panel.getByRole('progressbar')).toHaveAttribute('value', '0')
+    }
     await panel.getByText('Pausar al final del segmento').click()
     await expect(panel.getByText('En pausa', { exact: true }).filter({ visible: true })).toBeVisible({ timeout: 40000 })
     await expect(panel.getByRole('progressbar')).toHaveAttribute('value', '256')
+    if (progressive) {
+      await expect(panel.locator('.sv-live img')).toHaveJSProperty('naturalWidth', 180)
+      await expect(panel.locator('.sv-confirmation rect')).toBeVisible()
+      await expect(panel.getByRole('region', { name: 'Entrada progresiva' })).toHaveCount(0)
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 })
+        const aligned = await panel.locator('.sv-confirmation').evaluate(el => {
+          const img = el.querySelector('img')!
+          const svg = el.querySelector('svg')!
+          const r = img.getBoundingClientRect()
+          const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight)
+          const top = new DOMPoint(140, 0).matrixTransform(svg.getScreenCTM()!)
+          const bottom = new DOMPoint(500, 640).matrixTransform(svg.getScreenCTM()!)
+          return Math.max(Math.abs(top.x + bottom.x - 2*r.x - r.width),
+            Math.abs(top.y + bottom.y - 2*r.y - r.height),
+            Math.abs(bottom.x - top.x - scale*180), Math.abs(bottom.y - top.y - scale*320))
+        })
+        expect(aligned).toBeLessThan(1)
+      }
+      await panel.getByLabel('Caja', { exact: true }).uncheck()
+      await expect(panel.locator('.sv-confirmation rect')).toHaveCount(0)
+      await panel.getByLabel('Caja', { exact: true }).check()
+    }
     await stop()
     child = start()
     await open()
@@ -50,6 +79,10 @@ test('laboratorio de trabajos · pausa, reinicio, revisión y retirada generada'
     await panel.getByText('Reanudar desde el último segmento completo').click()
     await expect(panel.locator('strong', { hasText: 'Finalizado' })).toBeVisible({ timeout: 60000 })
     await expect(panel.getByRole('progressbar')).toHaveAttribute('value', '600')
+    if (progressive) {
+      await expect(panel.getByText(/Último segmento verificado · 3/)).toBeVisible()
+      await expect(panel.getByText(/0 cuadros omitidos/)).toBeVisible()
+    }
     await panel.getByText('Recuperar secuencia').click()
     await panel.getByText('Ir a la confirmación').click()
     await expect(panel.locator('.sv-stage img')).toHaveJSProperty('naturalWidth', 320)

@@ -109,6 +109,7 @@ class Attempt:
     paused: bool = False
     cancelled: bool = False
     task: asyncio.Task | None = None
+    preview: dict | None = None
 
 
 def signature(token):
@@ -139,23 +140,36 @@ def child() -> None:
     owner, count = args["owner"], args["count"]
     worker = Worker(Path(args["weights"]), Path(args["adapter"]), args["model"])
     key = args["key"]
+    progressive = args["progressive"]
+    if progressive:
+        from tools.studio_progress import IDENTITY
+        worker.recipe = mvp16.fingerprint([worker.recipe, IDENTITY])
     if key is None:
-        with isolated(count) as (_, stream):
-            video = next(stream)[0]["original"]
+        if progressive:
+            video = IDENTITY
+        else:
+            with isolated(count) as (_, stream):
+                video = next(stream)[0]["original"]
         key = ask("grant", video, worker.recipe)
     with mvp16.journal(Path(args["directory"])) as db:
         mvp16.run(db, key, owner, worker, pause=lambda: ask("pause"),
                   resume_revision=args["revision"], attempt_id=args["attempt"],
-                  permit=lambda: ask("permit"))
+                  permit=lambda: ask("permit"),
+                  tabletop_report=(lambda sample: ask("preview", sample)) if progressive else None)
 
 
 class Jobs:
     """Single ASGI event loop; only the child performs inference."""
 
-    def __init__(self, directory: Path, work: Path, dino, adapter: Path, model: str, idle):
+    def __init__(self, directory: Path, work: Path, dino, adapter: Path, model: str, idle,
+                 *, progressive=False):
         self.directory, self.work = directory, work
         self.dino, self.adapter, self.model = dino, adapter, model
         self.idle = idle
+        self.progressive = progressive
+        self.slot = directory
+        if progressive:
+            self.directory = directory / "tabletop-r1"
         self.active = None
         self.failed = set()
         self.paused = set()
@@ -166,8 +180,9 @@ class Jobs:
     @asynccontextmanager
     async def lifespan(self):
         import fcntl
-        self.directory.mkdir(mode=0o700, exist_ok=True)
-        with lease(self.directory, fcntl):
+        self.slot.mkdir(mode=0o700, exist_ok=True)
+        with lease(self.slot, fcntl):
+            self.directory.mkdir(mode=0o700, exist_ok=True)
             with mvp16.journal(self.directory) as db:
                 initialize(db, boot_id(), self.directory)
                 db.execute("PRAGMA busy_timeout=100")
@@ -205,20 +220,44 @@ class Jobs:
         self.paused.discard(target[0])
         self.revoking.discard(target)
 
+    def _live(self, key, owner, attempt=None):
+        permit = permit_path(self.directory, key)
+        if permit.is_symlink() or not permit.is_file() or (key, owner) in self.revoking:
+            raise PermissionError
+        return mvp16.check(self.db, key, owner, attempt)
+
     async def _drive(self, a, proc, valid, revision, created, nonce):
         args = dict(directory=str(self.directory), weights=str(self.dino[1]),
                     adapter=str(self.adapter), model=self.model, count=a.count, key=a.key,
-                    attempt=a.id, owner=a.owner, revision=revision)
+                    attempt=a.id, owner=a.owner, revision=revision, progressive=self.progressive)
         proc.stdin.write((json.dumps(args)+"\n").encode())
         while line := await asyncio.wait_for(proc.stdout.readline(), timeout=45):
             if a.cancelled or not valid() or time() >= created+300:
                 raise PermissionError
             message = json.loads(line)
             if message == ["permit"]:
+                if self.progressive:
+                    self._live(a.key, a.owner)
+                reply = True
+            elif self.progressive and len(message) == 2 and message[0] == "preview" and a.key:
+                # The pipe belongs to this attempt. Never enqueue previews for a slow UI.
+                self._live(a.key, a.owner, a.id)
+                sample = message[1]
+                index = sample["index"]
+                if (type(index) is not int or not 0 <= index < a.count
+                        or sample["pts"] != str(index*40_000_000) or sample["first"] != index//256*256
+                        or (a.preview and index <= a.preview["index"])):
+                    raise ValueError("Invalid live preview")
+                a.preview = sample
                 reply = True
             elif message == ["pause"]:
                 reply = a.paused
             elif len(message) == 3 and message[0] == "grant" and a.key is None:
+                if self.progressive:
+                    from tools.studio_progress import IDENTITY
+                    if message[1] != IDENTITY:
+                        raise ValueError("Unexpected generated source")
+                    verify_package(self.adapter)
                 db = self.db
                 db.execute("BEGIN IMMEDIATE")
                 with db:
@@ -287,9 +326,14 @@ class Jobs:
                 "WHERE jobs.owner=? AND NOT withdrawn ORDER BY created DESC", (owner,)).fetchall():
             if (key, owner) in self.revoking:
                 continue
-            item = mvp16.snapshot(db, key, owner)
+            if self.progressive:
+                self._live(key, owner)
+            item = mvp16.snapshot(db, key, owner, tabletop=self.progressive)
             if active and active["id"] == key:
                 item.update(state=active["state"], attempt=a.id)
+                if self.progressive and a.preview and not a.cancelled:
+                    self._live(key, owner, a.id)
+                    active["preview"] = a.preview
             elif item["state"] != "complete" and key not in self.paused:
                 item["state"] = "interrupted"
             item.update(id=key, expires=expires, created=created)
@@ -301,7 +345,10 @@ class Jobs:
                     raise BlockingIOError
                 item["playback"] = playback[2]
             jobs.append(item)
-        return dict(jobs=jobs, active=active, error=owner in self.failed)
+        result = dict(jobs=jobs, active=active, error=owner in self.failed)
+        if self.progressive:
+            result["progressive"] = True
+        return result
 
     async def command(self, data, owner, token, valid):
         db, a = self.db, self.active
@@ -323,6 +370,8 @@ class Jobs:
             if (key, owner) in self.revoking:
                 raise PermissionError
             _, _, count = mvp16.check(db, key, owner)
+            if self.progressive and op not in ("delete", "revoke"):
+                self._live(key, owner)
             previous, revision, created = db.execute(
                 "SELECT attempt,revision,created FROM jobs JOIN grants ON id=job WHERE id=?", (key,)
             ).fetchone()
@@ -362,7 +411,8 @@ class Jobs:
             nonce = data.get("nonce")
             if op == "start":
                 count = data["count"]
-                if (type(count) is not int or count not in (600, 1500) or type(nonce) is not str
+                if (type(count) is not int or count not in (600, 1500) or (self.progressive and count != 600)
+                        or type(nonce) is not str
                         or str(UUID(nonce)) != nonce):
                     raise ValueError
                 if db.execute("SELECT count(*) FROM grants").fetchone()[0] >= 8:
@@ -416,7 +466,8 @@ class Jobs:
     def _play(self, key, owner, event, authorize):
         authorize()
         with mvp16.journal(self.directory) as db:
-            return mvp16.snapshot(db, key, owner, play=event, authorize=authorize)["playback"]
+            return mvp16.snapshot(db, key, owner, play=event, authorize=authorize,
+                                  tabletop=self.progressive)["playback"]
 
 
 @contextmanager

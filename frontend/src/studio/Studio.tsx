@@ -183,7 +183,7 @@ export function Studio({ active, request }: Props) {
     {active && examples.length > 0 && <ImportPanel key={profile} examples={examples} request={request}
       busy={busy} onBusy={setPreparing} onRevision={(digest, revision) =>
         setExamples(old => old.map(item => item.digest === digest ? { ...item, revision } : item))} />}
-    {!busy && !preparing && (sample || models.AVI || models.DINO === 'Replay verificado') && <GeneratedFile sample={sample}
+    {!jobs && !busy && !preparing && (sample || models.AVI || models.DINO === 'Replay verificado') && <GeneratedFile sample={sample}
       drawings={drawings} choose={count => {
         setBase(undefined); reanchor(undefined); authorize(false); expand(count === 265)
         prepare(count ? 'V4' : 'Video')
@@ -191,6 +191,8 @@ export function Studio({ active, request }: Props) {
       avi={!!models.AVI || models.DINO === 'Replay verificado'}
       select={signal => prepare(signal ? (models['YOLOX-S'] === 'Verificado' ? 'YOLOX-S' : 'Video') : models.AVI ? 'AVI' : 'DINO')} />}
     <h2>Laboratorio · perfiles y reproducciones</h2>
+    {jobs && <p>Para ver objetos, espera a que el trabajador quede libre y elige una señal generada.
+      Este análisis es independiente de las propuestas de levantar y depositar.</p>}
     <div className="sv-tools">
       <select aria-label="Perfil de análisis" value={profile} disabled={busy || preparing} onChange={e => {
         prepare(e.target.value)
@@ -264,7 +266,7 @@ export function Studio({ active, request }: Props) {
     <details><summary>Modelos disponibles y revisión</summary>
       {Object.entries(models).map(([name,state]) => <p key={name}>{name} · {state}</p>)}
       <p>Detectores experimentales ONNX · OpenCV CPU. DINOv2: replay de predicciones guardadas o inferencia nueva en CPU, cotejada sobre símbolos generados.</p>
-      <p>V4 experimental · {drawing ? 'solo dibujo generado' : 'no disponible'}. Requiere la cabeza flowbase_strict, DINOv2-Small y una región inicial manual. Sin entrada privada habilitada.</p>
+      <p>V4 experimental · {jobs ? 'Trabajos locales con anclaje automático' : drawing ? 'dibujo generado con anclaje manual' : 'no disponible'}. Requiere la cabeza flowbase_strict y DINOv2-Small. Sin entrada privada habilitada.</p>
       <p>Sin cobertura no significa fondo. Una confirmación todavía necesita un borde final válido para cerrar. Una abstención no entrega una alerta.</p>
       <p>El AVI usa PTS de contenedor desde cero. El ensayo DINO tiene su propio origen e índices. No se infiere continuidad física.</p>
       <p>Las alertas sintéticas del panel son ejemplos independientes. En la composición con Acciones observables revisa los cierres del replay.</p>

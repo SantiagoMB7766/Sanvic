@@ -116,7 +116,10 @@ async def generated_v4(dino: tuple[Path, Path], script: Path, base: str,
 def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
            dino: tuple[Path, Path] | None = None, example: tuple[Path, str] | None = None,
            v4: Path | None = None, writer: str | None = None, demo_events: list | None = None,
-           *, rehearse_import: bool = False, experimental: bool = False, generated_jobs: bool = False) -> None:
+           *, rehearse_import: bool = False, experimental: bool = False, generated_jobs: bool = False,
+           progressive: bool = False) -> None:
+    if progressive and not generated_jobs:
+        raise ValueError("Progressive mode requires isolated jobs")
     auth = Authenticator(settings.credentials_path)
     available = inventory(models, root)
     workspace = settings.credentials_path.parent
@@ -153,7 +156,8 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             raise ValueError("Missing generated CPU resources")
         from tools.studio_jobs import Jobs, verify_package
         verify_package(v4)
-        jobs = Jobs(settings.db_path.parent / "jobs-r1", workspace, dino, v4, model, idle)
+        jobs = Jobs(settings.db_path.parent / "jobs-r1", workspace, dino, v4, model, idle,
+                    progressive=progressive)
         original = app.router.lifespan_context
 
         @asynccontextmanager
@@ -562,7 +566,7 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
 
 def prepare(state: Path, work: Path, root: Path | None, actions: bool,
             dino: tuple[Path, Path] | None = None, example: bool = False, v4: Path | None = None,
-            *, rehearse_import: bool = False, generated_jobs: bool = False) -> FastAPI:
+            *, rehearse_import: bool = False, generated_jobs: bool = False, progressive: bool = False) -> FastAPI:
     credentials = work / "credentials.json"
     tokens = json.loads(subprocess.check_output([
         sys.executable, "-m", "sanvic.backend", "provision", "--credentials", str(credentials),
@@ -592,7 +596,7 @@ def prepare(state: Path, work: Path, root: Path | None, actions: bool,
     demo_events = []
     attach(app, settings, BASE / "models/public", root, dino, make_example(work) if example else None,
            v4, tokens["writer"] if v4 else None, demo_events, rehearse_import=rehearse_import,
-           generated_jobs=generated_jobs)
+           generated_jobs=generated_jobs, progressive=progressive)
     with TestClient(app, base_url="http://127.0.0.1") as api:
         headers = {"Authorization": "Bearer " + tokens.pop("writer"), "Content-Type": "application/json"}
         for event in synthetic_events(2, scenario_id="studio-independent"):
@@ -615,6 +619,7 @@ def prepare(state: Path, work: Path, root: Path | None, actions: bool,
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lab-generated-jobs", action="store_true", help="Isolated generated CPU jobs (R3)")
+    parser.add_argument("--lab-progressive", action="store_true", help="Opt-in generated tabletop only (R3)")
     parser.add_argument("--rehearse-import", action="store_true", help="Prepare generated long videos only")
     parser.add_argument("--open-local", action="store_true", help="Open browser and reveal access file on macOS")
     parser.add_argument("--generated", type=Path, help="Canonical generated #288 run directory")
@@ -624,6 +629,8 @@ def main() -> None:
     parser.add_argument("--dino", type=Path, nargs=2, metavar=("PYTHON", "WEIGHTS"),
                         help="Trusted local offline neural environment and pinned safetensors")
     args = parser.parse_args()
+    if args.lab_progressive and not args.lab_generated_jobs:
+        parser.error("La mesa progresiva requiere --lab-generated-jobs.")
     if args.lab_generated_jobs and (args.example or args.rehearse_import):
         parser.error("El laboratorio usa un decodificador aislado y no admite catálogos heredados.")
     if os.name != "posix":
@@ -640,7 +647,7 @@ def main() -> None:
         try:
             app = prepare(state, Path(work), args.generated, args.actions, args.dino, args.example,
                           args.generated_v4_worker, rehearse_import=args.rehearse_import,
-                          generated_jobs=args.lab_generated_jobs)
+                          generated_jobs=args.lab_generated_jobs, progressive=args.lab_progressive)
         except (ImportError, OSError, ValueError, subprocess.TimeoutExpired):
             parser.error("Comprueba los recursos generados y la composición opcional #285.")
         # Queue the first connection even if the browser opens before ASGI startup.

@@ -9,6 +9,10 @@
   distractores y rechazo de pares posición/velocidad imposibles, sin tomar
   decisiones de identidad ni cambiar V4.
 
+- #280 · Mesa progresiva opt-in de Studio: transporte generado por demanda,
+  vista previa acotada, métricas por tramo, confirmación con caja y trayectoria,
+  reproducción verificada y revisión. Guardia de reloj sin conexión a medios.
+
 - Composición revisable de #314–317, cadencia corregida de #316 y EOF de
   #319, preservando los blobs funcionales de origen y el progreso 32 %.
   Sin activación; conserva controles de custodia y cotejo R3 pendientes.

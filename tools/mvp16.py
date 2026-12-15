@@ -88,14 +88,18 @@ def check(db, key, owner, attempt=None):
 
 
 def read(db, key, owner, pos):
-    check(db, key, owner)
+    video, _, count = check(db, key, owner)
     row = db.execute("SELECT data,digest FROM parts WHERE job=? AND pos=?", (key, pos)).fetchone()
     if not row:
         return None
     part = json.loads(row[0])
     if fingerprint([key, pos, part]) != row[1]:
         raise ValueError("Corrupt checkpoint")
-    if not valid_receipt(part.get("transport"), part.get("map")):
+    if "profile" in part.get("map", {}):
+        from tools.studio_progress import COUNT, IDENTITY, verified
+        if video != IDENTITY or count != COUNT or not verified(part, pos):
+            raise ValueError("Unverified tabletop checkpoint")
+    elif not valid_receipt(part.get("transport"), part.get("map")):
         raise ValueError("Unverified old checkpoint; use a fresh disposable journal")
     check(db, key, owner)
     return part
@@ -128,7 +132,7 @@ def history(db, key, owner):
     return parts, reviews
 
 
-def snapshot(db, key, owner, *, play=None, authorize=None):
+def snapshot(db, key, owner, *, play=None, authorize=None, tabletop=False):
     """Local generated-only view model. Reconstruct only the requested event window."""
     parts, reviews = history(db, key, owner)
     video, _, count = check(db, key, owner)
@@ -139,6 +143,13 @@ def snapshot(db, key, owner, *, play=None, authorize=None):
                 processed=sum(len(p["clocks"]) for p in ready), lost=sum(p["lost"] for p in ready),
                 events=[{k: e[k] for k in ("action", "frame", "end", "first") if k in e} for e in events])
     decisions = {(pos, i): v for pos, i, v in reviews}
+    if tabletop and ready:
+        view["metrics"] = ready[-1]["metrics"]
+        view["abstentions"] = sum(row["decision"] == "ambiguous" for p in ready for row in p["timeline"])
+        view["openEnds"] = sum(p["eof"] is not None for p in ready)
+        if events:
+            last = events[-1]
+            view["confirmation"] = {k: last[k] for k in ("image", "track", "trail", "frame", "action")}
     for event, verdict in zip(view["events"], (decisions.get((p["map"]["first"], i))
             for p in ready for i in range(len(p["events"]))), strict=True):
         event["verdict"] = verdict
@@ -149,14 +160,17 @@ def snapshot(db, key, owner, *, play=None, authorize=None):
         import cv2
         from tools.studio_local import jpeg
         frames = []
-        with isolated(count, timeout=15) as (proc, stream):
+        if tabletop:
+            from tools.studio_progress import Table
+        with (Table().open(count) if tabletop else isolated(count, timeout=15)) as (proc, stream):
             for mapping, pixels in stream:
                 if authorize:
                     authorize()
                 pos = mapping["first"]
                 if not pos <= event["frame"] < pos+len(mapping["pts"]):
-                    proc.stdin.write(b"s")
-                    proc.stdin.flush()
+                    if proc is not None:
+                        proc.stdin.write(b"s")
+                        proc.stdin.flush()
                     continue
                 if video != mapping["original"] or mapping != ready[pos//256]["map"]:
                     raise ValueError("Playback identity mismatch")
@@ -183,7 +197,7 @@ def snapshot(db, key, owner, *, play=None, authorize=None):
 
 
 def run(db, key, owner, worker, pause=lambda: False, *, resume_revision=None, progress=None,
-        permit=None, attempt_id=None):
+        permit=None, attempt_id=None, tabletop_report=None):
     """Only pause at verified EOF. Interrupted partial windows are never reused."""
     video, recipe, n = check(db, key, owner)
     if worker.recipe != recipe:
@@ -207,7 +221,9 @@ def run(db, key, owner, worker, pause=lambda: False, *, resume_revision=None, pr
             permit()
         check(db, key, owner, attempt)
 
-    with isolated(n) as (proc, stream):
+    if tabletop_report:
+        from tools.studio_progress import Table
+    with (Table(tabletop_report).open(n) if tabletop_report else isolated(n)) as (proc, stream):
         for mapping, frames in stream:
             authorize()
             pos = mapping["first"]
@@ -217,8 +233,9 @@ def run(db, key, owner, worker, pause=lambda: False, *, resume_revision=None, pr
             if part is not None:
                 if part["map"] != mapping:
                     raise ValueError("Changed derivative")
-                proc.stdin.write(b"s")
-                proc.stdin.flush()
+                if proc is not None:
+                    proc.stdin.write(b"s")
+                    proc.stdin.flush()
                 continue
             if pause():
                 return
@@ -229,6 +246,10 @@ def run(db, key, owner, worker, pause=lambda: False, *, resume_revision=None, pr
             if "transport" in part:
                 raise ValueError("Worker cannot supply decoder proof")
             part["transport"] = frames.finish()
+            if tabletop_report:
+                metrics = frames.metrics
+                part["metrics"] = dict(metrics, scored=part["scored"],
+                                       scoreFps=part["scored"]*1e9/metrics["elapsedNs"])
             db.execute("BEGIN IMMEDIATE")
             with db:
                 authorize()

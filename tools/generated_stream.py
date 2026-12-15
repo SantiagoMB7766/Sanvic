@@ -35,18 +35,24 @@ class Stats:
     status: str = "ready"
 
 
-def samples(count: int, stop: Event, *, clock: Callable[[], int] = monotonic_ns) -> Iterator[Sample]:
-    """Pull one frame at a time. Only this generated source may slow its delivery."""
-    if type(count) is not int or not 1 <= count <= 4352:
+def drawings(count: int, first: int = 0) -> Iterator[tuple[int, np.ndarray]]:
+    """Unpaced deterministic pixels for capture and exact local reconstruction."""
+    if (type(count) is not int or type(first) is not int or not 0 <= first < count <= 4352):
         raise ValueError("Invalid generated frame budget")
     texture = np.random.default_rng(42).integers(0, 256, (40, 40, 3), dtype=np.uint8)
+    for index in range(first, count):
+        yield index, tabletop(index % CYCLE, texture)
+
+
+def samples(count: int, stop: Event, *, clock: Callable[[], int] = monotonic_ns,
+            first: int = 0) -> Iterator[Sample]:
+    """Pull one frame at a time. Only this generated source may slow its delivery."""
     last = None
-    for index in range(count):
+    for index, pixels in drawings(count, first):
         if stop.is_set():
             return
         cycle, offset = divmod(index, CYCLE)
         local, within = divmod(offset, 256)
-        pixels = tabletop(offset, texture)
         now = clock()
         if last is not None:
             while now < last + STEP_NS:

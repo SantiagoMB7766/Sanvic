@@ -106,8 +106,8 @@ export function Player({ run, active, reference, focus, onFrame }: { run: Pick<R
               </g>}
               {f.boxes.map(({ box_xyxy: [x,y,r,b], label, score }, k) =>
                 <g key={k}><rect x={x} y={y} width={r-x} height={b-y} fill="none" stroke="#1460cc" strokeWidth="4" />
-                  <rect x={x} y={Math.max(0,y-33)} width="210" height="33" fill="#113c86" />
-                  <text x={x+7} y={Math.max(0,y-33)+23} fill="white" fontSize="20">{label} · {score.toFixed(3)}</text></g>)}
+                  <rect x={Math.min(x,410)} y={Math.max(0,y-33)} width="230" height="33" fill="#113c86" />
+                  <text x={Math.min(x,410)+7} y={Math.max(0,y-33)+23} fill="white" fontSize="20">{label} · {score.toFixed(3)}</text></g>)}
               {other?.boxes.map(({ box_xyxy: [x,y,r,b] }, k) =>
                 <rect key={k} x={x} y={y} width={r-x} height={b-y} fill="none" stroke="#921050" strokeDasharray="9 5" strokeWidth="4" />)}
             </svg>}
@@ -149,7 +149,7 @@ export function Player({ run, active, reference, focus, onFrame }: { run: Pick<R
         {f.decision && <p>Bloque {f.block} · {labels[f.decision]} {f.boundary && `· ${labels[f.boundary]}`}</p>}
         {f.scores && <p>Levantar / depositar / fondo<br/>{f.scores.map(s => s.toFixed(4)).join(' / ')}</p>}
         {f.reference && <p>MobileNet · similitud con el mismo dibujo. Recorte de referencia: {f.reference.similarity?.toFixed(4) ?? 'sin detalle'}</p>}
-        {f.boxes.map((b,k) => <div key={k}><p>{b.label} · {b.score.toFixed(5)}</p>
+        {f.boxes.map((b,k) => <div key={k}><p>{b.label} · {b.score.toFixed(5)} · puntuación del detector</p>
           {b.control && <p>Recorte detectado: {b.control.similarity?.toFixed(4) ?? 'sin detalle'} · {b.control.label ? 'coincide con control' : `abstención (${b.control.reason})`}</p>}
         </div>)}
         {other && <div className="sv-evidence"><strong>{reference?.profile} · línea discontinua</strong>

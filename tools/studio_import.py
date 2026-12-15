@@ -9,12 +9,65 @@ import os
 from pathlib import Path
 import stat
 import sys
-from time import monotonic, sleep
+from time import monotonic, sleep, time
+from typing import Callable
 
 from tools import studio_local
 
 COUNTS = (600, 1500)
 STEP_NS = 40_000_000
+
+
+@dataclass(frozen=True)
+class ClockScope:
+    """Expected binding from the trusted custodian. Not a grant or an upload DTO."""
+
+    principal: str
+    job: str
+    attempt: str
+    digest: str
+    size: int
+    expires: float
+    deadline: float
+
+
+def clock_guard(scope: ClockScope, payload: bytes, *,
+                current: Callable[[], ClockScope | None]) -> Callable[[str], bool]:
+    """Inactive local-file preflight for an isolated clock inspector, never inference.
+
+    `current` must resolve a live, single-purpose authorization for the authenticated
+    owner and attempt outside this module. No source path, opener or default provider.
+    """
+    import math
+    import re
+
+    if (type(scope) is not ClockScope or type(payload) is not bytes
+            or type(scope.size) is not int or not 0 < scope.size == len(payload) <= 64*1024**2
+            or any(type(x) is not str or not x for x in (scope.principal, scope.job, scope.attempt))
+            or type(scope.digest) is not str or not re.fullmatch("[a-f0-9]{64}", scope.digest)
+            or any(type(t) not in (float, int) or not math.isfinite(t)
+                   for t in (scope.expires, scope.deadline))):
+        raise ValueError("Invalid clock scope")
+
+    denied = False
+
+    def permitted(digest: str) -> bool:
+        nonlocal denied
+        if denied:
+            return False
+        # A failed lookup or withdrawal cannot be undone by a later stale positive.
+        denied = True
+        live = current()
+        if (type(digest) is str and digest == scope.digest and type(live) is ClockScope
+                and live == scope and type(live.size) is int
+                and 0 < scope.expires-time() <= 300 and 0 < scope.deadline-monotonic() <= 300):
+            denied = False
+        return not denied
+
+    if (not permitted(scope.digest) or sha256(payload).hexdigest() != scope.digest
+            or not permitted(scope.digest)):
+        raise PermissionError("Clock scope unavailable")
+    return permitted
 
 
 def identity(path: Path) -> tuple:
