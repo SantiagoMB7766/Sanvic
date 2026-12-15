@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · #335 integrada, 15/12** main `29ba8349da1c5837f5ae03a7b256b1bdd0c2c0ef`, CI 12/12 del head `6f7b315f`, base vigente. Sin cambio de contratos, criterios ni datos. PAUSA-S-DATOS, TEST cerrado, 32%.
+
 - **Santiago · coste de bootstrap por grupos, 15/12** [#335](https://github.com/SantiagoMB7766/Sanvic/pull/335) head `6f7b315ff45cf873704b8cab7f84c51bc43424a4`, base `6d16c8b23bd0294944c208bde599b773ff9ec4cd` (#334 integrada 12/12). [Relevo](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7746037949). Siete soportes enteros directos, TP compartido, mismo RNG y resultados. 21/21 base, 22/22 candidato, 250 informes completos exactos y cuatro perfiles de coste (medianas s 2/5000 0,03758→0,02115; 16/5000 0,20593→0,13221; 100/2000 0,39021→0,26886; 128/1500 0,30290→0,24454). Blobs exactos, Metrics extracto remoto; primera medición larga timeout, segunda acotada terminada; no suite local integral, no ahorro de RSS ni inferencia global. CI pendiente, PAUSA-S-DATOS, TEST cerrado, 32%, Drive intacto, ninguna acción humana.
 
 - **Santiago · #334 integrada, 15/12** main `6d16c8b23bd0294944c208bde599b773ff9ec4cd`, CI 12/12 del head compuesto `dede3248`, base vigente. Sin cambio de contratos, criterios ni datos. PAUSA-S-DATOS, TEST cerrado, 32%.
