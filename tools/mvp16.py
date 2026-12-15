@@ -1,0 +1,219 @@
+"""Disposable local R3 experiment. Trusted host supplies identity and clock."""
+
+from contextlib import contextmanager, closing
+from hashlib import sha256
+import json
+import math
+import os
+from pathlib import Path
+import sqlite3
+import stat
+from time import monotonic, time
+from uuid import uuid4
+
+from tools.mvp16_media import isolated, valid_receipt
+
+
+def canonical(value) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def fingerprint(value) -> str:
+    return sha256(canonical(value).encode()).hexdigest()
+
+
+@contextmanager
+def journal(directory: Path):
+    info = directory.lstat()
+    if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+            or stat.S_IMODE(info.st_mode) != 0o700):
+        raise PermissionError
+    path = directory / "generated-r2.sqlite"
+    with os.fdopen(os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600), "rb") as f:
+        info = os.fstat(f.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.getuid():
+            raise PermissionError
+    with closing(sqlite3.connect(path, isolation_level=None)) as db:
+        db.executescript("""
+            PRAGMA secure_delete=ON;
+            PRAGMA synchronous=FULL;
+            CREATE TABLE IF NOT EXISTS jobs(
+              id TEXT PRIMARY KEY, owner TEXT, video TEXT, recipe TEXT, n INTEGER,
+              expires REAL, deadline REAL, revision INTEGER, attempt TEXT,
+              withdrawn INTEGER DEFAULT 0);
+            CREATE TABLE IF NOT EXISTS parts(
+              job TEXT, pos INTEGER, data TEXT, digest TEXT, PRIMARY KEY(job,pos));
+            CREATE TABLE IF NOT EXISTS reviews(
+              job TEXT, pos INTEGER, event INTEGER, verdict TEXT, PRIMARY KEY(job,pos,event));
+        """)
+        cleanup(db)
+        yield db
+
+
+def cleanup(db, revoke=None) -> None:
+    db.execute("BEGIN IMMEDIATE")
+    with db:
+        db.execute("UPDATE jobs SET withdrawn=1 WHERE expires<=? OR deadline<=? OR (id=? AND owner=?)",
+                   (time(), monotonic(), *(revoke or (None, None))))
+        for table in ("reviews", "parts"):
+            db.execute(f"DELETE FROM {table} WHERE job IN (SELECT id FROM jobs WHERE withdrawn)")
+
+
+def identity(owner, video, recipe, n, revision):
+    # This profile has exactly one possible global clock and segmentation.
+    return fingerprint(["generated-square-v2", owner, video, recipe, revision,
+                        [[i//256, i, str(i*40_000_000)] for i in range(n)]])
+
+
+def grant(db, owner: str, video: str, recipe: str, n: int, expires: float, *, revision=0) -> str:
+    if (type(revision) is not int or revision < 0 or not owner or n not in (600, 1500) or not math.isfinite(expires)
+            or not time() < expires <= time() + 300):
+        raise ValueError("Invalid generated grant")
+    key = identity(owner, video, recipe, n, revision)
+    db.execute("INSERT OR IGNORE INTO jobs VALUES(?,?,?,?,?,?,?,?,NULL,0)",
+               (key, owner, video, recipe, n, expires, monotonic()+expires-time(), revision))
+    check(db, key, owner)
+    return key
+
+
+def check(db, key, owner, attempt=None):
+    row = db.execute("SELECT video,recipe,n,expires,deadline,revision,attempt FROM jobs "
+                     "WHERE id=? AND owner=? AND NOT withdrawn",
+                     (key, owner)).fetchone()
+    if (not row or time() >= row[3] or monotonic() >= row[4]
+            or (attempt is not None and row[6] != attempt)
+            or identity(owner, *row[:3], row[5]) != key):
+        raise PermissionError
+    return row[:3]
+
+
+def read(db, key, owner, pos):
+    check(db, key, owner)
+    row = db.execute("SELECT data,digest FROM parts WHERE job=? AND pos=?", (key, pos)).fetchone()
+    if not row:
+        return None
+    part = json.loads(row[0])
+    if fingerprint([key, pos, part]) != row[1]:
+        raise ValueError("Corrupt checkpoint")
+    if not valid_receipt(part.get("transport"), part.get("map")):
+        raise ValueError("Unverified old checkpoint; use a fresh disposable journal")
+    check(db, key, owner)
+    return part
+
+
+def review(db, key, owner, pos, event, verdict):
+    db.execute("BEGIN IMMEDIATE")
+    with db:
+        part = read(db, key, owner, pos)
+        if (not part or type(event) is not int or not 0 <= event < len(part["events"])
+                or verdict not in ("confirm", "reject", "uncertain")):
+            raise ValueError("Unknown event or verdict")
+        db.execute("INSERT OR REPLACE INTO reviews VALUES(?,?,?,?)", (key, pos, event, verdict))
+        check(db, key, owner)
+
+
+def history(db, key, owner):
+    _, _, n = check(db, key, owner)
+    parts = [read(db, key, owner, i) for i in range(0, n, 256)]
+    if None in parts and any(parts[parts.index(None):]):
+        raise ValueError("Noncontiguous prefix")
+    reviews = db.execute("SELECT pos,event,verdict FROM reviews WHERE job=? ORDER BY pos,event",
+                         (key,)).fetchall()
+    check(db, key, owner)
+    return parts, reviews
+
+
+def snapshot(db, key, owner, *, play=None):
+    """Local generated-only view model. Reconstruct only the requested event window."""
+    parts, _ = history(db, key, owner)
+    video, _, count = check(db, key, owner)
+    ready = [part for part in parts if part]
+    events = [event for part in ready for event in part["events"]]
+    view = dict(id=key[:12], source="generated", camera="off", permission="valid",
+                state="complete" if all(parts) else "paused", total=count,
+                processed=sum(len(p["clocks"]) for p in ready), lost=sum(p["lost"] for p in ready),
+                events=[{k: e[k] for k in ("action", "frame", "end")} for e in events])
+    if play is not None:
+        if type(play) is not int or not 0 <= play < len(events):
+            raise ValueError("Invalid event")
+        event = events[play]
+        from tools.studio_local import jpeg
+        frames = []
+        with isolated(count) as (proc, stream):
+            for mapping, pixels in stream:
+                pos = mapping["first"]
+                if not pos <= event["frame"] < pos+len(mapping["pts"]):
+                    proc.stdin.write(b"s")
+                    proc.stdin.flush()
+                    continue
+                if video != mapping["original"] or mapping != ready[pos//256]["map"]:
+                    raise ValueError("Playback identity mismatch")
+                for i, (_, image) in enumerate(pixels):
+                    if event["frame"]-12 <= pos+i <= event["end"]+12:
+                        check(db, key, owner)
+                        picture = jpeg(image)
+                        if pos+i == event["frame"] and picture != event["image"]:
+                            raise ValueError("Confirmation mismatch")
+                        frames.append(dict(index=pos+i, pts=mapping["pts"][i], jpeg=picture, boxes=[]))
+                break
+        view["playback"] = dict(frames=frames, count=len(frames), step=40, profile="V4",
+                                mode="Dibujo generado · segmento verificado")
+    check(db, key, owner)
+    return view
+
+
+def run(db, key, owner, worker, pause=lambda: False, *, resume_revision=None, progress=None):
+    """Only pause at verified EOF. Interrupted partial windows are never reused."""
+    video, recipe, n = check(db, key, owner)
+    if worker.recipe != recipe:
+        raise ValueError("Changed analysis")
+    attempt = str(uuid4())
+    db.execute("BEGIN IMMEDIATE")
+    with db:
+        history(db, key, owner)
+        previous, revision = db.execute("SELECT attempt,revision FROM jobs WHERE id=?", (key,)).fetchone()
+        if previous is not None:
+            if type(resume_revision) is not int or resume_revision != revision:
+                raise PermissionError("Explicit current resume grant required")
+        elif resume_revision is not None:
+            raise PermissionError("No previous attempt")
+        db.execute("UPDATE jobs SET attempt=? WHERE id=?", (attempt, key))
+
+    def authorize():
+        check(db, key, owner, attempt)
+
+    with isolated(n) as (proc, stream):
+        for mapping, frames in stream:
+            authorize()
+            pos = mapping["first"]
+            if mapping["original"] != video:
+                raise ValueError("Changed drawing")
+            part = read(db, key, owner, pos)
+            if part is not None:
+                if part["map"] != mapping:
+                    raise ValueError("Changed derivative")
+                proc.stdin.write(b"s")
+                proc.stdin.flush()
+                continue
+            if pause():
+                return
+            part = worker.segment(mapping, frames, authorize)
+            authorize()
+            if part["map"] != mapping:
+                raise ValueError("Unbound checkpoint")
+            if "transport" in part:
+                raise ValueError("Worker cannot supply decoder proof")
+            part["transport"] = frames.finish()
+            db.execute("BEGIN IMMEDIATE")
+            with db:
+                authorize()
+                db.execute("INSERT OR IGNORE INTO parts VALUES(?,?,?,?)",
+                           (key, pos, canonical(part), fingerprint([key, pos, part])))
+                if read(db, key, owner, pos) != part:
+                    raise ValueError("Conflicting replay")
+                authorize()
+            if progress:
+                authorize()
+                progress(key, attempt, revision, pos+len(mapping["pts"]))
+            if pause():
+                return

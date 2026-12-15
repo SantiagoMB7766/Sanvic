@@ -1,0 +1,64 @@
+<!doctype html><html lang="es"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Sanvic · revisión independiente</title>
+<style>body{font:16px system-ui;max-width:65rem;margin:auto}canvas{max-width:95vw;max-height:60vh;touch-action:none;cursor:crosshair}button,select,input{font:inherit;margin:.4rem}</style>
+<h1>Revisión ciega · <span id="task"></span></h1>
+<p>Abre solo la copia autorizada. Arrastra para delimitar cada instancia. Ante duda, marca la zona y elige «Parcial».</p>
+<input type="file" id="file" accept="image/jpeg"><select id="label"></select>
+<button id="undo">Deshacer caja</button><p role="status" id="status"></p>
+<canvas id="pic"></canvas><br>
+<select id="decision"><option value="">Pendiente</option><option>Parcial</option><option>Exhaustiva</option><option>Sin objetos de las 14 clases</option><option>Rechazada</option></select>
+<input id="note" maxlength="250" placeholder="Dudas o discrepancias">
+<button id="save">Exportar revisión</button>
+<script>
+const cfg=__CONFIG__, el=id=>document.getElementById(id), c=el('pic'), ctx=c.getContext('2d')
+const active=()=>Date.now()<cfg.expires*1000
+let image, start, boxes=[]
+el('task').textContent=cfg.task+' · '+cfg.reviewer
+for(const name of [...cfg.classes,'Ignorar']) el('label').add(new Option(name,name))
+function clear(){
+  image?.close(); image=null; start=null; boxes=[]; c.width=0
+  el('decision').value=''; el('note').value=''
+}
+function redraw(){
+  if(!image||!active())return
+  ctx.drawImage(image,0,0);ctx.strokeStyle='#ffcb23';ctx.fillStyle='#ffcb23';ctx.lineWidth=3
+  for(const [label,x,y,r,b] of boxes){ctx.strokeRect(x,y,r-x,b-y);ctx.fillText(label,x,y+12)}
+  el('decision').value=''
+}
+el('file').onchange=async e=>{
+  clear();const f=e.target.files[0];el('status').textContent='Sin verificar'
+  if(!active()||!f||f.size>16000000)return
+  const hash=await crypto.subtle.digest('SHA-256',await f.arrayBuffer())
+  if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')!==cfg.digest)return
+  const bitmap=await createImageBitmap(f)
+  if(!active()||f!==el('file').files[0]){bitmap.close();return}
+  image=bitmap;c.width=image.width;c.height=image.height;redraw();el('status').textContent='Copia verificada'
+}
+function point(e){
+  const r=c.getBoundingClientRect()
+  return [[e.clientX-r.left,r.width,c.width],[e.clientY-r.top,r.height,c.height]]
+    .map(([n,s,m])=>Math.max(0,Math.min(m,Math.round(n*m/s))))
+}
+c.onpointerdown=e=>{if(image&&active()){c.setPointerCapture(e.pointerId);start=point(e)}}
+c.onpointercancel=()=>{start=null}
+c.onpointerup=e=>{
+  if(!start||!image||!active())return
+  const [x,y]=start,[r,b]=point(e);start=null
+  if(x!==r&&y!==b)boxes.push([el('label').value,Math.min(x,r),Math.min(y,b),Math.max(x,r),Math.max(y,b)])
+  redraw()
+}
+el('undo').onclick=()=>{boxes.pop();redraw()}
+el('save').onclick=()=>{
+  const decision=el('decision').value,note=el('note').value
+  if(!active()||!image||!decision||(decision.startsWith('Sin')&&boxes.length)||
+     (decision==='Exhaustiva'&&(!boxes.length||boxes.some(b=>b[0]==='Ignorar')))){
+    el('status').textContent='Comprueba la copia, las cajas y la decisión.';return
+  }
+  const {task,digest,classes,reviewer}=cfg
+  const a=document.createElement('a');a.download=task+'-'+reviewer+'.json'
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({task,digest,classes,reviewer,boxes,decision,note})],{type:'application/json'}))
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+setInterval(()=>{if(!active()){clear();el('status').textContent='Autorización caducada'}},500)
+</script></html>

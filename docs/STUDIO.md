@@ -1,5 +1,72 @@
 # Studio · #280 · borrador de integración local R3
 
+## Mesa MVP15
+
+Desde «Analizar vídeo», «Iniciar demostración con IA» selecciona V4 sin
+autorizar ni ejecutar nada. Marca la base o usa los puntos iniciales del
+dibujo; autoriza, analiza y revisa cierres en Acciones observables. Las
+decisiones persistentes corresponden a los perfiles existentes de 50/265.
+Preparar, muestrear, ejecutar V4 y reproducir historial son operaciones distintas.
+
+**Propuesta R3 MVP15 r1, desactivada**. Solo el ensayo inyecta
+`experimental=True` en `attach`; ni CLI ni navegador lo habilitan. Con los
+recursos locales verificados del E2E V4, `SANVIC_EXPERIMENT=1` habilita el
+caso «mesa experimental» en `frontend/tests/studio.spec.ts`. Requiere
+PyAV también en el intérprete neuronal y frontend compilado. No descargar
+artefactos ni modificar el entorno de referencia.
+
+- `POST /studio/prepare` sin cuerpo, con la misma autorización de un uso,
+  revisión explícita y `X-Studio-Sample: full` (dibujos anteriores) o `camera`
+  (solo mesa del servidor). Mismo turno y límite de 60 s. La copia y los
+  derivados permanecen en el espacio temporal. `GET /studio/pulse-{digest}`
+  requiere la misma credencial reviewer y permiso activo. Un único JPEG de
+  progreso sustituido atómicamente cada cinco cuadros o al final del tramo;
+  sondeo a 350 ms, no reproducción de todos los cuadros. No se admiten
+  fotogramas del navegador. La previsualización canvas sigue siendo independiente.
+- Fuente finita: MP4 sintético producido en servidor, lectura bajo demanda a
+  25 Hz como máximo en cámara, un cuadro en vuelo, sin saltar observaciones
+  para recuperar tiempo. El reloj del material manda; si se retrasa el consumidor
+  se ralentiza la captura. PTS incorrecto, truncamiento o excedente invalidan
+  el análisis. Sin pausa ni reanudación que renueve el permiso. Tras una
+  interrupción se requiere nueva autorización y se empieza desde cero.
+- Reutilización del extractor dentro del trabajo. Anclaje inicial por tramo,
+  reinicios de asociación y productor como en el ensayo generado; sin unir
+  cierres entre segmentos ni modificar el perfil histórico. Se conservan
+  temporalmente los JPEG de un tramo (máximo 256), y para cada cierre
+  contrastado con `witnessed`, confirmación, caja y hasta 13 posiciones.
+  La revisión local de estos resultados no escribe en el historial o API r1:
+  no reutilizar los identificadores de 50/265. Falta acordar identidad de
+  sesión, revocación y recuperación para persistencia larga.
+
+### Diagnóstico generado, Mac M3 CPU
+
+Una ejecución por condición, procesos nuevos, PyAV 19.1.0, reloj de 40 ms,
+CPU con un hilo Torch. Tiempos en s, total del hijo con arranque y salida,
+sin navegador ni generación inicial. Medición previa al refuerzo de EOF y
+traza de trayectoria; no es una comparación de optimizaciones.
+
+| fuente | generar | carga extractor | decode BGR | asociación/flujo/movimiento | DINO | cabeza | total | FPS | RSS máx. MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 600 | 0,27 | 2,77 | 0,18 | 1,33 | 18,32 | 0,063 | 24,31 | 24,68 | 517,5 |
+| 1500 | 0,72 | 2,62 | 0,26 | 3,34 | 44,48 | 0,155 | 52,21 | 28,73 | 511,7 |
+| mesa 600 | 0,40 | 2,63 | 0,19 | 0,88 | 15,90 | 0,073 | 27,35 | 21,94 | 515,2 |
+
+Conteos de cierres por tramo: 10/10/3 y 10/10/10/9/10/8. Mesa:
+subida y depósito confirmados en índices 27 y 106, sin cierre lateral;
+76 ausencias desde la oclusión hasta el reinicio, subida final sin cierre
+observado. 12 calentamientos, 413 fondos, 67 levantar, 32 depositar.
+Latencia media captura→consumo local 32,6/23,0/31,3 ms por tramo, no
+latencia hasta pantalla. Sin pérdidas en el reloj generado. CPU usuario+sistema
+aproximada 22,37/51,17/19,85 s (incluye sondeo auxiliar); RSS instantánea
+del hijo desde ~3,5 s hasta pico muestreado aumentó ~17/0,3/0,05 MiB,
+sin concluir estabilidad prolongada. El muestreo de 25 cuadros por tramo no
+se cuenta como vídeo completo. No hay medida de eficacia real.
+
+Riesgo conocido: OpenCV y PyAV cargan libavdevice 61/63 en macOS. El control
+en intérprete separado solo con PyAV coincidió en 600/600 PTS y BGR de los
+mismos derivados sin aviso de clases duplicadas. El trabajador conjunto aún
+produce el aviso; queda aislar bibliotecas antes de promoción.
+
 Solo ejemplos generados. No habilita cámaras ni importación privada. Usa el
 backend, permisos, SQLite y consola existentes. Desde la raíz en macOS, con
 Python 3.12 y el entorno de [desarrollo](../SECURITY.md) y Node de `frontend/.nvmrc`:
@@ -261,6 +328,81 @@ Pendiente: concesión real por material, aislamiento y revocación, selección
 POSIX autorizada, auditoría y recuperación de residuos tras caída abrupta,
 navegación global y reanclaje por segmentos, cadena de origen y paridad del
 extractor completo. Sin TEST ni habilitación privada.
+
+## Preparación temporal de vídeos generados
+
+Con el entorno de desarrollo, PyAV 19.1.0, POSIX y la consola compilada, ejecuta desde la raíz en macOS
+
+```bash
+.venv/bin/python -m tools.studio --rehearse-import --open-local
+```
+
+En macOS también puedes abrir **Sanvic-Studio.command** desde la raíz.
+Usa `.venv/bin/python` o `SANVIC_PYTHON` y recompila si faltan los archivos
+de salida o el código de la consola es posterior. Requiere dependencias ya
+instaladas. No descarga modelos ni evita el inicio de sesión.
+En Linux omite `--open-local`. Elige **Revisión** y usa el archivo de acceso
+de la sesión. En **Analizar vídeo** abre **Preparar un vídeo largo**, elige
+un dibujo y autoriza una preparación. El cambio de vídeo borra la autorización.
+Al terminar, compara los índices y los tiempos del primero y último cuadro
+de cada tramo. Para 600 cuadros son 256 + 256 + 88, para 1500 son cinco
+tramos de 256 y uno de 220. A 25 Hz quedan fuera de evaluación 40 ms por
+unión y 40 ms de cola. Son tiempos de reproducción, sin etiquetas de acciones.
+
+El servidor crea los ejemplos al arrancar en la carpeta privada de sesión.
+La opción está apagada por defecto. El navegador recibe el catálogo con el
+rol reviewer. Solo solicita una huella del catálogo con finalidad fija y
+UUIDv4. El endpoint de preparación no recibe rutas, archivos ni pesos.
+La operación queda ligada al principal y al contenido, con vigencia máxima de
+60 s y límite de 1024 identificadores consumidos o cancelados por sesión de
+servidor. Al agotarlos, reinicia Studio. Retirar el permiso cancela el trabajo en curso.
+**Bloquear este vídeo** además impide prepararlo otra vez con ese usuario en
+el mismo servidor, incluso en otra pestaña. **Volver a habilitar vídeo**
+permite una autorización nueva. El servidor exige la revisión actual del
+permiso en ambos cambios y descarta solicitudes anteriores. Si otra pestaña
+ha cambiado los permisos, vuelve a iniciar sesión para actualizar el catálogo.
+Una nueva preparación requiere otra autorización. La sesión comparte el
+turno de procesamiento con los análisis y la recuperación.
+
+Una copia verificada alimenta un proceso local que contrasta los mapas, la
+geometría, los PTS y las huellas, manteniendo un derivado a la vez. El tamaño
+mostrado corresponde al MP4 del tramo mayor. El tiempo cubre la comprobación
+del hijo, sin arranque ni copia inicial. La respuesta contiene solo métricas
+y tiempos. Se eliminan los temporales antes de devolver resultados. Si falla
+la limpieza y persiste el directorio, se bloquean nuevas preparaciones hasta
+reiniciar. Los dos originales generados se conservan hasta cerrar la sesión
+del lanzador. No se escribe en el historial V4.
+
+El ensayo no concede acceso a material privado. No implementa todavía la
+autorización externa por titular y medio, auditoría persistente de permisos,
+admisión de fuentes reales ni NTFS.
+Se conserva la validación independiente de DEC-M-STUDIO-LOCAL r2.
+
+### Muestreo opcional y cámara simulada
+
+```bash
+./Sanvic-Studio.command --dino "$SANVIC_NEURAL_PYTHON" "$SANVIC_DINO_WEIGHTS"
+```
+
+El intérprete neuronal necesita también PyAV y las dependencias de Studio.
+Activa el muestreo antes de autorizar. Se decodifican los primeros 25 cuadros
+de cada tramo para la red (75/600 o 150/1500). DINOv2 compara descriptores
+normalizados de cuadros completos consecutivos y muestra la mayor distancia
+euclídea por tramo. Un cambio alto no acredita una acción. Si ya usas el
+lanzamiento de V4 con `--actions`, `--generated`, `--dino` y el adaptador
+local `visual_adapter.py`, añade `--rehearse-import`. En este caso se usa
+V4 con la base conocida del dibujo al inicio de cada tramo, reloj local,
+reinicio y fin de muestra independientes. Se comprueba cada decisión y se
+cuentan cuadros puntuados. Sin guardar eventos ni extrapolar al vídeo
+completo. Se mantiene el límite de 60 s incluso en equipos lentos.
+
+La cámara simulada genera un flujo de vídeo local desde un lienzo del
+navegador, a 25 Hz nominales. Se detiene al pulsar el botón, al salir de
+la vista o a los 60 s. No usa dispositivos ni se conecta a inferencia.
+
+Con PyAV, ejecutar `python -m pytest -q tests/test_studio_import.py`.
+Para la prueba de navegador, usar `SANVIC_IMPORT_REHEARSAL=1` al ejecutar
+Playwright con Studio compilado y el intérprete local en `SANVIC_PYTHON`.
 
 ## Caducidad de la sesión en el laboratorio generado
 

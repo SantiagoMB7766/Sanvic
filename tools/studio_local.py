@@ -12,7 +12,6 @@ import stat
 from tempfile import TemporaryDirectory
 import time
 
-import cv2
 import numpy as np
 
 from tools.action_annot_pts import derive, inspect_plan, probe
@@ -64,13 +63,15 @@ def verified_copy(work: Path, grant: DrawingGrant, principal: str, *, drawing: P
 
 
 def jpeg(image: np.ndarray) -> str:
+    import cv2
+
     ok, data = cv2.imencode(".jpg", image)
     if not ok:
         raise ValueError("JPEG unavailable")
     return base64.b64encode(data).decode("ascii")
 
 
-def generate(path: Path, count: int = 50) -> str:
+def generate(path: Path, count: int = 50, *, scene: bool = False) -> str:
     """New moving textured drawing. No media path from the browser."""
     import av
 
@@ -88,6 +89,9 @@ def generate(path: Path, count: int = 50) -> str:
             image = np.full((320, 180, 3), (92, 48, 23), np.uint8)
             y = 200 - 2*min(i % 50, 50-i % 50)
             image[y-40:y, 70:110] = patch
+            if scene:
+                from tools.studio_scene import tabletop
+                image = tabletop(i, patch)
             frame = av.VideoFrame.from_ndarray(image, format="bgr24")
             frame.pts, frame.time_base = i*24, unit
             media.mux(track.encode(frame))
@@ -163,6 +167,8 @@ def drawing_catalog(work: Path) -> dict[int, Drawing]:
     import av
 
     result = {}
+    import cv2
+
     for count in (50, 265):
         pictures, previews, sources = [], [], []
         dest = work / f"dibujo-{count}.mp4"

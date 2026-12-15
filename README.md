@@ -1,5 +1,11 @@
 # Sanvic
 
+Composición propuesta de #314–317 con #319 y la corrección de cadencia de #316,
+sobre main actualizado. EOF cuenta con revisión independiente y está integrado
+en la rama experimental; la composición requiere cotejo R3 antes de main.
+Studio permanece sin activar: host, token, supervisión, purga y reinicio
+conservan sus condiciones pendientes. No acredita eficacia ni criterios nuevos.
+
 [Recepción de revisiones de corpus](docs/REVIEW_INTAKE.md): cotejo offline de
 exports de imágenes, vinculación con originales y separación de dudas/omisiones.
 No adjudica ni acredita revisión humana independiente. C03–C05/T02–T04 siguen
@@ -7,6 +13,22 @@ pendientes; progreso oficial 8/25 (32 %), TEST cerrado.
 La cola exacta conserva diferencias de cajas aunque superen IoU y distingue
 dudas de ausencia. Los recibos externos registran confirmaciones humanas sin
 reescribir los exports ni adjudicar automáticamente referencias.
+
+Propuesta de corrección [EOF de MVP16](docs/decisions/MVP16.md): verificar
+acuse del decodificador antes de confirmar SQLite, incluido el terminal del
+último segmento. Delta integrado en la rama experimental tras cotejo R3; sin activación.
+
+[MVP16 · laboratorio sin activar](docs/MVP16.md): cotejo de composición,
+recuperación por segmentos, transporte aislado y revisión ciega. Siguiente
+paso: cotejo R3 independiente antes de conectar Studio.
+
+Studio ofrece una [demostración guiada y un prototipo R3](docs/STUDIO.md#mesa-mvp15).
+Con V4 local, usa «Iniciar demostración con IA» para el ejemplo de 50 cuadros.
+La inferencia completa de 600/1500 y la cámara IA se han ensayado en laboratorio;
+siguen fuera del lanzador. Próximo paso: cotejar el contrato de progreso,
+autorización y evidencia antes de activar la ruta experimental.
+
+Ensayo opcional de [preparación de vídeos largos](docs/STUDIO.md#preparación-temporal-de-vídeos-generados) para #280. En POSIX con PyAV, añade `--rehearse-import` al lanzador de Studio. Solo ejemplos generados de 24 y 60 segundos. En macOS abre `Sanvic-Studio.command` con las dependencias instaladas. Incluye bloqueo por vídeo, cámara simulada y muestreo neuronal opcional sin guardar alertas.
 
 Studio para #280, integrado en #311. El perfil V4 solo admite ejemplos generados. El cambio de perfil conserva el resultado anterior en el historial. La revisión distingue el total de las acciones filtradas. La recuperación comprueba la desconexión antes de enviar el primer evento. Al caducar la credencial, Studio cancela la inferencia local y deja de enviar cuadros. La admisión privada DEV sigue desactivada.
 
@@ -297,3 +319,4 @@ Para organizar el desarrollo en paralelo: [equipo y responsabilidades aprobadas]
 ## Privacidad y propiedad intelectual
 
 No publicar grabaciones de personas, credenciales, URL privadas, datos personales ni pesos privados. No implementar identificación biométrica, historiales personales entre cámaras o puntuaciones individuales de peligrosidad. Las futuras incidencias exigirán revisión humana. Los pesos públicos no se incluyen en el repositorio. La licencia del código propio de Sanvic sigue pendiente de acuerdo de socios; la de sus componentes externos no sustituye ese acuerdo.
+

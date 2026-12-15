@@ -5,7 +5,6 @@ The caller supplies the complete FFmpeg DISPLAYMATRIX in native integer order
 and records it with the original frame map. Unsupported transforms fail closed.
 """
 
-import cv2
 import numpy as np
 
 
@@ -63,6 +62,8 @@ def orient_bgr(frame: np.ndarray, matrix: tuple[int, ...]) -> np.ndarray:
     angle = rotation_ccw(matrix, width, height)
     if angle == 0:
         return frame.copy()
+    import cv2
+
     mode = {-90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180,
             90: cv2.ROTATE_90_COUNTERCLOCKWISE}[angle]
     return cv2.rotate(frame, mode)
