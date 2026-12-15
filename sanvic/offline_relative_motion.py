@@ -114,9 +114,8 @@ class RelativeMotion:
         e = radius/diagonal
         return _Pair(a, b, e, _bounds(_distance(a,b), 2*e), (width,height)), 'visible'
 
-    def update(self, ref: ObservationRef, detections: tuple[Detection, ...] | None, *,
-               width: int, height: int, scene_valid: bool,
-               center_error_px: float | None) -> MotionEvidence:
+    def _validate_observation(self, ref: ObservationRef, width: int, height: int,
+                              scene_valid: bool, center_error_px: float | None) -> None:
         if (type(ref) is not ObservationRef or type(scene_valid) is not bool
                 or any(type(v) is not int or not 1 <= v <= 16384 for v in (width,height))
                 or (center_error_px is not None and not _number(center_error_px, 0, hypot(width,height)))):
@@ -125,6 +124,12 @@ class RelativeMotion:
         if prev is not None and (ref.session_id != prev.session_id
                 or ref.frame_index <= prev.frame_index or ref.timestamp_ns < prev.timestamp_ns):
             raise ValueError('Mixed session or nonmonotonic observation')
+
+    def update(self, ref: ObservationRef, detections: tuple[Detection, ...] | None, *,
+               width: int, height: int, scene_valid: bool,
+               center_error_px: float | None) -> MotionEvidence:
+        self._validate_observation(ref, width, height, scene_valid, center_error_px)
+        prev = self._previous
         if not scene_valid or center_error_px is None or detections is None:
             reason = 'scene_invalid' if not scene_valid else (
                 'no_error_tolerance' if center_error_px is None else 'unobserved')
@@ -159,6 +164,10 @@ class RelativeMotion:
                       scene_valid: bool, center_error_px: float | None) -> MotionEvidence:
         """Use an explicitly supplied local detector once; retain no pixels or model."""
         height, width = bgr_frame_size(frame)
-        detections = detector.detect(frame) if scene_valid is True and center_error_px is not None else None
+        detections = None
+        if scene_valid is True and center_error_px is not None:
+            # Reject inadmissible observations before spending detector resources.
+            self._validate_observation(ref, width, height, scene_valid, center_error_px)
+            detections = detector.detect(frame)
         return self.update(ref, detections, width=width, height=height,
                            scene_valid=scene_valid, center_error_px=center_error_px)
