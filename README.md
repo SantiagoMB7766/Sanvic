@@ -1,10 +1,10 @@
 # Sanvic
 
-Composición propuesta de #314–317 con #319 y la corrección de cadencia de #316,
-sobre main actualizado. EOF cuenta con revisión independiente y está integrado
-en la rama experimental; la composición requiere cotejo R3 antes de main.
-Studio permanece sin activar: host, token, supervisión, purga y reinicio
-conservan sus condiciones pendientes. No acredita eficacia ni criterios nuevos.
+La composición #320 (incluidas cadencia y EOF) se integró en `96600a3`
+como laboratorio inactivo. [Trabajos generados de Studio](docs/STUDIO_JOBS.md):
+candidato R3 aislado para 600/1500 cuadros, DINOv2 y V4 CPU, pausa en EOF,
+recuperación y revisión local. Desactivado por defecto. Siguiente paso:
+cotejo independiente de custodia, supervisión, retirada y recuperación.
 
 [Recepción de revisiones de corpus](docs/REVIEW_INTAKE.md): cotejo offline de
 exports de imágenes, vinculación con originales y separación de dudas/omisiones.
@@ -14,13 +14,9 @@ La cola exacta conserva diferencias de cajas aunque superen IoU y distingue
 dudas de ausencia. Los recibos externos registran confirmaciones humanas sin
 reescribir los exports ni adjudicar automáticamente referencias.
 
-Propuesta de corrección [EOF de MVP16](docs/decisions/MVP16.md): verificar
-acuse del decodificador antes de confirmar SQLite, incluido el terminal del
-último segmento. Delta integrado en la rama experimental tras cotejo R3; sin activación.
-
-[MVP16 · laboratorio sin activar](docs/MVP16.md): cotejo de composición,
-recuperación por segmentos, transporte aislado y revisión ciega. Siguiente
-paso: cotejo R3 independiente antes de conectar Studio.
+[MVP16](docs/MVP16.md) y [EOF](docs/decisions/MVP16.md): transporte
+aislado, acuse antes de confirmar SQLite, terminal del último segmento
+y revisión ciega.
 
 Studio ofrece una [demostración guiada y un prototipo R3](docs/STUDIO.md#mesa-mvp15).
 Con V4 local, usa «Iniciar demostración con IA» para el ejemplo de 50 cuadros.

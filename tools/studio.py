@@ -2,7 +2,7 @@
 
 import argparse
 import asyncio
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 import json
 import os
 from pathlib import Path
@@ -116,20 +116,25 @@ async def generated_v4(dino: tuple[Path, Path], script: Path, base: str,
 def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
            dino: tuple[Path, Path] | None = None, example: tuple[Path, str] | None = None,
            v4: Path | None = None, writer: str | None = None, demo_events: list | None = None,
-           *, rehearse_import: bool = False, experimental: bool = False) -> None:
+           *, rehearse_import: bool = False, experimental: bool = False, generated_jobs: bool = False) -> None:
     auth = Authenticator(settings.credentials_path)
     available = inventory(models, root)
     workspace = settings.credentials_path.parent
+    if generated_jobs:
+        if rehearse_import or example or experimental:
+            raise ValueError("The isolated job host cannot load legacy media catalogs")
+        available.pop("AVI", None)
     examples = studio_import.catalog(workspace, tabletop=experimental) if rehearse_import else {}
     pulses = {}
     used_imports: set[tuple[str, str]] = set()
     revisions: dict[tuple[str, str], int] = {}
     active_sources: dict[tuple[str, str], asyncio.Event] = {}
     cleanup_failed = False
-    catalog = studio_local.drawing_catalog(workspace) if v4 and v4.name == "visual_adapter.py" else {}
-    drawing = catalog[50].previews[0] if catalog else studio_local.preview() if v4 else None
+    visual = v4 and v4.name == "visual_adapter.py"
+    catalog = studio_local.drawing_catalog(workspace) if visual and not generated_jobs else {}
+    drawing = catalog[50].previews[0] if catalog else studio_local.preview() if v4 and not generated_jobs else None
     extended = catalog[265].previews if catalog else None
-    model = studio_local.model_identity(v4) if catalog else None
+    model = studio_local.model_identity(v4) if visual else None
 
     def verify_drawing(data: dict, base: str) -> None:
         if catalog:
@@ -142,6 +147,21 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
         available["DINO-CPU"] = "Validar al ejecutar" if all(p.is_file() for p in dino) else "Ausente"
     idle = asyncio.Event()
     idle.set()
+    jobs = None
+    if generated_jobs:
+        if not (model and dino and writer and all(p.is_file() for p in dino)):
+            raise ValueError("Missing generated CPU resources")
+        from tools.studio_jobs import Jobs, verify_package
+        verify_package(v4)
+        jobs = Jobs(settings.db_path.parent / "jobs-r1", workspace, dino, v4, model, idle)
+        original = app.router.lifespan_context
+
+        @asynccontextmanager
+        async def lifespan(application):
+            async with original(application) as context, jobs.lifespan():
+                yield context
+
+        app.router.lifespan_context = lifespan
 
     running: dict[tuple[str, str], asyncio.Event] = {}
 
@@ -174,9 +194,30 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             raise HTTPException(401)
         if "read" not in PERMISSIONS[user.role]:
             raise HTTPException(403)
-        if (profile in ("cancel", "V4", "prepare", "disable", "restore") or profile.startswith(("revoke-", "resume-"))) != (request.method == "POST"):
+        if (profile in ("cancel", "V4", "prepare", "disable", "restore", "jobs") or profile.startswith(("revoke-", "resume-"))) != (request.method == "POST"):
             raise HTTPException(405)
-        enabled = bool(v4 and dino and writer and user.role == "reviewer")
+        enabled = bool(not jobs and v4 and dino and writer and user.role == "reviewer")
+        if profile == "jobs":
+            if not jobs or user.role != "reviewer":
+                raise HTTPException(403)
+            if request.headers.getlist("content-type") != ["application/json"]:
+                raise HTTPException(415)
+            body = bytearray()
+            async for chunk in request.stream():
+                if len(body) + len(chunk) > 512:
+                    raise HTTPException(413)
+                body.extend(chunk)
+            try:
+                return await jobs.command(json.loads(body), user.principal, token,
+                                          lambda: auth.authenticate(token) == user)
+            except PermissionError:
+                raise HTTPException(403) from None
+            except (BlockingIOError, sqlite3.IntegrityError):
+                raise HTTPException(409) from None
+            except ValueError:
+                raise HTTPException(422) from None
+            except (OSError, sqlite3.Error, RuntimeError):
+                raise HTTPException(503) from None
         if profile.startswith("pulse-"):
             source_key = (user.principal, profile[6:])
             if not experimental or not enabled or source_key not in pulses:
@@ -206,6 +247,8 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
 
         if profile == "models":
             result = {"profiles": available, "sample": example[1] if example else None}
+            if jobs and user.role == "reviewer":
+                result["jobs"] = True
             if examples and user.role == "reviewer":
                 result["imports"] = [
                     dict(entry.summary(), revision=revisions.get((user.principal, entry.digest), 0),
@@ -262,12 +305,12 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                                 profile=data["profile"], base=data["base"], sources=data["sources"],
                                 events=[e.model_dump() for e in events])
             raise HTTPException(404)
-        jobs = request.headers.getlist("x-studio-job")
-        job = jobs[0] if jobs else ""
+        job_headers = request.headers.getlist("x-studio-job")
+        job = job_headers[0] if job_headers else ""
         if (profile == "V4" or profile.startswith("resume-")) and not enabled:
             raise HTTPException(403)
-        if (jobs or profile in ("V4", "cancel", "prepare", "disable", "restore") or profile.startswith("resume-")) and (
-            len(jobs) != 1 or not re.fullmatch("[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}", job)
+        if (job_headers or profile in ("V4", "cancel", "prepare", "disable", "restore") or profile.startswith("resume-")) and (
+            len(job_headers) != 1 or not re.fullmatch("[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}", job)
         ):
             raise HTTPException(400)
         key = (user.principal, job)
@@ -519,7 +562,7 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
 
 def prepare(state: Path, work: Path, root: Path | None, actions: bool,
             dino: tuple[Path, Path] | None = None, example: bool = False, v4: Path | None = None,
-            *, rehearse_import: bool = False) -> FastAPI:
+            *, rehearse_import: bool = False, generated_jobs: bool = False) -> FastAPI:
     credentials = work / "credentials.json"
     tokens = json.loads(subprocess.check_output([
         sys.executable, "-m", "sanvic.backend", "provision", "--credentials", str(credentials),
@@ -548,7 +591,8 @@ def prepare(state: Path, work: Path, root: Path | None, actions: bool,
     app = create_app(settings)
     demo_events = []
     attach(app, settings, BASE / "models/public", root, dino, make_example(work) if example else None,
-           v4, tokens["writer"] if v4 else None, demo_events, rehearse_import=rehearse_import)
+           v4, tokens["writer"] if v4 else None, demo_events, rehearse_import=rehearse_import,
+           generated_jobs=generated_jobs)
     with TestClient(app, base_url="http://127.0.0.1") as api:
         headers = {"Authorization": "Bearer " + tokens.pop("writer"), "Content-Type": "application/json"}
         for event in synthetic_events(2, scenario_id="studio-independent"):
@@ -570,6 +614,7 @@ def prepare(state: Path, work: Path, root: Path | None, actions: bool,
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lab-generated-jobs", action="store_true", help="Isolated generated CPU jobs (R3)")
     parser.add_argument("--rehearse-import", action="store_true", help="Prepare generated long videos only")
     parser.add_argument("--open-local", action="store_true", help="Open browser and reveal access file on macOS")
     parser.add_argument("--generated", type=Path, help="Canonical generated #288 run directory")
@@ -579,6 +624,8 @@ def main() -> None:
     parser.add_argument("--dino", type=Path, nargs=2, metavar=("PYTHON", "WEIGHTS"),
                         help="Trusted local offline neural environment and pinned safetensors")
     args = parser.parse_args()
+    if args.lab_generated_jobs and (args.example or args.rehearse_import):
+        parser.error("El laboratorio usa un decodificador aislado y no admite catálogos heredados.")
     if os.name != "posix":
         parser.error("Se requiere un directorio privado POSIX.")
     os.umask(0o077)
@@ -592,7 +639,8 @@ def main() -> None:
         sock.bind(("127.0.0.1", 0))
         try:
             app = prepare(state, Path(work), args.generated, args.actions, args.dino, args.example,
-                          args.generated_v4_worker, rehearse_import=args.rehearse_import)
+                          args.generated_v4_worker, rehearse_import=args.rehearse_import,
+                          generated_jobs=args.lab_generated_jobs)
         except (ImportError, OSError, ValueError, subprocess.TimeoutExpired):
             parser.error("Comprueba los recursos generados y la composición opcional #285.")
         # Queue the first connection even if the browser opens before ASGI startup.

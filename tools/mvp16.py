@@ -101,13 +101,18 @@ def read(db, key, owner, pos):
     return part
 
 
-def review(db, key, owner, pos, event, verdict):
+def review(db, key, owner, pos, event, verdict, *, first_only=False):
     db.execute("BEGIN IMMEDIATE")
     with db:
         part = read(db, key, owner, pos)
         if (not part or type(event) is not int or not 0 <= event < len(part["events"])
                 or verdict not in ("confirm", "reject", "uncertain")):
             raise ValueError("Unknown event or verdict")
+        if first_only:
+            previous = db.execute("SELECT verdict FROM reviews WHERE job=? AND pos=? AND event=?",
+                                  (key, pos, event)).fetchone()
+            if previous and previous != (verdict,):
+                raise ValueError("Decision already recorded")
         db.execute("INSERT OR REPLACE INTO reviews VALUES(?,?,?,?)", (key, pos, event, verdict))
         check(db, key, owner)
 
@@ -125,21 +130,26 @@ def history(db, key, owner):
 
 def snapshot(db, key, owner, *, play=None):
     """Local generated-only view model. Reconstruct only the requested event window."""
-    parts, _ = history(db, key, owner)
+    parts, reviews = history(db, key, owner)
     video, _, count = check(db, key, owner)
     ready = [part for part in parts if part]
     events = [event for part in ready for event in part["events"]]
     view = dict(id=key[:12], source="generated", camera="off", permission="valid",
                 state="complete" if all(parts) else "paused", total=count,
                 processed=sum(len(p["clocks"]) for p in ready), lost=sum(p["lost"] for p in ready),
-                events=[{k: e[k] for k in ("action", "frame", "end")} for e in events])
+                events=[{k: e[k] for k in ("action", "frame", "end", "first") if k in e} for e in events])
+    decisions = {(pos, i): v for pos, i, v in reviews}
+    for event, verdict in zip(view["events"], (decisions.get((p["map"]["first"], i))
+            for p in ready for i in range(len(p["events"]))), strict=True):
+        event["verdict"] = verdict
     if play is not None:
         if type(play) is not int or not 0 <= play < len(events):
             raise ValueError("Invalid event")
         event = events[play]
+        import cv2
         from tools.studio_local import jpeg
         frames = []
-        with isolated(count) as (proc, stream):
+        with isolated(count, timeout=15) as (proc, stream):
             for mapping, pixels in stream:
                 pos = mapping["first"]
                 if not pos <= event["frame"] < pos+len(mapping["pts"]):
@@ -149,12 +159,18 @@ def snapshot(db, key, owner, *, play=None):
                 if video != mapping["original"] or mapping != ready[pos//256]["map"]:
                     raise ValueError("Playback identity mismatch")
                 for i, (_, image) in enumerate(pixels):
-                    if event["frame"]-12 <= pos+i <= event["end"]+12:
+                    if event.get("first", event["frame"])-12 <= pos+i <= event["end"]+12:
                         check(db, key, owner)
-                        picture = jpeg(image)
-                        if pos+i == event["frame"] and picture != event["image"]:
+                        if pos+i == event["frame"] and jpeg(image) != event["image"]:
                             raise ValueError("Confirmation mismatch")
-                        frames.append(dict(index=pos+i, pts=mapping["pts"][i], jpeg=picture, boxes=[]))
+                        # Verify the original first; Player projects the square onto a 640px viewBox.
+                        square = cv2.copyMakeBorder(image, 0, 0, 70, 70, cv2.BORDER_CONSTANT)
+                        frame = dict(index=pos+i, pts=mapping["pts"][i], jpeg=jpeg(square), boxes=[])
+                        if "timeline" in ready[pos//256]:
+                            frame.update(ready[pos//256]["timeline"][i])
+                        frames.append(frame)
+                if pixels.finish() != ready[pos//256]["transport"]:
+                    raise ValueError("Playback transport changed")
                 break
         view["playback"] = dict(frames=frames, count=len(frames), step=40, profile="V4",
                                 mode="Dibujo generado · segmento verificado")
@@ -162,12 +178,15 @@ def snapshot(db, key, owner, *, play=None):
     return view
 
 
-def run(db, key, owner, worker, pause=lambda: False, *, resume_revision=None, progress=None):
+def run(db, key, owner, worker, pause=lambda: False, *, resume_revision=None, progress=None,
+        permit=None, attempt_id=None):
     """Only pause at verified EOF. Interrupted partial windows are never reused."""
     video, recipe, n = check(db, key, owner)
     if worker.recipe != recipe:
         raise ValueError("Changed analysis")
-    attempt = str(uuid4())
+    attempt = attempt_id or str(uuid4())
+    if permit:
+        permit()
     db.execute("BEGIN IMMEDIATE")
     with db:
         history(db, key, owner)
@@ -180,6 +199,8 @@ def run(db, key, owner, worker, pause=lambda: False, *, resume_revision=None, pr
         db.execute("UPDATE jobs SET attempt=? WHERE id=?", (attempt, key))
 
     def authorize():
+        if permit:
+            permit()
         check(db, key, owner, attempt)
 
     with isolated(n) as (proc, stream):
