@@ -3,7 +3,7 @@ from hashlib import sha256
 
 import pytest
 
-from sanvic.action_demo import SYNTHETIC, deliver, fixture
+from sanvic.action_demo import deliver, fixture
 from sanvic.offline_action_evaluation import ReferenceAction
 from sanvic.offline_crossing_evaluation import Reference, Span, Trial
 from sanvic.temporal import Interval
