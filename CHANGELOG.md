@@ -1,7 +1,8 @@
 # Historial
 
 - #280 · Ensayo offline PROP-M-STUDIO-DEV r1 con dos pares fabricados,
-  retirada de acceso y reentrega sobre SQLite. Sin activar entrada DEV.
+  vínculo autenticado, rangos, retirada antes del commit y reentrega
+  sobre SQLite. Sin activar entrada DEV.
 
 - #280 · Studio evita anunciar la URL con JS o CSS vacío y muestra en la
   Terminal la etapa y el código de arranque mientras reintenta.

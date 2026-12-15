@@ -9,8 +9,9 @@ Con el paquete generado #288, `./Sanvic-Studio.command --demo` abre la demo
 revisable. En **Historial de acciones y revisiones → Solo pendientes** puedes
 ordenar el lote, abrir el cuadro y retomar un borrador de la misma sesión.
 
-[Ensayo aislado del adaptador histórico](docs/STUDIO_DEV.md): permisos de
-visualización y persistencia con vectores fabricados. No conectado a Studio.
+[Ensayo aislado del adaptador histórico](docs/STUDIO_DEV.md): procedencia
+autenticada, permisos por rango y retirada antes del commit con vectores
+fabricados. No conectado a Studio.
 
 La composición #320 (cadencia y EOF) se integró en `96600a3` y el laboratorio
 de [trabajos generados de Studio](docs/STUDIO_JOBS.md) #321 en `5c34323`.
