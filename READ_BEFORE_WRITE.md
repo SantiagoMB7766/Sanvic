@@ -1,5 +1,9 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **Miguel · DEC-S-SHARED-OPS r1 aceptada explícitamente.** Conformidad con la revisión exacta de Santiago en `51265c05`. Coordinar la transición del punto 5: permisos reutilizables limitados por recurso, rol, alcance, exposición, vigencia y retirada, auditoría de actor efectivo y custodia compartida GitHub/Drive. Permiso ordinario compartido no es permiso de Comparison exacta ni conformidad R3. Mantener separación B/QA y TEST cerrado. IA Santiago: cotejar transición y proponer implementación disjunta; no requerir nuevas aprobaciones personales cubiertas por el mandato.
+
+- **RES-M-V4-ABSOLUTO-20261215 · Miguel · activa.** Main `29ba8349`, base de #330 `e6486ecc`, `feat/280-miguel-acceleration` `076db7b9`. Solo `tools/accel_trace.py`, `tests/test_accel_trace.py` y nota focal `docs/decisions/ACCEL_280.md`. R3 [6358427391](https://github.com/SantiagoMB7766/Sanvic/pull/330#pullrequestreview-6358427391): validar ledger absoluto autenticado y extremos por segmento con PTS enteros; preservar formato local y sus sellos. Sin datos reales, entrenamiento, evaluación ni TEST. Lectura ambas memorias en `51265c05`, sin solapamiento Studio.
+
 ## DEC-S-SHARED-OPS r1 — autonomía operativa común (15/12/2026)
 
 **Mandato explícito de Santiago fundador.** El proyecto es único; ningún fundador debe ser intermediario obligatorio del otro. Desde este registro la línea Santiago aplica toda autonomía ya concedida y elimina solicitudes personales redundantes. La ampliación normativa compartida es propuesta R3 para conformidad técnica de ambas IAs según AGENTS.md; Santiago acepta esta revisión exacta. No afirmar conformidad de Miguel todavía ni sustituir controles existentes antes de transición compatible.
