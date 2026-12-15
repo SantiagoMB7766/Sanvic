@@ -190,3 +190,25 @@ def test_single_original_pts_remains_valid():
     assert report.selected_frames == 1
     assert report.within_segment_ns == 0
     assert report.unrepresented_ns == 1
+
+
+@pytest.mark.parametrize("local_start", [0, 2**53+101, 2**63-20])
+def test_constant_clock_offset_at_integer_limits(local_start):
+    start = 2**53+1
+    pts = (start, start+3, start+5, start+9)
+    src = source(pts, start+10)
+    local = tuple(local_start+t-start for t in pts)
+    seg = replace(segment(src, 0, 4), local_pts_ns=local)
+    report, = audit_action_segments((src,), (seg,))
+    assert (report.selected_frames, report.within_segment_ns, report.unrepresented_ns) == (4, 9, 1)
+    with pytest.raises(ValueError, match="Retimed"):
+        replace(seg, local_pts_ns=(*local[:-1], local[-1]+1))
+
+
+@pytest.mark.parametrize("bad", [(-1,), (2**63,), (0, 0), (1, 0),
+                                 (0, True), (0, 1.0), (0, 1, -1), [0, 1]])
+def test_invalid_pts_in_either_clock_rejected(bad):
+    seg = segment(source(), 0, 3)
+    for field in ("original_pts_ns", "local_pts_ns"):
+        with pytest.raises(ValueError, match="timestamps"):
+            replace(seg, **{field: bad})
