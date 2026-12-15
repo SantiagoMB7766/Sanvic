@@ -65,6 +65,22 @@ test('historial por teclado y diagnóstico del resultado seleccionado', async ({
 })
 
 const generated = process.env.SANVIC_GENERATED_ROOT
+test('copiar la incidencia de una solicitud de replay fallida', async ({ page, context }) => {
+  test.skip(!generated, 'Requiere el replay canónico generado de #288')
+  const home = mkdtempSync(join(tmpdir(), 'demo-'))
+  const app = await studio(page, home, generated)
+  try {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin })
+    await app.enter()
+    await page.route('**/studio/DINO?*', route => route.abort(), { times: 1 })
+    await page.getByText('Iniciar demo', { exact: true }).click()
+    await page.getByText('Copiar incidencia').click()
+    await expect(page.getByText('Incidencia copiada.')).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      'Sanvic Studio · demo generada · DINO · solicitud · error · 0 cuadros recibidos')
+  } finally { await app.stop(); rmSync(home, { recursive: true, force: true }) }
+})
+
 test('directo AVI: progreso visible, cambio de vista, cancelación y recarga sin dejar el servicio ocupado', async ({ page }) => {
   test.skip(!generated || process.env.SANVIC_IMPORT_REHEARSAL !== '1', 'Requiere PyAV y el AVI generado')
   const home = mkdtempSync(join(tmpdir(), 'demo-'))
