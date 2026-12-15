@@ -60,8 +60,10 @@ export function DemoHistory({ history, summaries, run, busy, show, clear, action
       </div>
     </details>
     {!busy && index >= 0 && <div className="sv-tools" role="group" aria-label="Navegar por los resultados">
-      <button disabled={index + 1 >= history.length} onClick={() => show(history[index + 1])}>Resultado anterior</button>
-      <button disabled={!index} onClick={() => show(history[index - 1])}>Resultado siguiente</button>
+      {history.length > 1 && <>
+        <button disabled={index + 1 >= history.length} onClick={() => show(history[index + 1])}>Resultado anterior</button>
+        <button disabled={!index} onClick={() => show(history[index - 1])}>Resultado siguiente</button>
+      </>}
       <button onClick={() => {
         if (list.current) list.current.open = true
         selected.current?.focus()
@@ -76,10 +78,12 @@ export function DemoDiagnostic({ run }: { run: DemoRun }) {
   const [message, report] = useState('')
   const first = run.frames[0]
   const last = run.frames[run.frames.length - 1]
+  const timing = `CPU medida ${run.cpu.toFixed(3)} s · carga ${run.load.toFixed(3)} s · inferencia ${run.inference.toFixed(3)} s · JPEG ${run.encoding.toFixed(3)} s`
+  if (!['Video', 'Trayectoria', 'AVI', 'DINO'].includes(run.profile)) return <p>{timing}</p>
   const text = [
     `Sanvic Studio · demo generada #${run.number} · ${run.profile} · ${run.date}`,
     `${run.count} cuadros · índices ${first.index}–${last.index} · PTS ${first.pts}–${last.pts} ns`,
-    `Servidor ${run.seconds.toFixed(3)} s · CPU ${run.cpu.toFixed(3)} s · carga ${run.load.toFixed(3)} s · inferencia ${run.inference.toFixed(3)} s · JPEG ${run.encoding.toFixed(3)} s`,
+    `Servidor ${run.seconds.toFixed(3)} s · ${timing}`,
   ].join('\n')
   async function copy() {
     try {

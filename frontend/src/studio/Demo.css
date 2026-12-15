@@ -20,3 +20,13 @@
 .sv-runs button[aria-pressed=true] { border-color: var(--blue); }
 .sv-diagnostic p { white-space: pre-line; font-variant-numeric: tabular-nums; }
 .sv-result { scroll-margin-block: 4rem; }
+.sv-feedback { scroll-margin-block: 2rem; }
+.sv-filters { padding: .9rem 1rem 0; margin-bottom: 1rem; }
+.sv-filters > p:last-child { padding-bottom: .85rem; }
+article:has(.sv-thumbnail) { scroll-margin-top: 1rem; }
+article:has(.sv-thumbnail) .detail-title { flex-wrap: wrap; }
+@media (max-width: 520px) {
+  .studio .sv-grid > * { min-width: 0; }
+  .studio .form-fields, .studio .form-fields label { min-width: 0; }
+  .studio .form-fields select { min-width: 0; width: 100%; }
+}

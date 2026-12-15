@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { spawn } from 'node:child_process'
-import { once } from 'node:events'
+import { EventEmitter, once } from 'node:events'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -8,9 +8,10 @@ import { createInterface } from 'node:readline'
 
 test.skip(process.platform === 'win32', 'Studio requiere directorio privado POSIX')
 
-async function studio(page: Page, home: string, generated?: string) {
+async function studio(page: Page, home: string, generated?: string, prepare = false) {
   const python = process.env.SANVIC_PYTHON ?? resolve('..', '.venv/bin/python')
-  const child = spawn(python, ['-m', 'tools.studio', ...(generated ? ['--actions', '--generated', generated] : [])],
+  const child = spawn(python, ['-m', 'tools.studio', ...(generated ? ['--actions', '--generated', generated] : []),
+    ...(prepare ? ['--rehearse-import'] : [])],
     { cwd: resolve('..'), env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'inherit'] })
   async function stop() {
     if (child.exitCode === null && child.signalCode === null) {
@@ -90,6 +91,34 @@ test('historial por teclado y diagnóstico del resultado seleccionado', async ({
 })
 
 const generated = process.env.SANVIC_GENERATED_ROOT
+test('directo AVI: progreso visible, cambio de vista, cancelación y recarga sin dejar el servicio ocupado', async ({ page }) => {
+  test.skip(!generated || process.env.SANVIC_IMPORT_REHEARSAL !== '1', 'Requiere PyAV y el AVI generado')
+  const home = mkdtempSync(join(tmpdir(), 'demo-'))
+  await page.setViewportSize({ width: 390, height: 844 })
+  const app = await studio(page, home, generated, true)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  try {
+    await app.enter()
+    await button('Otros perfiles de demo').click()
+    await page.getByLabel('Perfil de análisis').selectOption('AVI')
+    await button('Analizar').click()
+    await expect(page.getByText(/\/40 cuadros recibidos/)).toBeInViewport()
+    await expect(button('Cancelar')).toBeInViewport()
+    await button('Panel de control').click()
+    await button('Analizar vídeo').click()
+    await expect(page.getByRole('progressbar', { name: 'Procesamiento' })).toHaveAttribute('max', '40')
+    await button('Cancelar').click()
+    await expect(page.getByRole('alert')).toContainText('Lectura cancelada')
+    await button('Analizar').click()
+    await expect(page.getByText(/\/40 cuadros recibidos/)).toBeVisible()
+    await page.reload()
+    await app.enter()
+    await button('Iniciar demo').click()
+    await expect(page.getByText('PTS 9007199254740993 ns')).toBeVisible()
+    await expect(page.getByText(/Historial de esta pestaña · 1\/5/)).toBeVisible()
+  } finally { await app.stop(); rmSync(home, { recursive: true, force: true }) }
+})
+
 test('replay: confirmar desde el cuadro correcto y recuperar la decisión tras recarga y reinicio', async ({ page }) => {
   test.skip(!generated, 'Requiere el replay canónico generado de #288')
   const home = mkdtempSync(join(tmpdir(), 'demo-'))
@@ -170,19 +199,24 @@ test('evidencia: reabrir sin heredar revisión, descartar lecturas tardías y re
     await expect(page.getByRole('alert')).toContainText('caducado')
     await expect(review).toHaveCount(0)
     await expect(video).toHaveCount(0)
-    let release!: () => void
-    const deferred = new Promise<void>(resolve => { release = resolve })
+    const delay = new EventEmitter()
+    const pending = once(delay, 'pending')
+    const returned = once(delay, 'returned')
     await page.route('**/studio/event-*', async route => {
       const response = await route.fetch()
-      await deferred
+      delay.emit('pending')
+      await once(delay, 'release')
       await route.fulfill({ response })
+      delay.emit('returned')
     }, { times: 1 })
     await page.getByText('Reintentar evidencia').click()
+    await pending
     await expect(page.getByText('Recuperando cuadros…')).toBeVisible()
     await expect(review).toHaveCount(0)
     await page.getByText('Acción siguiente').click()
     await expect(page.getByText('PTS 9007200254740993 ns')).toBeVisible()
-    release()
+    delay.emit('release')
+    await returned
     await expect(video).toHaveCount(1)
     await expect(video).toHaveAttribute('alt', 'Fotograma generado 75')
     await expect(page.getByRole('article').last().getByText('Preparar decisión')).toBeVisible()
@@ -191,6 +225,18 @@ test('evidencia: reabrir sin heredar revisión, descartar lecturas tardías y re
       await expect(page.getByText('Ir a revisión')).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     }
+    await page.route('**/api/v1/action-alerts?*', async route => {
+      const response = await route.fetch()
+      const data = await response.json()
+      const [a, b] = data.items
+      const previous = a.admitted_at_ns
+      a.admitted_at_ns = b.admitted_at_ns
+      b.admitted_at_ns = previous
+      await route.fulfill({ response, json: data })
+    }, { times: 1 })
+    await page.getByText('Actualizar', { exact: true }).click()
+    await expect(first.getByText('PTS 9007200254740993 ns')).toBeVisible()
+    await expect(first.getByText('Acción anterior')).toBeDisabled()
     await page.route('**/api/v1/action-alerts?*', async route => {
       const response = await route.fetch()
       const data = await response.json()

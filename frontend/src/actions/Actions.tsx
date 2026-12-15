@@ -64,10 +64,12 @@ export function Actions({ client, mayReview, request, replay }: {
   }, [selection, data, loading, error])
   const index = items.findIndex(a => a.alert_id === selection)
   useEffect(() => {
-    if (index >= 0 && !loading && !error) {
+    if (index < 0 || loading || error) return
+    const frame = requestAnimationFrame(() => {
       article.current?.focus({ preventScroll: true })
       article.current?.scrollIntoView({ block: 'start' })
-    }
+    })
+    return () => cancelAnimationFrame(frame)
   }, [index, selection, loading, error])
   function counts(rows: typeof all) {
     const pending = rows.filter(a => a.state === 'pending_review').length
@@ -82,6 +84,7 @@ export function Actions({ client, mayReview, request, replay }: {
   }
   function go(page: number) {
     select(undefined)
+    setMessage('')
     change(page)
   }
   function reset() {
@@ -99,7 +102,7 @@ export function Actions({ client, mayReview, request, replay }: {
     {error && <Notice error>{error}</Notice>}
     {loading && <p role="status">Consultando acciones…</p>}
     {!loading && !error && data?.items.length === 0 && <Empty text="No hay acciones para mostrar." />}
-    {request && data && !loading && !error && <section className="studio panel" aria-label="Historial de acciones">
+    {request && data && !loading && !error && <section className="studio panel sv-filters" aria-label="Historial de acciones">
       <p>{next ? 'Lote parcial' : 'Total'} · {counts(all)}</p>
       <small>El recuento incluye todas las fuentes cargadas y puede incluir ejemplos de inicio y análisis anteriores. Filtra por fuente y modelo para comparar.</small>
       <div className="sv-tools" onChange={() => go(0)}>

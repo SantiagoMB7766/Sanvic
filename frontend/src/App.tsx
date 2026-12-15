@@ -125,7 +125,8 @@ export function App() {
       const combined = AbortSignal.any([signal, controller.signal])
       const jobs = profile === 'jobs'
       if (!jobs && !['models', 'disable', 'restore'].includes(profile) && !/^(event|thumb|history|drawing|revoke)-/.test(profile)) combined.addEventListener('abort', () => {
-        void fetch('/studio/cancel', { method: 'POST', headers, cache: 'no-store', credentials: 'omit', redirect: 'error' }).catch(() => undefined)
+        void fetch('/studio/cancel', { method: 'POST', headers, cache: 'no-store', credentials: 'omit',
+          redirect: 'error', keepalive: profile === 'AVI' }).catch(() => undefined)
       }, { once: true })
       const response = await fetch(jobs ? '/studio/jobs' : `/studio/${encodeURIComponent(profile)}?speed=${speed}`, {
         signal: combined, credentials: 'omit', redirect: 'error',
