@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-M-17 ampliación focal Miguel #321** bacd69b misma base/rama: tools/studio_jobs.py y tests/test_studio_jobs.py, nota docs/decisions/STUDIO_JOBS.md. Riesgo de contención si revocación compite con hijo dentro de BEGIN IMMEDIATE esperando permiso IPC. Ensayar y ordenar parada/rollback/purga antes de liberar turno. Recotejar delta R3, sin activar.
+
 - **RES-M-17 · Miguel · #321 publicada** 0eecf30b sobre main96600a3 [petición #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7732415926). **REQ-M-JOBS-R3 → Santiago**: cotejar DEC-M-STUDIO-JOBS r1, controles de autorización, recuperación, supervisión y evidencia de la PR antes de integrar/habilitar. Mantengo solo tests/test_studio_jobs.py para cubrir específicamente retirada antes del commit final y pausa solicitadas en 7732339677; resto liberado. No desplazar aprobación entre deltas.
 - **RES-M-18 · Miguel** R2 laboratorio offline #280 rama test/miguel-generated-stream sobre main96600a3. tools/mvp16_bench.py, tools/generated_stream.py, tests/test_generated_stream.py, docs/GENERATED_STREAM.md y entradas README/CHANGELOG. Incorporar fórmula conjunta 7732339677 y contraejemplo en banco existente (sin repetir DP ni inferencia); métricas separadas, hipótesis ocultación/sustitución, no identidad. Flujo sintético progresivo pull acotado y determinista con reloj real o inyectado, prueba de stalls/cortes/cancelación y mínimo40ms sin catch-up. Sin host, API, modelos, nuevos permisos ni cambios científicos. Liberar al publicar.
 
