@@ -103,3 +103,30 @@ def test_first_pair_ineligible(robust):
     result = fit(x, y, robust=robust)
     assert result.inliers == tuple(range(4))
     np.testing.assert_allclose(result.matrix, M, atol=1e-12)
+
+
+@pytest.mark.parametrize('case, expected, inliers', [
+    ('same', 'visual_fit', (0, 1, 2)),
+    ('tie', 'ambiguous_consensus', ()),
+    ('improved', 'visual_fit', (0, 1, 2, 3)),
+])
+def test_consensus_tie_and_stronger_replacement(monkeypatch, case, expected, inliers):
+    import sanvic.offline_similarity as module
+
+    calls = 0
+
+    def errors(x, y, matrix):
+        nonlocal calls
+        calls += 1
+        if len(x) < 5:  # Final refit, not a hypothesis.
+            return np.zeros(len(x))
+        if case != 'same' and calls == 2:
+            return np.array([0., 0., 2., 0., 2.])
+        if case == 'improved' and calls >= 3:
+            return np.array([0., 0., 0., 0., 2.])
+        return np.array([0., 0., 0., 2., 2.])
+
+    monkeypatch.setattr(module, '_errors', errors)
+    result = fit()
+    assert result.reason == expected
+    assert result.inliers == inliers
