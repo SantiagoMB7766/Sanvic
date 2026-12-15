@@ -36,3 +36,8 @@
 .sv-foot, .sv-track p { font-size: .76rem; margin-top: .5rem; }
 .sv-evidence { margin: .6rem 0; padding: .6rem; border-left: 3px solid #40cda1; background: #0e1626; font-size: .79rem; }
 @media (max-width: 1000px) { .sv-grid { grid-template-columns: minmax(0,1fr); } .workspace-body:has(.studio) { min-width: 0; } }
+.sv-import { margin-block: 1rem; }
+.sv-import label { display: flex; align-items: center; gap: .55rem; }
+.sv-import .sv-parts { display: flex; gap: 4px; max-width: 46rem; margin-top: .5rem; }
+.sv-import .sv-parts div { border-radius: .35rem; text-align: center; background: #20447c; color: #e2eeff; font-weight: 650; }
+.sv-import ol { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap: .4rem 1.8rem; padding-left: 1.5rem; font-variant-numeric: tabular-nums; }

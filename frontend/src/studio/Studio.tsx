@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { ImportPanel, type Example } from './ImportPanel'
 import { Player } from './Player'
 import { LibraryView } from './Evidence'
 import { collect } from './stream'
 import type { Run } from './stream'
 import './studio.css'
 
-type Props = { active: boolean; request: (profile: string, signal: AbortSignal, speed?: number, base?: string, source?: string) => Promise<Response> }
+type Props = { active: boolean; request: (profile: string, signal: AbortSignal, speed?: number, base?: string, source?: string, revision?: number, sample?: string) => Promise<Response> }
 
 function GeneratedFile({ select, sample, avi, drawings, choose }: { select: (signal: boolean) => void; sample?: string; avi: boolean; drawings?: Record<number,string>; choose: (count?: number) => void }) {
   const [message, show] = useState('')
@@ -92,6 +93,8 @@ function Preview({ active }: { active: boolean }) {
 }
 
 export function Studio({ active, request }: Props) {
+  const [examples, setExamples] = useState<Example[]>([])
+  const [preparing, setPreparing] = useState(false)
   const [models, setModels] = useState<Record<string, string>>({})
   const [sample, setSample] = useState<string>()
   const [drawing, setDrawing] = useState<string>()
@@ -123,6 +126,7 @@ export function Studio({ active, request }: Props) {
       if (controller.signal.aborted) return
       if (!data.profiles) throw new Error('Servicio de estudio no disponible')
       setModels(data.profiles)
+      setExamples(data.imports ?? [])
       setSample(data.sample)
       setDrawing(data.drawing)
       setDrawings(data.drawings)
@@ -142,6 +146,7 @@ export function Studio({ active, request }: Props) {
     if (current.current) return
     const task = new AbortController()
     current.current = task
+    view(undefined)
     progress(0)
     setBusy(true)
     report(`Procesando · ${profile}`)
@@ -153,7 +158,7 @@ export function Studio({ active, request }: Props) {
       summarize(previous => [{ id, profile: name, date, seconds, mode }, ...previous.slice(0, 19)])
       update(previous => [result, ...previous.slice(0,4)])
       view(result)
-      report('Análisis completado.')
+      report(`Análisis completado. ${result.mode} · ${result.count} cuadros`)
     } catch (e) {
       report(task.signal.aborted ? 'Cancelado. Puedes reiniciar desde el principio.' :
         e instanceof Error ? e.message : 'No se pudo completar el análisis.')
@@ -162,15 +167,28 @@ export function Studio({ active, request }: Props) {
   return <div hidden={!active} className="studio">
     <p className="eyebrow">Laboratorio local · demostración generada</p>
     <h1>Analizar vídeo</h1>
-    {!busy && (sample || models.AVI || models.DINO === 'Replay verificado') && <GeneratedFile sample={sample}
+    {!busy && drawing && <section className="panel">
+      <h2>Tu primera demostración</h2>
+      <p>1. Selecciona la base del objeto. 2. Autoriza el ensayo. 3. Revisa las predicciones en Acciones observables.</p>
+      <button className="button primary" disabled={preparing} onClick={() => {
+        prepare('V4'); expand(false); setBase(undefined); reanchor(undefined)
+        requestAnimationFrame(() => document.getElementById('sv-anchor')?.scrollIntoView({ block: 'center' }))
+      }}>Iniciar demostración con IA · 2 s de vídeo</button>
+    </section>}
+    {!drawing && examples.length > 0 && <p>V4 no disponible. Comprueba el adaptador y los pesos locales con el lanzador.</p>}
+    {active && examples.length > 0 && <ImportPanel key={profile} examples={examples} request={request}
+      busy={busy} onBusy={setPreparing} onRevision={(digest, revision) =>
+        setExamples(old => old.map(item => item.digest === digest ? { ...item, revision } : item))} />}
+    {!busy && !preparing && (sample || models.AVI || models.DINO === 'Replay verificado') && <GeneratedFile sample={sample}
       drawings={drawings} choose={count => {
         setBase(undefined); reanchor(undefined); authorize(false); expand(count === 265)
         prepare(count ? 'V4' : 'Video')
       }}
       avi={!!models.AVI || models.DINO === 'Replay verificado'}
       select={signal => prepare(signal ? (models['YOLOX-S'] === 'Verificado' ? 'YOLOX-S' : 'Video') : models.AVI ? 'AVI' : 'DINO')} />}
+    <h2>Laboratorio · perfiles y reproducciones</h2>
     <div className="sv-tools">
-      <select aria-label="Perfil de análisis" value={profile} disabled={busy} onChange={e => {
+      <select aria-label="Perfil de análisis" value={profile} disabled={busy || preparing} onChange={e => {
         prepare(e.target.value)
       }}>
         <option value="Video">Señal · sin inferencia</option>
@@ -183,17 +201,20 @@ export function Studio({ active, request }: Props) {
         {[1,2,4].map(v => <option value={v} key={v}>Fuente ×{v}</option>)}
       </select>}
       {busy ? <button onClick={() => current.current?.abort()}>Cancelar</button> :
-        <button className="button primary" disabled={profile === 'V4' && (!base || !allowed || (long && !second))} onClick={start}>
+        <button className="button primary" disabled={preparing || (profile === 'V4' && (!base || !allowed || (long && !second)))} onClick={start}>
           {profile === 'V4' ? 'Analizar y guardar cierres generados' : 'Analizar'}</button>}
       <span role="status">{status}</span>
       {busy && <progress aria-label="Procesamiento" max="100" value={percent || undefined} />}
     </div>
-    {profile === 'V4' && drawing && !busy && <section className="panel">
+    {profile === 'V4' && drawing && !busy && <section className="panel" id="sv-anchor">
       <h2>{long ? 'Dos segmentos · 256 + 9 cuadros · 10,60 s' : 'Primer cuadro · 50 cuadros a 25 Hz · 2 s'}</h2>
       {extended && <label><input type="checkbox" checked={long} onChange={e => {
         prepare(profile); expand(e.target.checked); setBase(undefined); reanchor(undefined); authorize(false)
       }} /> Ensayo largo con reanclaje</label>}
       <p>Pulsa el centro del borde inferior del cuadrado. Se usará la región de 24 × 24 encima del punto. Solo material generado.</p>
+      <button onClick={() => {
+        prepare(profile); setBase('90,200'); reanchor(long ? '90,188' : undefined)
+      }}>Usar puntos iniciales del dibujo generado</button>
       <div className="sv-tools">{(long && extended ? extended : [drawing]).map((src,i) => {
         const point = i ? second : base
         return <div key={i}><p>Segmento {i+1} · {i ? '10,24' : '0'} s · {point || 'Sin base'}</p>
@@ -220,9 +241,8 @@ export function Studio({ active, request }: Props) {
     {!run ? <div className="panel sv-empty"><h2>{history.length ? 'Selecciona un resultado del historial o inicia otro análisis' : 'Sin resultados en esta sesión'}</h2>
       <p>Elige la señal móvil para probar un detector o los símbolos para explorar predicciones temporales guardadas, si están disponibles.</p></div> :
       <>
-        {busy && <p>Se conserva el último resultado completo mientras termina el nuevo análisis.</p>}
         <Player key={run.id} run={run} active={active} reference={reference} />
-        <details open><summary>Monitor · {run.profile} · {run.count} cuadros · {run.seconds.toFixed(3)} s de servidor</summary>
+        <details><summary>Monitor · {run.profile} · {run.count} cuadros · {run.seconds.toFixed(3)} s de servidor</summary>
           {['YOLOX-S', 'NanoDet'].includes(run.profile.split('+')[0]) && <p>{run.frames.filter(f => f.boxes.length).length} cuadros con localización · {run.frames.reduce((n,f) => n + f.boxes.length,0)} cajas. No mide precisión.</p>}
           {run.profile.endsWith('+MobileNet') && <p>Control del dibujo (coseno ≥ 0,99): {run.frames.filter(f => f.reference?.label).length} referencias y {run.frames.filter(f => f.boxes.some(b => b.control?.label)).length} cuadros con recorte detectado aceptado. No valida categorías reales.</p>}
           {(run.profile.startsWith('DINO') || run.profile === 'V4') && <p>{run.frames.filter(f => f.result?.end_ns).length} cierres · {run.frames.filter(f => f.interrupted || f.eof || (f.result && !f.result.end_ns)).length} abstenciones del productor · {run.frames.filter(f => f.decision === 'warmup').length} cuadros de calentamiento. Sin exposición revisada acreditada.</p>}

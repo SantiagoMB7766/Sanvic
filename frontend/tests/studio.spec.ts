@@ -1,10 +1,55 @@
 import { expect, test } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
+
+test('mesa experimental · cancelar, recuperar turno y revisar evidencia V4', async ({ page }) => {
+  const { SANVIC_DRAWING_ADAPTER, SANVIC_GENERATED_ROOT, SANVIC_NEURAL_PYTHON, SANVIC_DINO_WEIGHTS } = process.env
+  test.skip(process.env.SANVIC_EXPERIMENT !== '1' || !SANVIC_DRAWING_ADAPTER, 'Solo ensayo local R3')
+  test.setTimeout(110000)
+  const home = mkdtempSync(join(tmpdir(), 'studio-table-'))
+  const child = spawn(process.env.SANVIC_PYTHON ?? resolve('..', '.venv/bin/python'), ['-c',
+    'from functools import partial; from tools import studio; studio.attach=partial(studio.attach,experimental=True); studio.main()',
+    '--rehearse-import', '--actions', '--generated', SANVIC_GENERATED_ROOT!, '--dino', SANVIC_NEURAL_PYTHON!,
+    SANVIC_DINO_WEIGHTS!, '--generated-v4-worker', SANVIC_DRAWING_ADAPTER!],
+  { cwd: resolve('..'), env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'inherit'] })
+  try {
+    const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
+    const access = (await lines.next()).value?.replace('Acceso local: ', '')
+    const url = (await lines.next()).value
+    if (!access || !url) throw Error('No arrancó Studio')
+    await page.goto(url)
+    await page.locator('input[accept=".json"]').setInputFiles(access)
+    await page.getByLabel('Vídeo de ensayo').selectOption('2')
+    for (const cancel of [true, false]) {
+      await page.getByLabel('Autorizar una preparación').check()
+      await page.getByText('Iniciar cámara IA').click()
+      await expect(page.getByAltText('Último cuadro procesado')).toBeVisible({ timeout: 15000 })
+      if (cancel) {
+        await page.getByText('Retirar permiso y cancelar').click()
+        await expect(page.getByText(/Permiso retirado/)).toBeVisible()
+        await expect.poll(() => readFileSync(access).length > 0 && !readdirSync(dirname(access))
+          .some(name => name.startsWith('tmp'))).toBe(true)
+      }
+    }
+    await expect(page.getByText(/Inferencia nueva V4 · 600/)).toBeVisible({ timeout: 60000 })
+    await expect(page.getByAltText('Evidencia de confirmación')).toBeVisible()
+    await page.getByRole('button', { name: 'Duda', exact: true }).click()
+    await expect(page.getByText(/Revisión temporal · 2/)).toBeVisible()
+    await page.getByLabel('Vídeo de ensayo').selectOption('0')
+    await expect(page.getByAltText('Evidencia de confirmación')).toHaveCount(0)
+  } finally {
+    if (child.exitCode === null) {
+      const done = once(child, 'exit')
+      child.kill('SIGINT')
+      await done
+    }
+    rmSync(home, { recursive: true, force: true })
+  }
+})
 
 test('V4 local opcional · reanclaje, evidencia y recuperación tras terminación', async ({ page }) => {
   const { SANVIC_DRAWING_ADAPTER, SANVIC_GENERATED_ROOT, SANVIC_NEURAL_PYTHON, SANVIC_DINO_WEIGHTS } = process.env
@@ -27,6 +72,10 @@ test('V4 local opcional · reanclaje, evidencia y recuperación tras terminació
         await page.goto(url)
         await page.locator('input[accept=".json"]').setInputFiles(access)
         if (first) {
+          await page.getByText('Iniciar demostración con IA · 2 s de vídeo').click()
+          await page.getByText('Usar puntos iniciales del dibujo generado').click()
+          await expect(page.getByText('Analizar y guardar cierres generados')).toBeDisabled()
+          await expect(page.getByLabel('Autorizar este ensayo')).not.toBeChecked()
           const denied = await page.request.post(new URL('/studio/V4', url).href, { headers: {
             Authorization: `Bearer ${JSON.parse(readFileSync(access, 'utf8')).reviewer}`,
             'X-Studio-Job': crypto.randomUUID(),
@@ -57,6 +106,7 @@ test('V4 local opcional · reanclaje, evidencia y recuperación tras terminació
           await submit.click()
           await expect(page.getByText('Análisis completado.')).toBeVisible({ timeout: 60000 })
           await expect(page.getByText(/Monitor · V4 · 265 cuadros/)).toBeVisible()
+          await page.getByText(/Monitor · V4 · 265 cuadros/).click()
           await expect(page.getByText(/^10 cierres · \d+ abstenciones del productor/)).toBeVisible()
         }
         await expect(page.getByText(/Historial local V4 · 1 análisis/)).toBeVisible()
@@ -173,6 +223,82 @@ test('estudio local: reproducción, límites, teclado e historial sin pesos', as
     await page.getByRole('button', { name: 'Acceder' }).click()
     await expect(page.getByText('Listo para analizar.')).toBeVisible()
     await expect(page.getByText('Historial de esta pestaña · 0/5')).toBeVisible()
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) {
+      const done = once(child, 'exit')
+      child.kill('SIGINT')
+      await done
+    }
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('preparación local con PyAV · permiso por vídeo, segmentos y retirada', async ({ page }) => {
+  test.skip(process.env.SANVIC_IMPORT_REHEARSAL !== '1' || process.platform === 'win32', 'Requiere PyAV local y POSIX')
+  test.setTimeout(120000)
+  const { SANVIC_NEURAL_PYTHON, SANVIC_DINO_WEIGHTS } = process.env
+  const neural = SANVIC_NEURAL_PYTHON && SANVIC_DINO_WEIGHTS ?
+    ['--dino', SANVIC_NEURAL_PYTHON, SANVIC_DINO_WEIGHTS] : []
+  const home = mkdtempSync(join(tmpdir(), 'studio-preparation-'))
+  const child = spawn(process.env.SANVIC_PYTHON ?? resolve('..', '.venv/bin/python'),
+    ['-m', 'tools.studio', '--rehearse-import', ...neural],
+    { cwd: resolve('..'), env: { ...process.env, HOME: home }, stdio: ['ignore', 'pipe', 'inherit'] })
+  try {
+    const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
+    const access = (await lines.next()).value?.replace('Acceso local: ', '')
+    const url = (await lines.next()).value
+    if (!access || !url) throw Error('No arrancó Studio')
+    await page.goto(url)
+    await page.locator('input[accept=".json"]').setInputFiles(access)
+    const approve = page.getByLabel('Autorizar una preparación')
+    const submit = page.getByRole('button', { name: 'Preparar segmentos' })
+    const select = page.getByLabel('Vídeo de ensayo')
+    await expect(submit).toBeDisabled()
+    await approve.check()
+    await select.selectOption('1')
+    await expect(approve).not.toBeChecked()
+    await expect(submit).toBeDisabled()
+    await approve.check()
+    const first = page.waitForRequest('**/studio/prepare?*')
+    await submit.click()
+    const request = await first
+    expect(request.postData()).toBeNull()
+    const cancel = page.waitForRequest('**/studio/cancel')
+    await page.getByText('Retirar permiso y cancelar').click()
+    expect((await cancel).headers()['x-studio-job']).toBe(request.headers()['x-studio-job'])
+    await expect(submit).toBeDisabled()
+    await select.selectOption('0')
+    await approve.check()
+    await submit.click()
+    await expect(page.getByText(/Preparación verificada · 600 cuadros · 3 segmentos/)).toBeVisible({ timeout: 20000 })
+    await expect(page.getByText(/Cuadros 512–599/)).toBeVisible()
+    await expect(approve).not.toBeChecked()
+    await expect(submit).toBeDisabled()
+    await page.getByText('Bloquear este vídeo').click()
+    await expect(approve).toBeDisabled()
+    await expect(page.getByText(/Cuadros 512–599/)).toHaveCount(0)
+    await select.selectOption('1')
+    await expect(approve).toBeEnabled()
+    await select.selectOption('0')
+    await page.getByText('Panel de control', { exact: true }).first().click()
+    await page.getByText('Analizar vídeo', { exact: true }).first().click()
+    await page.getByText('Volver a habilitar vídeo').click()
+    await expect(approve).toBeEnabled()
+    await expect(submit).toBeDisabled()
+    await page.getByText('Iniciar cámara simulada').click()
+    const preview = page.getByLabel('Movimiento simulado')
+    await expect.poll(() => preview.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(180)
+    const track = await preview.evaluateHandle((v: HTMLVideoElement) => (v.srcObject as MediaStream).getVideoTracks()[0])
+    await page.getByText('Detener simulación').click()
+    await expect.poll(() => track.evaluate(t => t.readyState)).toBe('ended')
+    if (neural.length) {
+      await page.getByLabel(/Analizar el primer segundo/).check()
+      await approve.check()
+      await page.getByText('Preparar y analizar muestras').click()
+      await expect(page.getByText(/DINOv2 · primeros 25 cuadros/)).toHaveCount(3, { timeout: 65000 })
+    }
+    await page.setViewportSize({ width: 390, height: 844 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   } finally {
     if (child.exitCode === null && child.signalCode === null) {
       const done = once(child, 'exit')

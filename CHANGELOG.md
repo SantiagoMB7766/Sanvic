@@ -1,10 +1,28 @@
 # Historial
 
+- Composición revisable de #314–317, cadencia corregida de #316 y EOF de
+  #319, preservando los blobs funcionales de origen y el progreso 32 %.
+  Sin activación; conserva controles de custodia y cotejo R3 pendientes.
+
 - Recepción diagnóstica de revisiones de imágenes: comprobar vinculación con
   originales, decisiones y cierres, y reutilizar el cotejo sin convertir dudas
   en negativos ni propuestas de IA en referencias humanas.
   Cola exacta de diferencias y recibos de confirmación humana ligados a los
   bytes originales; preservan dudas, multiplicidad de cajas y metadatos previos.
+
+- Propuesta R3 EOF: acuse del hijo por segmento antes de persistir, terminal
+  validado antes del último commit, rechazo de checkpoints sin acuse y retry
+  del tramo pendiente. Sin activación; requiere cotejo independiente.
+
+- MVP16 experimental: diario y recuperación por costuras, PyAV separado
+  para dibujos verticales, visor desmontado, hojas ciegas y bancos sintéticos.
+
+- Studio: inicio guiado y puntos iniciales opcionales en el dibujo V4. Prototipo
+  aislado de análisis integral y cámara de mesa sintética, con revisión efímera.
+
+- Studio permite bloquear y rehabilitar cada ejemplo por usuario, muestrear un segundo por segmento con el modelo local y probar una cámara simulada. Nuevo lanzador POSIX Sanvic-Studio.command.
+
+- Studio incorpora un ensayo opcional de preparación local con permiso por vídeo, cancelación, comprobación del reloj por segmentos y limpieza temporal. Sin entrada privada.
 
 - Studio comprueba la vigencia de la credencial al adquirir el turno, durante la inferencia y antes de emitir cada cuadro. La caducidad interrumpe el proceso de V4 o DINO-CPU y libera el turno.
 
@@ -182,3 +200,4 @@ Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificaci
 - Documentación de TFG, seguridad y coordinación; pruebas y CI.
 - Protocolo de colaboración autónoma: integración propia tras CI, reserva de tareas y comprobación de conflictos.
 - Sin redes neuronales ni validación de incidentes reales.
+
