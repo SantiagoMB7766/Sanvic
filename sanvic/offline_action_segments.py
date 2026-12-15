@@ -25,10 +25,13 @@ def _digest(value: str) -> bool:
 
 
 def _times(values: tuple[int, ...]) -> None:
-    if (type(values) is not tuple or not 1 <= len(values) <= MAX_FRAMES
-            or any(type(t) is not int or not 0 <= t <= MAX_NS for t in values)
-            or any(a >= b for a, b in zip(values, values[1:]))):
+    if type(values) is not tuple or not 1 <= len(values) <= MAX_FRAMES:
         raise ValueError("Invalid original-clock timestamps")
+    previous = -1
+    for t in values:
+        if type(t) is not int or not previous < t <= MAX_NS:
+            raise ValueError("Invalid original-clock timestamps")
+        previous = t
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,9 +81,11 @@ class SegmentMap:
             raise ValueError("Invalid segment identity")
         _times(self.original_pts_ns)
         _times(self.local_pts_ns)
+        # Both clocks contain validated integers: their exact offset must
+        # remain constant, even when either origin exceeds float precision.
+        offset = self.original_pts_ns[0] - self.local_pts_ns[0]
         if (len(self.original_pts_ns) != len(self.local_pts_ns)
-                or any(a-self.original_pts_ns[0] != b-self.local_pts_ns[0]
-                       for a, b in zip(self.original_pts_ns, self.local_pts_ns))):
+                or any(a-b != offset for a, b in zip(self.original_pts_ns, self.local_pts_ns))):
             raise ValueError("Retimed or incompatible segment")
 
 
@@ -129,6 +134,7 @@ def audit_action_segments(
     """
     sources: dict[str, OriginalTimeline] = {}
     owners: dict[tuple[str, str], str] = {}
+    session_groups: dict[str, str] = {}
     frame_budget = 0
     for source in originals:
         if type(source) is not OriginalTimeline or source.sha256 in sources:
@@ -139,6 +145,8 @@ def audit_action_segments(
         for kind, value in (("session", source.session), ("group", source.group)):
             if owners.setdefault((kind, value), source.split) != source.split:
                 raise ValueError("Related sources cross partitions")
+        if session_groups.setdefault(source.session, source.group) != source.group:
+            raise ValueError("Same session declared in different groups")
         sources[source.sha256] = source
     if not sources:
         raise ValueError("Original timeline required")

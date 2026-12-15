@@ -4,6 +4,19 @@
   de una referencia DEV congelada. Distingue reloj nativo, PTS de mapas,
   costuras, censura y ausencia de huellas sin ejecutar modelos.
 
+- #280 · Studio evita anunciar la URL con JS o CSS vacío y muestra en la
+  Terminal la etapa y el código de arranque mientras reintenta.
+
+- #280 · Filtro rápido de pendientes, orden del lote y borrador en memoria
+  por acción y revisión. Verificación tras corte del envío y conflicto visible.
+
+- #280 · Atajo `--demo` y diagnóstico separado del intento fallido.
+
+- #280 · Studio: arranque básico sin PyAV, demo rápida, progreso en cuadros,
+  recuperación de consultas y cancelación del AVI al recargar. Historial de
+  pestaña numerado y diagnóstico copiable. Acceso por cierre al replay,
+  filtros de acción y revisión, y confirmación visual nueva al reabrir el visor.
+
 - #280 · Laboratorio #321 de trabajos locales generados en Studio, aislado y apagado
   por defecto. Supervisión, reinicio dentro de la concesión, revisión humana,
   trayectoria y marcas temporales en evidencia verificada. Sin cambios de modelo.
@@ -12,6 +25,9 @@
   contador de retrasos y cortes explícitos. Banco de oclusión: cruces,
   distractores y rechazo de pares posición/velocidad imposibles, sin tomar
   decisiones de identidad ni cambiar V4.
+
+- #280 · Studio espera la salud del servicio y el build servido en su propio
+  puerto antes de abrir el navegador; reintenta sin duplicar la instancia.
 
 - Composición revisable de #314–317, cadencia corregida de #316 y EOF de
   #319, preservando los blobs funcionales de origen y el progreso 32 %.

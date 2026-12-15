@@ -1,13 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ImportPanel, type Example } from './ImportPanel'
 import { Player } from './Player'
 import { Mvp16 } from '../Mvp16'
 import { LibraryView } from './Evidence'
 import { collect } from './stream'
-import type { Run } from './stream'
+import { DemoHistory, DemoDiagnostic, Diagnostic, ReplayLinks, type DemoRun, type ReplayTarget, type Summary } from './DemoHistory'
+import { DemoStart, DemoStatus } from './DemoStart'
+import { Notice } from '../ui/components'
 import './studio.css'
 
-type Props = { active: boolean; request: (profile: string, signal: AbortSignal, speed?: number, base?: string, source?: string, revision?: number, sample?: string) => Promise<Response> }
+type Props = {
+  active: boolean
+  actions?: (target?: ReplayTarget) => void
+  request: (profile: string, signal: AbortSignal, speed?: number, base?: string, source?: string, revision?: number, sample?: string) => Promise<Response>
+}
 
 function GeneratedFile({ select, sample, avi, drawings, choose }: { select: (signal: boolean) => void; sample?: string; avi: boolean; drawings?: Record<number,string>; choose: (count?: number) => void }) {
   const [message, show] = useState('')
@@ -93,7 +99,7 @@ function Preview({ active }: { active: boolean }) {
   </section>
 }
 
-export function Studio({ active, request }: Props) {
+export function Studio({ active, request, actions }: Props) {
   const [examples, setExamples] = useState<Example[]>([])
   const [preparing, setPreparing] = useState(false)
   const [models, setModels] = useState<Record<string, string>>({})
@@ -108,12 +114,18 @@ export function Studio({ active, request }: Props) {
   const [allowed, authorize] = useState(false)
   const [profile, select] = useState('Video')
   const [speed, setSpeed] = useState(1)
-  const [history, update] = useState<Run[]>([])
-  const [summaries, summarize] = useState<Pick<Run, 'id' | 'profile' | 'date' | 'seconds' | 'mode'>[]>([])
-  const [run, view] = useState<Run>()
+  const [history, update] = useState<DemoRun[]>([])
+  const [summaries, summarize] = useState<Summary[]>([])
+  const [run, view] = useState<DemoRun>()
+  const sequence = useRef(0)
   const [busy, setBusy] = useState(false)
-  const [percent, progress] = useState(0)
-  const [status, report] = useState('Consultando recursos…')
+  const [frames, progress] = useState<{ received: number; total: number }>()
+  const [status, report] = useState('')
+  const [failure, fail] = useState('')
+  const [incident, setIncident] = useState('')
+  const [resources, setResources] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const ready = resources === 'ready'
+  const resultHeading = useRef<HTMLHeadingElement>(null)
   const current = useRef<AbortController | null>(null)
   const reference = useMemo(() => {
     if (!run || !['YOLOX-S', 'NanoDet'].includes(run.profile)) return
@@ -123,9 +135,11 @@ export function Studio({ active, request }: Props) {
         f.index === run.frames[n].index && f.pts === run.frames[n].pts && f.jpeg === run.frames[n].jpeg))
   }, [run, history])
   useEffect(() => {
+    if (!active || resources !== 'loading') return
     const controller = new AbortController()
-    request('models', controller.signal).then(r => r.json()).then(data => {
-      if (controller.signal.aborted) return
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)])
+    request('models', signal).then(r => r.json()).then(data => {
+      signal.throwIfAborted()
       if (!data.profiles) throw new Error('Servicio de estudio no disponible')
       setModels(data.profiles)
       setJobs(data.jobs === true)
@@ -135,41 +149,108 @@ export function Studio({ active, request }: Props) {
       setDrawings(data.drawings)
       previews(data.extended)
       if (data.profiles['YOLOX-S'] === 'Verificado') select('YOLOX-S')
+      setResources('ready')
       report('Listo para analizar.')
-    }).catch(() => { if (!controller.signal.aborted) report('Inicia tools.studio y usa su URL local.') })
-    return () => { controller.abort(); current.current?.abort() }
-  }, [request])
+    }).catch(() => { if (!controller.signal.aborted) setResources('failed') })
+    return () => controller.abort()
+  }, [request, active, resources])
+  useEffect(() => () => current.current?.abort(), [request])
   function prepare(next: string) {
     authorize(false)
     select(next)
     view(undefined)
+    fail('')
     report('Listo para analizar.')
   }
-  async function start() {
-    if (current.current) return
+  function focusResult() {
+    resultHeading.current?.focus({ preventScroll: true })
+    resultHeading.current?.scrollIntoView({ block: 'start' })
+  }
+  // A queued animation frame can run before React commits the new heading.
+  useLayoutEffect(() => {
+    if (run) focusResult()
+  }, [run])
+  function showResult(result: DemoRun) {
+    if (result === run) focusResult()
+    view(result)
+    fail('')
+  }
+  function clearHistory() {
+    update([]); summarize([]); view(undefined); fail(''); report('Listo para analizar.')
+  }
+  async function start(target = profile) {
+    if (!ready || current.current || preparing) return
     const task = new AbortController()
     current.current = task
-    view(undefined)
-    progress(0)
+    select(target)
+    if (target === 'V4' || run?.profile === 'V4') view(undefined)
+    progress(undefined)
+    fail('')
     setBusy(true)
-    report(`Procesando · ${profile}`)
+    report(`Procesando · ${target}`)
+    // The local worker can spend up to 60 s starting. Bound a stalled stream,
+    // not the total duration, and never retry an analysis automatically.
+    let stalled = false
+    let stage = 'solicitud'
+    let observed = 0
+    const timeout = () => { stalled = true; task.abort() }
+    let timer = window.setTimeout(timeout, 75000)
+    // A reload can leave the paced reader occupying the service until EOF.
+    // Abort only this request, via its existing job-scoped cancellation.
+    const leavePage = () => task.abort()
+    if (target === 'AVI') window.addEventListener('pagehide', leavePage)
     try {
-      const response = await request(profile, task.signal, speed, long ? `${base};${second}` : base, drawings?.[long ? 265 : 50])
-      const result = await collect(response, profile, (n,total) => progress(100*n/total))
+      const response = await request(target, task.signal, speed, long ? `${base};${second}` : base, drawings?.[long ? 265 : 50])
+      stage = 'lectura'
+      const result = await collect(response, target, (received, total) => {
+        observed = received
+        window.clearTimeout(timer)
+        timer = window.setTimeout(timeout, 75000)
+        progress({ received, total })
+      })
       task.signal.throwIfAborted()
       const { id, profile: name, date, seconds, mode } = result
-      summarize(previous => [{ id, profile: name, date, seconds, mode }, ...previous.slice(0, 19)])
-      update(previous => [result, ...previous.slice(0,4)])
-      view(result)
+      const number = ++sequence.current
+      const entry = { ...result, number }
+      summarize(previous => [{ id, profile: name, date, seconds, mode, number }, ...previous.slice(0, 19)])
+      update(previous => [entry, ...previous.slice(0,4)])
+      showResult(entry)
       report(`Análisis completado. ${result.mode} · ${result.count} cuadros`)
     } catch (e) {
-      report(task.signal.aborted ? 'Cancelado. Puedes reiniciar desde el principio.' :
-        e instanceof Error ? e.message : 'No se pudo completar el análisis.')
-    } finally { current.current = null; setBase(undefined); reanchor(undefined); authorize(false); setBusy(false) }
+      report('')
+      // Never interpolate a response, URL, exception or user-supplied profile.
+      const mode = ['Video', 'Trayectoria', 'AVI', 'DINO'].includes(target) ? target : 'otro perfil'
+      const code = stalled ? 'espera agotada' : task.signal.aborted ? 'cancelación' : 'error'
+      setIncident(`Sanvic Studio · demo generada · ${mode} · ${stage} · ${code} · ${observed} cuadros recibidos`)
+      fail(stalled ? 'Sin respuesta durante 75 s. Se interrumpió la espera.' :
+        task.signal.aborted ? 'Lectura cancelada. Puedes iniciar otro análisis.' :
+        e instanceof Error && !(e instanceof TypeError || e instanceof DOMException || e instanceof SyntaxError)
+          ? e.message : 'No se pudo leer el análisis. Comprueba el servicio local.')
+    } finally {
+      window.clearTimeout(timer)
+      window.removeEventListener('pagehide', leavePage)
+      current.current = null; setBase(undefined); reanchor(undefined); authorize(false); setBusy(false)
+    }
   }
+  const quick = !drawing && !jobs
+  const feedback = <>
+    <DemoStatus busy={busy} status={status} frames={frames} failure={failure} cancel={() => current.current?.abort()} />
+    {failure && <Diagnostic text={incident} title="Copiar incidencia" success="Incidencia copiada." />}
+  </>
   return <div hidden={!active} className="studio">
     <p className="eyebrow">Laboratorio local · demostración generada</p>
     <h1>Analizar vídeo</h1>
+    {!ready && (resources === 'failed' ? <Notice error>
+      <span>No se pudieron consultar los recursos. Si reiniciaste Studio, abre la nueva URL.
+        {' '}<button onClick={() => setResources('loading')}>Reintentar consulta</button></span>
+    </Notice> : <p role="status">Consultando recursos…</p>)}
+    {ready && quick && <DemoStart replay={models.DINO === 'Replay verificado'} disabled={busy || preparing}
+      start={start}>{feedback}
+      {actions && !busy && <button onClick={() => actions()}>Historial de acciones y revisiones</button>}
+      {!busy && examples.length > 0 && <button disabled={preparing} onClick={() => document.getElementById('sv-profile')?.focus()}>
+        Otros perfiles de demo
+      </button>}
+    </DemoStart>}
     {active && jobs && <Mvp16 request={request} blocked={busy || preparing} />}
     {!busy && drawing && <section className="panel">
       <h2>Tu primera demostración</h2>
@@ -192,23 +273,24 @@ export function Studio({ active, request }: Props) {
       select={signal => prepare(signal ? (models['YOLOX-S'] === 'Verificado' ? 'YOLOX-S' : 'Video') : models.AVI ? 'AVI' : 'DINO')} />}
     <h2>Laboratorio · perfiles y reproducciones</h2>
     <div className="sv-tools">
-      <select aria-label="Perfil de análisis" value={profile} disabled={busy || preparing} onChange={e => {
+      <select id="sv-profile" aria-label="Perfil de análisis" value={profile} disabled={!ready || busy || preparing} onChange={e => {
         prepare(e.target.value)
       }}>
         <option value="Video">Señal · sin inferencia</option>
         <option value="Trayectoria">Dibujo original · asociación geométrica</option>
-        {Object.entries(models).map(([name,state]) => <option key={name} value={name}
-          disabled={!['Verificado','Replay verificado','Validar al ejecutar'].includes(state)}>
+        {Object.entries(models).filter(([,state]) => ['Verificado','Replay verificado','Validar al ejecutar'].includes(state))
+          .map(([name,state]) => <option key={name} value={name}>
           {name === 'V4' ? 'V4 · dibujo nuevo con anclaje manual' : name === 'AVI' ? 'AVI · directo simulado' : name === 'DINO' ? 'Símbolos · replay DINOv2' : name === 'DINO-CPU' ? 'Símbolos · ejecutar DINOv2' : `Señal · ${name} CPU`} · {state}</option>)}
       </select>
       {profile === 'AVI' && <select aria-label="Reloj simulado" value={speed} disabled={busy} onChange={e => { prepare(profile); setSpeed(+e.target.value) }}>
         {[1,2,4].map(v => <option value={v} key={v}>Fuente ×{v}</option>)}
       </select>}
-      {busy ? <button onClick={() => current.current?.abort()}>Cancelar</button> :
-        <button className="button primary" disabled={preparing || (profile === 'V4' && (!base || !allowed || (long && !second)))} onClick={start}>
+      {!busy &&
+        <button className="button primary" disabled={!ready || preparing || (profile === 'V4' && (!base || !allowed || (long && !second)))} onClick={e => {
+          if (e.detail < 2) void start()
+        }}>
           {profile === 'V4' ? 'Analizar y guardar cierres generados' : 'Analizar'}</button>}
-      <span role="status">{status}</span>
-      {busy && <progress aria-label="Procesamiento" max="100" value={percent || undefined} />}
+      {!quick && feedback}
     </div>
     {profile === 'V4' && drawing && !busy && <section className="panel" id="sv-anchor">
       <h2>{long ? 'Dos segmentos · 256 + 9 cuadros · 10,60 s' : 'Primer cuadro · 50 cuadros a 25 Hz · 2 s'}</h2>
@@ -239,28 +321,24 @@ export function Studio({ active, request }: Props) {
         Autorizar este ensayo y conservar localmente los cuadros generados y sus resultados</label>
       <p>{!base ? 'Falta seleccionar la base.' : long && !second ? 'Selecciona también la base del segundo segmento.' : `Base ${base}. Autoriza el ensayo para continuar.`} Los cierres se revisan en Acciones observables. Cancelar no borra cierres ya enviados.</p>
     </section>}
-    {drawing && active && !busy && <LibraryView request={request} clear={() => {
-      update([]); summarize([]); view(undefined); report('Listo para analizar.')
-    }} />}
-    {!run ? <div className="panel sv-empty"><h2>{history.length ? 'Selecciona un resultado del historial o inicia otro análisis' : 'Sin resultados en esta sesión'}</h2>
-      <p>Elige la señal móvil para probar un detector o los símbolos para explorar predicciones temporales guardadas, si están disponibles.</p></div> :
+    {drawing && active && !busy && <LibraryView request={request} clear={clearHistory} />}
+    <DemoHistory history={history} summaries={summaries} run={busy ? undefined : run} busy={busy} clear={clearHistory} actions={actions}
+      show={item => { showResult(item); report(`Historial · #${item.number} · ${item.profile}`) }} />
+    {ready && !busy && (!run ? <div className="panel sv-empty"><h2>{history.length ? 'Selecciona un resultado del historial o inicia otro análisis' : 'Sin resultados en esta sesión'}</h2>
+      <p>La señal permite recorrer los cuadros. El dibujo muestra una trayectoria geométrica. Ninguno genera alertas para revisar.</p></div> :
       <>
-        <Player key={run.id} run={run} active={active} reference={reference} />
-        <details><summary>Monitor · {run.profile} · {run.count} cuadros · {run.seconds.toFixed(3)} s de servidor</summary>
+        <h2 tabIndex={-1} ref={resultHeading} className="sv-result">{failure ? 'Resultado anterior' : 'Resultado'} #{run.number} · {run.profile} · {run.date}</h2>
+        <ReplayLinks run={run} actions={actions} />
+        {['Video', 'Trayectoria', 'AVI'].includes(run.profile) && <p>Sin alertas de revisión en este perfil.</p>}
+        <details><summary>Monitor · {run.profile} · {run.count} cuadros · {run.seconds.toFixed(3)} s de servidor · Diagnóstico</summary>
+          <DemoDiagnostic key={run.id} run={run} />
           {['YOLOX-S', 'NanoDet'].includes(run.profile.split('+')[0]) && <p>{run.frames.filter(f => f.boxes.length).length} cuadros con localización · {run.frames.reduce((n,f) => n + f.boxes.length,0)} cajas. No mide precisión.</p>}
           {run.profile.endsWith('+MobileNet') && <p>Control del dibujo (coseno ≥ 0,99): {run.frames.filter(f => f.reference?.label).length} referencias y {run.frames.filter(f => f.boxes.some(b => b.control?.label)).length} cuadros con recorte detectado aceptado. No valida categorías reales.</p>}
           {(run.profile.startsWith('DINO') || run.profile === 'V4') && <p>{run.frames.filter(f => f.result?.end_ns).length} cierres · {run.frames.filter(f => f.interrupted || f.eof || (f.result && !f.result.end_ns)).length} abstenciones del productor · {run.frames.filter(f => f.decision === 'warmup').length} cuadros de calentamiento. Sin exposición revisada acreditada.</p>}
-          <p>CPU medida {run.cpu.toFixed(3)} s · carga {run.load.toFixed(3)} s · inferencia {run.inference.toFixed(3)} s · JPEG {run.encoding.toFixed(3)} s · {(run.count/run.seconds).toFixed(1)} cuadros/s con envío al flujo. Sin garantía de tiempo real.</p>
+          <p>{(run.count/run.seconds).toFixed(1)} cuadros/s con envío al flujo. Sin garantía de tiempo real.</p>
         </details>
-      </>}
-    <details><summary>Historial de esta pestaña · {history.length}/5</summary>
-      {history.map(item => <button key={item.id} aria-pressed={item === run} disabled={busy} onClick={() => { view(item); report(`Historial · ${item.profile}`) }}>{item.date} · {item.profile} · {item.count} cuadros · {item.seconds.toFixed(2)} s</button>)}
-      {summaries.length > 5 && <details><summary>Anterior · solo tiempos, sin cuadros</summary>
-        {summaries.slice(5).map(item => <p key={item.id}>{item.date} · {item.profile} · {item.mode} · {item.seconds.toFixed(2)} s</p>)}
-      </details>}
-      <p>Se guardan aquí los cinco últimos vídeos y hasta 20 resúmenes hasta cerrar sesión. La revisión del servidor es independiente.</p>
-      {!!history.length && <button disabled={busy} onClick={() => { update([]); summarize([]); view(undefined); report('Listo para analizar.') }}>Vaciar historial de esta pestaña</button>}
-    </details>
+        <Player key={run.id} run={run} active={active} reference={reference} />
+      </>)}
     <details><summary>Modelos disponibles y revisión</summary>
       {Object.entries(models).map(([name,state]) => <p key={name}>{name} · {state}</p>)}
       <p>Detectores experimentales ONNX · OpenCV CPU. DINOv2: replay de predicciones guardadas o inferencia nueva en CPU, cotejada sobre símbolos generados.</p>

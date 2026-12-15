@@ -65,7 +65,8 @@ def fit_similarity(source: np.ndarray, target: np.ndarray, *, tolerance_px: floa
     if first is None:
         return SimilarityFit(None, (), 'insufficient_span')
     if robust:
-        best: set[tuple[int, ...]] = set()
+        best: tuple[int, ...] = ()
+        ambiguous = False
         size = 0
         eligible: list[tuple[int, int]] = []
         for i, j in chain((first,), pairs):
@@ -75,24 +76,27 @@ def fit_similarity(source: np.ndarray, target: np.ndarray, *, tolerance_px: floa
                 continue
             ids = tuple(int(k) for k in np.flatnonzero(_errors(x, y, m) <= tolerance_px))
             if len(ids) > size:
-                best, size = {ids}, len(ids)
-            elif len(ids) == size:
-                best.add(ids)
+                best, size = ids, len(ids)
+                ambiguous = False
+            elif len(ids) == size and ids != best:
+                ambiguous = True
             if size == n:
                 break  # Full support is unique; later pairs cannot improve it.
         if size < 3 or size * 2 <= n:
             return SimilarityFit(None, (), 'insufficient_consensus')
-        if len(best) != 1:
+        if ambiguous:
             return SimilarityFit(None, (), 'ambiguous_consensus')
-        ids = next(iter(best))
+        ids = best
     else:
         ids = tuple(range(n))
     if robust and len(ids) != n and not any(i in ids and j in ids for i, j in eligible):
         return SimilarityFit(None, (), 'insufficient_span')
-    m = _fit(x[list(ids)], y[list(ids)])
+    selected = list(ids)
+    xs, ys = x[selected], y[selected]
+    m = _fit(xs, ys)
     if m is None:
         return SimilarityFit(None, (), 'degenerate_fit')
-    errors = _errors(x[list(ids)], y[list(ids)], m)
+    errors = _errors(xs, ys, m)
     if robust and float(errors.max()) > tolerance_px:
         return SimilarityFit(None, (), 'refit_mismatch')
     m.setflags(write=False)

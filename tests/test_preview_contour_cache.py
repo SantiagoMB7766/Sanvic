@@ -212,3 +212,32 @@ def test_fresh_detection_always_recomputes_even_after_fallback_none(monkeypatch)
     result4 = contour.resolve(frame, fresh3)
     assert result4[0] is not None  # Now has actual polygon
     assert len(calls) == 3  # Called again for third fresh detection
+
+
+@pytest.mark.parametrize("classes, expected", [
+    ([0] * 300, [(0, 96), (1, 96)]),
+    ([1] * 300, [(0, 64), (1, 64)]),
+    ([1] * 299 + [0], [(299, 96), (0, 64)]),
+    ([1] * 298 + [0, 0], [(298, 96), (299, 96)]),
+])
+def test_balanced_max_capacity_preserves_priority_and_fallback(monkeypatch, classes, expected):
+    frame = np.zeros((32, 32, 3), dtype=np.uint8)
+    detections = tuple(
+        Detection(c, "object", .9, (float(i), 0., float(i + 1), 1.))
+        for i, c in enumerate(classes)
+    )
+    calls = []
+
+    def approximate(image, box, *, max_side):
+        calls.append((int(box[0]), max_side))
+        return POLYGON.copy()
+
+    monkeypatch.setattr("sanvic.preview.approximate_contour", approximate)
+    cache = ContourCache(profile="balanced")
+    polygons = cache.resolve(frame, PreviewState(detections, 0., False))
+    assert calls == expected
+    assert {i for i, p in enumerate(polygons) if p is not None} == {
+        i for i, _ in expected
+    }
+    assert cache.resolve(frame, PreviewState(detections, .1, True)) is polygons
+    assert calls == expected

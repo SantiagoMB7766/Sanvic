@@ -39,3 +39,31 @@ Medianas 4,838/0,203 ms; 77,338/1,010 ms; 317,883/1,469 ms. Aceleración aislada
 Propuesta de comparación a igual clip y presupuesto: (A) detector aprobado + movimiento relativo de cajas/contornos y ventanas temporales ligeras; (B) A + puntos corporales 2D con calidad/oclusiones explícitas; (C) modelo streaming de vídeo MoViNet A0 u otro equivalente autorizado. A sirve como baseline interpretable de aproximación, separación y desplazamiento, no certifica coger/guardar. B añade postura, no identidad ni intención. C puede aportar semántica pero requiere verificar artefacto exacto, licencias, dominio y recursos. Ninguno se activa ni entrena aquí. Evaluar primero A contra referencias independientes; después B/C con mismas particiones, cobertura, umbral congelado, latencia, memoria y CPU. No usar test para ajustar.
 
 Fuentes de investigación: Qualcomm SSv2 https://www.qualcomm.com/developer/software/something-something-v-2-dataset (licencia de investigación; no autoriza automáticamente producto); TensorFlow https://www.tensorflow.org/hub/tutorials/movinet (estado streaming causal; pesos Kinetics-600, revisar licencia exacta); https://epic-kitchens.github.io/2020-100 (dominio egocéntrico, revisar derechos antes de uso). Mantener reparto r2: no duplicar adquisición/entrenamiento de Miguel. No descargar datos/pesos, promover modelos, modificar runtime, criterios, ni activar escenas. 8/25 permanece sin cambios.
+
+
+## Acumulación por clase (15/12/2026)
+
+La evaluación conserva un acumulador privado por clase y los retardos de
+aciertos en orden de predicción. Antes retenía un objeto Counts por acción o
+referencia omitida. No cambia el matching, las omisiones, los desconocidos,
+la exposición, las transiciones ni el orden de clases/retardos. Los resultados
+públicos siguen siendo Counts inmutables. Espacio auxiliar de esta etapa:
+O(K + TP) frente a O(R + P + TP), donde K <= 32; otras etapas no cambian.
+
+Sonda aislada del bloque exacto de main 1c11a557 (698 caracteres, FNV-1a
+b1d9412) y de Counts/_sum_counts (1579, cf7ab993), Python 3.13.5 Linux:
+2500 casos generados con paridad exacta por clase, orden y agregado. Para
+50 000 referencias y 50 000 predicciones generadas por perfil, 7 repeticiones
+CPU por variante alternadas, entradas fuera de la medición; pico Python
+tracemalloc en una pasada separada, no RSS:
+
+| Perfil | Pico anterior / nuevo (B) | CPU mediana anterior / nueva (ms) |
+| --- | ---: | ---: |
+| Todos aciertos | 7648568 / 838064 | 96.646 / 12.103 |
+| Sin aciertos | 9670048 / 15376 | 164.372 / 16.182 |
+| Mixto | 9391556 / 143888 | 193.897 / 23.664 |
+
+Se usan dobles mínimos de entradas para aislar la acumulación, no una
+evaluación de vídeo. Sin checkout integral por DNS: suite, CLI, Ruff y
+auditoría locales no ejecutadas; CI requerida. Sin inferencia, datos privados,
+cambios de criterios ni mejora de FPS/RSS/precisión acreditada.

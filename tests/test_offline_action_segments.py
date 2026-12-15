@@ -161,3 +161,54 @@ def test_every_selection_and_review_against_discrete_set_oracle():
                     report.boundary_ns, report.unrepresented_ns) == expected
             total_cases += 1
     assert total_cases == 6464
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("has_segment", [False, True])
+def test_one_session_cannot_claim_independent_groups(reverse, has_segment):
+    src = source()
+    other = replace(src, sha256=digest("other"), group="g2")
+    originals = (other, src) if reverse else (src, other)
+    segments = (segment(src, 0, 3),) if has_segment else ()
+    with pytest.raises(ValueError, match="session.*groups"):
+        audit_action_segments(originals, segments)
+
+
+@pytest.mark.parametrize("session,group", [("s1", "g1"), ("s2", "g1"), ("s2", "g2")])
+def test_compatible_session_group_ownership_preserves_exposure(session, group):
+    src = source()
+    other = replace(src, sha256=digest("other"), session=session, group=group)
+    reports = audit_action_segments((src, other), ())
+    assert len(reports) == 2
+    assert sum(report.reviewed_ns for report in reports) == 36
+    assert all(report.unrepresented_ns == 18 for report in reports)
+
+
+def test_single_original_pts_remains_valid():
+    src = source((2**53+1,), 2**53+2)
+    report, = audit_action_segments((src,), (segment(src, 0, 1),))
+    assert report.selected_frames == 1
+    assert report.within_segment_ns == 0
+    assert report.unrepresented_ns == 1
+
+
+@pytest.mark.parametrize("local_start", [0, 2**53+101, 2**63-20])
+def test_constant_clock_offset_at_integer_limits(local_start):
+    start = 2**53+1
+    pts = (start, start+3, start+5, start+9)
+    src = source(pts, start+10)
+    local = tuple(local_start+t-start for t in pts)
+    seg = replace(segment(src, 0, 4), local_pts_ns=local)
+    report, = audit_action_segments((src,), (seg,))
+    assert (report.selected_frames, report.within_segment_ns, report.unrepresented_ns) == (4, 9, 1)
+    with pytest.raises(ValueError, match="Retimed"):
+        replace(seg, local_pts_ns=(*local[:-1], local[-1]+1))
+
+
+@pytest.mark.parametrize("bad", [(-1,), (2**63,), (0, 0), (1, 0),
+                                 (0, True), (0, 1.0), (0, 1, -1), [0, 1]])
+def test_invalid_pts_in_either_clock_rejected(bad):
+    seg = segment(source(), 0, 3)
+    for field in ("original_pts_ns", "local_pts_ns"):
+        with pytest.raises(ValueError, match="timestamps"):
+            replace(seg, **{field: bad})
