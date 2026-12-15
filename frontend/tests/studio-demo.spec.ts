@@ -130,6 +130,8 @@ test('replay: confirmar desde el cuadro correcto y recuperar la decisión tras r
   try {
     await app.enter()
     await button('Iniciar demo').press('Enter')
+    await page.getByLabel('Reproductor de análisis').press('ArrowRight')
+    await expect(page.getByText('PTS 9007199454740993 ns')).toBeVisible()
     await button('Ver Levantar · cuadro 75').press('Enter')
     await expect(lift.getByText('PTS 9007200254740993 ns')).toBeVisible()
     await expect(lift.locator('.sv-stage img')).toHaveJSProperty('naturalWidth', 128)
@@ -155,6 +157,9 @@ test('replay: confirmar desde el cuadro correcto y recuperar la decisión tras r
     const id = await lift.locator('dt:has-text("ID de alerta") + dd').textContent()
     expect(posts).toHaveLength(1)
     expect(posts[0]).toContain(`/${id}/review`)
+    await button('Volver al replay').press('Enter')
+    await expect(page.getByRole('heading', { name: /Resultado #1 · DINO/ })).toBeFocused()
+    await expect(page.getByText('PTS 9007199454740993 ns')).toBeVisible()
     for (const restart of [false, true]) {
       if (restart) {
         await app.stop()

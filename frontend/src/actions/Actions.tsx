@@ -11,8 +11,8 @@ function localDate(ns: string) {
   return new Date(Number(BigInt(ns)/1000000n))
 }
 
-export function Actions({ client, mayReview, request, replay }: {
-  client: Client; mayReview: boolean; request?: Request; replay?: ReplayTarget
+export function Actions({ client, mayReview, request, replay, backToReplay }: {
+  client: Client; mayReview: boolean; request?: Request; replay?: ReplayTarget; backToReplay?: () => void
 }) {
   const [history, setHistory] = useState(['0'])
   const [message, setMessage] = useState('')
@@ -97,7 +97,11 @@ export function Actions({ client, mayReview, request, replay }: {
   return <>
     <PageHeader label="Revisión local" title="Acciones observables"
       description="Predicciones sobre material generado. La decisión humana se registra por separado."
-      actions={<Refresh loading={loading} onClick={() => reload('')} />} />
+      actions={<div className="actions">
+        {backToReplay && (index < 0 || loading || error) &&
+          <button className="button secondary" onClick={backToReplay}>Volver al replay</button>}
+        <Refresh loading={loading} onClick={() => reload('')} />
+      </div>} />
     {message && (index < 0 || loading || error) && <Notice>{message}</Notice>}
     {error && <Notice error>{error}</Notice>}
     {loading && <p role="status">Consultando acciones…</p>}
@@ -158,6 +162,7 @@ export function Actions({ client, mayReview, request, replay }: {
               go(current)
               button?.focus()
             }}>Volver a la lista</button>
+            {backToReplay && <button onClick={backToReplay}>Volver al replay</button>}
           </div>}
           {request ? <Evidence request={request} alert={alert} open={open} toggle={() => {
             if (open) go(current)

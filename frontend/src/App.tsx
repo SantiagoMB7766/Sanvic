@@ -47,9 +47,13 @@ function Workspace({ session, leave }: { session: Session; leave: () => void }) 
   const selected = view === 'detail' ? 'alerts' : view
 
   useEffect(() => {
-    if (started.current) main.current?.focus()
+    const result = view === 'studio' && replay ? main.current?.querySelector<HTMLElement>('.sv-result') : null
+    if (result) {
+      result.focus({ preventScroll: true })
+      result.scrollIntoView({ block: 'start' })
+    } else if (started.current) main.current?.focus()
     started.current = true
-  }, [view])
+  }, [view, replay])
 
   const onMissing = useCallback(() => { setUnavailable(true); setView('alerts') }, [])
   function open(alertId: string) { setUnavailable(false); setId(alertId); setView('detail') }
@@ -89,6 +93,7 @@ function Workspace({ session, leave }: { session: Session; leave: () => void }) 
           onMissing={onMissing} back={() => setView('alerts')} />}
         {view === 'audit' && <Audit client={client} />}
         {view === 'actions' && <Actions client={client} mayReview={scope === 'reviewer'} replay={replay}
+          backToReplay={replay ? () => setView('studio') : undefined}
           request={enabled && scope === 'reviewer' ? session.studio : undefined} />}
         {view === 'technical' && <Technical density={density} onDensity={saveDensity} />}
       </main>

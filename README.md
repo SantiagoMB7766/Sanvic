@@ -1,5 +1,11 @@
 # Sanvic
 
+**[Probar Studio en el Mac](docs/STUDIO.md#demo-rápida-en-macos).** Con el entorno
+preparado abre `./Sanvic-Studio.command` → Revisión → **Iniciar demo**. La señal
+funciona sin pesos ni PyAV. Con el replay generado y `--actions` puedes pasar
+del resultado a su confirmación, revisarla y recuperarla al volver a entrar.
+El historial de vídeos es de pestaña; el de decisiones se consulta al servicio.
+
 La composición #320 (cadencia y EOF) se integró en `96600a3` y el laboratorio
 de [trabajos generados de Studio](docs/STUDIO_JOBS.md) #321 en `5c34323`.
 En modo aislado y opt-in: 600/1500 cuadros, DINOv2 y V4 CPU, pausa en EOF,
