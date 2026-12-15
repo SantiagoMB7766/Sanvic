@@ -1,5 +1,8 @@
 # Historial
 
+- #280 · Studio evita anunciar la URL con JS o CSS vacío y muestra en la
+  Terminal la etapa y el código de arranque mientras reintenta.
+
 - #280 · Filtro rápido de pendientes, orden del lote y borrador en memoria
   por acción y revisión. Verificación tras corte del envío y conflicto visible.
 
