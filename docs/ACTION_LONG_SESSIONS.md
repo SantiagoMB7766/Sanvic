@@ -199,8 +199,11 @@ no exportar este objeto al productor.
 Comprueba segmentos contiguos respecto a la agenda completa, igualdad
 exacta de PTS y deltas relativos, índices sin solapamiento, clips/derivados
 únicos y pertenencia constante a sesión, grupo y partición. Rechaza grupos
-o sesiones compartidos entre particiones y un derivado que suplante otro
-original. No descubre parentescos no declarados, ni autentica consentimiento,
+o sesiones compartidos entre particiones, una sesión declarada en grupos
+distintos incluso dentro de una misma partición y un derivado que suplante otro
+original. Se admiten varios originales de una sesión si conservan su grupo y
+partición; esto no acredita independencia. La validación de PTS usa pares
+adyacentes sin copiar la cola de la tupla. No descubre parentescos no declarados, ni autentica consentimiento,
 decodificación, identidad física o continuidad. El llamador contrasta esas
 propiedades con el expediente y los bytes reales antes de usarlo.
 

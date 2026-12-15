@@ -7,6 +7,7 @@ Neither hashes nor adjacent frames establish physical continuity or consent.
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from itertools import pairwise
 import re
 
 from .temporal import Interval, MAX_NS
@@ -27,7 +28,7 @@ def _digest(value: str) -> bool:
 def _times(values: tuple[int, ...]) -> None:
     if (type(values) is not tuple or not 1 <= len(values) <= MAX_FRAMES
             or any(type(t) is not int or not 0 <= t <= MAX_NS for t in values)
-            or any(a >= b for a, b in zip(values, values[1:]))):
+            or any(a >= b for a, b in pairwise(values))):
         raise ValueError("Invalid original-clock timestamps")
 
 
@@ -129,6 +130,7 @@ def audit_action_segments(
     """
     sources: dict[str, OriginalTimeline] = {}
     owners: dict[tuple[str, str], str] = {}
+    session_groups: dict[str, str] = {}
     frame_budget = 0
     for source in originals:
         if type(source) is not OriginalTimeline or source.sha256 in sources:
@@ -139,6 +141,8 @@ def audit_action_segments(
         for kind, value in (("session", source.session), ("group", source.group)):
             if owners.setdefault((kind, value), source.split) != source.split:
                 raise ValueError("Related sources cross partitions")
+        if session_groups.setdefault(source.session, source.group) != source.group:
+            raise ValueError("Same session declared in different groups")
         sources[source.sha256] = source
     if not sources:
         raise ValueError("Original timeline required")
