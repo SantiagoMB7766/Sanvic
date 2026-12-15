@@ -35,14 +35,20 @@ aplicable. Nunca reconstruirlo de métricas o de respuestas humanas.
    efectiva del intento; si faltan, detener el enlace. Una evaluación DEV
    única no satisface la atestación `independent_review` del preflight final.
 2. `Segment` corresponde a un mapa en orden del original: sesión del productor,
-   aristas/estados de entrada **técnicos** y filas locales de `action_dino_lab`
-   con EOF separado. No aceptar una fuente que no conserve estos campos.
+   aristas/estados de entrada **técnicos** y filas de `action_dino_lab` con EOF
+   separado. Un ledger local conserva su formato y sello. Para un ledger
+   histórico absoluto, cada segmento declara `historical_end_ns` desde el
+   manifiesto autenticado. `project` compara índices globales y PTS originales,
+   incluso las referencias anidadas y el EOF, sin aplicar otro offset. El sello
+   histórico tiene su propio dominio e incluye todos los extremos exclusivos.
+   Se rechazan relojes mezclados y extremos inválidos.
    `ledger_seal` liga estos datos, la referencia y el perfil. Congelar por
    canal independiente antes de cotejar. `project` verifica cada decisión,
    pérdida, bloque, confirmación y cierre tras las puntuaciones. No reproduce
    extracción, trayectoria ni cabeza; no ejecuta el replay lineal reservado.
-3. Las entradas `Projection.streams` son locales por segmento. Para el
-   contrato r1, `deliver` requiere identidad de clip y contexto aprobadas,
+3. Las entradas `Projection.streams` conservan el reloj declarado. El modo
+   histórico se usa para evaluar, sin entregar sus streams al adaptador local.
+   Para el contrato local r1, `deliver` requiere identidad de clip y contexto aprobadas,
    duración local original y hashes efectivos. Terminar cada productor antes
    de iniciar otro. No deducir IDs, duración ni autorizaciones de la proyección.
    Contrastar las entregas originales con `audit_linked_delivery` de #325,

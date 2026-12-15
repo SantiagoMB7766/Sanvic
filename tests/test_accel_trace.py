@@ -20,19 +20,23 @@ BASE = 2**53+1
 PTS = (0, 40, 101, 190, 245, 346, 455, 521)
 
 
-def _segment(k, *, closed=True, break_at=None):
+def _segment(k, *, closed=True, break_at=None, absolute=False):
     session = str(k)*32
     pts = tuple(x*1_000_000 for x in PTS)
     original = tuple(t+BASE+600_000_000*k for t in pts)
     mapping = SegmentMap(session, "a"*64, str(k)*64, "take", "group", "dev", k*8, original, pts)
-    frames = [dict(index=i, pts=str(t), edge="start" if not i else "cut" if i == break_at else "covered",
-                   status="ok") for i, t in enumerate(pts)]
+    frame_pts = original if absolute else pts
+    index_base = mapping.first_index if absolute else 0
+    frames = [dict(index=index_base+i, pts=str(t),
+                   edge="start" if not i else "cut" if i == break_at else "covered", status="ok")
+              for i, t in enumerate(frame_pts)]
     # Deterministic mathematical inputs, no model files or pixels.
-    clip = dict(session=session, duration="600000000", frames=frames)
+    end = original[-1]+1 if absolute else None
+    clip = dict(session=session, duration=str(end if absolute else 600_000_000), frames=frames)
     head = np.zeros((6, 3))
     head[0] = [4, 0, -4]
-    rows = lab.predict(clip, lambda f: np.array([-1. if closed and f["index"] == 7 else 1.]), head)
-    return Segment(mapping, session, tuple(f["edge"] for f in frames), ("ok",)*8, tuple(rows))
+    rows = lab.predict(clip, lambda f: np.array([-1. if closed and f["index"] == index_base+7 else 1.]), head)
+    return Segment(mapping, session, tuple(f["edge"] for f in frames), ("ok",)*8, tuple(rows), end)
 
 
 def _inputs(*blocks):
@@ -136,3 +140,38 @@ def test_one_candidate_one_group_independent_grant_and_predeclared_cuts():
     allowed = crossing.seal
     with pytest.raises(ValueError, match="adjudication"):
         evaluate(crossing)
+
+
+@pytest.mark.parametrize("cut", [None, 7])
+def test_absolute_ledger_matches_local_trial_with_global_refs_and_eof(cut):
+    local = (_segment(0, closed=False), _segment(1, break_at=cut))
+    historical = tuple(_segment(i, closed=i == 1, break_at=cut if i == 1 else None, absolute=True)
+                       for i in range(2))
+    before = project(**_inputs(*local))
+    args = _inputs(*historical)
+    after = project(**args)
+    assert after.trial == before.trial
+    assert after.decisions == before.decisions
+    assert after.abstentions == before.abstentions
+    assert after.seal != before.seal
+    samples = [entry for entry in after.streams[1] if not isinstance(entry, str)]
+    assert samples[0].ref.frame_index == historical[1].mapping.first_index+4
+    assert samples[0].ref.timestamp_ns == historical[1].mapping.original_pts_ns[4]
+    with pytest.raises(ValueError, match="ledger"):
+        project(**(args | {"expected": before.seal}))
+
+
+def test_historical_ledger_rejects_mixed_clocks_and_invalid_end():
+    first, second = _segment(0, absolute=True), _segment(1, absolute=True)
+    with pytest.raises(ValueError, match="Mixed"):
+        project(**_inputs(first, _segment(1)))
+    with pytest.raises(ValueError, match="endpoint"):
+        project(**_inputs(first, replace(second, historical_end_ns=second.mapping.original_pts_ns[-1])))
+
+
+def test_historical_ledger_checks_nested_refs_at_original_precision():
+    first, second = _segment(0, absolute=True), _segment(1, absolute=True)
+    confirmation = second.rows[7]["result"]["run"]["action"]["confirmation"]
+    confirmation["timestamp_ns"] = str(int(confirmation["timestamp_ns"])+1)
+    with pytest.raises(ValueError, match="native row"):
+        project(**_inputs(first, second))

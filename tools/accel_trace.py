@@ -26,8 +26,10 @@ class Segment:
     # Reader decisions from the independent technical agenda, not human labels.
     edges: tuple[str, ...]
     status: tuple[str, ...]
-    # Native local indices and ns, one row per frame and a separate EOF row.
+    # One row per frame and a separate EOF row, in the producer’s original clock.
     rows: tuple[dict, ...]
+    # Absolute exclusive endpoint from the authenticated historical manifest.
+    historical_end_ns: int | None = None
 
 
 @dataclass(frozen=True)
@@ -42,14 +44,20 @@ class Projection:
 def ledger_seal(source: OriginalTimeline, segments: tuple[Segment, ...], *,
                 run: str, attempt: str, reference: tuple[ReferenceAction, ...]) -> str:
     """Custodian pins run/attempt and both inputs outside the replay process."""
-    return fingerprint(["DEV-V4-r1", run, attempt, asdict(PROFILE), WINDOW, asdict(source),
-                        [asdict(r) for r in reference], [fingerprint(asdict(s)) for s in segments]])
+    absolute = any(s.historical_end_ns is not None for s in segments)
+    records = [asdict(s) for s in segments]
+    if not absolute:
+        for record in records:
+            record.pop("historical_end_ns")
+    domain = "DEV-V4-absolute-r1" if absolute else "DEV-V4-r1"
+    return fingerprint([domain, run, attempt, asdict(PROFILE), WINDOW, asdict(source),
+                        [asdict(r) for r in reference], [fingerprint(r) for r in records]])
 
 
 def project(source: OriginalTimeline, segments: tuple[Segment, ...], *,
             run: str, attempt: str, reference: tuple[ReferenceAction, ...],
             expected: str, permitted: Callable[[str, str], bool]) -> Projection:
-    """Validate local producer records before lifting intervals into original PTS.
+    """Validate local or historical absolute records in their recorded clock.
 
     One stream per segment: the caller must finish each producer separately.
     This checks the post-score boundary, not the extractor, fit or native ticks.
@@ -64,7 +72,13 @@ def project(source: OriginalTimeline, segments: tuple[Segment, ...], *,
     exposure, = audit_action_segments((source,), (s.mapping for s in segments))
     if exposure.selected_frames != exposure.original_frames or exposure.standalone_unobserved_ns:
         raise ValueError("Incomplete agenda or reviewed seam")
+    absolute = segments[0].historical_end_ns is not None
     for s in segments:
+        end = s.historical_end_ns
+        if (end is not None) != absolute:
+            raise ValueError("Mixed historical and local ledger clocks")
+        if absolute and (type(end) is not int or not s.mapping.original_pts_ns[-1] < end <= source.duration_ns):
+            raise ValueError("Invalid historical exclusive endpoint")
         n = len(s.mapping.local_pts_ns)
         if (not s.session.strip() or len(s.rows) != n+1 or len(s.edges) != n or len(s.status) != n):
             raise ValueError("Incomplete segment or EOF")
@@ -92,19 +106,23 @@ def project(source: OriginalTimeline, segments: tuple[Segment, ...], *,
         m = s.mapping
         if m.first_index != cursor:
             raise ValueError("Unexpected segment order")
-        offset = m.original_pts_ns[0]
-        gate = ActionProducer(PROFILE, source.duration_ns - offset)
+        pts = m.original_pts_ns if absolute else m.local_pts_ns
+        first_index = m.first_index if absolute else 0
+        offset = 0 if absolute else m.original_pts_ns[0] - m.local_pts_ns[0]
+        end = s.historical_end_ns if absolute else source.duration_ns - offset
+        gate = ActionProducer(PROFILE, end)
         stream: list[Sample | Interruption] = []
         block = history = 0
         previous = last = None
-        for i, t in enumerate(m.local_pts_ns):
+        for i, t in enumerate(pts):
+            index = first_index + i
             row, edge, status = s.rows[i], s.edges[i], s.status[i]
             if (edge not in (("covered", "cut", "reset", "uncovered") if i else ("start",))
                     or status not in ("ok", "absent", "ambiguous", "error", "occlusion")):
                 raise ValueError("Invalid reader state")
-            frame = dict(index=i, pts=str(t), edge=edge)
+            frame = dict(index=index, pts=str(t), edge=edge)
             boundary = _boundary(previous, frame)
-            wanted = dict(index=i, pts=str(t), boundary=boundary)
+            wanted = dict(index=index, pts=str(t), boundary=boundary)
             if boundary and previous is not None:
                 reason = boundary if boundary in ("cut", "reset") else "absent"
                 stream.append(reason)
@@ -128,7 +146,7 @@ def project(source: OriginalTimeline, segments: tuple[Segment, ...], *,
                     decision = "ambiguous"
                     if best >= PROFILE.min_score and best-second >= PROFILE.min_margin:
                         decision = ("lift", "place", "background")[p.index(best)]
-                        ref = ObservationRef(s.session, t, i)
+                        ref = ObservationRef(s.session, t, index)
                         scores = None if decision == "background" else tuple(p[:2])
                         cell = None if last is None else Interval(last, t)
                         if cell is not None:
