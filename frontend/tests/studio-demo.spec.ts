@@ -133,6 +133,7 @@ test('replay: confirmar desde el cuadro correcto y recuperar la decisión tras r
     await button('Ver Levantar · cuadro 75').press('Enter')
     await expect(lift.getByText('PTS 9007200254740993 ns')).toBeVisible()
     await expect(lift.locator('.sv-stage img')).toHaveJSProperty('naturalWidth', 128)
+    await expect(lift.locator('.sv-stage img')).toBeInViewport({ ratio: .75 })
     await lift.getByText('Ver cierre').click()
     await expect(lift.getByText('PTS 9007200854740993 ns')).toBeVisible()
     await lift.getByText('Ir a la confirmación').click()

@@ -38,6 +38,7 @@ export function RecordingPlayer({ request, path, event, children }: {
   const [seen, mark] = useState(false)
   const [broken, setBroken] = useState(false)
   const review = useRef<HTMLDivElement>(null)
+  const viewer = useRef<HTMLDivElement>(null)
   const load = useCallback(async (signal: AbortSignal) => {
     const data = event ? await evidence<Recording>(request, path, signal) :
       await (await request(path, signal)).json() as Recording
@@ -46,6 +47,12 @@ export function RecordingPlayer({ request, path, event, children }: {
     return data
   }, [request, path, event])
   const { data, error, loading, refresh } = useRemote(load)
+  useEffect(() => {
+    // At selection time the list may still be shorter than the window.
+    // Align again after the recording creates space, without taking focus.
+    const article = viewer.current?.closest('article')
+    if (event && article?.contains(document.activeElement)) article.scrollIntoView({ block: 'start' })
+  }, [event, data])
   if (loading) return <p role="status">Recuperando cuadros…</p>
   if (error || !data || broken) return event ?
     <Unavailable missing={data === null && !error} retry={() => { mark(false); setBroken(false); void refresh() }} /> :
@@ -60,7 +67,7 @@ export function RecordingPlayer({ request, path, event, children }: {
       {seen ? <button onClick={() => review.current?.focus()}>Ir a revisión</button> :
         <span role="status">Para revisar, visualiza el cuadro de confirmación.</span>}
     </div>}
-    <div onErrorCapture={() => setBroken(true)}>
+    <div ref={viewer} onErrorCapture={() => setBroken(true)}>
       <Player active focus={focus} onFrame={pts => { if (pts === event?.confirmation_ns) mark(true) }}
         run={{ frames, count: frames.length, step: base ? 40 : 200, profile: base ? 'V4' : 'DINO',
           mode: base ? `Cuadrado generado · base ${base}` : 'Símbolos generados · reproducción verificada' }} />
@@ -87,7 +94,7 @@ export function Evidence({ request, alert, children, open, toggle }: {
   if (error || !data) return <Unavailable missing={data === null && !error} retry={() => void refresh()} />
   return <div className="studio">
     <button className="sv-thumbnail" aria-expanded={open} onClick={toggle}>
-      <img width="96" height="96" src={`data:image/jpeg;base64,${data}`} alt="Cuadro de confirmación" />
+      {!open && <img width="96" height="96" src={`data:image/jpeg;base64,${data}`} alt="Cuadro de confirmación" />}
       {open ? 'Cerrar vídeo' : 'Ver acontecimiento'}
     </button>
     {open && <RecordingPlayer key={alert.event_id} request={request} path={`event-${alert.event_id}`} event={alert.event}>
