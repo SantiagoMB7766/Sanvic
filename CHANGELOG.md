@@ -3,6 +3,8 @@
 - Recepción diagnóstica de revisiones de imágenes: comprobar vinculación con
   originales, decisiones y cierres, y reutilizar el cotejo sin convertir dudas
   en negativos ni propuestas de IA en referencias humanas.
+  Cola exacta de diferencias y recibos de confirmación humana ligados a los
+  bytes originales; preservan dudas, multiplicidad de cajas y metadatos previos.
 
 - Studio comprueba la vigencia de la credencial al adquirir el turno, durante la inferencia y antes de emitir cada cuadro. La caducidad interrumpe el proceso de V4 o DINO-CPU y libera el turno.
 

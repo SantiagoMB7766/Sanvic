@@ -4,6 +4,9 @@
 exports de imágenes, vinculación con originales y separación de dudas/omisiones.
 No adjudica ni acredita revisión humana independiente. C03–C05/T02–T04 siguen
 pendientes; progreso oficial 8/25 (32 %), TEST cerrado.
+La cola exacta conserva diferencias de cajas aunque superen IoU y distingue
+dudas de ausencia. Los recibos externos registran confirmaciones humanas sin
+reescribir los exports ni adjudicar automáticamente referencias.
 
 Studio para #280, integrado en #311. El perfil V4 solo admite ejemplos generados. El cambio de perfil conserva el resultado anterior en el historial. La revisión distingue el total de las acciones filtradas. La recuperación comprueba la desconexión antes de enviar el primer evento. Al caducar la credencial, Studio cancela la inferencia local y deja de enviar cuadros. La admisión privada DEV sigue desactivada.
 
