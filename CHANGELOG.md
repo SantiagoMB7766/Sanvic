@@ -1,9 +1,5 @@
 # Historial
 
-- #280 · Mesa progresiva opt-in de Studio: transporte generado por demanda,
-  vista previa acotada, métricas por tramo, confirmación con caja y trayectoria,
-  reproducción verificada y revisión. Guardia de reloj sin conexión a medios.
-
 - #280 · Laboratorio #321 de trabajos locales generados en Studio, aislado y apagado
   por defecto. Supervisión, reinicio dentro de la concesión, revisión humana,
   trayectoria y marcas temporales en evidencia verificada. Sin cambios de modelo.
@@ -12,6 +8,10 @@
   contador de retrasos y cortes explícitos. Banco de oclusión: cruces,
   distractores y rechazo de pares posición/velocidad imposibles, sin tomar
   decisiones de identidad ni cambiar V4.
+
+- #280 · Mesa progresiva opt-in de Studio: transporte generado por demanda,
+  vista previa acotada, métricas por tramo, confirmación con caja y trayectoria,
+  reproducción verificada y revisión. Guardia de reloj sin conexión a medios.
 
 - Composición revisable de #314–317, cadencia corregida de #316 y EOF de
   #319, preservando los blobs funcionales de origen y el progreso 32 %.

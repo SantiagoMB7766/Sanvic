@@ -1,12 +1,5 @@
 # Sanvic
 
-[#280 · Mesa progresiva de Studio](docs/STUDIO_JOBS.md#mesa-progresiva-mvp20-22)
-es un candidato R3 de laboratorio, desactivado por defecto. Conecta #322 con el
-trabajador persistente por intento de #321. Vista previa durante el análisis,
-seguimiento y propuestas de levantar/depositar por segmento verificado. Solo
-generado, sin asociación científica con el detector. Siguiente paso: cotejo
-independiente de cortes, permisos, reconstrucción y representación.
-
 La composición #320 (cadencia y EOF) se integró en `96600a3` y el laboratorio
 de [trabajos generados de Studio](docs/STUDIO_JOBS.md) #321 en `5c34323`.
 En modo aislado y opt-in: 600/1500 cuadros, DINOv2 y V4 CPU, pausa en EOF,
@@ -17,6 +10,13 @@ entre cortes ni habilitar fuentes reales.
 [Fuente progresiva de mesa](docs/GENERATED_STREAM.md) · diagnóstico offline
 con `python -m tools.generated_stream --frames 100`. Solo dibujo, sin
 inferencia ni dispositivos. Incluye la sonda de hipótesis conjuntas de #280.
+
+[#280 · Mesa progresiva de Studio](docs/STUDIO_JOBS.md#mesa-progresiva-mvp20-22)
+es un candidato R3 de laboratorio, desactivado por defecto. Conecta #322 con el
+trabajador persistente por intento de #321. Vista previa durante el análisis,
+seguimiento y propuestas de levantar/depositar por segmento verificado. Solo
+generado, sin asociación científica con el detector. Siguiente paso: cotejo
+independiente de cortes, permisos, reconstrucción y representación.
 
 [Recepción de revisiones de corpus](docs/REVIEW_INTAKE.md): cotejo offline de
 exports de imágenes, vinculación con originales y separación de dudas/omisiones.
