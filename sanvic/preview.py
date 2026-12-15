@@ -103,10 +103,9 @@ class ContourCache:
         self._source: tuple[Detection, ...] = ()
         self._shape: tuple[int, int] | None = None
         self._polygons: tuple[np.ndarray | None, ...] = ()
-        self._fallback_cached: bool = False
 
     def clear(self) -> None:
-        self._source, self._shape, self._polygons, self._fallback_cached = (), None, (), False
+        self._source, self._shape, self._polygons = (), None, ()
 
     def resolve(self, view: np.ndarray, state: PreviewState) -> tuple[np.ndarray | None, ...]:
         if not state.detections or state.age_seconds is None:
@@ -120,16 +119,21 @@ class ContourCache:
                 self.clear()
             return self._polygons
         
-        # Fresh detections - ALWAYS recompute, even if same tuple and previous result was None
-        # _fallback_cached only applies to held frames to avoid retrying failed contours
+        # Always recompute fresh detections, even after a cached fallback.
         self.clear()
         if self._profile == "balanced":
             # Prefer people, preserving detector order inside each priority.
             # Keep original indices: other objects still receive rectangles.
-            priority = [i for i, d in enumerate(state.detections) if d.class_id == 0]
-            if len(priority) < FAST_MAX_CONTOURS:
-                priority.extend(i for i, d in enumerate(state.detections) if d.class_id != 0)
-            selected = priority[:FAST_MAX_CONTOURS]
+            priority: list[int] = []
+            fallback: list[int] = []
+            for i, detection in enumerate(state.detections):
+                if detection.class_id == 0:
+                    priority.append(i)
+                    if len(priority) == FAST_MAX_CONTOURS:
+                        break
+                elif len(fallback) < FAST_MAX_CONTOURS:
+                    fallback.append(i)
+            selected = priority + fallback[:FAST_MAX_CONTOURS - len(priority)]
             polygons: list[np.ndarray | None] = [None] * (max(selected) + 1)
             for i in selected:
                 detection = state.detections[i]
@@ -147,8 +151,6 @@ class ContourCache:
             self._polygons = tuple(
                 approximate_contour(view, d.box_xyxy) for d in state.detections[:MAX_CONTOURS]
             )
-        # Cache fallback result to avoid retrying on held frames
-        self._fallback_cached = all(p is None for p in self._polygons)
         self._source, self._shape = state.detections, shape
         return self._polygons
 
