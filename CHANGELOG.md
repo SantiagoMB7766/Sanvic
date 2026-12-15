@@ -3,6 +3,9 @@
 - #280 · Ensayo offline PROP-M-STUDIO-DEV r1 con dos pares fabricados,
   retirada de acceso y reentrega sobre SQLite. Sin activar entrada DEV.
 
+- #280 · Studio evita anunciar la URL con JS o CSS vacío y muestra en la
+  Terminal la etapa y el código de arranque mientras reintenta.
+
 - #280 · Filtro rápido de pendientes, orden del lote y borrador en memoria
   por acción y revisión. Verificación tras corte del envío y conflicto visible.
 

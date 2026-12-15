@@ -92,6 +92,13 @@ recursos JS/CSS de entrada antes de anunciar la URL y abrir Finder y el
 navegador en macOS. Si falta un recurso, corrige el build en otra Terminal
 (`npm --prefix frontend run build`); el mismo proceso reintenta con pausas
 de hasta 8 s. Si no hay puerto libre, espera y vuelve a lanzar el comando.
+Un recurso de entrada JS/CSS con respuesta 200 y tamaño cero también bloquea
+la apertura. Para soporte, copia solo el diagnóstico de arranque, por ejemplo
+`Studio · arranque · replay · JS · VACÍO`. `HTTP 503` en servicio señala que
+la API aún no está disponible. `SIN_JS` significa que el HTML no contiene la
+entrada esperada; `SIN_TAMAÑO`, que el recurso no anuncia un tamaño válido.
+La sonda comprueba disponibilidad, no ejecuta ni certifica el contenido del JS.
+
 Reabre solo la URL de la Terminal activa y selecciona su `access.json`
 (temporal). No compartas la salida privada. Ctrl+C detiene esa instancia.
 El directorio privado de este lanzador requiere POSIX; no admite Windows nativo.
