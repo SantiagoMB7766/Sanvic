@@ -1,19 +1,22 @@
 """Read-only checks on already admitted in-memory observations. No model or media I/O."""
 
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import asdict
 from fractions import Fraction
 from hashlib import sha256
+import sqlite3
 
 from sanvic.action_demo import DemoFixture, Sample, deliver
 from sanvic.action_events import ActionEvent, decode_action_event
 from sanvic.action_producer import Interruption
 from sanvic.backend.schemas import ActionAlertResponse
 from sanvic.backend.storage import StoredAlert
-from tools.mvp16 import canonical, fingerprint
+from tools.mvp16 import canonical, check, fingerprint, history
 from tools.mvp16_media import valid_receipt
 from tools.mvp16_worker import STEP, validate_track
 from tools.studio_local import witnessed
+from tools.support_provenance import digest
 
 
 def audit_delivery(
@@ -28,6 +31,8 @@ def audit_delivery(
     """
     if not observations or not any(isinstance(x, Sample) for x in observations):
         raise ValueError("Missing observations")
+    if any(type(x) not in (Sample, str) for x in observations):
+        raise ValueError("Unknown observation, not verified background")
     raw = [asdict(x) if isinstance(x, Sample) else x for x in observations]
     if fingerprint([asdict(profile), raw]) != expected_input:
         raise ValueError("Source, recipe or observations changed")
@@ -81,6 +86,8 @@ def audit_segment(part: dict, rows: list[dict], *, original: str, offset: int) -
     n = len(rows)
     if (type(offset) is not int or offset < 0 or offset % 256 or not 1 <= n <= 256
             or type(mapping["first"]) is not int or mapping["first"] != offset
+            or not digest(original) or not digest(mapping.get("sha256"))
+            or mapping.get("duration") != str((offset+n)*STEP)
             or mapping["original"] != original or not valid_receipt(part["transport"], mapping)
             or mapping["pts"] != [str((offset+i)*STEP) for i in range(n)]):
         raise ValueError("Source, segment clock or decoder receipt mismatch")
@@ -133,3 +140,54 @@ def audit_segment(part: dict, rows: list[dict], *, original: str, offset: int) -
             or canonical([lost, scored]) != canonical([part["lost"], part["scored"]])):
         raise ValueError("Extra closure or inconsistent coverage")
     return dict(frames=n, lost=lost, scored=scored, closures=closures, abstentions=dict(abstentions))
+
+
+def audit_job(
+    db: sqlite3.Connection, view: dict, *, owner: str, job: str, attempt: str,
+    recipe: str, original: str, permitted: Callable[[], bool],
+    traces: dict[int, list[dict]], receipts: dict[int, dict],
+) -> dict:
+    """Reconcile a quiescent #321 job against independent worker and decoder snapshots.
+
+    Same-loop caller holds the slot and verifies the owner/session grant. No
+    journal is opened, created, purged or repaired by this check.
+    """
+    def authorize() -> int:
+        if not attempt or permitted() is not True:
+            raise PermissionError("Missing current attempt or grant")
+        source, actual, count = check(db, job, owner, attempt)
+        if (source, actual) != (original, recipe) or not digest(recipe):
+            raise ValueError("Source or worker recipe changed")
+        return count
+
+    count = authorize()
+    parts, reviews = history(db, job, owner)
+    verdicts = {(p, i): v for p, i, v in reviews}
+    ready = {i*256: p for i, p in enumerate(parts) if p is not None}
+    if not ready or ready.keys() != traces.keys() or ready.keys() != receipts.keys():
+        raise ValueError("Missing or unexpected segment evidence")
+    events = []
+    lost = processed = 0
+    abstentions: Counter[str] = Counter()
+    for pos, part in ready.items():
+        if (len(traces[pos]) != min(256, count-pos)
+                or canonical(part["transport"]) != canonical(receipts[pos])):
+            raise ValueError("Decoder or segment mismatch")
+        summary = audit_segment(part, traces[pos], original=original, offset=pos)
+        processed += summary["frames"]
+        lost += summary["lost"]
+        abstentions.update(summary["abstentions"])
+        for i, e in enumerate(part["events"]):
+            verdict = verdicts.pop((pos, i), None)
+            if verdict not in (None, "confirm", "reject", "uncertain"):
+                raise ValueError("Invalid review")
+            events.append({k: e[k] for k in ("action", "frame", "end", "first")} | {"verdict": verdict})
+    expected = dict(id=job, attempt=attempt, source="generated", camera="off", permission="valid",
+                    total=count, processed=processed, lost=lost, events=events)
+    states = ("complete",) if processed == count else ("paused", "interrupted")
+    if (verdicts or view.get("state") not in states
+            or canonical({k: view.get(k) for k in expected}) != canonical(expected)):
+        raise ValueError("Job, attempt, closures or reviews disagree")
+    authorize()
+    return dict(processed=processed, complete=processed == count, lost=lost, closures=len(events),
+                reviewed=len(reviews), abstentions=dict(abstentions))

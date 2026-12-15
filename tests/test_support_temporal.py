@@ -4,14 +4,37 @@ from hashlib import sha256
 import pytest
 
 from sanvic.action_demo import deliver, fixture
-from sanvic.offline_action_evaluation import ReferenceAction
+from sanvic.offline_action_evaluation import ActionTrial, PredictedAction, ReferenceAction
+from sanvic.offline_action_segments import OriginalTimeline, SegmentMap
 from sanvic.offline_crossing_evaluation import Reference, Span, Trial
 from sanvic.temporal import Interval
 from test_support_provenance import plan
 from tools.mvp16 import canonical, fingerprint
 from tools.support_temporal import (
-    ProfileFrame, action_trial, aggregate_crossings, compare_profiles, crossing_support,
+    ProfileFrame, action_trial, aggregate_crossings, check_dev_clock, compare_profiles,
+    crossing_support, reference_seal,
 )
+
+
+def test_original_clock_does_not_authorize_cross_segment_support():
+    pts = (0, 3, 5, 11)
+    original = OriginalTimeline("a"*64, "s", "g", "dev", pts, 16, (Interval(0, 12),))
+    segments = tuple(SegmentMap(k, original.sha256, k*64, "s", "g", "dev", i, pts[i:i+2],
+                                (0, pts[i+1]-pts[i])) for k, i in (("b", 0), ("c", 2)))
+    trial = ActionTrial("s", "g", 16, original.reviewed, (Interval(0, 3),), (), ())
+    run = replace(plan()[0], reference=reference_seal((trial,)))
+
+    def check(value):
+        return check_dev_clock(run, original, segments, value, approved_seal=run.seal,
+                               expected_clips=frozenset({"b", "c"}))
+
+    report = check(trial)
+    assert report["unknown_ns"] == 4 and report["boundary_reviewed_ns"] == 2
+    assert report["unrepresented_reviewed_ns"] == 1
+    with pytest.raises(ValueError, match="seam"):
+        check(replace(trial, observed=(Interval(0, 11),)))
+    with pytest.raises(ValueError, match="PTS"):
+        check(replace(trial, predicted=(PredictedAction(0, Interval(0, 3), 1),)))
 
 
 def test_unassigned_exposure_and_no_publishable_identifiers():

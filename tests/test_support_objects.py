@@ -9,7 +9,14 @@ from sanvic.corpus_preflight import CorpusRequirements
 from test_compare_grouped_objects import _dataset, _frame, _jsonl, _session
 from test_support_provenance import plan
 from tools.mvp16 import canonical, fingerprint
-from tools.support_objects import Receipt, compare_validation
+from tools.support_objects import Receipt, compare_validation, verified_detectors
+
+
+def test_wrong_export_stops_before_native_parser(tmp_path):
+    wrong = tmp_path / "wrong"
+    wrong.write_bytes(b"invalid")
+    with pytest.raises(ValueError, match="mismatch"):
+        verified_detectors(wrong, wrong)
 
 
 def test_native_receipts_bind_pixels_and_keep_missing_positives():

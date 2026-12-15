@@ -52,7 +52,7 @@ ROUTES = {
     "O02": Route("validación científica", "Santiago: predeclarar pérdida admisible por perfil antes del par",
                  "tools/support_temporal.py tools/support_cost.py"),
     "O03": Route("hardware", "Miguel: supervisar candidato autorizado en cada plataforma objetivo",
-                 "tools/support_cost.py sanvic/local_ops/soak.py", (149, 150)),
+                 "tools/support_cost.py sanvic/local_ops/soak.py", (150,)),
     "I01": Route("integración", "Ambos: autorizar traza real y cotejar v1 con proyección íntegra",
                  "sanvic/action_events.py tools/support_trace.py", (66, 285, 321)),
     "I02": Route("referencias", "Ambos: vincular candidato, fuente y referencia antes del E2E real",

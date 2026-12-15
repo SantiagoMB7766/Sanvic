@@ -3,6 +3,7 @@
 from collections import Counter
 from dataclasses import asdict, dataclass
 from hashlib import sha256
+from pathlib import Path
 from typing import BinaryIO, Iterable, Mapping
 
 from sanvic import detection, nanodet
@@ -10,10 +11,39 @@ from sanvic.compare_grouped_objects import compare_grouped_objects
 from sanvic.corpus_audit import CorpusManifest
 from sanvic.corpus_preflight import CorpusRequirements, check_corpus
 from sanvic.group_comparison_math import compare_group_counts
-from sanvic.object_dataset import FrameReader
+from sanvic.object_dataset import FrameReader, _JSONLReader
 from sanvic.object_evaluation import Counts, ObjectEvaluator
 from tools.mvp16 import canonical, fingerprint
 from tools.support_provenance import Run, digest
+
+
+def verified_detectors(yolox: Path, nano: Path) -> dict[str, tuple[int, str]]:
+    """Explicit local verification without parsing ONNX or instantiating the DNN."""
+    verified = {}
+    for path, model in ((yolox, detection), (nano, nanodet)):
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"{model.MODEL_ID} unavailable")
+        payload = detection._verified_model_bytes(path, model.MODEL_SIZE_BYTES, model.MODEL_SHA256)
+        verified[model.MODEL_SHA256] = (len(payload), model.MODEL_SHA256)
+        del payload
+    return verified
+
+
+def _check_header(stream: BinaryIO, run: Run) -> None:
+    # Legacy FrameReader validates metadata's type but intentionally discards it.
+    metadata = _JSONLReader(stream)._read_json().get("metadata", {})
+    if metadata:
+        if type(metadata) is not dict or metadata.get("study") != "prepared_image_partition_v1":
+            raise ValueError("Unsupported prediction metadata")
+        model = metadata.get("detector")
+        if (type(model) is not dict or model.get("model_sha256") != run.candidate
+                or metadata.get("partition") != run.partition
+                or metadata.get("manifest_sha256") != run.groups
+                or metadata.get("reference_sha256") != run.reference
+                or fingerprint([metadata.get("media_index_sha256"), metadata.get("image_provenance_sha256")])
+                != run.source or fingerprint(metadata.get("environment")) != run.environment):
+            raise ValueError("Export metadata conflicts with plan")
+    stream.seek(0)
 
 
 def object_preflight(
@@ -91,6 +121,8 @@ def compare_validation(
     if inventory.sha256 != left.groups:
         raise ValueError("Manifest drift")
     refs = FrameReader(annotations, "reference")
+    _check_header(baseline, left)
+    _check_header(candidate, right)
     readers = [FrameReader(s, "predictions") for s in (baseline, candidate)]
     if readers[0].score_floor != readers[1].score_floor or readers[0].score_floor > score_threshold:
         raise ValueError("Incompatible score floors")

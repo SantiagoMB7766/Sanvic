@@ -7,11 +7,57 @@ from typing import Iterable, Mapping
 from sanvic.action_events import ActionEvent, decode_action_event
 from sanvic.offline_action_comparison import compare_action_trials
 from sanvic.offline_action_evaluation import ActionTrial, PredictedAction, ReferenceAction
+from sanvic.offline_action_segments import OriginalTimeline, SegmentMap, audit_action_segments
 from sanvic.offline_crossing_evaluation import Trial, evaluate_windows
 from sanvic.offline_crossing_uncertainty import group_sensitivity
 from sanvic.temporal import Interval
 from tools.mvp16 import canonical, fingerprint
 from tools.support_provenance import Run, digest
+
+
+def reference_seal(trials: Iterable[ActionTrial]) -> str:
+    """Canonical identity of complete original references, independent of predictions."""
+    return fingerprint([
+        [t.session, t.group, t.duration_ns, [asdict(x) for x in t.reviewed], [asdict(x) for x in t.reference]]
+        for t in sorted(trials, key=lambda x: x.session)
+    ])
+
+
+def check_dev_clock(
+    run: Run, original: OriginalTimeline, segments: tuple[SegmentMap, ...], trial: ActionTrial,
+    *, approved_seal: str, expected_clips: frozenset[str],
+) -> dict:
+    """Single-original DEV only. Check *after* independent seals and delivery audit.
+
+    Coverage and predicted events must each be supported within one segment;
+    no clock continuity is asserted across a seam, omission or terminal tail.
+    """
+    if (run.partition != "dev" or original.split != "dev" or run.seal != approved_seal
+            or run.source != original.sha256 or run.reference != reference_seal((trial,))
+            or (trial.session, trial.group, trial.duration_ns, trial.reviewed)
+            != (original.session, original.group, original.duration_ns, original.reviewed)):
+        raise ValueError("Unbound original or independent reference")
+    exposure, = audit_action_segments((original,), segments)
+    if not expected_clips or {s.clip for s in segments} != expected_clips:
+        raise ValueError("Missing or unrelated segment")
+    ordered = sorted(segments, key=lambda s: s.first_index)
+    for spans in (trial.observed, (p.span for p in trial.predicted)):
+        index = 0
+        for span in spans:
+            while index < len(ordered) and ordered[index].original_pts_ns[-1] <= span.start_ns:
+                index += 1
+            if (index == len(ordered) or span.start_ns < ordered[index].original_pts_ns[0]
+                    or span.end_ns > ordered[index].original_pts_ns[-1]):
+                raise ValueError("Unsupported seam, gap or tail")
+    clock = set(original.pts_ns)
+    if any(t not in clock for p in trial.predicted
+           for t in (p.span.start_ns, p.confirmation_ns, p.span.end_ns)):
+        raise ValueError("Action timestamp is not an original PTS")
+    return dict(selected_frames=exposure.selected_frames, original_frames=exposure.original_frames,
+                scheduled_ns=original.duration_ns, reviewed_ns=exposure.reviewed_ns,
+                unknown_ns=original.duration_ns-exposure.reviewed_ns,
+                boundary_reviewed_ns=exposure.boundary_ns, unrepresented_reviewed_ns=exposure.unrepresented_ns,
+                within_segment_reviewed_ns=exposure.within_segment_ns)
 
 
 def action_trial(
@@ -68,10 +114,7 @@ def compare_profiles(
         raise ValueError("Changed temporal protocol")
     baseline, candidate = trials
     originals = {t.session: t for t in baseline}
-    if left.reference != fingerprint([
-        [s, t.group, t.duration_ns, [asdict(x) for x in t.reviewed], [asdict(x) for x in t.reference]]
-        for s, t in sorted(originals.items())
-    ]):
+    if left.reference != reference_seal(baseline):
         raise ValueError("Reference or exposure changed")
     native = sha256()
     frames = changed = abstentions = common = one_sided = 0
