@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · [PA40 #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7767967038) · 16/12.** Borrador auxiliar DEV de 38 copias autorizadas, 14 clases, editor offline verificado. Procedencia «preanotación automática de OpenCode»; cero revisiones humanas en el borrador. Cualquier revisión posterior es asistida, expuesta y separada; no aporta el enlace histórico B, autocontrol, independencia ni referencia adjudicada. B intacto, C03 pendiente y TEST cerrado.
+
 - **Miguel · [CUST39 #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7767328468) · 16/12**. Índice candidato y vista privada reproducidos byte a byte; 38 grupos declarados, derivación original–copia y exposición histórica 34 TRAIN15 + 4 VALIDATION15; referencias revisadas y reserva definitiva sin acreditar. B renovado ya cerrado, compromiso histórico intacto. Nueva pasada no admisible con la evidencia actual. Cotejo condicional por compromiso propio solo sobre fabricados, dos vías y 14 rechazos; sin emisión ni recepción real. C03 pendiente, TEST cerrado.
 
 - **Miguel · [B38 #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7766842802) · 16/12**. En el Mac accesible, incluidos ocultos y ZIP anidados, el único cierre con el nombre esperado es DEV A por sello y recibo. El receptor de B lo rechaza; distinto también del autocontrol de 11. Emisión renovada y compromiso anclados, sin respuestas B verificadas directamente. MAN37 intacto, C03 pendiente y TEST cerrado.
