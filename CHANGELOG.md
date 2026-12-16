@@ -1,5 +1,13 @@
 # Historial
 
+- 16/12 · Continuidad Santiago: entradas actualizadas desde main y las memorias
+  vivas, matriz de los 25 criterios, T02/V4 con vínculo y permiso separados,
+  MAN37 r2 y comandos de reanudación. Historial previo conservado en Git.
+  Cotejo independiente #340: 1/1, cuadro 75 frente al AVI y misma revisión
+  después de reinicio/reentrega, sin inferencia nueva.
+  Capturas explícitas de frame/detections en relative_motion_lab eliminan
+  dos F821 de Ruff sin cambiar el recorrido ni sus métricas de calidad.
+
 - #280 · Studio evita anunciar la URL con JS o CSS vacío y muestra en la
   Terminal la etapa y el código de arranque mientras reintenta.
 
