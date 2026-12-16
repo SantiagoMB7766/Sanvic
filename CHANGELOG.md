@@ -46,6 +46,12 @@
   Cola exacta de diferencias y recibos de confirmación humana ligados a los
   bytes originales; preservan dudas, multiplicidad de cajas y metadatos previos.
 
+- #280 · Adaptadores aislados para el cierre DEV único y la evaluación absoluta
+  de una traza autenticada; enlace de QA 38/11 por copia, recibos previos al
+  detector y regresión de retirada tras reinicio. Sin activar datos o modelos.
+  #330 separa el laboratorio local y rechaza antes del replay segmentos fuera
+  de orden y extremos absolutos adelantados o atrasados, incluso tras resellar.
+
 - Propuesta R3 EOF: acuse del hijo por segmento antes de persistir, terminal
   validado antes del último commit, rechazo de checkpoints sin acuse y retry
   del tramo pendiente. Sin activación; requiere cotejo independiente.

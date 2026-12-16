@@ -24,6 +24,11 @@ plazo ni preparación comercial. TEST permanece cerrado.
 | Studio | [Cotejo #340](docs/STUDIO_ONE.md) independiente 1/1: cuadro 75 contra AVI y misma revisión tras reinicio y reentrega | DEV #343 separado: acreditar salida autorizada del productor vinculada al clip |
 | Aorus Windows | Preflight, transporte NTFS y replay generado acreditados en sus expedientes | Proveedor físico, escena acordada y medición integral; reutilizar pruebas anteriores |
 
+El [candidato de custodia y evaluación offline (#330)](docs/decisions/ACCEL_280.md)
+reúne el lector del cierre DEV, el cotejo de trazas absolutas, QA selectivo,
+recibos de entrada BGR y el laboratorio de retirada. La evaluación DEV queda
+sujeta a un expediente autenticado y a su autorización específica.
+
 ## Probar Studio
 
 En macOS, con el entorno preparado, abrir `./Sanvic-Studio.command` →
