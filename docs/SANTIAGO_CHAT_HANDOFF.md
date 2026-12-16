@@ -11,18 +11,26 @@ vivas desde el mismo SHA de coordination/ai. Revisa CONTINUAR.md, el registro
 de main, el último relevo #280, PR/CI y reservas. El remoto actual prevalece
 sobre los SHA de este corte.
 
-Retoma T02 y V4 histórico ligado a #330 si está libre. Reutiliza el intento
-existente: vincula medio DEV, Run, intento, candidato y traza conservada.
-Comprueba por separado la autorización del sello exacto Comparison. El
-expediente privado T02-V4/20261216-r1 conserva verificador, cotejo y reanudación.
-No ejecutes scripts históricos, entrenamiento, extracción, inferencia ni
-evaluación DEV hasta acreditar su autorización. No fabriques callbacks ni
-sellos para sustituir procedencia. TEST permanece cerrado.
+Main al corte: 7ed745c806f97d4f9b8f2ccd512e0005a57aa744. #347 y #340
+(por composición #349, CI12/12) integradas. Cuadro75/AVI y revisión exacta tras
+reinicio/reentrega ya cotejados independientemente; no repetir ese fixture.
 
-Si T02 sigue bloqueado, consulta el resultado independiente de #340 en #280
-antes de repetir nada. El fixture canónico ya está localizado y sellado;
-el caso exige cuadro 75 contra AVI y la misma revisión tras reinicio/reentrega.
-No volver a generarlo. #343 y la admisión DEV son otro frente R3.
+Retoma #350, HEAD6baf8da15c1bc6a44c9f64713f5a99bc83c5fce8, si está libre:
+39/39 específicas, suite4016/17 y Ruff/CLI/pipcheck correctos. Diseño #348
+24586a97 ya aceptado por ambas IAs; REQ-S-HISTORICAL-IMPL-r1 pide cotejo de
+implementación, no reiterar aprobación de diseño. Preserva #330572bc63d y
+sus sellos sin escribir en su rama. Comprueba CI y respuestas actuales.
+
+Falta proveedor efectivo, admisión autenticada actual, adopción del plan/cortes
+y concesión exacta de tipo/admisión/Comparison. No fabricar un Run original.
+Expediente T02-V4 r1/r2/r3 conserva originales, cotejos y reanudación. No ejecutar
+DEV real hasta acreditar esas puertas; no entrenamiento, extracción,
+inferencia ni TEST. #343 mantiene otro alcance R3.
+
+T02 exige cruce T01: faltan cota/calibración, apoyo y continuidad física
+corroborados. Buscar medidas existentes adicionales; no reinterpretar V4,
+abstenciones o una demo generada como ese cierre. No nuevas grabaciones sin
+acuerdo y autorización aplicables.
 
 Deja C03–C05 y MAN37 a Miguel/OpenCode. B histórico 38/38 y 323 cajas ya está
 vinculado en MAN37 r2; no repetir anotación/autocontrol. Mantén intactos
