@@ -44,7 +44,13 @@ class CandidateHost(studio_jobs.Jobs):
                 WHEN candidate_admissible(NEW.recipe) IS NOT 1
                 BEGIN SELECT RAISE(ABORT, 'Unapproved candidate grant'); END
             """)
-            yield
+            try:
+                yield
+            finally:
+                # The IPC loop can initiate a drain without an awaiting caller.
+                # Keep the journal and directory lease alive until it completes.
+                if self._drain is not None:
+                    await asyncio.shield(self._drain)
 
     def _available(self) -> bool:
         try:
@@ -79,12 +85,29 @@ class CandidateHost(studio_jobs.Jobs):
         await self._check_candidate()
         return result
 
+    async def _drive(self, a, proc, valid, revision, created, nonce):
+        def permitted():
+            if not valid():
+                return False
+            # The INSERT trigger checks the initial grant. Once a key exists
+            # (including resume), recheck before each reply to the child.
+            if a.key is None or self._available():
+                return True
+            # Do not await here: the drain itself must reap this supervisor.
+            self._begin_retirement("resources_unavailable")
+            return False
+
+        await super()._drive(a, proc, permitted, revision, created, nonce)
+
     async def retire(self, reason: str) -> None:
         """Custodian only. Deny publication before yielding, then reap and purge.
 
         Cancellation of the caller never reopens the gate. A failed drain can
         be retried; success means the positive permits and DB evidence are gone.
         """
+        await asyncio.shield(self._begin_retirement(reason))
+
+    def _begin_retirement(self, reason: str) -> asyncio.Task:
         if reason not in ("model_retired", "version_replaced", "resources_unavailable"):
             raise ValueError("Not a candidate-level reason")
         if self.db is None:
@@ -100,7 +123,7 @@ class CandidateHost(studio_jobs.Jobs):
             if self.playing:
                 self.playing[1].set()
             self._drain = asyncio.create_task(self._retire_all())
-        await asyncio.shield(self._drain)
+        return self._drain
 
     async def _retire_all(self) -> None:
         jobs = self.db.execute("SELECT id,owner FROM jobs WHERE NOT withdrawn").fetchall()

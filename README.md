@@ -11,8 +11,9 @@ ordenar el lote, abrir el cuadro y retomar un borrador de la misma sesión.
 
 [Auditoría de apoyo #280](docs/SUPPORT_AUDIT.md): `python -m tools.support_audit I01 I02 R01 R02 --json`
 consulta el registro oficial. Cotejos offline separados para entregas v1 y diario
-generado. El host de ensayo comprueba receta y permiso también al recibir
-la solicitud del trabajador y rechaza retirar trabajos vivos de otra receta.
+generado. El host de ensayo comprueba la receta al conceder el trabajo,
+revalida el permiso en las consultas del trabajador y rechaza retirar
+trabajos vivos de otra receta.
 Próximo: cotejo independiente y traza real autorizada.
 
 La composición #320 (cadencia y EOF) se integró en `96600a3` y el laboratorio

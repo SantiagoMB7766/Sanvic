@@ -131,6 +131,16 @@ se limita a acciones experimentales; la admisibilidad para I01 sigue pendiente.
 | Retirada explícita tras reapertura | Incluso sin comando previo, `retire` exige que todos los trabajos vivos sean de la receta aprobada antes de cambiar estado, permisos o evidencias. No exige que los recursos sigan disponibles para retirar. La comprobación no distingue dos modelos que reutilicen la misma receta ni sustituye una autoridad durable. Se conserva la limpieza ordinaria del host por vencimiento o pérdida de permisos. |
 | Reapertura y recursos | `approved_recipe` debe coincidir con todos los trabajos vivos; un diario ajeno se rechaza sin retirarlos. El custodio aporta `resource_check(model, recipe)` local, acotado y vigente antes y después de cada operación, incluida lectura. Un rechazo retira el host desechable. Durante trabajo activo notificar `retire` explícitamente. No hay autoridad durable interna ni sustitución automática. |
 | Primera concesión IPC | `start` devuelve el turno antes de conocer la receta efectiva del hijo. Un trigger temporal de la conexión del padre comprueba esa receta y vuelve a consultar `resource_check` dentro de la transacción, antes de insertar el trabajo, crear la marca o contestar. El callback debe ser síncrono, sin reentrar en el diario. Si se rechaza, queda el nonce consumido sin trabajo y el supervisor indica fallo; no retira otros trabajos. No modifica el esquema persistente ni comprueba cada operación del hijo. |
+| Permisos IPC posteriores | Tras la concesión y al reanudar, el padre consulta también la autoridad antes de responder al hijo. Si ya no es válida, deniega la respuesta e inicia la retirada del candidato sin esperar dentro del canal que debe cerrar. El host espera el drenaje antes de soltar el diario. El callback se ejecuta con frecuencia, incluso mientras el hijo escribe: usar una consulta local acotada e independiente de Jobs. |
+
+Con `python -m pytest -q tests/test_support_retirement.py`, el doble obtiene
+un primer permiso válido y pierde la autoridad antes del siguiente, tanto en
+`start` como en `resume`. No hay otro comando ni aviso de retirada. Se exige
+que no reciba ese segundo permiso, no queden marcas ni trabajos vivos y no
+se puedan listar al reabrir sin autorización. Mantener el aviso explícito
+`retire` para interrumpir incluso sin tráfico IPC. La consulta no es atómica
+con el commit del hijo ni con una publicación externa: esta última necesita
+su propia comprobación de autorización en el punto de publicación.
 
 `measure` usa spawn, una fábrica de confianza como gestor de contexto,
 un paso por cuadro y `stages[nombre].run(...)` para etapas seriales.

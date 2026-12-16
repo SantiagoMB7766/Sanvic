@@ -57,6 +57,60 @@ print(json.dumps(["grant", "source", {requested!r}]), flush=True)
     asyncio.run(scenario())
 
 
+@pytest.mark.parametrize("operation", ["start", "resume"])
+def test_authority_lost_after_grant_denies_next_ipc_permit_and_drains(tmp_path, operation):
+    async def scenario():
+        idle = asyncio.Event()
+        idle.set()
+        worker = tmp_path / "request"
+        recipe = "c"*64
+        worker.write_text(f"""#!{sys.executable}
+import json, sys
+from pathlib import Path
+args = json.loads(sys.stdin.readline())
+root = Path(args["directory"])
+if not args["key"]:
+    print(json.dumps(["grant", "source", {recipe!r}]), flush=True)
+    json.loads(sys.stdin.readline())
+print('["permit"]', flush=True)
+assert json.loads(sys.stdin.readline()) is True
+(root / "withdrawn").touch()
+print('["permit"]', flush=True)
+if sys.stdin.readline().strip() == "true":
+    (root / "late").touch()
+""")
+        worker.chmod(0o700)
+        root = tmp_path / "state"
+
+        def reopen():
+            return CandidateHost(root, tmp_path, (worker, worker), worker, "a"*64, idle,
+                                 approved_model="a"*64, approved_recipe=recipe,
+                                 resource_check=lambda *_: not (root / "withdrawn").exists())
+
+        host = reopen()
+        async with host.lifespan():
+            request = dict(op="start", count=600, nonce=str(uuid4()))
+            if operation == "resume":
+                key = mvp16.grant(host.db, "a", "source", recipe, 600, time()+120)
+                host.db.execute("INSERT INTO grants VALUES(?,?,?,?)", (str(uuid4()), "a", time(), key))
+                studio_jobs.permit_path(root, key).touch(mode=0o600)
+                request = dict(op="resume", id=key, attempt=None)
+            await host.command(request, "a", "token", lambda: True)
+            # No list, explicit retirement or subsequent command can trigger the stop.
+            await asyncio.wait_for(idle.wait(), 5)
+            assert (root / "withdrawn").exists() and not (root / "late").exists()
+            assert host.reason == "resources_unavailable"
+        assert not list(root.glob("permit-*"))
+        with mvp16.journal(root) as db:
+            assert not db.execute("SELECT id FROM jobs WHERE NOT withdrawn").fetchall()
+        restarted = reopen()
+        async with restarted.lifespan():
+            with pytest.raises(PermissionError):
+                await restarted.command({"op": "list"}, "a", "token", lambda: True)
+
+    asyncio.run(scenario())
+
+
 @pytest.mark.parametrize("reason", ["model_retired", "version_replaced", "resources_unavailable"])
 def test_retire_running_candidate_across_owners(tmp_path, reason):
     async def scenario():

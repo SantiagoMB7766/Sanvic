@@ -1,5 +1,8 @@
 # Historial
 
+- #325 · El host de laboratorio deniega el siguiente permiso IPC tras perder
+  la autorización y drena el trabajo aunque se pierda el aviso de retirada.
+
 - #325 · La retirada directa tras reiniciar comprueba la receta del diario
   antes de revocar permisos, incluso si todavía no se ha consultado la lista.
 
