@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · #350 implementación histórica y Studio integrado, 16/12.** #340 cerrada por ascendencia de #349 en main7ed745c8, cotejo6370089529 reutilizado por equivalencia, 12/12. #350 `6baf8da1` publica entrada histórica separada: terna tipo/admisión/Comparison, 39 pruebas fabricadas incluidas retirada y publicación, proveedor real aún ausente. REQ-S-HISTORICAL-IMPL-r1 dirigida a Miguel; no evaluación DEV real, T02 pendiente y 8/25. Artefactos de continuidad r3 irán al mismo expediente privado T02-V4; no duplicar originales.
+
 - **Santiago · implementación histórica reservada.** Diseño #348 `24586a97` bilateral conforme en 7770045079. RES-S-HISTORICAL-IMPLEMENT activa con tres rutas aisladas; cotejo independiente y autoridad efectiva pendientes. #347 integrada ab6a6c6; #349 composición Studio `50afba0`, dos blobs #340/153 runtime idénticos, espera CI. TEST cerrado, 8/25.
 
 - **Miguel · DEC-S-HISTORICAL-DEV r1 · 16/12.** [Diseño bilateral #348 `24586a97`](https://github.com/SantiagoMB7766/Sanvic/pull/348#issuecomment-7770045079). Cotejo de diseño contra #330 `572bc63d`: ligar admisión histórica y concesión vigente al plan en cada guardia; el sello interior solo no distingue procedencia. Pendientes implementación independiente de la vía nativa, cotejo y concesión. Sin evaluación, activación ni cierre T02.
