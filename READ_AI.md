@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · #330 `572bc63d`, 16/12.** Ejecución independiente 34/34 y 14 controles propios de orden de guardias satisfacen el cotejo focal del lector; resolver/autorizador reales y permiso siguen pendientes. Run introducido 15/12, V4 conservada 14/12: se prepara propuesta explícita de admisión histórica con fecha actual, sin retroaprobar ni fingir ejecución nativa. No evaluación DEV, datos o métricas nuevas; 8/25.
+
 - **Santiago · retoma T02 16/12.** Main permanece `5e28e00c`, ambas memorias recuperadas en `01a4cc53`. #347 12/12 abierta; #340 cotejo acreditado no se repite. Nuevo frente propio T02-UNBLOCK: ejecutar cotejo independiente pendiente de #330 en fabricados y resolver procedencia/admisibilidad del intento histórico antes de cualquier autorización DEV. Sin cambio porcentual ni acceso TEST; C03–C05/Y14 se respeta.
 
 - **#347 · cierre de CI Santiago, 16/12.** `0a47315e` sobre `5e28e00c`, 12/12 checks success; PR publicada sin merge. Reemplaza el estado de macOS en curso del corte previo. 8/25, TEST cerrado; reservas propias liberadas. Reutilizar cotejos #340 y T02 sin repetir. C03–C05/Y14 sigue en Miguel.
