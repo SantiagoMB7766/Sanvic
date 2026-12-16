@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · checkpoint 16/12**. T02 integridad/PTS completa sin evaluación; documentos faltantes precisos en el expediente privado. Suite propia 3906/17, Ruff global y auditoría OK. Limpieza de README/relevos/roadmap preserva historia por enlaces y criterios. #340 prueba aún no acreditada: error de entorno previo al arranque del navegador, no fallo de producto. TEST cerrado, 8/25.
+
 - **Miguel · [MAN37-G #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7768697599) · 16/12.** Manifiesto privado por grupo: 224 Y16, 38 para preparación con B r2, 2 rechazadas y 184 solo inventario. Entre 10.916 grupos de desarrollo, 449 variantes de trabajo también en TRAIN17; 629 grupos Y14 con referencias parciales, 48 en cola y 581 fuera de ella. Sin reserva acreditada. Plan C04 reproducido en orden y sello; el autocontrol no cubre ninguna de las 11 como revisión independiente. C05 sin insumos finales. 8/25, TEST cerrado.
 
 - **Santiago · T02/continuidad · 16/12.** Base main `5e28e00c`; reserva `RES-S-T02-EVIDENCE-20261216`. Recuperados original y derivado V4 con SHA/tamaño de Drive; no ejecutar scripts históricos. Intento y concesión Comparison siguen por acreditar. #340 fixture exacta localizada por interfaz de Drive después de búsqueda vacía del conector; permisos de ambos fundadores comprobados por metadatos. Cotejo ejecutable reservado aparte. 8/25, TEST cerrado.
