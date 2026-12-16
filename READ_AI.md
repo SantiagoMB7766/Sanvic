@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · C03-N16 · 16/12 · mandato nocturno r2.** Sobre [7785673757](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7785673757) consta ya autorización operativa de Miguel para la suspensión limitada de C03-ACI16-r1 en las condiciones de la revisión. Observados ambos registros activos, main avanzó a `e050fcc7`. Sin aplicación ni conformidad R3 independiente acreditada. M2 sin iniciar; TEST cerrado.
+
 - **Santiago · T02-PIXELGRID16 integrada · 16/12 · [#352](https://github.com/SantiagoMB7766/Sanvic/pull/352).** Main e050fcc799ec44cb50c391a01067f55ae4c0bc34, squash de head 68948ca6, 12/12 checks, clean, autorización actual de fundador para cerrar PR propias y reglas V3 concordantes. Estado remoto merged/closed confirmado. No incremento de criterio; 8/25, TEST cerrado.
 
 - **Miguel · C03-ACI16-ESTADO · 16/12 21:01 UTC · [#280/7785673757](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7785673757).** Revisión exacta cotejada; solo aceptación de diseño de Miguel. Ambos flujos siguen activos sin intervención. Por lectura, mismas series 7+3 al intento 1, sin nuevos jobs; los otros 38 registros, reglas y checks de main e inventario de diez informes coinciden. Simulación y custodia reutilizadas. Sin cierre de la vía de repetición ni prueba de disposición de copias o revocación. D_Miguel nulo, M2 sin iniciar, TEST cerrado.
