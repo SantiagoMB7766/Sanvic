@@ -1,5 +1,14 @@
 # Sanvic
 
+**[Probar Studio en el Mac](docs/STUDIO.md#demo-rápida-en-macos).** Con el entorno
+preparado abre `./Sanvic-Studio.command` → Revisión → **Iniciar demo**. La señal
+funciona sin pesos ni PyAV. Con el replay generado y `--actions` puedes pasar
+del resultado a su confirmación, revisarla y recuperarla al volver a entrar.
+El historial de vídeos es de pestaña; el de decisiones se consulta al servicio.
+Con el paquete generado #288, `./Sanvic-Studio.command --demo` abre la demo
+revisable. En **Historial de acciones y revisiones → Solo pendientes** puedes
+ordenar el lote, abrir el cuadro y retomar un borrador de la misma sesión.
+
 [Auditoría de apoyo #280](docs/SUPPORT_AUDIT.md): `python -m tools.support_audit I01 I02 R01 R02 --json`
 consulta el registro oficial. Cotejos offline separados para entregas v1 y diario
 generado. El host de ensayo comprueba receta y permiso también al recibir
@@ -8,6 +17,12 @@ Próximo: cotejo independiente y traza real autorizada.
 
 La composición #320 (cadencia y EOF) se integró en `96600a3` y el laboratorio
 de [trabajos generados de Studio](docs/STUDIO_JOBS.md) #321 en `5c34323`.
+
+El [arranque local de Studio](docs/STUDIO.md#conexión-al-arrancar) verifica
+servicio e interfaz antes de abrir el navegador.
+Si el build está incompleto, la Terminal indica la etapa y vuelve a probar
+sin abrir otra instancia.
+
 En modo aislado y opt-in: 600/1500 cuadros, DINOv2 y V4 CPU, pausa en EOF,
 recuperación y revisión local. Desactivado por defecto. Siguiente paso:
 contrastar la continuidad del dibujo progresivo sin trasladar identidades

@@ -1,0 +1,32 @@
+.sv-demo, .sv-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem 1rem;
+}
+.sv-demo { margin-block: 1rem; border-left: 3px solid var(--blue); }
+.sv-demo > div:first-child { flex: 1 1 18rem; }
+.sv-demo .sv-feedback, .sv-feedback small, .sv-demo .notice { flex-basis: 100%; }
+.sv-feedback progress { min-width: 0; max-width: 100%; accent-color: #40cda1; }
+.sv-runs { display: grid; gap: .45rem; margin-top: .75rem; }
+.sv-runs button {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .25rem .75rem;
+  align-items: center;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.sv-runs button[aria-pressed=true] { border-color: var(--blue); }
+.sv-diagnostic p { white-space: pre-line; font-variant-numeric: tabular-nums; }
+.sv-result { scroll-margin-block: 4rem; }
+.sv-feedback { scroll-margin-block: 2rem; }
+.sv-filters { padding: .9rem 1rem 0; margin-bottom: 1rem; }
+.sv-filters > p:last-child { padding-bottom: .85rem; }
+article:has(.sv-thumbnail) { scroll-margin-top: 1rem; }
+article:has(.sv-thumbnail) .detail-title { flex-wrap: wrap; }
+@media (max-width: 520px) {
+  .studio .sv-grid > * { min-width: 0; }
+  .studio .form-fields, .studio .form-fields label { min-width: 0; }
+  .studio .form-fields select { min-width: 0; width: 100%; }
+}

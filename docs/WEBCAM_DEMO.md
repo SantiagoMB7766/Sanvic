@@ -16,8 +16,9 @@ usar un checkout separado. Los lanzadores requieren el entorno Python
 
 ### Windows: preparación en una sola acción
 
-Descarga el ZIP **completo** del checkout que quieras probar y extráelo.
-No abras el CMD desde el ZIP ni descargues solo el archivo individual de GitHub.
+Usa el checkout de Git que ya tienes; no descargues otro ZIP para actualizarlo.
+Si solo dispones de un ZIP, extráelo completo antes de ejecutar el CMD.
+No descargues ni ejecutes un archivo individual aislado del repositorio.
 Desde el Explorador, abre `tools/webcam/Prepare-Webcam.cmd` con doble clic,
 o ejecútalo desde PowerShell (en la raíz del repositorio):
 
@@ -34,7 +35,7 @@ El parámetro `--no-pause` sirve para ejecución no interactiva.
 
 ### Windows: preparación manual (alternativa)
 
-Abre PowerShell **en la carpeta extraída que contiene** `requirements-dev.lock`
+Abre PowerShell **en la raíz del checkout que contiene** `requirements-dev.lock`
 y `pyproject.toml`. Comprueba ambos antes de crear el entorno; si estás en
 `C:\Users\TU_USUARIO`, usa `Set-Location` hacia la carpeta Sanvic real.
 
