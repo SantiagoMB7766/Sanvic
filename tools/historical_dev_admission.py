@@ -86,6 +86,7 @@ class Custodian(Protocol):
     publication stages privately and commits only on a clean context exit with
     a still-current grant, serialized with revocation. Any exception/withdrawal
     rolls back the stage. Its callable must never publish before context exit.
+    Retries must deduplicate identical scope/payload publications.
     """
     def authorized(self, scope: Scope) -> bool: ...
 
@@ -98,7 +99,7 @@ def evaluate_archived(frozen: Frozen, segments: tuple[Segment, ...], plan: Compa
                       scope: Scope, *, custodian: Custodian) -> str:
     """Publish one provenance-wrapped result through a custodian transaction.
 
-    Return only its digest. No metrics escape through a denied/withdrawn call.
+    Return its confirmed-publication digest after a successful atomic commit.
     Native reader seals and the original reference declarations stay unchanged.
     """
     if type(scope) is not Scope:
@@ -148,6 +149,7 @@ def evaluate_archived(frozen: Frozen, segments: tuple[Segment, ...], plan: Compa
         guard()
         stage(payload)
         guard()
-    # The custodian also guards its commit/exit, under its revocation lock.
-    guard()
+    # Successful exit is the linearization point: publication is committed.
+    # Revocation serialized afterwards governs retention/future access; raising
+    # here would falsely report a rolled-back operation with a durable result.
     return digest

@@ -48,12 +48,22 @@ El protocolo `Custodian` exige tres operaciones del expediente autorizado:
 | `publication(scope)` | Transacción privada: preparar bytes, confirmar solo al salir sin error y con concesión vigente, serializando confirmación y retirada; revertir preparación en cualquier fallo |
 
 La función vuelve a consultar antes/después de resolver, en todas las guardias
-del lector y antes/durante/después de la transacción. El custodio debe comprobar
+del lector y antes/durante la transacción. El custodio debe comprobar
 también la salida de su transacción bajo el mismo bloqueo de retirada. Un
 callback que escriba inmediatamente en un archivo, una comprobación cacheada
 o un proveedor que permita todo **no cumplen este contrato**. La doble guardia
-del llamador no sustituye la atomicidad del custodio. La retirada posterior
-a una confirmación válida corresponde a la política de retención del custodio.
+del llamador no sustituye la atomicidad del custodio. La salida correcta de la transacción es el punto de confirmación. Después se
+devuelve la huella de la publicación confirmada sin otra guardia que aparente
+rollback. La retirada posterior a esa confirmación corresponde a la política
+de retención y de acceso futuro del custodio, sin invalidar el recibo del acto
+ya realizado. Una retirada previa a la confirmación o un fallo de preparación
+sigue rechazando el resultado y obliga a revertir el temporal.
+
+El custodio debe registrar el commit y deduplicar publicaciones de la misma
+terna y bytes. Ante un fallo anterior al commit no hay recibo confirmado; antes
+de reintentar se consulta de nuevo la concesión vigente. Ante un commit válido
+se conserva su huella/estado; no reintentar como si hubiera rollback. La consulta
+posterior de un recibo es una operación con sus propios controles de acceso.
 
 No se incluye proveedor persistente real: el doble de las pruebas solo simula
 esta frontera. Su conformidad no acredita autenticidad o facultades de un
@@ -75,7 +85,9 @@ Todos los casos son fabricados. Incluyen permiso denegado sin resolver, misma
 comparación con otra admisión, registro nativo sustituido, cambios de candidato
 y traza, manifiesto resellado discordante, bool/float en extremos o plan,
 costura/cola a un nanosegundo con PTS superiores a 2^53, mutación de argumentos,
-retirada durante resolución/cálculo/preparación/confirmación y fallo de escritura.
+retirada durante resolución/cálculo/preparación/confirmación y fallo de escritura,
+retirada estrictamente posterior al commit con recibo confirmado y reintento
+idéntico deduplicado por el doble del custodio.
 El control válido conserva el informe del lector, incluido un falso positivo;
 no optimiza umbrales a partir del resultado.
 

@@ -54,7 +54,11 @@ class _Custody:
             self.live = False
         if not self.authorized(scope):
             raise PermissionError("withdrawn before commit")
-        self.outputs.extend(pending)
+        for payload in pending:
+            if payload not in self.outputs:
+                self.outputs.append(payload)
+        if self.phase == "after-commit":
+            self.live = False
 
 
 def _case():
@@ -219,3 +223,24 @@ def test_resealed_invalid_plan_is_rejected(field, value):
     with pytest.raises(ValueError):
         _run(case)
     assert not case[4].resolved and not case[4].outputs
+
+
+def test_withdrawal_after_commit_returns_confirmed_receipt_not_rollback():
+    case = _case()
+    custody = case[4]
+    custody.phase = "after-commit"
+    digest = _run(case)
+    assert len(digest) == 64 and len(custody.outputs) == 1
+    assert custody.live is False
+    # The committed publication has a receipt. A later call needs a new check,
+    # and cannot restore permission by presenting that receipt or the old record.
+    with pytest.raises(PermissionError):
+        _run(case)
+    assert len(custody.outputs) == 1
+
+
+def test_identical_retry_is_deduplicated_by_transaction_custodian():
+    case = _case()
+    first = _run(case)
+    assert _run(case) == first
+    assert len(case[4].outputs) == 1
