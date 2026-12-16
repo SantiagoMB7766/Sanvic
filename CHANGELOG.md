@@ -1,5 +1,11 @@
 # Historial
 
+## Seguimiento visual Bottle offline — 16/12/2026
+
+- Flujo bidireccional y consenso de hasta 16 puntos, comprobaciones de apariencia y competidores, recuperación de semilla inmutable por segmento y reloj global.
+- Laboratorio con el evaluador físico por bloques existente; conserva todos los indicadores físicos falsos, la costura y el cierre. Sin runtime, modelos ni dependencias nuevas.
+- DEV real: 496/614 hipótesis frente a 324/614; 118 desconocidos de C y 614 abstenciones físicas. Coste y límites en [OFFLINE_BOTTLE_TRACKING](docs/OFFLINE_BOTTLE_TRACKING.md). 8/25 sin cambios, TEST cerrado.
+
 - 16/12 · Continuidad Santiago: entradas actualizadas desde main y las memorias
   vivas, matriz de los 25 criterios, T02/V4 con vínculo y permiso separados,
   MAN37 r2 y comandos de reanudación. Historial previo conservado en Git.

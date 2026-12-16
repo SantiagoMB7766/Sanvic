@@ -50,6 +50,19 @@ No considerar vigente una reserva histórica si hay un cierre posterior trazable
 Los SHA de esta tabla son un corte, no una instrucción para ejecutar un HEAD
 antiguo. Confirmar los actuales por GitHub antes de reservar o publicar.
 
+## T02 físico: siguiente trabajo propio
+
+[#353](https://github.com/SantiagoMB7766/Sanvic/pull/353) y
+[#354](https://github.com/SantiagoMB7766/Sanvic/pull/354) están integradas.
+El [nuevo tracker y laboratorio](OFFLINE_BOTTLE_TRACKING.md) conservan
+el reloj y la decisión globales y mejoran las hipótesis visuales DEV de
+324/614 a 496/614; C mantiene 118 desconocidos. No es eficacia física:
+614 abstenciones y cero candidatos. Reutilizar el informe y driver del
+índice privado; desarrollar localización de base y sus intervalos, con
+apoyo, continuidad y cota física independientes. No pedir otra grabación
+por defecto ni esperar aprobaciones personales para desarrollo R1/R2.
+V4 histórico y sus concesiones siguen siendo un frente distinto.
+
 ## T02: vínculo y permiso son comprobaciones separadas
 
 El expediente privado contiene el comando `verify_t02.py` y el cotejo

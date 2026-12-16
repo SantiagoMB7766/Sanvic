@@ -24,6 +24,11 @@ plazo ni preparación comercial. TEST permanece cerrado.
 | Studio | [Cotejo #340](docs/STUDIO_ONE.md) independiente 1/1: cuadro 75 contra AVI y misma revisión tras reinicio y reentrega | DEV #343 separado: acreditar salida autorizada del productor vinculada al clip |
 | Aorus Windows | Preflight, transporte NTFS y replay generado acreditados en sus expedientes | Proveedor físico, escena acordada y medición integral; reutilizar pruebas anteriores |
 
+El [seguimiento visual offline](docs/OFFLINE_BOTTLE_TRACKING.md) mejora el
+diagnóstico DEV de 324 a 496 hipótesis en 614 cuadros y conserva 118
+desconocidos de la oclusión. Las 614 observaciones físicas se abstienen:
+T02 sigue pendiente por huella, apoyo, continuidad y cota corroboradas.
+
 ## Probar Studio
 
 En macOS, con el entorno preparado, abrir `./Sanvic-Studio.command` →
@@ -155,8 +160,9 @@ Santiago conserva geometría, continuidad, incertidumbre y evaluación.
 ## Siguiente paso y autoinstrucciones de continuidad
 
 Consultar ambas memorias desde un mismo SHA remoto y comprobar las reservas.
-T02 se retoma con el intento V4 existente y su autorización específica; si está
-bloqueado, continuar el cotejo generado #340. Reutilizar originales, cierres,
+T02 continúa con el proveedor físico offline y las referencias existentes; el
+seguimiento visual ya tiene comparación reproducible. V4 histórico conserva
+sus permisos y su vía separada. Reutilizar originales, cierres,
 sellos y validaciones acreditadas. Cada cierre enlaza código, resultado y
 expediente privado; no repetir entrenamiento, extracción o inferencia.
 
