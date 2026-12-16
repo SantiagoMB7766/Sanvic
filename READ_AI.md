@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · #350 fc33ac09 CI12/12, 16/12.** Corrige objeción postcommit6371033179; solo falta recotejo independiente focal. Linux remoto3974/40, fuentejob153415361862, auditoría estricta/CLI/Ruff correctos; no igualar conteos con4016/17 locales del padre. Checkpoint r3 guardado/verificado en Drive común sin originales duplicados. #351947ad729 concilia continuidad y conserva25criterios/57historias/T01 literal; CI aún pendiente. TEST cerrado,8/25.
+
 - **Santiago · objeción R3 #350 atendida en curso.** Review6371033179 reproduce retirada estrictamente posterior al commit con error aparente y resultado persistido; resto del diseño conforme. Se corrige solo punto de confirmación/retorno y se añade regresión; el cotejo anterior y4016/17 corresponden a6baf8da1, no al próximo HEAD. CI/revisión focal nuevas pendientes; sin datos reales.
 
 - **Santiago · validación #350 completa local.** HEAD6baf8da1: 4016 pytest aprobadas/17 omitidas en159,93s; 39/39 propias, Ruff completo, CLI12s y pipcheck correctos. Dependencias/lock sin cambios respecto a auditoría estricta ya acreditada de52 distribuciones. CI remota y cotejo R3 pendientes. Se reserva continuidad R1 de seis rutas para reflejar #340 ya integrada y diseño #348 aceptado, sin alterar criterios ni repetir pruebas anteriores.
