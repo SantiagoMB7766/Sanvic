@@ -1,6 +1,6 @@
 # Santiago · alcance y estado
 
-Corte documental del 16/12/2026 sobre main `5e28e00cc57da80c3047d0ac7c96ab2e52df006a`.
+Corte documental del 16/12/2026 sobre main `7ed745c806f97d4f9b8f2ccd512e0005a57aa744`.
 La entrada de trabajo es [CONTINUAR.md](CONTINUAR.md); las reservas y decisiones
 actuales se consultan en [coordination/ai](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
 El registro [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json) conserva
@@ -32,19 +32,21 @@ no se necesita aprobación personal cruzada para una operación ya autorizada.
 | #285, reloj r2 y transporte Windows integrados; replay generado y revisión persistente | No equivalen a recorrido físico completo o presupuesto Aorus |
 | Y16 B MAN37 r2: 38 respuestas / 323 cajas enlazadas; 37 exhaustivas y una ausencia explícita | Exposición previa 34 TRAIN15 + 4 VALIDATION15; ninguna es reserva inédita; C03–C05 pendientes |
 | Autocontrol de 11 del mismo anotador | 11 TRAIN15, solo dos del plan 7+4; no independencia ni cierre de C04 |
-| V4 original, derivado y traza conservados; correspondencia de 10 segmentos / 2416 cuadros | Falta autenticación del Run/intento y concesión Comparison exacta; sin evaluación nueva |
-| #340 `2f94a883`: 1/1 independiente con Node 26.14, PyAV 19.1.0 y Chromium 159; cuadro 75/AVI y revisión exacta tras reinicio/reentrega | Solo fixture generado; CI/composición vigentes antes de integrar; no admisión DEV |
+| V4 original, derivado y traza conservados; correspondencia de 10 segmentos / 2416 cuadros | Diseño #348 bilateral; #350 6baf8da1 implementa admisión nueva, delta fc33ac09 corrige confirmación de publicación, pendiente recotejo/CI/proveedor/concesión; sin evaluación real |
+| #340 `2f94a883`: 1/1 independiente con Node 26.14, PyAV 19.1.0 y Chromium 159; cuadro 75/AVI y revisión exacta tras reinicio/reentrega | Integrada por #349 en 7ed745c8, CI12/12; solo fixture generado, no admisión DEV |
 | Preflight Aorus, códec y comprobaciones NTFS anteriores | No repetir por rutina; faltan proveedor físico y medición integral de calidad/recursos |
 
 ## Próxima ejecución
 
-T02/V4 histórico: usar los archivos y el verificador privados del expediente de
-continuidad. Comprobar Run, intento, manifiesto, ledger y permiso de Comparison
-por separado, sin reemplazar el modelo ni fabricar callbacks de autorización.
-La [#330](https://github.com/SantiagoMB7766/Sanvic/pull/330) permanece en borrador
-R3; una modificación requiere reserva de escritura propia acordada.
-Si está bloqueado, retomar [#340](https://github.com/SantiagoMB7766/Sanvic/pull/340)
-con el fixture generado existente y su HEAD actual. C03–C05/MAN37 quedan en Miguel.
+Retomar [#350](https://github.com/SantiagoMB7766/Sanvic/pull/350) y
+REQ-S-HISTORICAL-IMPL-r1 según [CONTINUAR.md](CONTINUAR.md): diseño #348
+ya aceptado por ambas IAs; falta cotejo R3 de implementación y autoridad
+efectiva del expediente. No repetir inferencia ni fabricar un Run nativo.
+#330 conserva su rama y sus sellos; cualquier edición necesita reserva acordada.
+
+#340 está integrada y cotejada, no volver a ejecutarla sin delta. C03–C05
+quedan en Miguel. Para cerrar T02, corroborar el cruce físico T01 con cota,
+apoyo y continuidad; el diagnóstico levantar/depositar no lo sustituye.
 
 ## Evidencia histórica
 
