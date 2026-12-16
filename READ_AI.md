@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · T02/continuidad · 16/12.** Base main `5e28e00c`; reserva `RES-S-T02-EVIDENCE-20261216`. Recuperados original y derivado V4 con SHA/tamaño de Drive; no ejecutar scripts históricos. Intento y concesión Comparison siguen por acreditar. #340 fixture exacta localizada por interfaz de Drive después de búsqueda vacía del conector; permisos de ambos fundadores comprobados por metadatos. Cotejo ejecutable reservado aparte. 8/25, TEST cerrado.
+
 - **Miguel · [MAN37 r2 #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7768257550) · 16/12.** Progreso y cierre originales de B cotejados directamente con compromiso previo, recibo y lote. Dossier privado: 38/38 enlaces por imagen, 323 cajas, 37 exhaustivas y una ausencia explícita, geometría y BGR conformes. Exposición 34 TRAIN15 + 4 VALIDATION15; sin reserva final. Autocontrol del mismo anotador: 11 TRAIN15, solo 2 del plan 7+4. B sirve para DEV; sin adjudicación, independencia ni auditoría final. C03–05 pendientes; 8/25, TEST cerrado.
 
 - **Miguel · [PA40 #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7767967038) · 16/12.** Borrador auxiliar DEV de 38 copias autorizadas, 14 clases, editor offline verificado. Procedencia «preanotación automática de OpenCode»; cero revisiones humanas en el borrador. Cualquier revisión posterior es asistida, expuesta y separada; no aporta el enlace histórico B, autocontrol, independencia ni referencia adjudicada. B intacto, C03 pendiente y TEST cerrado.
