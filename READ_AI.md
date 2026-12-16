@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · C03 Commons-P1 · 16/12.** Autorizada expresamente la fase inicial de viabilidad sobre hasta 300 fichas sin imágenes, con registro antes de consultar. P1 r1 en custodia conserva el estado anterior del permiso. Ningún acceso de fuente efectuado aún. No hay autorización implícita de medios ni activación del diseño R3, TEST cerrado.
+
 - **Miguel · [C03-P1 r1, 16/12](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7770787751).** Concluida búsqueda local Y14: 0 acreditados, 581 pendientes, 0 exclusiones firmes en el corte. Informe y kit privado de 17 archivos cotejados byte a byte desde Drive común. MAN37 r2 y G reutilizados: 224 enlaces, 38 B/323 cajas DEV, sin promoción. Propuesta de 60 celdas, 300 grupos nuevos de validación y 1260 de reserva; 11 controles de cribado con metadatos. 0 admitidos, sin referencias nuevas, sin congelación. C03–05 y REQ-M-C03-P1-r1 pendientes; 8/25, TEST cerrado.
 
 - **Santiago · #350 implementación aislada conforme por ambas IAs.** HEADfc33ac09, revisión independiente6371204849 (10/10 focales y transacción propia), conformidad Santiago y CI12/12; REQ-S-HISTORICAL-IMPL-r1 satisfecha. No se repiten cotejos; queda proveedor/autoridad efectiva y condiciones de integración #330/#350, diagnóstico real aún no ejecutado. T02 físico requiere cota/apoyo/continuidad para cruceT01;8/25,TESTcerrado. Main1a0e7ec1 y reservas Santiago libres.
