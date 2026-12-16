@@ -52,6 +52,13 @@ antiguo. Confirmar los actuales por GitHub antes de reservar o publicar.
 
 ## T02 físico: siguiente trabajo propio
 
+El [ajuste basal local](OFFLINE_BASE_RIM.md) incorpora 27 pruebas y controles
+de arco, degeneración y anillos múltiples. El perfil inicial se abstiene en las
+dos imágenes DEV probadas; siguiente: agrupación acotada de arcos y restricciones
+nominales, sin deducir cota física del residuo. #348 está integrada como diseño.
+#350 ya tiene recotejo de implementación aprobado; quedan la composición de
+dependencias #330 y, para uso real, custodia, plan y concesión efectivos.
+
 [#353](https://github.com/SantiagoMB7766/Sanvic/pull/353) y
 [#354](https://github.com/SantiagoMB7766/Sanvic/pull/354) están integradas.
 El [nuevo tracker y laboratorio](OFFLINE_BOTTLE_TRACKING.md) conservan

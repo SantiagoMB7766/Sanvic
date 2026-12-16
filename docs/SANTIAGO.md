@@ -38,6 +38,12 @@ no se necesita aprobación personal cruzada para una operación ya autorizada.
 
 ## Próxima ejecución
 
+Disponible [ajuste local de borde basal](OFFLINE_BASE_RIM.md): 27 pruebas y
+diagnóstico inicial indeterminado en dos imágenes expuestas. Se conservan
+el informe y el driver privados; continuar con arcos fragmentados sin repetir
+el seguimiento acreditado. #348 integrada; recotejo focal de #350 aprobado,
+sin confundirlo con adopción de todo #330 o permiso de uso real.
+
 Continuar el [proveedor físico offline](OFFLINE_BOTTLE_TRACKING.md):
 tracker visual con flujo bidireccional, consenso, apariencia y recuperación
 explícita, comparado en los 614 cuadros existentes (324→496 hipótesis).
