@@ -20,7 +20,7 @@ plazo ni preparación comercial. TEST permanece cerrado.
 | --- | --- | --- |
 | Núcleo y evaluación | Detectores verificados, lectores acotados, evaluación espacial/temporal e informes con omisiones | Calidad y coste representativos; sin cambiar defaults por dibujos |
 | Corpus Y16 | MAN37 r2 vincula 38 respuestas y 323 cajas a sus imágenes | Miguel continúa C03–C05: selección y reserva final, calidad y auditoría |
-| V4 histórico / T02 | Original y derivado recuperados; cabeza, fuentes y correspondencia temporal de la traza cotejables | Diseño histórico #348 aceptado; #350 implementa la vía separada y espera cotejo R3. Faltan custodia efectiva, plan adoptado y concesión exacta; cruce T01 por separado |
+| V4 histórico / T02 | Original y derivado recuperados; cabeza, fuentes y correspondencia temporal de la traza cotejables | Diseño histórico #348 integrado; #350 tiene recotejo focal aprobado y conserva dependencias de #330 por acreditar. Faltan custodia efectiva, plan adoptado y concesión exacta; cruce T01 por separado |
 | Studio | [Cotejo #340](docs/STUDIO_ONE.md) independiente 1/1: cuadro 75 contra AVI y misma revisión tras reinicio y reentrega | DEV #343 separado: acreditar salida autorizada del productor vinculada al clip |
 | Aorus Windows | Preflight, transporte NTFS y replay generado acreditados en sus expedientes | Proveedor físico, escena acordada y medición integral; reutilizar pruebas anteriores |
 
@@ -28,6 +28,10 @@ El [seguimiento visual offline](docs/OFFLINE_BOTTLE_TRACKING.md) mejora el
 diagnóstico DEV de 324 a 496 hipótesis en 614 cuadros y conserva 118
 desconocidos de la oclusión. Las 614 observaciones físicas se abstienen:
 T02 sigue pendiente por huella, apoyo, continuidad y cota corroboradas.
+
+El [extractor local del borde basal](docs/OFFLINE_BASE_RIM.md) añade ajuste
+elíptico y rechazo de arcos incompletos o anillos ambiguos. El diagnóstico
+inicial conserva la abstención; la huella física sigue sin corroborarse.
 
 ## Probar Studio
 

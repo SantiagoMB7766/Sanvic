@@ -1,5 +1,10 @@
 # Historial
 
+## Borde basal offline — 17/12/2026
+
+- Ajuste elíptico local con presupuesto de componentes/puntos, cobertura angular, rechazo de anillos ambiguos y extremos de imagen. Sin indicadores físicos automáticos.
+- Centrado float64 antes del ajuste float32; 27 regresiones y diagnóstico inicial de dos imágenes indeterminado. Método y límites en [OFFLINE_BASE_RIM](docs/OFFLINE_BASE_RIM.md).
+
 ## Seguimiento visual Bottle offline — 16/12/2026
 
 - Flujo bidireccional y consenso de hasta 16 puntos, comprobaciones de apariencia y competidores, recuperación de semilla inmutable por segmento y reloj global.
