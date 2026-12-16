@@ -91,7 +91,9 @@ entradas físicas admisibles; no proyectar la etiqueta ni inventar errores cero.
 Linux x86_64, AMD EPYC 9V45, Python 3.12.16, NumPy 2.5.5, OpenCV 4.14.0,
 un hilo OpenCV y OpenCL desactivado; FFmpeg con dos hilos de decodificación.
 Una pasada descriptiva; orden alternado por índice, mismas imágenes.
-El arranque del banco y el preprocesado quedan fuera del tiempo de actualización.
+El preprocesado y la construcción de las plantillas antiguas quedan fuera del
+tiempo de actualización. El constructor nuevo queda fuera; su primera llamada
+update sí incluye la creación del banco y de las características visuales.
 La suite pytest estaba activa en el mismo entorno: no es un benchmark de
 host aislado ni una validación Aorus. No generalizar la mejora.
 
