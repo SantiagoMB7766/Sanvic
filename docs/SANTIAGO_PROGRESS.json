@@ -61,21 +61,21 @@
       "criterion": "Grupos, particiones reservadas y alineación con medios revisados",
       "weight": 4,
       "status": "pending",
-      "evidence": "Miguel, 16/12 (#280 AUTONOMIA16): 40 expedientes de prioridad, 38 con autorización de preparación/anotación y 2 excluidos. El paquete B renovado y su compromiso corresponden al mismo lote; su selección reproduce las 38 copias, geometrías y alias del lote local anterior. Las 34 TRAIN15 y 4 VALIDATION15 ya figuraban en Y15, no son una reserva nueva. Las 224 tareas Y16 reutilizan 128 contenidos Y15 (70 TRAIN15, 10 VALIDATION15, 48 de desarrollo contextual), todos con el mismo grupo y partición. Unión de índices: 4174 contenidos y 4110 grupos declarados sin cruces detectados. Veinte controles adicionales y las seis sesiones de 002 no aportan coincidencias exactas con esa unión. No se infiere independencia de identificadores ni de la ausencia de coincidencias. Falta vincular localmente el contenido sellado de B a nivel de respuesta por la vía autorizada y verificar el corpus final con sus particiones reservadas. Histórico anterior (#345): Estado 15/12: Y16 B 38/38 originales anotados y sellados (323 cajas), paquete 48/48 huellas verificado; reconstrucción en memoria del compromiso original acreditada, cierre y progreso bajo custodia privada. DEV 10 segmentos/2416 cuadros y cierre 6/6 ya cotejados. La muestra nueva de 11 de autocontrol no tiene cuotas por partición acreditadas; no sustituir la selección 4+7 congelada ni afirmar independencia. Fundador confirma autorización de participantes/establecimiento para tomas preparadas de supermercado, incidente real separado. Falta expediente por tarea (derechos, grupos, particiones, plan), verificar alineación y auditoría aplicada al conjunto final. DEC-M-Y16-QA r3 bilateral: B suficiente para desarrollo DEV, sin exigir tercera persona operativa. [Relevo #280 7751775135 y 7750307827]. Histórico previo (14/12, no estado vigente): Admisión de orientación/segmentos y mapas #298/#299 acreditada; tres tomas independientes declaradas, 2.416 cuadros DEV/10 segmentos cotejados y parentesco/particiones conservados. Corpus 002 v4: seis imágenes TRAIN/cuatro grupos, sin particiones reservadas ni referencias finales. Inventario Y16 recibido y cotejado: 224 tareas declaradas, 40 prioritarias originales preservadas; Y17 24 escenas separado. Inventario no acredita independencia: 0 tareas Y16/Y17 liberadas para revisión. Falta cierre conjunto aplicado al corpus final y sus referencias, sin modificar grupos ni particiones. Admisión técnica de los 10 segmentos DEV no equivale a independencia estadística ni adjudicación; Y16 prioridad original 36 TRAIN15/4 VALIDATION15 y taxonomía14 confirmadas bilateralmente (7731476645), 0 permisos/transferencias confirmados (7732936580). Petición de inventario y entrega privada por tarea 7733053522."
+      "evidence": "16/12, MAN37 r2 #280/7768257550: originales B cotejados directamente con compromiso, recibo y cierre; 38/38 enlaces por imagen y 323 cajas. Dossier privado r2 conserva geometría, bytes y BGR. Exposición 34 TRAIN15 + 4 VALIDATION15; ninguna reserva inédita. Falta manifiesto final de selección, revisión de origen/contexto/variantes, índice reservado con exposición/acceso/apertura y referencias finales alineadas. Miguel continúa MAN37-G; no repetir B. El bloqueo previo de enlace directo B queda superado, no C03. Evidencia anterior conservada en el historial Git de main 5e28e00cc57da80c3047d0ac7c96ab2e52df006a y sus relevos enlazados."
     },
     {
       "id": "C04",
       "criterion": "Anotaciones representativas y control de calidad completados",
       "weight": 4,
       "status": "pending",
-      "evidence": "Miguel, 16/12: el recibo del autocontrol y las 11 copias enlazan por huella y dimensiones con B. Las 11 pertenecen a TRAIN15 y ninguna a VALIDATION15; solo dos coinciden con la selección predeclarada (7 TRAIN15 y 4 VALIDATION15). Es una muestra posterior del mismo anotador; conservar las dos selecciones. Las concordancias anteriores describen únicamente la muestra posterior. Sigue pendiente resolver discrepancias y documentar representatividad y suficiencia del control. DEC-M-Y16-QA r3 permite desarrollo con B. Histórico anterior (#345): Estado 15/12: cierre Y16 B 38 originales/323 cajas, autocontrol separado 11/11, 54 cajas por pasada, 50 pares de clase con IoU>=0.5, media IoU 0.838833 y 11/11 decisiones coincidentes; 4 cajas no emparejadas por pasada. ZIP autocontrol verificado, export y sello bajo custodia privada. Mismo anotador, muestra nueva sin cuotas acreditadas: concordancia descriptiva, no precisión neuronal ni QA independiente. DEC-M-Y16-QA r3 (7750549682/7750745682) permite DEV con B y no impone tercera persona como requisito operativo; C04 exige evidencia representativa y control de calidad suficiente, discrepancias/adjudicación y alcance exhaustivo todavía pendientes. Conservar 002 y ambas revisiones sin repetirlas. [#280 7751775135]. Histórico previo (14/12, no estado vigente): Corpus002v4: revisiones humanas de Santiago y Miguel recibidas; el fundador confirma expresamente que Miguel revisó personalmente las imágenes y que el ZIP es su entrega. Conservar los campos históricos de IA del export junto a recibo externo vinculado, sin alterar los bytes. Santiago: seis filas/cuatro cajas; Miguel: cuatro filas/una caja y dos dudosas sin fila. #318 añade cola exacta: tres imágenes con cajas vacías coincidentes y tres casos por conciliar (una diferencia de límite de caja y dos incertidumbres); IoU no adjudica. No pedir otro revisor ni repetir seis imágenes por falta de segunda persona. Pendientes adjudicación, alcance exhaustivo, controles de independencia y corpus representativo. Y16:224 inventariadas/prioridad40 original,0 imágenes liberadas; taxonomía14 y expediente por tarea pendientes con Miguel, Y17extra24 aparte. Evidencia parcial anterior #193 y fuente fluvial conservada. C04 pendiente. El expediente original 23798B de conciliación está recuperado y verificado por SHA-256; criterio técnico asistido 7731476645: gato borde410px, s003 desconocido por desenfoque, s004 cajas parciales sin exhaustividad global; no nueva adjudicación humana/cegamiento. Vista técnica 4/6 filas (3 vacías,1 caja), 2 omitidas por incertidumbre. Taxonomía14 confirmada; faltan liberación individual Y16, revisión independiente y referencias representativas definitivas."
+      "evidence": "16/12, MAN37 r2 #280/7768257550: 37 respuestas exhaustivas y una ausencia explícita, 323 cajas. Autocontrol de mismo anotador: 11 TRAIN15, 0 VALIDATION15, solo 2 de 11 del plan 7+4; faltan 5 TRAIN15 y 4 VALIDATION15 y hay 9 fuera del plan. Conservar ambas selecciones. B suficiente DEV por QA r3; representatividad, control aplicable, discrepancias e incertidumbre siguen pendientes. PA40 es revisión asistida expuesta, separada. No nueva anotación ni independencia acreditada. Evidencia anterior conservada en el historial Git de main 5e28e00cc57da80c3047d0ac7c96ab2e52df006a y sus relevos enlazados."
     },
     {
       "id": "C05",
       "criterion": "Auditoría final aplicada al corpus y cierre de #50",
       "weight": 4,
       "status": "pending",
-      "evidence": "Miguel, 16/12: expediente local por tarea y control de cruces documentados en C03. El compromiso de B no equivale al contenido de un export verificado de sus respuestas. No se ha sustituido la guardia original ni emitido un export alternativo. Sigue pendiente la auditoría aplicada a referencias finales y corpus completo. Histórico anterior (#345): Estado 15/12: B sellado y autocontrol separado disponibles para desarrollo según r3; no repetir anotación ni generar export alternativo que eluda guardia. Pendientes exportación B r3 compatible, expediente por tarea y conciliación con referencias representativas, auditoría por grupos/particiones y soporte sobre corpus final. Incidente real separado de las tomas preparadas autorizadas. Cierre administrativo histórico de #50 no acredita C05; no cerrar por inventario ni por concordancia. [#280 7751775135 y 7750307827]. Histórico previo (14/12, no estado vigente): Auditorías parciales Open Images48406837313 y fuente fluvial48416378043 conservadas; corpus002v4, las dos revisiones humanas y confirmación de procedencia recibidos. Inventarios Y16/Y17 y prioridad40 disponibles: no repetir adquisición ni confundir inventario con derechos/alineación/independencia. #318 conserva originales, recibo humano y tres conciliaciones concretas, sin crear referencias finales. Expediente mínimo de conciliación guardado y verificado por checksum en Drive privado. Falta liberar tareas autorizadas Y16 con taxonomía14, resolver discrepancias y auditar referencias completas/corpus reservado. Sin cierre de #50 ni C05. El preflight TRAIN parcial conserva cinco fallos: 2 anotaciones ausentes y soporte insuficiente para las clases15/41/44/74; no certifica derechos, alineación ni representatividad. Originales y recibos conservados, 0 referencias finales; no repetir revisiones 002. Petición de entregables por tarea 7733053522."
+      "evidence": "16/12, MAN37 r2: el enlace directo B está acreditado; no hace falta export alternativo ni repetir su cierre. C05 espera manifiesto final congelado y referencias completas alineadas para aplicar auditoría de corpus/cobertura/soporte conforme a #50. Preparación e inventarios no son auditoría final. Miguel mantiene C03–C05/MAN37-G. Evidencia anterior conservada en el historial Git de main 5e28e00cc57da80c3047d0ac7c96ab2e52df006a y sus relevos enlazados."
     },
     {
       "id": "M01",
@@ -110,21 +110,21 @@
       "criterion": "Componente temporal del evento con errores e incertidumbre",
       "weight": 4,
       "status": "pending",
-      "evidence": "Miguel, 16/12: #330 1df4d553390a3099b1432eb8f30964d69cfa0d99 sobre 086123a6, 12/12. Extremos exclusivos exactos, separación del reloj local, resolución del intento y comprobación del permiso por sello. Ejecución propia 142/142 en composición; 7753150119 es revisión estática del padre, no cotejo ejecutable independiente del head. El manifiesto de candidato V4 y la cronología DEV no acreditan el Run e intento auténticos ligados al ledger ni la autorización vigente de Comparison. No se localizaron ambos registros en el alcance accesible a Miguel. Indicador original de evaluación desactivado; sin contraste de puntuaciones. Levantar/depositar no acredita el cruce físico T01 con errores e incertidumbre. Histórico anterior (#345): Estado 16/12: V4 CPU flowbase_strict congelado; cierre DEV 6/6 y agenda nativa 2416/2416 ya acreditados, no repetir extracción ni fit. Referencia DEV de una revisión conservada con independencia no verificada; falta contraste autorizado y vínculo autenticado. #330 head 027eb3a0: Miguel acredita paridad local con origen no cero y reproduce extremo absoluto solapado resellado; cotejo estático Santiago 7752789804 propone cotejo de extremos del intento autenticado y dominio absoluto explícito en Comparison histórica. #337 integrada, mejora 60,3% solo benchmark específico de validación temporal 1M PTS, no inferencia global. Evento oficial T01 distinto de levantar/depositar; cruce físico pendiente de corroboración. Sin evidencia nueva de eficacia ni criterio. Histórico previo (14/12, no estado vigente): Productor/cabeza/evaluadores temporales r1 implementados, censura DEC-S-ACTION-CENSOR r1 adoptada bilateralmente, 46.080 comprobaciones matemáticas y cuatro vectores reutilizados. #311/#312 integradas solo para generados. C14 DEV conforme: procedimiento independiente de Santiago ejecutado por Miguel y cotejo del informe por Santiago, 1865x1921, 3.582.665 valores idénticos bitwise, máximo error0 (#280 7715896441), no eficacia. Miguel confirma una candidata V4 CPU flowbase_strict congelada (#280 7716997759); falta referencia DEV final independiente y acreditación del evento oficial completo con errores/incertidumbre. No ventana=acción ni equivalencia automática entre levantar/depositar y cruce físico T01. #317 fue incorporada mediante #319/#320 con EOF corregido y cotejo independiente; #321 integrada en 5c34323 con host local generado opt-in, supervisión/retirada y reproducción ligada al intento, CI12/12 y revisión6349720364; #322 integrada en 847304af como banco offline, sin activación general ni cambios V4. Falta referencia DEV definitiva, y para cruce físico Bottle cota externa/huella/continuidad corroboradas; no cierre de T02."
+      "evidence": "16/12, cotejo Santiago del intento histórico en custodia: ZIP original y derivado V4 coinciden con metadatos externos de Drive, 14 miembros del manifiesto verificados, cabeza estricta y seis fuentes idénticas. Mapas del DEV preparado, metadatos y traza conservada corresponden en 10 segmentos/2416 cuadros/2426 filas, sin decodificar medios ni ejecutar scripts históricos. #330 head 572bc63d sobre main 5e28e00c, borrador R3. Faltan recibo autenticado Run, manifiesto del intento (original/run/attempt/ledger/ends_ns) y concesión vigente del sello Comparison exacto; adapters de custodia no acreditados. El recibo de transferencia DEV no concede evaluación. Sin inferencia, extracción, fit ni evaluación DEV. Levantar/depositar no acredita cruce físico T01. Evidencia anterior conservada en el historial Git de main 5e28e00cc57da80c3047d0ac7c96ab2e52df006a y sus relevos enlazados."
     },
     {
       "id": "T03",
       "criterion": "Validación temporal independiente con omisiones y falsos avisos",
       "weight": 4,
       "status": "pending",
-      "evidence": "Estado 16/12: cierre DEV único 6/6 conservado, agenda 2416/2416 y sello ya cotejados; no constituye validación independiente ni permiso de Comparison. V4 histórico requiere extremo exclusivo autenticado por segmento y vínculo medio/Run/intento/ledger, compatibilidad del reloj absoluto #330, autorización específica y referencias apropiadas para criterio. Miguel reproduce solape resellado 7751976467; Santiago propone corrección focal 7752789804. V9 y censura r1 TEST conservados con evaluation_authorized=false; no consultar predicciones, no ajustar. Reutilizar 205 muestras históricas TEST sin abrir scores. #340/343 generados no acreditan eficacia real. Histórico previo (14/12, no estado vigente): V9, adjudicación/proyección y recibo de adopción de censura r1 conservados bajo custodia; evaluation_authorized=false y ninguna predicción TEST consultada. Las 205 muestras pertenecen a la revisión histórica TEST, no a DEV; reutilizar el cierre posterior y no repetirlas. DEV: 2416 cuadros y trazas/anclaje/flujo/motion/DINO cotejados con límites ya registrados; revisión visual provisional no constituye referencia final independiente de eficacia. Falta adjudicación/sello DEV definitivo, manifiesto del candidato congelado compatible y autorización específica antes de scores TEST. #318 solo diagnóstico de revisiones de imágenes, no validación temporal. #320/#321 integradas para laboratorio generado opt-in, #322 integrada como banco offline; no constituyen evaluación temporal independiente. DEV definitivo de 10 segmentos, PTS nativos, revisión ciega, adjudicación y sello solicitados en 7733053522; TEST cerrado."
+      "evidence": "16/12: integridad y correspondencia temporal de V4 conservadas; no constituyen evaluación independiente, referencia final ni permiso Comparison. T03 espera referencias/cobertura aptas y contraste autorizado con FN, FP, desconocidos y retardo causal. Mantener v9/censura r1 y TEST cerrado; no repetir anotación ni consultar scores TEST. Evidencia anterior conservada en el historial Git de main 5e28e00cc57da80c3047d0ac7c96ab2e52df006a y sus relevos enlazados."
     },
     {
       "id": "T04",
       "criterion": "Abstención o calibración evaluadas con criterios predeclarados",
       "weight": 4,
       "status": "pending",
-      "evidence": "Estado 16/12: V4 congelado y una candidata compatible declarada, sin nueva comparación. Mantener censura r1, negativas, omisiones, cobertura y retardo causal. La Comparison exacta DEV está pendiente de autorización, vínculo autenticado, corrección #330 y referencia apropiada; autocontrol Y16 no acredita calibración. No elegir umbrales con TEST ni declarar calibración por paridad o experimentos sintéticos. Criterio pendiente. Histórico previo (14/12, no estado vigente): Censura r1, desconocidos, exposición y negativos conservados sin alterar parámetros. Abstenciones/cierres de #285/#311/#312 generados y paridad DINO C14 no acreditan calibración ni reducción de errores reales. Comparador pareado #304 disponible; Miguel confirma un solo candidato V4 CPU compatible, no un segundo. Esperar referencias DEV finales independientes y candidatos compatibles congelados; mantener todas las omisiones, FP/FN, cobertura, abstenciones, incertidumbre temporal y retardo causal. TEST cerrado, sin ajuste ni evaluación nueva. Identidad ambigua tras oclusión obliga a abstención; el atajo de unicidad visual fue descartado por Miguel. Criterio pendiente. #322 integrada en 847304af: fórmula conjunta de posición/velocidad como rechazo offline; tres casos sintéticos focales, seis pares a tres compatibles, cero asociaciones decididas, nuevo bloque obligatorio; sin nueva inferencia ni métrica de recuperación real/calibración. No sustituye evaluación de abstención con referencia DEV definitiva."
+      "evidence": "16/12: candidato V4 histórico conservado, sin nueva comparación. Abstenciones/cobertura/censuras se mantienen; no inferir calibración desde paridad de archivos, autocontrol Y16 ni replay generado. Requiere protocolo predeclarado y evaluación autorizada compatible; no ajustar con TEST. Evidencia anterior conservada en el historial Git de main 5e28e00cc57da80c3047d0ac7c96ab2e52df006a y sus relevos enlazados."
     },
     {
       "id": "O01",
@@ -185,8 +185,8 @@
   ],
   "last_review": {
     "date": "2026-12-16",
-    "main_checked": "086123a60e9c24046df43bdda17b0212ce594c49",
-    "branch": "docs/280-miguel-autonomia16",
+    "main_checked": "5e28e00cc57da80c3047d0ac7c96ab2e52df006a",
+    "branch": "docs/santi-continuidad-20261216",
     "integrated_before": 32,
     "integrated_after": 32,
     "prepared_points": 0,
@@ -202,15 +202,16 @@
       "C02",
       "T01"
     ],
-    "reason": "Conciliar el compromiso B renovado, la muestra de autocontrol y la reutilización Y15/Y16. Precisar alcance de #330 y de las mediciones de coste existentes. Ningún criterio nuevo.",
-    "checks": "Lectura dirigida de Drive con la cuenta de Miguel y cotejo privado de sellos de entrada, selección, geometría, derechos y particiones. Recibo de autocontrol comprobado. Reanálisis histórico de costes con remuestreo por grupos. Main 7/7 y #330 12/12 al corte. Sin ajuste, extracción ni nueva inferencia.",
+    "reason": "Actualizar continuidad, enlace MAN37 r2 y carencias exactas T02 desde evidencias existentes; compactar entradas antiguas sin alterar criterios ni declarar eficacia nueva.",
+    "checks": "3906 pytest aprobadas, 17 omitidas; 47 focales de movimiento relativo; Ruff sanvic/tests/tools, CLI sintética 12 s 300/58, pip check y auditoría estricta de todas las distribuciones instaladas correctos. Cotejo de archivos/PTS privado, sin evaluación DEV ni TEST. Studio #340 2f94a883: 1/1 independiente, cero omitidas, cuadro 75 contra AVI y revisión exacta tras reinicio/reentrega; Node 26.14.0, PyAV 19.1.0, Chromium headless shell 159.0.8154.6, Python 3.12.16 Linux x86_64.",
     "coordination": {
-      "notes": "RES-M-AUTONOMIA16, #280/7753435487. Miguel asume la operación científica completa. Relevos #329/7753765249 y #330/7753765240. Se conservan las exigencias de independencia, los permisos por finalidad y el cierre de TEST."
+      "notes": "RES-S-T02-EVIDENCE-20261216 y RES-S-STUDIO-ONE-20261216; C03–C05/MAN37 en Miguel. Memorias iniciales mismo SHA 48ba6ddc433be346a6c8150166cd7a84c55d909f, reservas fba5ecc6 y f1ca7ace."
     },
     "remaining_blockers": [
-      "Miguel: gestionar el vínculo de respuestas selladas B compatible con la guardia, adjudicación y auditoría del corpus final.",
-      "Miguel: acreditar el intento histórico, permiso de Comparison y cotejo ejecutable independiente de #330 antes del contraste DEV. Corroborar el cruce T01 por separado.",
-      "Miguel: acreditar representatividad de la carga y el equipo, coste de flujo y recuperación. Continúan los controles de integración y custodia por rol."
+      "Miguel: selección/reservas finales, calidad y auditoría C03–C05; enlace B MAN37 r2 ya acreditado, no repetirlo.",
+      "Custodia común: Run/intento histórico autenticados, concesión Comparison exacta y adapters vigentes antes de evaluación DEV; #330 sigue R3.",
+      "Studio #340: cotejo ejecutable independiente satisfecho en 2f94a883, comprobar composición/CI actuales antes de integrar; #343/325 mantienen sus propios requisitos R3.",
+      "Proveedor físico, escena acordada y medición representativa integral Aorus para criterios físicos y O01."
     ]
   },
   "history": [
@@ -2112,6 +2113,37 @@
         "Miguel: gestionar el vínculo de respuestas selladas B compatible con la guardia, adjudicación y auditoría del corpus final.",
         "Miguel: acreditar el intento histórico, permiso de Comparison y cotejo ejecutable independiente de #330 antes del contraste DEV. Corroborar el cruce T01 por separado.",
         "Miguel: acreditar representatividad de la carga y el equipo, coste de flujo y recuperación. Continúan los controles de integración y custodia por rol."
+      ]
+    },
+    {
+      "date": "2026-12-16",
+      "main_checked": "5e28e00cc57da80c3047d0ac7c96ab2e52df006a",
+      "branch": "docs/santi-continuidad-20261216",
+      "integrated_before": 32,
+      "integrated_after": 32,
+      "prepared_points": 0,
+      "pending_points": 68,
+      "newly_completed": [],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01"
+      ],
+      "reason": "Actualizar continuidad, enlace MAN37 r2 y carencias exactas T02 desde evidencias existentes; compactar entradas antiguas sin alterar criterios ni declarar eficacia nueva.",
+      "checks": "3906 pytest aprobadas, 17 omitidas; 47 focales de movimiento relativo; Ruff sanvic/tests/tools, CLI sintética 12 s 300/58, pip check y auditoría estricta de todas las distribuciones instaladas correctos. Cotejo de archivos/PTS privado, sin evaluación DEV ni TEST. Studio #340 2f94a883: 1/1 independiente, cero omitidas, cuadro 75 contra AVI y revisión exacta tras reinicio/reentrega; Node 26.14.0, PyAV 19.1.0, Chromium headless shell 159.0.8154.6, Python 3.12.16 Linux x86_64.",
+      "coordination": {
+        "notes": "RES-S-T02-EVIDENCE-20261216 y RES-S-STUDIO-ONE-20261216; C03–C05/MAN37 en Miguel. Memorias iniciales mismo SHA 48ba6ddc433be346a6c8150166cd7a84c55d909f, reservas fba5ecc6 y f1ca7ace."
+      },
+      "remaining_blockers": [
+        "Miguel: selección/reservas finales, calidad y auditoría C03–C05; enlace B MAN37 r2 ya acreditado, no repetirlo.",
+        "Custodia común: Run/intento histórico autenticados, concesión Comparison exacta y adapters vigentes antes de evaluación DEV; #330 sigue R3.",
+        "Studio #340: cotejo ejecutable independiente satisfecho en 2f94a883, comprobar composición/CI actuales antes de integrar; #343/325 mantienen sus propios requisitos R3.",
+        "Proveedor físico, escena acordada y medición representativa integral Aorus para criterios físicos y O01."
       ]
     }
   ]

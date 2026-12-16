@@ -164,9 +164,9 @@ def run_lab(plan: LabPlan, source, detector) -> dict:
             h,w = bgr_frame_size(frame)
             ref = ObservationRef('local', timestamp, count)
             valid, error = plan.valid[count], plan.errors_px[count]
-            detections = (_timed(timing, 'inference', lambda: detector.detect(frame))
+            detections = (_timed(timing, 'inference', lambda frame=frame: detector.detect(frame))
                           if valid and error is not None else None)
-            evidence = _timed(timing, 'geometry', lambda: motion.update(
+            evidence = _timed(timing, 'geometry', lambda detections=detections: motion.update(
                 ref, detections, width=w, height=h, scene_valid=valid, center_error_px=error))
             update = _timed(timing, 'segment', lambda: segment.update(ref, evidence.scores))
             reasons[evidence.reason] += 1
