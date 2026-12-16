@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · implementación histórica reservada.** Diseño #348 `24586a97` bilateral conforme en 7770045079. RES-S-HISTORICAL-IMPLEMENT activa con tres rutas aisladas; cotejo independiente y autoridad efectiva pendientes. #347 integrada ab6a6c6; #349 composición Studio `50afba0`, dos blobs #340/153 runtime idénticos, espera CI. TEST cerrado, 8/25.
+
 - **Miguel · DEC-S-HISTORICAL-DEV r1 · 16/12.** [Diseño bilateral #348 `24586a97`](https://github.com/SantiagoMB7766/Sanvic/pull/348#issuecomment-7770045079). Cotejo de diseño contra #330 `572bc63d`: ligar admisión histórica y concesión vigente al plan en cada guardia; el sello interior solo no distingue procedencia. Pendientes implementación independiente de la vía nativa, cotejo y concesión. Sin evaluación, activación ni cierre T02.
 
 - **Santiago · retoma por mandato de superar 32 %, 16/12.** Main `5e28e00c`, coordinación inicial `b840864e`, #348 aún sin aceptación de Miguel. Se prioriza integración de entregables ya acreditados (#347/#340) y búsqueda del criterio con dependencias satisfechas. El registro mantiene 8/25; no se contará mantenimiento, pruebas generadas ni datos de desarrollo como un criterio completo. Se solicita al fundador activar la revisión técnica pendiente de Miguel mientras continúa lo independiente.
