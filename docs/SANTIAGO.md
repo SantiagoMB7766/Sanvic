@@ -38,15 +38,15 @@ no se necesita aprobación personal cruzada para una operación ya autorizada.
 
 ## Próxima ejecución
 
-Retomar [#350](https://github.com/SantiagoMB7766/Sanvic/pull/350) y
-REQ-S-HISTORICAL-IMPL-r1 según [CONTINUAR.md](CONTINUAR.md): diseño #348
-ya aceptado por ambas IAs; falta cotejo R3 de implementación y autoridad
-efectiva del expediente. No repetir inferencia ni fabricar un Run nativo.
-#330 conserva su rama y sus sellos; cualquier edición necesita reserva acordada.
+Continuar el [proveedor físico offline](OFFLINE_BOTTLE_TRACKING.md):
+tracker visual con flujo bidireccional, consenso, apariencia y recuperación
+explícita, comparado en los 614 cuadros existentes (324→496 hipótesis).
+No convertir sus salidas de etiqueta en huellas. Faltan base, apoyo,
+continuidad y cota física corroboradas; T02 sigue pendiente.
 
-#340 está integrada y cotejada, no volver a ejecutarla sin delta. C03–C05
-quedan en Miguel. Para cerrar T02, corroborar el cruce físico T01 con cota,
-apoyo y continuidad; el diagnóstico levantar/depositar no lo sustituye.
+#340 está integrada y cotejada; no repetirla sin delta. C03–C05 quedan en
+Miguel. #350 y la admisión V4 histórica conservan sus cotejos, custodia y
+concesión exacta pendientes, sin fabricar un Run nativo ni repetir inferencia.
 
 ## Evidencia histórica
 

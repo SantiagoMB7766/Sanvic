@@ -1,0 +1,162 @@
+import cv2
+import numpy as np
+import pytest
+
+from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile
+from sanvic.temporal import ObservationRef
+
+
+BOX = (55, 55, 105, 95)
+
+
+def scene():
+    a = np.full((180, 240), 80, np.uint8)
+    a[55:95, 55:105] = np.random.default_rng(42).integers(0, 256, (40, 50), np.uint8)
+    return a
+
+
+def ref(i, t=None):
+    return ObservationRef('bottle', i*40_000_000 if t is None else t, i)
+
+
+def test_translation_rotation_and_scale_against_known_transform():
+    a = scene()
+    tracker = BottleTracker('bottle', BOX)
+    initial = tracker.update(ref(0), a)
+    assert initial.center == (79.5, 74.5)
+    for i in range(1, 21):
+        matrix = cv2.getRotationMatrix2D((79.5, 74.5), i*.5, 1+i*.003)
+        matrix[:, 2] += [i, i*.3]
+        b = cv2.warpAffine(a, matrix, (240, 180), borderValue=80)
+        out = tracker.update(ref(i), b)
+        assert out.reason == 'flow'
+        assert out.segment == 1
+        assert out.center == pytest.approx((79.5+i, 74.5+i*.3), abs=.8)
+        physical = out.physical_observation()
+        assert physical.ref == ref(i)
+        assert physical.footprint is None
+        assert not any((physical.continuous, physical.support_verified, physical.footprint_verified))
+
+
+def test_occlusion_and_recovery_break_visual_segment():
+    a = scene()
+    tracker = BottleTracker('bottle', BOX)
+    tracker.update(ref(0), a)
+    out = tracker.update(ref(1), np.full(a.shape, 80, np.uint8))
+    assert out.center is None
+    b = cv2.warpAffine(a, np.float32([[1, 0, 50], [0, 1, 5]]), (240, 180), borderValue=80)
+    recovered = tracker.update(ref(2), b)
+    assert recovered.reason == 'reacquired'
+    assert recovered.segment == 2
+    assert recovered.center == pytest.approx((129.5, 79.5), abs=.01)
+    assert recovered.break_reason is not None
+
+
+def test_identical_distractor_is_ambiguous_even_with_flow():
+    a = scene()
+    tracker = BottleTracker('bottle', BOX)
+    tracker.update(ref(0), a)
+    b = a.copy()
+    b[110:150, 160:210] = a[55:95, 55:105]
+    out = tracker.update(ref(1), b)
+    assert out.center is None and out.reason == 'ambiguous'
+
+
+@pytest.mark.parametrize('kind', ['missing', 'index', 'clock'])
+def test_loss_or_gap_never_bridges_segment(kind):
+    a = scene()
+    tracker = BottleTracker('bottle', BOX)
+    tracker.update(ref(0), a)
+    if kind == 'missing':
+        assert tracker.update(ref(1), None).center is None
+        out = tracker.update(ref(2), a)
+    elif kind == 'index':
+        out = tracker.update(ref(2), a)
+    else:
+        out = tracker.update(ref(1, 120_000_000), a)
+    assert out.reason == 'reacquired' and out.segment == 2
+    assert out.physical_observation().continuous is False
+
+
+def test_block_boundary_does_not_reset_anchor_or_index():
+    a = scene()
+    tracker = BottleTracker('bottle', BOX)
+    for i in range(258):
+        out = tracker.update(ref(i), a)
+        assert out.ref.frame_index == i
+        assert out.segment == 1
+        assert out.center == pytest.approx((79.5, 74.5), abs=.02)
+    tracker.close()
+    assert tracker._previous is None and not tracker._templates
+    with pytest.raises(RuntimeError):
+        tracker.update(ref(258), a)
+
+
+@pytest.mark.parametrize('r', [ref(0), ref(1, 0), ObservationRef('other', 40, 1)])
+def test_invalid_order_terminates_tracker(r):
+    tracker = BottleTracker('bottle', BOX)
+    tracker.update(ref(0), scene())
+    with pytest.raises(ValueError):
+        tracker.update(r, scene())
+    with pytest.raises(RuntimeError):
+        tracker.update(ref(2), scene())
+
+
+@pytest.mark.parametrize('kw', [{'min_ncc': float('nan')}, {'min_separation': 0},
+                               {'max_cycle_px': True}, {'max_gap_ns': 0}])
+def test_invalid_profile(kw):
+    with pytest.raises(ValueError):
+        TrackingProfile(**kw)
+
+
+@pytest.mark.parametrize('frame', [np.zeros((180, 240), np.uint8),
+                                  np.zeros((180, 240), float),
+                                  np.zeros((180, 240, 3), np.uint8)])
+def test_invalid_frame_or_seed(frame):
+    with pytest.raises(ValueError):
+        BottleTracker('bottle', BOX).update(ref(0), frame)
+
+
+def test_previous_frame_is_owned_and_feature_count_bounded():
+    a = scene()
+    tracker = BottleTracker('bottle', BOX)
+    tracker.update(ref(0), a)
+    assert len(tracker._points) <= 16
+    a[:] = 0
+    assert tracker.update(ref(1), scene()).center is not None
+
+
+def test_missing_initial_frame_cannot_reseed_at_an_unverified_later_position():
+    tracker = BottleTracker('bottle', BOX)
+    assert tracker.update(ref(0), None).center is None
+    with pytest.raises(ValueError, match='Missing initial'):
+        tracker.update(ref(1), scene())
+
+
+def test_nan_frame_and_shape_change_fail_closed():
+    tracker = BottleTracker('bottle', BOX)
+    tracker.update(ref(0), scene())
+    with pytest.raises(ValueError):
+        tracker.update(ref(1), np.zeros((181, 240), np.uint8))
+    assert tracker._previous is None
+
+
+def test_timestamp_above_float_exact_integer_range_stays_exact():
+    tracker = BottleTracker('bottle', BOX)
+    tracker.update(ref(0), scene())
+    timestamp = 2**53+1
+    a = tracker.update(ref(1, timestamp), scene())
+    b = tracker.update(ref(2, timestamp+1), scene())
+    assert a.ref.timestamp_ns == timestamp and b.ref.timestamp_ns == timestamp+1
+    assert a.segment == b.segment == 2
+
+
+def test_backward_inconsistency_cannot_be_filled_with_a_prediction(monkeypatch):
+    tracker = BottleTracker('bottle', BOX)
+    tracker.update(ref(0), scene())
+    points = tracker._points.copy()
+    calls = iter([(points, np.ones((len(points), 1), np.uint8), None),
+                  (points+10, np.ones((len(points), 1), np.uint8), None)])
+    monkeypatch.setattr(cv2, 'calcOpticalFlowPyrLK', lambda *args, **kwargs: next(calls))
+    result = tracker.update(ref(1), np.full(scene().shape, 80, np.uint8))
+    assert result.center is None and result.reason == 'insufficient_flow'
