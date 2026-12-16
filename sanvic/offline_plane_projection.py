@@ -88,7 +88,39 @@ class PlaneProjection:
         Rational operations interpret stored binary floats exactly. Outward
         conversion and the external error bound preserve interval containment.
         """
-        x0, y0, x1, y1 = region = _rect(rect)
+        return self._project_region(_rect(rect))
+
+    def project_resized_interval(
+        self, rect: Rect, *, native_size: tuple[int, int],
+        resized_size: tuple[int, int],
+    ) -> tuple[float, float] | None:
+        """Project a rectangle in a downsampled, already oriented view.
+
+        Sizes are (width, height). Pixel centres follow
+        native = (resized + 1/2) * native_size / resized_size - 1/2.
+        This only changes coordinates; the original external metric bound
+        still applies. The caller must bound localization/interpolation
+        error in rect and establish the physical validity of the scene.
+        """
+        for size in (native_size, resized_size):
+            if (type(size) is not tuple or len(size) != 2
+                    or any(type(v) is not int or not 1 <= v <= 1_000_000 for v in size)):
+                raise ValueError('Invalid pixel grid size')
+        nw, nh = native_size
+        rw, rh = resized_size
+        if rw > nw or rh > nh:
+            raise ValueError('Expected downsampled pixel grid')
+        x0, y0, x1, y1 = _rect(rect)
+        if x1 > rw - 1 or y1 > rh - 1:
+            return None
+        sx, sy = Fraction(nw, rw), Fraction(nh, rh)
+        ox, oy = (sx - 1) / 2, (sy - 1) / 2
+        return self._project_region((
+            sx*x0 + ox, sy*y0 + oy, sx*x1 + ox, sy*y1 + oy,
+        ))
+
+    def _project_region(self, region: tuple[Fraction, ...]) -> tuple[float, float] | None:
+        x0, y0, x1, y1 = region
         u0, v0, u1, v1 = self._domain
         if not (u0 <= x0 <= x1 <= u1 and v0 <= y0 <= y1 <= v1):
             return None

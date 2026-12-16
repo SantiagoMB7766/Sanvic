@@ -148,3 +148,50 @@ def test_pole_in_extended_domain():
     with pytest.raises(ValueError, match='pole'):
         nominal_strip_coefficients(((10, 20), (110, 20), (88, 96), (8, 96)),
                                    160, (0, 0, 120, 500))
+
+def test_resized_projection_identity():
+    p = PlaneProjection((2, -3, 10, .125, .25, 1), DOMAIN, .1)
+    rect = (7, 9, 41, 79)
+    assert p.project_resized_interval(rect, native_size=(101, 101),
+                                      resized_size=(101, 101)) == p.project_interval(rect)
+
+
+@pytest.mark.parametrize('native,resized', [
+    ((101, 101), (37, 59)),
+    ((2160, 1330), (1200, 739)),
+    ((2160, 1276), (1200, 709)),
+    ((2160, 1338), (1200, 743)),
+    ((9, 7), (1, 1)),
+])
+def test_resized_projection_exact_oracle(native, resized):
+    nw, nh = native
+    rw, rh = resized
+    p = PlaneProjection((2, -3, 10, .125, .25, 1), (0, 0, nw-1, nh-1), .1)
+    for region in ((0, 0, 0, 0), (rw-1, rh-1, rw-1, rh-1), (0, 0, rw-1, rh-1)):
+        lo, hi = p.project_resized_interval(region, native_size=native, resized_size=resized)
+        for u in (region[0], region[2]):
+            for v in (region[1], region[3]):
+                x = Fraction((2*u+1)*nw-rw, 2*rw)
+                y = Fraction((2*v+1)*nh-rh, 2*rh)
+                val = (2*x-3*y+10)/(x/8+y/4+1)
+                assert Fraction(lo) <= val-Fraction(.1)
+                assert val+Fraction(.1) <= Fraction(hi)
+
+
+def test_resized_projection_does_not_extrapolate_or_clip():
+    p = PlaneProjection(AFFINE, (10, 10, 90, 90), 0)
+    assert p.project_resized_interval((0, 0, 1, 1), native_size=(101, 101),
+                                      resized_size=(51, 51)) is None
+    assert p.project_resized_interval((50, 0, 51, 1), native_size=(101, 101),
+                                      resized_size=(51, 51)) is None
+
+
+@pytest.mark.parametrize('native,resized', [
+    ((0, 100), (1, 1)), ((True, 100), (1, 1)), ((100, 100), (101, 50)),
+    ((100, 100), (50, 0)), ((100, 100), (50., 50)), ([100, 100], (50, 50)),
+])
+def test_resized_projection_rejects_bad_grid(native, resized):
+    with pytest.raises(ValueError):
+        PlaneProjection(AFFINE, DOMAIN, 0).project_resized_interval(
+            (0, 0, 0, 0), native_size=native, resized_size=resized,
+        )
