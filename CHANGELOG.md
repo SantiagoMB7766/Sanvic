@@ -25,6 +25,9 @@
   por defecto. Supervisión, reinicio dentro de la concesión, revisión humana,
   trayectoria y marcas temporales en evidencia verificada. Sin cambios de modelo.
 
+- #280 · Prueba opcional de Studio: comparar la confirmación con el AVI generado
+  y cotejar la identidad de la acción y su revisión en SQLite tras reiniciar.
+
 - #280 · Flujo sintético por demanda, separación entre PTS y entrega,
   contador de retrasos y cortes explícitos. Banco de oclusión: cruces,
   distractores y rechazo de pares posición/velocidad imposibles, sin tomar

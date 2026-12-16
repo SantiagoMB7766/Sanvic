@@ -21,7 +21,7 @@ plazo ni preparación comercial. TEST permanece cerrado.
 | Núcleo y evaluación | Detectores verificados, lectores acotados, evaluación espacial/temporal e informes con omisiones | Calidad y coste representativos; sin cambiar defaults por dibujos |
 | Corpus Y16 | MAN37 r2 vincula 38 respuestas y 323 cajas a sus imágenes | Miguel continúa C03–C05: selección y reserva final, calidad y auditoría |
 | V4 histórico / T02 | Original y derivado recuperados; cabeza, fuentes y correspondencia temporal de la traza cotejables | Registro autenticado Run/intento y permiso específico del sello Comparison; no ejecutar DEV mientras falten |
-| Studio | Demo generada, entrega, revisión y recuperación disponibles | Cotejo #340 1/1 independiente, cuadro 75/AVI y revisión tras reinicio; falta integración/CI de composición. DEV #343 separado |
+| Studio | [Cotejo #340](docs/STUDIO_ONE.md) independiente 1/1: cuadro 75 contra AVI y misma revisión tras reinicio y reentrega | DEV #343 separado: acreditar salida autorizada del productor vinculada al clip |
 | Aorus Windows | Preflight, transporte NTFS y replay generado acreditados en sus expedientes | Proveedor físico, escena acordada y medición integral; reutilizar pruebas anteriores |
 
 ## Probar Studio
