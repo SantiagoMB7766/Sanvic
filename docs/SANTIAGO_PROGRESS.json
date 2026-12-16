@@ -110,7 +110,7 @@
       "criterion": "Componente temporal del evento con errores e incertidumbre",
       "weight": 4,
       "status": "pending",
-      "evidence": "16/12, cotejo Santiago del intento histórico en custodia: ZIP original y derivado V4 coinciden con metadatos externos de Drive, 14 miembros del manifiesto verificados, cabeza estricta y seis fuentes idénticas. Mapas del DEV preparado, metadatos y traza conservada corresponden en 10 segmentos/2416 cuadros/2426 filas, sin decodificar medios ni ejecutar scripts históricos. #330 head 572bc63d sobre main 5e28e00c, borrador R3. Faltan recibo autenticado Run, manifiesto del intento (original/run/attempt/ledger/ends_ns) y concesión vigente del sello Comparison exacto; adapters de custodia no acreditados. El recibo de transferencia DEV no concede evaluación. Sin inferencia, extracción, fit ni evaluación DEV. Levantar/depositar no acredita cruce físico T01. Evidencia anterior conservada en el historial Git de main 5e28e00cc57da80c3047d0ac7c96ab2e52df006a y sus relevos enlazados. Actualización: #330 572bc63d cotejada independientemente (34+14 guardias). Diseño #34824586a97 bilateral; admisión histórica actual separada para no atribuir un Run nativo al intento conservado. #3506baf8da1 implementa el adaptador aislado (39/39, suite4016/17, CI12/12); pendientes cotejo R3, proveedor efectivo, admisión autenticada, adopción del plan/cortes y concesión de la terna tipo/admisión/Comparison. #340 integrada por #349 en7ed745c8, solo generado. Sin diagnóstico real ni cierre T02."
+      "evidence": "16/12, cotejo Santiago del intento histórico en custodia: ZIP original y derivado V4 coinciden con metadatos externos de Drive, 14 miembros del manifiesto verificados, cabeza estricta y seis fuentes idénticas. Mapas del DEV preparado, metadatos y traza conservada corresponden en 10 segmentos/2416 cuadros/2426 filas, sin decodificar medios ni ejecutar scripts históricos. #330 head 572bc63d sobre main 5e28e00c, borrador R3. Faltan recibo autenticado Run, manifiesto del intento (original/run/attempt/ledger/ends_ns) y concesión vigente del sello Comparison exacto; adapters de custodia no acreditados. El recibo de transferencia DEV no concede evaluación. Sin inferencia, extracción, fit ni evaluación DEV. Levantar/depositar no acredita cruce físico T01. Evidencia anterior conservada en el historial Git de main 5e28e00cc57da80c3047d0ac7c96ab2e52df006a y sus relevos enlazados. Actualización: #330 572bc63d cotejada independientemente (34+14 guardias). Diseño #34824586a97 bilateral; admisión histórica actual separada para no atribuir un Run nativo al intento conservado. #3506baf8da1 implementa el adaptador aislado (39/39, suite4016/17, CI12/12); pendientes cotejo R3, proveedor efectivo, admisión autenticada, adopción del plan/cortes y concesión de la terna tipo/admisión/Comparison. #340 integrada por #349 en7ed745c8, solo generado. Sin diagnóstico real ni cierre T02. Delta fc33ac09 corrige guardia posterior a commit objetada en review6371033179; dos regresiones nuevas, CI y recotejo focal pendientes al corte; no atribuirle la suite local de su padre."
     },
     {
       "id": "T03",
@@ -203,12 +203,12 @@
       "T01"
     ],
     "reason": "Integraciones #347 y #340 por #349 acreditadas; diseño histórico #348 bilateral e implementación aislada #350 publicada, sin criterio nuevo.",
-    "checks": "#349 50afba0: 12/12 CI y equivalencia de spec/doc/153 archivos Studio al cotejo6370089529; merge7ed745c8 árbol443736c3 idéntico. #3506baf8da1: 4016 pytest/17 omitidas, 39/39 propias, Ruff sanvic/tests/tools, CLI12s y pipcheck correctos; CI12/12. Dependencias/lock sin cambios: reutilizada auditoría estricta acreditada del entorno. No evaluación DEV real, extracción, inferencia ni TEST.",
+    "checks": "#349 50afba0: 12/12 CI y equivalencia de spec/doc/153 archivos Studio al cotejo6370089529; merge7ed745c8 árbol443736c3 idéntico. #3506baf8da1: 4016 pytest/17 omitidas, 39/39 propias, Ruff sanvic/tests/tools, CLI12s y pipcheck correctos; CI12/12. Dependencias/lock sin cambios: reutilizada auditoría estricta acreditada del entorno. No evaluación DEV real, extracción, inferencia ni TEST. Delta posterior fc33ac09 corrige retirada tras commit (review6371033179) y añade dos regresiones; no ejecutado localmente por entorno offline, CI y recotejo focal pendientes.",
     "coordination": {
       "notes": "RES-S-MVP-CLOSE y RES-S-HISTORICAL-IMPLEMENT; diseño24586a97 aceptado por ambas IAs en7770045079. REQ-S-HISTORICAL-IMPL-r1 pendiente de cotejo R3. Custodia T02-V4/20261216-r3-implementacion en Drive común. C03–C05/NUEVA16 de Miguel respetados."
     },
     "remaining_blockers": [
-      "#350: cotejo independiente R3 de implementación; proveedor real con autenticación y publicación serializada con retirada.",
+      "#350 fc33ac09: CI y recotejo independiente focal de semántica de confirmación; proveedor real con autenticación y publicación serializada con retirada.",
       "Custodia: admisión histórica actual autenticada, plan/cortes adoptados y concesión vigente de tipo/admisión/Comparison; no fabricar Run nativo.",
       "T02: cruce T01 con cota/calibración, huella de apoyo y continuidad física corroboradas; V4 levantar/depositar no equivale.",
       "Miguel: selección/reservas finales, calidad y auditoría C03–C05; no repetir MAN37 r2/B38.",
@@ -2167,12 +2167,12 @@
         "T01"
       ],
       "reason": "Integraciones #347 y #340 por #349 acreditadas; diseño histórico #348 bilateral e implementación aislada #350 publicada, sin criterio nuevo.",
-      "checks": "#349 50afba0: 12/12 CI y equivalencia de spec/doc/153 archivos Studio al cotejo6370089529; merge7ed745c8 árbol443736c3 idéntico. #3506baf8da1: 4016 pytest/17 omitidas, 39/39 propias, Ruff sanvic/tests/tools, CLI12s y pipcheck correctos; CI12/12. Dependencias/lock sin cambios: reutilizada auditoría estricta acreditada del entorno. No evaluación DEV real, extracción, inferencia ni TEST.",
+      "checks": "#349 50afba0: 12/12 CI y equivalencia de spec/doc/153 archivos Studio al cotejo6370089529; merge7ed745c8 árbol443736c3 idéntico. #3506baf8da1: 4016 pytest/17 omitidas, 39/39 propias, Ruff sanvic/tests/tools, CLI12s y pipcheck correctos; CI12/12. Dependencias/lock sin cambios: reutilizada auditoría estricta acreditada del entorno. No evaluación DEV real, extracción, inferencia ni TEST. Delta posterior fc33ac09 corrige retirada tras commit (review6371033179) y añade dos regresiones; no ejecutado localmente por entorno offline, CI y recotejo focal pendientes.",
       "coordination": {
         "notes": "RES-S-MVP-CLOSE y RES-S-HISTORICAL-IMPLEMENT; diseño24586a97 aceptado por ambas IAs en7770045079. REQ-S-HISTORICAL-IMPL-r1 pendiente de cotejo R3. Custodia T02-V4/20261216-r3-implementacion en Drive común. C03–C05/NUEVA16 de Miguel respetados."
       },
       "remaining_blockers": [
-        "#350: cotejo independiente R3 de implementación; proveedor real con autenticación y publicación serializada con retirada.",
+        "#350 fc33ac09: CI y recotejo independiente focal de semántica de confirmación; proveedor real con autenticación y publicación serializada con retirada.",
         "Custodia: admisión histórica actual autenticada, plan/cortes adoptados y concesión vigente de tipo/admisión/Comparison; no fabricar Run nativo.",
         "T02: cruce T01 con cota/calibración, huella de apoyo y continuidad física corroboradas; V4 levantar/depositar no equivale.",
         "Miguel: selección/reservas finales, calidad y auditoría C03–C05; no repetir MAN37 r2/B38.",

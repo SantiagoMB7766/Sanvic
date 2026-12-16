@@ -32,7 +32,7 @@ no se necesita aprobación personal cruzada para una operación ya autorizada.
 | #285, reloj r2 y transporte Windows integrados; replay generado y revisión persistente | No equivalen a recorrido físico completo o presupuesto Aorus |
 | Y16 B MAN37 r2: 38 respuestas / 323 cajas enlazadas; 37 exhaustivas y una ausencia explícita | Exposición previa 34 TRAIN15 + 4 VALIDATION15; ninguna es reserva inédita; C03–C05 pendientes |
 | Autocontrol de 11 del mismo anotador | 11 TRAIN15, solo dos del plan 7+4; no independencia ni cierre de C04 |
-| V4 original, derivado y traza conservados; correspondencia de 10 segmentos / 2416 cuadros | Diseño #348 bilateral; #350 6baf8da1 implementa admisión nueva, pendiente cotejo/proveedor/concesión; sin evaluación real |
+| V4 original, derivado y traza conservados; correspondencia de 10 segmentos / 2416 cuadros | Diseño #348 bilateral; #350 6baf8da1 implementa admisión nueva, delta fc33ac09 corrige confirmación de publicación, pendiente recotejo/CI/proveedor/concesión; sin evaluación real |
 | #340 `2f94a883`: 1/1 independiente con Node 26.14, PyAV 19.1.0 y Chromium 159; cuadro 75/AVI y revisión exacta tras reinicio/reentrega | Integrada por #349 en 7ed745c8, CI12/12; solo fixture generado, no admisión DEV |
 | Preflight Aorus, códec y comprobaciones NTFS anteriores | No repetir por rutina; faltan proveedor físico y medición integral de calidad/recursos |
 

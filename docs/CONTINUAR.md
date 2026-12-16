@@ -70,6 +70,13 @@ casos propios y 4016/17 pruebas aprobadas/omitidas de la composición, Ruff,
 CLI12s y pip check correctos. No hay proveedor de autoridad real ni evaluación
 del DEV real. Consultar CI y REQ-S-HISTORICAL-IMPL-r1 antes de continuar.
 
+El cotejo independiente [6371033179](https://github.com/SantiagoMB7766/Sanvic/pull/350#pullrequestreview-6371033179)
+detectó error aparente tras una publicación ya confirmada. Corregido en
+`fc33ac09d738a69e1f2d06aac48196219a83ed2b`: la salida atómica confirma el acto;
+una retirada posterior controla retención y acceso futuro. Se añadieron dos
+regresiones; CI y recotejo focal de este delta están pendientes. Las cifras
+locales anteriores pertenecen al padre `6baf8da1`.
+
 Orden de reanudación:
 
 1. Cotejo R3 independiente de #350: tipo/sello de admisión y Comparison

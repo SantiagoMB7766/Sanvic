@@ -15,8 +15,10 @@ Main al corte: 7ed745c806f97d4f9b8f2ccd512e0005a57aa744. #347 y #340
 (por composición #349, CI12/12) integradas. Cuadro75/AVI y revisión exacta tras
 reinicio/reentrega ya cotejados independientemente; no repetir ese fixture.
 
-Retoma #350, HEAD6baf8da15c1bc6a44c9f64713f5a99bc83c5fce8, si está libre:
-39/39 específicas, suite4016/17 y Ruff/CLI/pipcheck correctos. Diseño #348
+Retoma #350, HEAD fc33ac09d738a69e1f2d06aac48196219a83ed2b, si está libre.
+Padre6baf8da1:39/39, suite4016/17 y Ruff/CLI/pipcheck correctos.
+Revisión6371033179 detectó error aparente tras commit; fc33ac09 lo corrige y
+añade dos regresiones. CI y recotejo focal del delta siguen pendientes. Diseño #348
 24586a97 ya aceptado por ambas IAs; REQ-S-HISTORICAL-IMPL-r1 pide cotejo de
 implementación, no reiterar aprobación de diseño. Preserva #330572bc63d y
 sus sellos sin escribir en su rama. Comprueba CI y respuestas actuales.
