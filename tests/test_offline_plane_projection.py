@@ -195,3 +195,60 @@ def test_resized_projection_rejects_bad_grid(native, resized):
         PlaneProjection(AFFINE, DOMAIN, 0).project_resized_interval(
             (0, 0, 0, 0), native_size=native, resized_size=resized,
         )
+
+
+def test_resized_footprint_identity_and_uncertainty():
+    p = PlaneProjection(AFFINE, DOMAIN, 2)
+    grid = dict(native_size=(101, 101), resized_size=(101, 101))
+    lo, hi = (47, 0, 49, 0), (60, 0, 62, 0)
+    assert p.footprint_from_resized_extrema(lo, hi, **grid) == p.footprint_from_extrema(lo, hi)
+    assert p.footprint_from_resized_extrema(lo, hi, **grid).conservative_bounds(100) is None
+    assert p.footprint_from_resized_extrema((48, 0, 51, 0), (52, 0, 53, 0), **grid) is None
+
+
+@pytest.mark.parametrize('native,resized', [((2160, 1330), (1200, 739)),
+                                         ((2160, 1276), (1200, 709)),
+                                         ((2160, 1338), (1200, 743))])
+def test_resized_footprint_exact_oracle(native, resized):
+    p = PlaneProjection((1, 0, -1000, 0, 0, 1),
+                        (0, 0, native[0]-1, native[1]-1), .1)
+    lo, hi = (200, 100, 203, 103), (240, 100, 243, 103)
+    f = p.footprint_from_resized_extrema(lo, hi, native_size=native, resized_size=resized)
+    assert f is not None
+    for rect, bounds in ((lo, (f.lo_min, f.lo_max)), (hi, (f.hi_min, f.hi_max))):
+        for x in range(rect[0], rect[2]+1):
+            value = (Fraction(x)+Fraction(1, 2))*native[0]/resized[0]-Fraction(1, 2)-1000
+            assert Fraction(bounds[0]) <= value-Fraction(.1)
+            assert Fraction(bounds[1]) >= value+Fraction(.1)
+
+
+def test_resized_footprint_rejects_domain_and_bad_grid():
+    p = PlaneProjection(AFFINE, (10, 10, 90, 90), 0)
+    grid = dict(native_size=(101, 101), resized_size=(51, 51))
+    assert p.footprint_from_resized_extrema((0, 0, 1, 1), (20, 20, 21, 21), **grid) is None
+    assert p.footprint_from_resized_extrema((10, 10, 11, 11), (50, 20, 51, 21), **grid) is None
+    with pytest.raises(ValueError):
+        p.footprint_from_resized_extrema((0, 0, 0, 0), (1, 0, 1, 0),
+                                         native_size=(101, 101), resized_size=(102, 51))
+
+
+@pytest.mark.parametrize('reverse', [False, True])
+def test_resized_footprint_physical_decision(reverse):
+    p = PlaneProjection(AFFINE, DOMAIN, 1)
+    extrema = [(35, 44), (20, 30), (5, 14)]
+    if reverse:
+        extrema.reverse()
+    clock = SessionClock('lab', 'session', 'video_position', 'reported', 40)
+    rows = (PhysicalObservation(
+        ObservationRef('session', 40*i, i),
+        p.footprint_from_resized_extrema((lo, 10, lo, 10), (hi, 10, hi, 10),
+                                         native_size=(101, 101), resized_size=(51, 51)),
+        True, True, True,
+    ) for i, (lo, hi) in enumerate(extrema))
+    result = evaluate_physical_evidence(clock, rows, expected_ns=(0, 40, 80),
+                                        scale_mm=100, calibration_id='generated', margin=.08,
+                                        max_gap_ns=80, max_crossing_ns=200,
+                                        close_reason='source_closed')
+    assert result.candidate is not None
+    assert result.candidate.direction == (1 if reverse else -1)
+    assert result.verified_coverage[0].duration_ns == 80

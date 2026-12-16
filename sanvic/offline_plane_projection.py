@@ -102,6 +102,13 @@ class PlaneProjection:
         still applies. The caller must bound localization/interpolation
         error in rect and establish the physical validity of the scene.
         """
+        grid = self._resize_grid(native_size, resized_size)
+        return self._project_resized_region(rect, grid)
+
+    @staticmethod
+    def _resize_grid(
+        native_size: tuple[int, int], resized_size: tuple[int, int],
+    ) -> tuple[int, int, Fraction, Fraction, Fraction, Fraction]:
         for size in (native_size, resized_size):
             if (type(size) is not tuple or len(size) != 2
                     or any(type(v) is not int or not 1 <= v <= 1_000_000 for v in size)):
@@ -110,14 +117,34 @@ class PlaneProjection:
         rw, rh = resized_size
         if rw > nw or rh > nh:
             raise ValueError('Expected downsampled pixel grid')
+        sx, sy = Fraction(nw, rw), Fraction(nh, rh)
+        return rw, rh, sx, sy, (sx - 1) / 2, (sy - 1) / 2
+
+    def _project_resized_region(
+        self, rect: Rect, grid: tuple[int, int, Fraction, Fraction, Fraction, Fraction],
+    ) -> tuple[float, float] | None:
+        rw, rh, sx, sy, ox, oy = grid
         x0, y0, x1, y1 = _rect(rect)
         if x1 > rw - 1 or y1 > rh - 1:
             return None
-        sx, sy = Fraction(nw, rw), Fraction(nh, rh)
-        ox, oy = (sx - 1) / 2, (sy - 1) / 2
         return self._project_region((
             sx*x0 + ox, sy*y0 + oy, sx*x1 + ox, sy*y1 + oy,
         ))
+
+    def footprint_from_resized_extrema(
+        self, lower: Rect, upper: Rect, *, native_size: tuple[int, int],
+        resized_size: tuple[int, int],
+    ) -> FootprintEnvelope | None:
+        """Map two independently established plane extrema from one reduced view.
+
+        Validate the common pixel grid once and use exact coordinate conversion
+        for both regions. This does not establish support, localization error,
+        or identity. Abstain on extrapolation or uncertain signed order.
+        """
+        grid = self._resize_grid(native_size, resized_size)
+        lo = self._project_resized_region(lower, grid)
+        hi = self._project_resized_region(upper, grid)
+        return self._footprint(lo, hi)
 
     def _project_region(self, region: tuple[Fraction, ...]) -> tuple[float, float] | None:
         x0, y0, x1, y1 = region
@@ -148,6 +175,12 @@ class PlaneProjection:
         """
         lo = self.project_interval(lower)
         hi = self.project_interval(upper)
+        return self._footprint(lo, hi)
+
+    @staticmethod
+    def _footprint(
+        lo: tuple[float, float] | None, hi: tuple[float, float] | None,
+    ) -> FootprintEnvelope | None:
         if lo is None or hi is None or lo[1] > hi[0]:
             return None
         return FootprintEnvelope(lo[0], lo[1], hi[0], hi[1])
