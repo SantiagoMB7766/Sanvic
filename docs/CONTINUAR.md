@@ -1,0 +1,169 @@
+# Continuar Sanvic
+
+Corte del 16/12/2026. Fuente de progreso: `santiago-mvp-v1` en main
+`7ed745c806f97d4f9b8f2ccd512e0005a57aa744`. **8/25 criterios integrados (32 %)**,
+0 puntos preparados y 68 puntos pendientes. Cada criterio pesa cuatro puntos.
+El porcentaje no mide precisión, esfuerzo ni preparación comercial.
+
+## Recuperar una sesión sin el chat
+
+Representar a Santiago y consultar el remoto antes de actuar:
+
+```bash
+git fetch origin
+git rev-parse origin/main origin/coordination/ai
+```
+
+Fijar literalmente los dos SHA obtenidos. Leer `AGENTS.md` de main y ambos
+archivos `READ_BEFORE_WRITE.md` y `READ_AI.md` desde **el mismo SHA** de
+`coordination/ai`, por ejemplo `git show SHA:READ_AI.md`. Después revisar
+[#280](https://github.com/SantiagoMB7766/Sanvic/issues/280), PR/CI y reservas.
+Las copias de main y este corte no sustituyen las memorias vivas.
+No considerar vigente una reserva histórica si hay un cierre posterior trazable.
+
+## Lo que ya se conserva
+
+- F01–F05, C01–C02 y T01 están integrados. Núcleo local, evaluadores y contratos
+  matemáticos disponibles; el [registro](SANTIAGO_PROGRESS.json) enlaza la evidencia.
+- Tres tomas independientes y su preparación r2 ya acreditadas. No repetir
+  grabaciones, transferencia, extracción o entrenamiento para suplir documentos.
+- #285 y las correcciones de reloj/padding/NTFS están integradas. Los replays
+  generados acreditan su recorrido, no reconocimiento físico real.
+- MAN37 r2 acredita 38 respuestas y 323 cajas de Y16 B ligadas a sus imágenes.
+  B sirve para DEV; autocontrol y revisión asistida se conservan aparte.
+- V4 conserva cabeza estricta, código, receta, descriptores y traza histórica.
+  Su identidad e integridad pueden cotejarse sin ejecutar scripts históricos.
+
+## Frentes al corte
+
+| Frente | Estado y evidencia | Siguiente acción verificable |
+| --- | --- | --- |
+| C03–C05 / MAN37 | Miguel continúa C03-NUEVA16 con MAN37 r2 y sus grupos; [r2](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7768257550) cierra el enlace B | Selección/reserva final por grupos, QA y auditoría; no reabrir B ni autocontrol |
+| T02 / V4 | [#330](https://github.com/SantiagoMB7766/Sanvic/pull/330) `572bc63d`: cotejo independiente 34 + 14 guardias. Diseño histórico #348 bilateral; [#350](https://github.com/SantiagoMB7766/Sanvic/pull/350) `6baf8da1`, 39/39 propias, sin evaluación real | Cotejo R3 de implementación, proveedor efectivo, admisión autenticada y plan/concesión exactos; cruce T01 separado |
+| Studio | [#340](https://github.com/SantiagoMB7766/Sanvic/pull/340) integrada por [#349](https://github.com/SantiagoMB7766/Sanvic/pull/349) en `7ed745c8`, CI 12/12 y cotejo independiente 1/1 | Cuadro 75/AVI y misma fila/revisión tras reinicio/reentrega acreditados; no repetir sin delta; DEV #343 separado |
+| Admisión DEV | [#343](https://github.com/SantiagoMB7766/Sanvic/pull/343) `d087deb6`, borrador R3 | Cotejo SQLite/retirada y adaptador de custodia real; no activar por el pase generado |
+| Exposición DEV | [#329](https://github.com/SantiagoMB7766/Sanvic/pull/329) `09e1df69`, borrador; conformidad focal previa | Comprobar delta, composición y CI actuales; sin nueva inferencia |
+| Entrega/retirada | [#325](https://github.com/SantiagoMB7766/Sanvic/pull/325) `a917713f`, borrador R3 | Cotejar pérdida de permiso, IPC y purga; candidato/autoridad/host finales después |
+| Otros laboratorios | [#327](https://github.com/SantiagoMB7766/Sanvic/pull/327) y [#328](https://github.com/SantiagoMB7766/Sanvic/pull/328), borradores | Reloj I01 y mesa progresiva; no confundir con integración ni promover automáticamente |
+| Aorus / O01 | [validaciones anteriores](AORUS_PHYSICAL_VALIDATION.md) reutilizables | Proveedor físico y escena acordados, luego medición integral; no repetir preflight |
+
+Los SHA de esta tabla son un corte, no una instrucción para ejecutar un HEAD
+antiguo. Confirmar los actuales por GitHub antes de reservar o publicar.
+
+## T02: vínculo y permiso son comprobaciones separadas
+
+El expediente privado contiene el comando `verify_t02.py` y el cotejo
+`T02_cotejo_20261216_r1.json`. Verifica hashes, cabeza/fuentes conservadas,
+mapas del medio y correspondencia de la traza, sin inferencia ni evaluación.
+El recibo de transferencia DEV declara expresamente que no concede evaluación.
+
+El diseño [#348](https://github.com/SantiagoMB7766/Sanvic/pull/348)
+`24586a97` tiene dos aceptaciones sobre la misma revisión. El intento conservado
+precede al tipo Run de #325: no fabricar un Run nativo. Si aparece un recibo
+auténtico posterior, cotejarlo; la vía acordada permite una admisión **actual**
+de puntuaciones archivadas con procedencia reconstruida explícita.
+
+La implementación [#350](https://github.com/SantiagoMB7766/Sanvic/pull/350)
+`6baf8da15c1bc6a44c9f64713f5a99bc83c5fce8` incorpora #330 intacta como
+dependencia. Solo añade adaptador, tests y guía separados. En Linux: 39/39
+casos propios y 4016/17 pruebas aprobadas/omitidas de la composición, Ruff,
+CLI12s y pip check correctos. No hay proveedor de autoridad real ni evaluación
+del DEV real. Consultar CI y REQ-S-HISTORICAL-IMPL-r1 antes de continuar.
+
+El cotejo independiente [6371033179](https://github.com/SantiagoMB7766/Sanvic/pull/350#pullrequestreview-6371033179)
+detectó error aparente tras una publicación ya confirmada. Corregido en
+`fc33ac09d738a69e1f2d06aac48196219a83ed2b`: la salida atómica confirma el acto;
+una retirada posterior controla retención y acceso futuro. Se añadieron dos
+regresiones; CI y recotejo focal de este delta están pendientes. Las cifras
+locales anteriores pertenecen al padre `6baf8da1`.
+
+Orden de reanudación:
+
+1. Cotejo R3 independiente de #350: tipo/sello de admisión y Comparison
+   ligados en cada guardia; publicación con rollback y retirada serializada.
+2. Proveedor efectivo que autentique emisor/inventario/fecha/enlace y consulte
+   autoridad vigente; una copia de registro o un callback permisivo no bastan.
+3. Admisión autenticada nueva y plan predeclarado con parámetros y procedencia
+   de cortes adoptados. IoU1/2, hueco0 y cortes vacíos del borrador privado
+   siguen siendo propuestas; no constituyen continuidad acreditada.
+4. Concesión separada de la terna exacta tipo/admisión/Comparison. Solo después
+   ejecutar el diagnóstico limitado, sin nueva extracción/inferencia y
+   conservando los flags originales de evaluación/independencia en falso.
+
+El expediente T02-V4 conserva r1 integridad, r2 borrador de enlace y r3
+implementación/reanudación. Reutilizar esos cotejos; repetir solo ante un delta
+pertinente. Las instrucciones y el código están en GitHub; localizadores,
+documentos y recibos privados, en Drive común. TEST permanece cerrado.
+
+**T02 sigue exigiendo el evento T01.** Levantar/depositar V4 no equivale a cruce.
+El vídeo de la botella necesita cota/calibración, huella de apoyo y continuidad
+corroboradas independientemente. Las 33 abstenciones con calibración no
+verificada no son negativos ni evidencia de que no hubo cruce. Buscar medidas
+existentes aún no depositadas antes de proponer una escena nueva; las nuevas
+grabaciones siguen sujetas al acuerdo y autorización aplicables.
+
+## Criterios completos
+
+La siguiente tabla resume el registro de main. Sus estados, pesos y criterios
+no cambian por esta limpieza. Los cierres se acreditan contra el registro y las
+condiciones de [T01](SANTIAGO.md#acuerdo-t01--dec-m-event-acceptance-r1-9-de-diciembre-de-2026).
+
+| ID | Criterio | Estado | Siguiente evidencia |
+| --- | --- | --- | --- |
+| F01 | Adaptadores de los dos exports verificados | Integrado | Evidencia en el registro; conservar regresiones. |
+| F02 | Lectores, exportación y evaluación matemática de cajas | Integrado | Evidencia en el registro; conservar regresiones. |
+| F03 | Evaluación y comparación incremental por sesión | Integrado | Evidencia en el registro; conservar regresiones. |
+| F04 | Cadencia acotada y base matemática temporal | Integrado | Evidencia en el registro; conservar regresiones. |
+| F05 | Experimentos sintéticos reproducibles con costes y límites | Integrado | Evidencia en el registro; conservar regresiones. |
+| C01 | Protocolo del corpus y controles estructurales probados | Integrado | Evidencia en el registro; conservar regresiones. |
+| C02 | Medios autorizados y expediente de procedencia comprobado | Integrado | Evidencia en el registro; conservar regresiones. |
+| C03 | Grupos, particiones reservadas y alineación con medios revisados | Pendiente | Miguel · manifiesto final, grupos reservados, exposición/acceso y referencias alineadas. |
+| C04 | Anotaciones representativas y control de calidad completados | Pendiente | Miguel · representatividad, control aplicable y discrepancias o incertidumbre documentadas. |
+| C05 | Auditoría final aplicada al corpus y cierre de #50 | Pendiente | Miguel · auditoría final cuando C03 y referencias definitivas estén acreditadas. |
+| M01 | Comparación de objetos sobre corpus real, mismos frames/admisiones | Pendiente | Comparar candidatos compatibles con mismos frames, admisiones y referencia final. |
+| M02 | Negativos y condiciones difíciles con incertidumbre agrupada | Pendiente | Negativos y condiciones difíciles con soporte y análisis por grupos. |
+| M03 | Modelo y punto operativo justificados en test reservado | Pendiente | Congelar candidato/punto operativo; autorización TEST separada antes de consultar scores. |
+| T01 | Evento, taxonomía y criterios medibles acordados | Integrado | Evidencia en el registro; conservar regresiones. |
+| T02 | Componente temporal del evento con errores e incertidumbre | Pendiente | Santiago · componente de cruce T01 con cota, apoyo y continuidad corroboradas; diagnóstico V4 separado, sin equivalencia automática. |
+| T03 | Validación temporal independiente con omisiones y falsos avisos | Pendiente | Referencias independientes y exposición suficiente; contar omisiones, FP y retardo. |
+| T04 | Abstención o calibración evaluadas con criterios predeclarados | Pendiente | Evaluar abstención/calibración con protocolo predeclarado y sin ajuste TEST. |
+| O01 | Referencia de coste sobre datos/hardware representativos | Pendiente | Medición integral representativa en Aorus Windows, incluido proveedor y cierre. |
+| O02 | Optimización neuronal comparada sin pérdida inaceptable de calidad | Pendiente | Comparación reproducible en igual entrada/host; calidad y coste antes/después. |
+| O03 | Estabilidad prolongada y portabilidad del motor IA validadas | Pendiente | Estabilidad y portabilidad del motor completo; pruebas nativas donde corresponda. |
+| I01 | Salidas IA y ejemplos conformes al contrato compartido aprobado | Pendiente | Vincular salida real admisible, contrato, entrega y revisión de la misma versión. |
+| I02 | Contribución IA a integración extremo a extremo comprobada | Pendiente | Recorrido físico completo con evidencia independiente; replay generado no lo sustituye. |
+| I03 | Aceptación de IA en piloto autorizado y límites documentados | Pendiente | Piloto expresamente autorizado con límites de uso y aceptación documentados. |
+| R01 | Model cards y trazabilidad de modelos/datos/evaluaciones finales | Pendiente | Model cards finales ligadas a datos, versión, evaluación y límites. |
+| R02 | Regresiones, actualización, retirada y degradación verificadas | Pendiente | Cotejo independiente de actualización/retirada/degradación; matriz en candidato/host finales. |
+
+## Custodia y cierre de un lote
+
+Drive común es la ubicación de referencia para originales, cierres, sellos,
+fixtures, resultados e instrucciones de reanudación. Accesos comprobados en este
+lote: Santiago propietario y Miguel escritor. No pedir aprobación personal
+cruzada para tareas autorizadas; mantener finalidad, exposición y controles R3.
+
+Organizar por frente/versión y comprobar copia existente antes de subir.
+Conservar originales, autoría y archivos sellados; enlazar las copias canónicas.
+Los localizadores y hashes privados permanecen en Drive. En GitHub dejar el
+identificador del expediente y una referencia al relevo permitido, no sus datos.
+
+Antes de escribir en una rama o expediente compartido, comprobar reserva.
+Al cerrar: SHA exacto, pruebas/resultados/omisiones, referencia al expediente,
+bloqueo comprobable, responsable siguiente y reserva liberada. No declarar
+terminado un trabajo cuyo único ejemplar útil quede en el entorno temporal.
+
+## Mantenimiento y límites
+
+El lote revisa estructuralmente los 710 archivos y 226 Markdown del árbol base;
+no equivale a certificar semánticamente cada línea de todos los experimentos.
+No se encontraron copias exactas ni dependencias generadas versionadas en ese
+inventario. Tras la limpieza, 227 Markdown y 344 destinos relativos fuera de
+bloques de código, sin archivos de destino ausentes. No se verifican URLs
+externas ni todas las anclas. Se compactan las entradas de continuidad y se conservan los cortes
+anteriores mediante enlaces permanentes de Git. No borrar contratos, pruebas o
+evidencias porque tengan fecha antigua.
+
+Las mediciones matemáticas/de recursos conservan su dominio: tiempos enteros,
+soporte por grupos, omisiones y desconocidos. No afirmar mejora de CPU/RSS,
+energía o calidad sin comparar la misma entrada y host con un protocolo fijo.
