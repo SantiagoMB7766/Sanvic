@@ -91,3 +91,29 @@ errores de coordenadas y ancho de 0,001 aproximadamente, 0,01, 0,1 y
 de la escena, ni tolerancias recomendadas ni una estimación de eficacia.
 No se ejecutó el preflight Aorus, vídeo, cámara, modelo o nuevo escenario.
 T02–T04, I01–I02 conservan criterios; 8/25 sin incremento.
+
+## Vistas reducidas sin recalibrar (T02)
+
+`PlaneProjection.project_resized_interval` transforma regiones de una vista
+ya orientada y reducida al sistema de píxeles original. Los tamaños son
+(ancho, alto); se usa la convención de centros de píxel
+`x=(u+1/2)*W/w-1/2` y la correspondiente para y. La transformación se
+evalúa con racionales exactos sobre los valores recibidos y reutiliza el
+mismo cálculo de extremos y la misma cota externa, sin redondear una nueva
+homografía. Si la región sale de la vista o del dominio calibrado, se
+abstiene; no recorta. La paridad de la cuadrícula identidad y la contención
+por oráculo racional se comprueban con casos generados.
+
+No acredita que el decodificador/resize real use esa convención, que la
+interpolación conserve la localización, ni que una región corresponda a
+huella física. El proveedor debe acotar esos efectos en la región y
+corroborar apoyo, continuidad y calibración antes de usarla. No se conecta
+al productor ni modifica sus límites o la admisión DEV.
+
+
+La composición `footprint_from_resized_extrema` permite reutilizar la
+misma cuadrícula para los dos extremos físicos localizados de forma
+independiente. Valida el perfil una vez, conserva los intervalos
+racionales, la cota externa y la guardia de orden existente.
+No deduce apoyo ni continuidad, no convierte un bounding box en huella,
+no modifica el contrato del productor y no habilita DEV.

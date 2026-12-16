@@ -63,3 +63,18 @@ Microensayo con 4.096 rectángulos, mismo dominio (0,0,1280,720), coeficientes (
 | CPU construcción, ms/4096 | 79,123 | 84,447 | +6,73 % |
 
 CPU por pasada anterior: 196,673/176,042/179,288/169,823/179,610 ms; candidato: 78,213/80,168/78,561/80,092/77,551 ms. Pared anterior: 196,676/177,541/179,322/169,835/179,608 ms; candidato: 78,212/80,168/78,652/80,175/77,550 ms. Mejora amortizada si se reutiliza la calibración, no ahorro universal. No se midieron RSS, energía, captura, inferencia ni FPS Aorus, y no acredita huella/calibración física, proveedor completo, criterios o aceptación de escenas.
+
+
+## Composición experimental de bloques (T02)
+
+`evaluate_physical_evidence_blocks_lab` reutiliza exactamente el núcleo de
+decisión de la API anterior: agenda con origen e índice globales, un único
+candidato y guardia de abstenciones/fallo/cola al final. No cierra ni reinicia
+el estado entre bloques. Máximo explícito de 16 bloques de hasta 256 PTS
+cada uno: memoria de agenda y cobertura acotada (hasta 4096 observaciones
+y 2048 intervalos), sin retener imágenes. La API anterior conserva el
+límite de 256 y los consumidores/evaluadores/contratos compartidos no se
+amplían. Es un laboratorio offline, no un productor conectado al runtime.
+La fuente debe comprobar el EOF nativo y las afirmaciones físicas; la
+función no autentica esas pruebas. Sin calibración o huella corroboradas,
+el resultado sigue siendo abstención, no un negativo físico.

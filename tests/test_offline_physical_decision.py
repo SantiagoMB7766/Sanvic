@@ -2,6 +2,7 @@ import pytest
 
 from sanvic.offline_physical_decision import (
     FootprintEnvelope, PhysicalObservation, evaluate_physical_evidence,
+    evaluate_physical_evidence_blocks_lab,
 )
 from sanvic.temporal import ObservationRef, SessionClock
 
@@ -137,3 +138,69 @@ def test_normalization_never_manufactures_contact():
         POS.conservative_bounds(0)
     with pytest.raises(ValueError):
         FootprintEnvelope(0, 0, 10**400, 10**400)
+
+
+@pytest.mark.parametrize('points', [(POS, TOUCH, NEG), (POS, POS, POS),
+                                   (POS, AMBIGUOUS, NEG), (POS, TOUCH, NEG, TOUCH, POS)])
+def test_lab_blocks_match_single_block(points):
+    times = tuple(40*i for i in range(len(points)))
+    expected = run(points)
+    for cut in range(1, len(times)):
+        actual = evaluate_physical_evidence_blocks_lab(
+            CLOCK, observations(points), expected_blocks=(times[:cut], times[cut:]), **PROFILE,
+        )
+        assert actual == expected
+
+
+def test_lab_crossing_across_seam_and_original_limit():
+    points = (POS,)*255 + (TOUCH,) + (NEG,)*21
+    times = tuple(40*i for i in range(len(points)))
+    blocks = (times[:256], times[256:])
+    result = evaluate_physical_evidence_blocks_lab(
+        CLOCK, observations(points), expected_blocks=blocks, **PROFILE,
+    )
+    assert result.complete and result.observations == 277 and result.abstentions == 0
+    assert result.candidate.evidence_frame_indexes == (254, 255, 256)
+    assert result.verified_coverage[0].duration_ns == times[-1]
+    with pytest.raises(ValueError):
+        evaluate_physical_evidence(CLOCK, observations(points), expected_ns=times, **PROFILE)
+
+
+def test_lab_late_abstention_and_bad_tail():
+    points = (POS,)*255 + (TOUCH,) + (NEG,)*21
+    times = tuple(40*i for i in range(len(points)))
+    blocks = (times[:256], times[256:])
+    r = evaluate_physical_evidence_blocks_lab(
+        CLOCK, observations(points, bad_index=270, bad_field='continuous'),
+        expected_blocks=blocks, **PROFILE,
+    )
+    assert r.complete and r.observations == 277 and r.abstentions == 1
+    assert r.candidate is None and r.reason == 'evidence_incomplete'
+    for actual, reason in ((points[:-1], 'count_mismatch'), (points + (NEG,), 'extra_observation')):
+        r = evaluate_physical_evidence_blocks_lab(
+            CLOCK, observations(actual), expected_blocks=blocks, **PROFILE,
+        )
+        assert not r.complete and r.candidate is None and r.reason == reason
+
+
+def test_lab_failure_after_last_observation():
+    def source():
+        yield from observations((POS, TOUCH, NEG))
+        raise RuntimeError('native decoder failed during close')
+
+    r = evaluate_physical_evidence_blocks_lab(
+        CLOCK, source(), expected_blocks=((0, 40), (80,)), **PROFILE,
+    )
+    assert not r.complete and r.candidate is None and r.reason == 'source_failed'
+
+
+@pytest.mark.parametrize('blocks', [(), ((),), ((0, 40), (40, 80)),
+                                  ((0, 40), (20, 80)), ((0,), (True,)),
+                                  (tuple(range(257)),), ((0,),)*17, ([0],)])
+def test_lab_rejects_bad_blocks_without_consuming_source(blocks):
+    def source():
+        raise AssertionError('must not consume invalid schedule')
+        yield  # pragma: no cover
+
+    with pytest.raises(ValueError):
+        evaluate_physical_evidence_blocks_lab(CLOCK, source(), expected_blocks=blocks, **PROFILE)
