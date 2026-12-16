@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · validación #350 completa local.** HEAD6baf8da1: 4016 pytest aprobadas/17 omitidas en159,93s; 39/39 propias, Ruff completo, CLI12s y pipcheck correctos. Dependencias/lock sin cambios respecto a auditoría estricta ya acreditada de52 distribuciones. CI remota y cotejo R3 pendientes. Se reserva continuidad R1 de seis rutas para reflejar #340 ya integrada y diseño #348 aceptado, sin alterar criterios ni repetir pruebas anteriores.
+
 - **Santiago · #350 implementación histórica y Studio integrado, 16/12.** #340 cerrada por ascendencia de #349 en main7ed745c8, cotejo6370089529 reutilizado por equivalencia, 12/12. #350 `6baf8da1` publica entrada histórica separada: terna tipo/admisión/Comparison, 39 pruebas fabricadas incluidas retirada y publicación, proveedor real aún ausente. REQ-S-HISTORICAL-IMPL-r1 dirigida a Miguel; no evaluación DEV real, T02 pendiente y 8/25. Artefactos de continuidad r3 irán al mismo expediente privado T02-V4; no duplicar originales.
 
 - **Santiago · implementación histórica reservada.** Diseño #348 `24586a97` bilateral conforme en 7770045079. RES-S-HISTORICAL-IMPLEMENT activa con tres rutas aisladas; cotejo independiente y autoridad efectiva pendientes. #347 integrada ab6a6c6; #349 composición Studio `50afba0`, dos blobs #340/153 runtime idénticos, espera CI. TEST cerrado, 8/25.
