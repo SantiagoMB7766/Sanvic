@@ -109,3 +109,11 @@ interpolación conserve la localización, ni que una región corresponda a
 huella física. El proveedor debe acotar esos efectos en la región y
 corroborar apoyo, continuidad y calibración antes de usarla. No se conecta
 al productor ni modifica sus límites o la admisión DEV.
+
+
+La composición `footprint_from_resized_extrema` permite reutilizar la
+misma cuadrícula para los dos extremos físicos localizados de forma
+independiente. Valida el perfil una vez, conserva los intervalos
+racionales, la cota externa y la guardia de orden existente.
+No deduce apoyo ni continuidad, no convierte un bounding box en huella,
+no modifica el contrato del productor y no habilita DEV.
