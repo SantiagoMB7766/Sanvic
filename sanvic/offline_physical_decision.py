@@ -88,9 +88,48 @@ def evaluate_physical_evidence(
     Missing evidence never becomes a negative observation. No event is
     serializable here; this is not the synthetic producer or an adapter.
     """
+    return _evaluate_physical_evidence(
+        clock, observations, expected_ns=expected_ns, scale_mm=scale_mm,
+        calibration_id=calibration_id, margin=margin, max_gap_ns=max_gap_ns,
+        max_crossing_ns=max_crossing_ns, close_reason=close_reason, limit=256,
+    )
+
+
+def evaluate_physical_evidence_blocks_lab(
+    clock: SessionClock, observations: Iterable[PhysicalObservation], *,
+    expected_blocks: tuple[tuple[int, ...], ...], scale_mm: float | None,
+    calibration_id: str | None, margin: float, max_gap_ns: int,
+    max_crossing_ns: int, close_reason: str,
+) -> PhysicalDecision:
+    """Isolated lab composition; blocks are transport, not new sessions.
+
+    At most sixteen blocks of 256 scheduled timestamps. One global origin,
+    index and decision; no reset at a block boundary. Metadata only, with
+    a bounded schedule and coverage report; never retains image frames.
+    The existing single-block API and evaluation/wire contracts are
+    unchanged. Source closure and physical claims still require evidence.
+    """
+    if (type(expected_blocks) is not tuple or not 1 <= len(expected_blocks) <= 16
+            or any(type(block) is not tuple or not 1 <= len(block) <= 256
+                   for block in expected_blocks)):
+        raise ValueError('Invalid lab observation blocks')
+    expected_ns = tuple(t for block in expected_blocks for t in block)
+    return _evaluate_physical_evidence(
+        clock, observations, expected_ns=expected_ns, scale_mm=scale_mm,
+        calibration_id=calibration_id, margin=margin, max_gap_ns=max_gap_ns,
+        max_crossing_ns=max_crossing_ns, close_reason=close_reason, limit=4096,
+    )
+
+
+def _evaluate_physical_evidence(
+    clock: SessionClock, observations: Iterable[PhysicalObservation], *,
+    expected_ns: tuple[int, ...], scale_mm: float | None,
+    calibration_id: str | None, margin: float, max_gap_ns: int,
+    max_crossing_ns: int, close_reason: str, limit: int,
+) -> PhysicalDecision:
     if (type(clock) is not SessionClock or clock.time_basis != 'video_position'
             or clock.time_quality != 'reported'
-            or type(expected_ns) is not tuple or not 1 <= len(expected_ns) <= 256
+            or type(expected_ns) is not tuple or not 1 <= len(expected_ns) <= limit
             or any(type(t) is not int or not 0 <= t <= MAX_NS for t in expected_ns)
             or expected_ns[0] != 0
             or any(b <= a for a, b in zip(expected_ns, expected_ns[1:]))
