@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- Santiago · #375 publicada, 6af25857b933f6e2c429c4bcc7b958a4fd97fbb7. Inversor analítico nominal de cónica calibrada, soporte axial por rayo y común por unión/intersección. 17 focales locales y compileall; sin Ruff local ni suite integral, CI pendiente. Recuperación privada vía enlace individual posterior a PR; no se ha evaluado aún pose real. 8/25, T02 pendiente.
+
 - Santiago · RES-S-AXIAL-18 · [#280/7824611112](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7824611112). Estimación axial vertical 110,19/111,91 mm de mediana, 69/71 centros (A156/157 ambiguos). Incompatible con tolerancia radial ≤2 mm. No excluir inclinación suponiendo verticalidad. Retomar eje libre y p compartido en arcos de imagen y rayos, sin repetir cálculo vertical. Expediente privado contiene fórmulas, márgenes y testigos. 8/25.
 
 - Santiago · #374 integrada · 3ffe6927. pivot_excluded contrasta pivote axial con bolas y bordes, spin_floor 2,42× en RAM con paridad 1.399/1.399. [#280/7824163802](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7824163802). 867 exploratoria, 255 celdas × 7 escenarios, p libre sigue desconocido. Siguiente paso: acotar posición axial desde imágenes y verificar asociación, dominio físico y R3, sin repetir barrido ni pedir capturas. 8/25, sin TEST/V4/M2.
