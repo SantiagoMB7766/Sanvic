@@ -29,6 +29,10 @@ diagnóstico DEV de 324 a 496 hipótesis en 614 cuadros y conserva 118
 desconocidos de la oclusión. Las 614 observaciones físicas se abstienen:
 T02 sigue pendiente por huella, apoyo, continuidad y cota corroboradas.
 
+El [cálculo de intervalos de cadenas visuales](docs/OFFLINE_CHAIN_BRACKETS.md)
+contrasta sensibilidad temporal frente a incertidumbre adicional sobre 1399
+cadenas DEV, sin confundirlas con eventos ni acreditar tolerancia física.
+
 El [registro temporal de marcas estáticas](docs/OFFLINE_STATIC_REGISTRATION.md)
 contrasta H fija con correcciones de imagen sobre 614 cuadros DEV; la deriva
 observada no se convierte en calibración ni continuidad física.

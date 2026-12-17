@@ -1,5 +1,9 @@
 # Historial
 
+## 17/12/2026 — Intervalos condicionados de cadenas visuales
+
+- Comparación racional de lados, guardias de reloj y pérdida, brackets temporales offline; 23 focales, 29379 contrastes cadena/escenario. [Método y límites](docs/OFFLINE_CHAIN_BRACKETS.md). No consumidor ni cierre T02.
+
 ## 17/12/2026 — Registro de marcas estáticas
 
 - Ajuste afín offline y predicciones LOO en tiempo lineal; 17 focales y 614 conjuntos DEV contrastados, sin consumidor ni cota física. [Método y límites](docs/OFFLINE_STATIC_REGISTRATION.md). T02 pendiente.
