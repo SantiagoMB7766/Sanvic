@@ -177,6 +177,41 @@ class PlaneProjection:
         hi = self.project_interval(upper)
         return self._footprint(lo, hi)
 
+
+    def footprint_from_contact_witnesses(
+        self, witnesses: tuple[Rect, ...], diameter_upper_mm: float,
+    ) -> FootprintEnvelope | None:
+        """Bound extrema using actual contact witnesses, not necessarily extrema.
+
+        Each region must contain a corroborated point of the same connected
+        physical footprint on the plane. An externally established upper bound
+        on its Euclidean diameter bounds signed distances along a unit normal.
+        Neither a nominal bottle diameter nor a visual rim proves this premise.
+        Regions use native oriented pixels. No extrapolation or clipping.
+        """
+        diameter = _ratio(diameter_upper_mm)
+        if (not 0 < diameter <= 1_000_000 or type(witnesses) is not tuple
+                or not 1 <= len(witnesses) <= 16):
+            raise ValueError('Invalid physical contact witness profile')
+        intervals = tuple(self.project_interval(rect) for rect in witnesses)
+        if any(interval is None for interval in intervals):
+            return None
+        bounds = tuple((Fraction(lo), Fraction(hi)) for lo, hi in intervals)
+        # Every contact point is within diameter of every witness along the
+        # unit normal. Each witness also bounds the corresponding true extremum.
+        b = min(hi for _, hi in bounds)
+        c = max(lo for lo, _ in bounds)
+        a, d = c-diameter, b+diameter
+        if c-b > diameter:
+            return None
+        try:
+            return FootprintEnvelope(
+                _outward(a, lower=True), _outward(b, lower=False),
+                _outward(c, lower=True), _outward(d, lower=False),
+            )
+        except (OverflowError, ValueError):
+            return None
+
     @staticmethod
     def _footprint(
         lo: tuple[float, float] | None, hi: tuple[float, float] | None,

@@ -1,7 +1,7 @@
 # Continuar Sanvic
 
 Corte del 17/12/2026. Fuente de progreso: `santiago-mvp-v1` en main
-`762fa30e76c2102ed366c008ab8d37cf95008020`. **8/25 criterios integrados (32 %)**,
+`47c42f88fed5cc7b9a8ab44547cd2c2bc5db5dd1` (#360 integrada). **8/25 criterios integrados (32 %)**,
 0 puntos preparados y 68 puntos pendientes. Cada criterio pesa cuatro puntos.
 El porcentaje no mide precisión, esfuerzo ni preparación comercial.
 
@@ -72,6 +72,14 @@ el reloj y la decisión globales y mejoran las hipótesis visuales DEV de
 apoyo, continuidad y cota física independientes. No pedir otra grabación
 por defecto ni esperar aprobaciones personales para desarrollo R1/R2.
 V4 histórico y sus concesiones siguen siendo un frente distinto.
+
+#360 integrada con 12/12 CI, 3992/40 y auditoría estricta. La vía de
+[testigos de contacto corroborados](OFFLINE_STRIP_CALIBRATION.md) compone
+huella, seguimiento y decisión sin exigir localizar exactamente los dos
+extremos. Se necesita cota superior externa del diámetro, calibración,
+apoyo, conexión de la proyección y continuidad; las dimensiones nominales
+no acreditan esas precondiciones. REQ-S-T02-PHYSICAL-EVIDENCE-r1 pendiente;
+no repetir la decodificación ni abrir TEST. No se cierra T02.
 
 ## T02: vínculo y permiso son comprobaciones separadas
 
