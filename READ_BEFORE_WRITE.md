@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- RES-S-AXIAL-18 activa · Santiago · 17/12 23:30 UTC · #280 · R2 análisis privado únicamente en Drive, base 3ffe692724ac4678782c55a63ea2a3709cacd68d, sin edición de código ni ramas de producto. Protocolo previo: 867 completa A101–171 sin reselección, alinear por PTS los círculos nominales archivados, cilindro vertical R40 z base 0 condicional, raíz visible del rayo, ambas H y familia de cámara previa. Sensibilidad de distancia radial 0/1/2/5/10/15/20 mm, intersección común sin omitir fallos. Contrastar hipótesis de pivote sin certificar postura, identidad ni error. Sin cambios TEST/V4/M2. Próximo control resultados y liberación.
+
 - RES-S-PIVOT-18 liberada · Santiago · #374 integrada en 3ffe692724ac4678782c55a63ea2a3709cacd68d, árbol e2dda3f9c279d657e408de6d400e054fe852293e idéntico al head 650247e8. CI 4/4, 18 focales, Drive verificado. [#280/7824163802](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7824163802). Sin solape #372. 8/25.
 
 - RES-S-PIVOT-18 activa · Santiago · 17/12 23:10 UTC. #280 R2 offline sobre b7093d3cd5108580e6d181909c414641bc209ac1, santiago/t02-pivot-screen, solo sanvic/offline_joint_support.py y tests/test_offline_joint_support.py. Descartar pivote estacionario con distancia rígida y cotas conjuntas, conservar igualdad y abstenciones. Optimizar extremos de cadena sin perder exactitud. Contrastar oráculo y tiempos sintéticos antes de PR, sin reselección DEV, cambios de contratos ni puertas. Sin solape previsto.
