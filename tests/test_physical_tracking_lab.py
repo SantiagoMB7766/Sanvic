@@ -133,3 +133,28 @@ def test_contact_composition_preserves_block_seam():
     b, _ = contact_trial(centers, split=254)
     assert a == b and a.complete and a.candidate is not None
     assert a.observations == 277 and a.abstentions == 0
+
+
+@pytest.mark.parametrize('bad_ref', [
+    ObservationRef('other', 0, 0), ObservationRef('generated', 1, 0),
+    ObservationRef('generated', 0, 1),
+])
+def test_contact_provider_not_called_for_mismatched_agenda(bad_ref):
+    track = VisualTrack(bad_ref, (20, 20), ((10, 10),)*4, 1, 'generated')
+
+    def provider(_track):
+        pytest.fail('provider called for invalid binding')
+
+    d = compose_contact_tracks_lab(
+        clock(), iter((track,)), expected_blocks=((0,),), provider=provider,
+        projection=PlaneProjection((1, 0, -50, 0, 0, 1), (0, 0, 100, 100), 0),
+        diameter_upper_mm=20, calibration_verified=True, calibration_id='generated-calibration',
+        scale_mm=50, margin=.08, max_gap_ns=80_000_000, max_crossing_ns=2_000_000_000,
+        close_reason='source_closed',
+    )
+    assert d.reason == 'observation_mismatch' and not d.complete and d.candidate is None
+
+
+def test_contact_composition_return_to_origin():
+    d, _ = contact_trial((20, 50, 20))
+    assert d.complete and d.candidate is None and d.abstentions == 0
