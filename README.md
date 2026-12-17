@@ -37,6 +37,11 @@ por #357 conserva dos asociaciones visuales ambiguas en la foto y ninguna en
 A0. La vectorización del grafo mantiene las cadenas exactas, sin acreditar
 huella, apoyo, continuidad ni cota física.
 
+El [diagnóstico de inclinación de cámara](docs/OFFLINE_BASAL_ARC.md#nueva-medición-y-evaluador-de-inclinación-1712)
+utiliza la altura lente–suelo y la homografía nominal; ~16,5° de cuerpo
+es una hipótesis DEV, no calibración física. El evaluador offline reutiliza
+la invariante por H y mantiene el detector principal intacto.
+
 ## Probar Studio
 
 En macOS, con el entorno preparado, abrir `./Sanvic-Studio.command` →

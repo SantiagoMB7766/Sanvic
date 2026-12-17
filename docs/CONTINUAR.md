@@ -1,7 +1,7 @@
 # Continuar Sanvic
 
 Corte del 17/12/2026. Fuente de progreso: `santiago-mvp-v1` en main
-`7be0f0524adf7ad9a26b71651f5894724e4d23f5` (#362 integrada). **8/25 criterios integrados (32 %)**,
+`16155d3173b5dcec2bd99e4e2b85bcca2ffdb512` (#363 integrada). **8/25 criterios integrados (32 %)**,
 0 puntos preparados y 68 puntos pendientes. Cada criterio pesa cuatro puntos.
 El porcentaje no mide precisión, esfuerzo ni preparación comercial.
 
@@ -89,12 +89,49 @@ cota exterior corroborada sin diámetro máximo nominal. Pendientes:
 calibración con cota externa, envolvente completa y testigos efectivos,
 continuidad observable y cotejo R3. No repetir segmentaciones descartadas.
 
-El [arco inferior visible](OFFLINE_BASAL_ARC.md) recupera 488/614 hipótesis
-(A269/B97/C122) con igualdad exacta del algoritmo optimizado y menor coste.
-Parche de apariencia descartado. A conserva ocho ambigüedades, C 118 pérdidas;
-no usar el arco como testigo físico sin cotejo. Próximo: validar qué parte del
-borde está en el plano, establecer cota y continuidad observables; no repetir
-segmentación ni declarar T02 cerrado.
+El [arco inferior visible](OFFLINE_BASAL_ARC.md), integrado en #363 con 12/12
+CI y 4036/40 pruebas aprobadas/omitidas, recupera 488/614 hipótesis
+(A269/B97/C122). Las 488 admiten varias formas de puntuación cercana;
+el modelo circular nominal posterior se descarta (A275/B97/C3 y fallo
+3,1623>3 mm en control generado). No rescatar la oclusión de C.
+
+La [observabilidad de altura](OFFLINE_BASAL_ARC.md#observabilidad-de-la-altura)
+explica por qué una H nominal de suelo no identifica el plano de un borde
+óptico. Dos completaciones centrales reproducen la misma H, una con
+punto principal a media altura y otra con altura de cámara nominal de
+990 mm. Son ejemplos, no cotas. Una corrección hipotética de altura
+0..20 mm solo permite compatibilidad nominal con 80 mm en 53/496
+conjuntos, frente a 18/496 sin corrección; no acredita el contacto.
+
+Santiago reafirma diámetro de apoyo 80 mm, marcas 200 mm y franja 135 mm.
+Altura lente–suelo aproximadamente 990–1000 mm, sin intervalo certificado;
+altura de botella aproximada y perpendicularidad no garantizada.
+El [recálculo](OFFLINE_BASAL_ARC.md#confirmación-del-fundador-y-recálculo-a-1000-mm-1712)
+conserva 53/496 compatibilidades condicionales para z=0..20 mm; no rescata B/C.
+El [ensayo multipunto](OFFLINE_BASAL_ARC.md#aclaración-posterior-y-ajuste-multipunto-dev-1712)
+reduce RMSE retenido de 1,974 a 1,821 mm (23 marcas/vistas correlacionadas)
+pero aumenta máximo de 3,589 a 3,657 mm. No se adopta; 500 cámaras
+sintéticas y 48.000 puntos interiores de comprobación, driver/informe privados.
+Aclaración posterior: altura botella 255 mm y apoyo al suelo confirmados
+por fundador; cámara ~1 m y cuerpo del móvil ~30° sobre el suelo orientativos;
+montado boca abajo, eje óptico ~60° al suelo si es normal al cuerpo
+(corrección posterior de convención angular del fundador). El
+[control de pose](OFFLINE_BASAL_ARC.md#altura-de-botella-confirmada-y-coherencia-de-pose-1712)
+resuelve la familia H sin bisección y verifica 1000 cámaras generadas.
+A h=1000 mm, H nominal ideal implica 73,57–73,65° de eje óptico;
+la discrepancia condicional con ~60° es ~13,6°, no inferir pose física. La tapa a 255 mm ofrece otra referencia geométrica
+condicional si su centro es observable y el eje vertical; no acredita apoyo.
+Nueva medición fundador: lente inclinada–suelo 1000 mm, posible ±30 mm
+orientativos; cuerpo ~20–23°. El [evaluador de inclinación](OFFLINE_BASAL_ARC.md#nueva-medición-y-evaluador-de-inclinación-1712)
+obtiene ~16,5° de cuerpo a h1000 con H nominal ideal; sensibilidad de
+39 reajustes y h970–1030 ~15,8–17,9°, descriptiva. Módulo offline sin
+consumidor, 15 focales, 500 cámaras/1500 escalados; no fijar pose real.
+Siguiente acción verificable: identificar el borde óptico y su altura,
+corroborar posición óptica y justificar cota de calibración en el dominio
+y cotejar observaciones de apoyo/continuidad sin usar declaraciones como
+flags. Reutilizar el expediente privado y el enlace de coordinación;
+no repetir segmentaciones por mera cobertura. Si no existen datos
+admisibles, mantener abstención y el criterio pendiente.
 
 ## T02: vínculo y permiso son comprobaciones separadas
 
@@ -120,13 +157,15 @@ El cotejo independiente [6371033179](https://github.com/SantiagoMB7766/Sanvic/pu
 detectó error aparente tras una publicación ya confirmada. Corregido en
 `fc33ac09d738a69e1f2d06aac48196219a83ed2b`: la salida atómica confirma el acto;
 una retirada posterior controla retención y acceso futuro. Se añadieron dos
-regresiones; CI y recotejo focal de este delta están pendientes. Las cifras
-locales anteriores pertenecen al padre `6baf8da1`.
+regresiones; el [recotejo focal 6371204849](https://github.com/SantiagoMB7766/Sanvic/pull/350#pullrequestreview-6371204849)
+aprobó 10/10 y los vectores propios de retirada/reintento. Las cifras
+locales anteriores pertenecen al padre `6baf8da1`. #350 no está integrada:
+la composición de dependencias #330 requiere cotejo R3 y sincronización.
 
 Orden de reanudación:
 
-1. Cotejo R3 independiente de #350: tipo/sello de admisión y Comparison
-   ligados en cada guardia; publicación con rollback y retirada serializada.
+1. Conservar el cotejo focal de #350 ya aprobado, y resolver la composición
+   exacta de dependencias #330 con cotejo R3 y CI de base/head vigentes.
 2. Proveedor efectivo que autentique emisor/inventario/fecha/enlace y consulte
    autoridad vigente; una copia de registro o un callback permisivo no bastan.
 3. Admisión autenticada nueva y plan predeclarado con parámetros y procedencia
