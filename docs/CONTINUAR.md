@@ -1,7 +1,7 @@
 # Continuar Sanvic
 
 Corte del 17/12/2026. Fuente de progreso: `santiago-mvp-v1` en main
-`a83aa670d5a2616f7e470950f174019ccbc2fb73` (#361 integrada). **8/25 criterios integrados (32 %)**,
+`7be0f0524adf7ad9a26b71651f5894724e4d23f5` (#362 integrada). **8/25 criterios integrados (32 %)**,
 0 puntos preparados y 68 puntos pendientes. Cada criterio pesa cuatro puntos.
 El porcentaje no mide precisión, esfuerzo ni preparación comercial.
 
@@ -88,6 +88,13 @@ composición exterior/testigos separa el lado del contacto y admite una
 cota exterior corroborada sin diámetro máximo nominal. Pendientes:
 calibración con cota externa, envolvente completa y testigos efectivos,
 continuidad observable y cotejo R3. No repetir segmentaciones descartadas.
+
+El [arco inferior visible](OFFLINE_BASAL_ARC.md) recupera 488/614 hipótesis
+(A269/B97/C122) con igualdad exacta del algoritmo optimizado y menor coste.
+Parche de apariencia descartado. A conserva ocho ambigüedades, C 118 pérdidas;
+no usar el arco como testigo físico sin cotejo. Próximo: validar qué parte del
+borde está en el plano, establecer cota y continuidad observables; no repetir
+segmentación ni declarar T02 cerrado.
 
 ## T02: vínculo y permiso son comprobaciones separadas
 
