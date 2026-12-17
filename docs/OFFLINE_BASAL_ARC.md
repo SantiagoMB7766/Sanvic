@@ -115,6 +115,47 @@ corroboración R3 continúa separada. Los dos nuevos artefactos de cálculo
 y el informe se conservan en el expediente privado; no se volvió a
 decodificar vídeo ni se ejecutó TEST/V4/M2. Véase el relevo de #280.
 
+## Confirmación del fundador y recálculo a 1000 mm (17/12)
+
+Santiago confirma altura lente–suelo de **1000 mm** (corrige 990 mm
+aproximados) y diámetro de la base que realmente apoya de **80 mm**
+(radio 40 mm; toda la base). Son medidas declaradas, sin tolerancia
+metrológica cuantificada ni certificación de la posición del centro óptico.
+La recepción anterior y sus resultados quedan inalterados.
+
+Para un círculo horizontal de diámetro D=80 mm a altura z, su imagen
+rectificada con la homografía del suelo tiene diámetro d=D/(1-z/h).
+La traslación C desaparece al restar dos puntos de igual altura; por tanto
+z=h(1-D/d). Solo bajo esta hipótesis y H exacta, z=0 exige d=80 mm y
+z entre 0 y 20 mm exige d entre 80 y 81,632653 mm. No se afirma que el
+arco óptico sea ese círculo, que z esté acotada a 20 mm o que H sea exacta.
+La relación se contrastó con 1000 cámaras/proyecciones generadas,
+pares diametrales opuestos y rectificación independiente; error máximo
+al recuperar z: 7,09e-12 mm (numérico, no físico).
+
+Reutilizando el driver anterior (height_root(H,V,1000.)), la H nominal
+original y los 496 conjuntos archivados, con ambos SHA-256 de entrada
+idénticos y los 614 PTS originales cotejados, se obtiene:
+
+| Clip | cy / altura imagen | Compatible z=0 | z=5 | z=10 | z=20 | Algún z en [0,20] | Máximo cambio x, z=20 (mm) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 90,440 % | 18 | 41 | 44 | 53 | 53/277 | 5,4404 |
+| B | 92,973 % | 0 | 0 | 0 | 0 | 0/97 | 5,9066 |
+| C | 90,481 % | 0 | 0 | 0 | 0 | 0/122 | 5,3359 |
+
+Se comprobó la proyección en 117 posiciones por clip y cuatro alturas
+(5/10/20/255 mm) por posición; máximo error numérico <1e-12 px.
+Para reproducir conteos: por cada geometría archivada no nula con rango
+[d0,d1], contar d0 <= 80/(1-z/1000) <= d1; para [0,20], contar
+intersección con [80,80/0,98]. No seleccionar hipótesis por diámetro ni
+confundir intervalo de candidatos con soporte continuo o confianza.
+Los 443/496 conjuntos restantes tienen d0>80/0,98; la hipótesis de un
+círculo horizontal de ese diámetro entre 0 y 20 mm no explica su rango
+nominal. La H presenta residuales nominales retenidos de 3,581/3,579/3,589 mm
+(A/B/C), no una cota certificada. La nueva altura restringe la familia
+óptica pero no prueba el borde, el apoyo ni la continuidad observada.
+Sin nueva decodificación, cambios de parámetros, TEST/V4/M2 o productor.
+
 ## Límites
 
 El arco visible puede ser un borde óptico elevado, reflejo o sombra.

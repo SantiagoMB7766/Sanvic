@@ -103,9 +103,11 @@ punto principal a media altura y otra con altura de cámara nominal de
 0..20 mm solo permite compatibilidad nominal con 80 mm en 53/496
 conjuntos, frente a 18/496 sin corrección; no acredita el contacto.
 
-Siguiente acción verificable: obtener evidencia externa de la altura y
-posición de la cámara original y de la geometría del apoyo (incluida la
-altura del borde observado), justificar cota de calibración en el dominio
+Santiago confirma altura lente–suelo 1000 mm y diámetro de apoyo 80 mm.
+El [recálculo](OFFLINE_BASAL_ARC.md#confirmación-del-fundador-y-recálculo-a-1000-mm-1712)
+conserva 53/496 compatibilidades condicionales para z=0..20 mm; no rescata B/C.
+Siguiente acción verificable: identificar el borde óptico y su altura,
+corroborar posición óptica y justificar cota de calibración en el dominio
 y cotejar observaciones de apoyo/continuidad sin usar declaraciones como
 flags. Reutilizar el expediente privado y el enlace de coordinación;
 no repetir segmentaciones por mera cobertura. Si no existen datos
