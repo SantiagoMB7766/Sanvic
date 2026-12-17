@@ -111,15 +111,24 @@ def compose_contact_tracks_lab(
     source = iter(tracks)
 
     def observations():
+        # The existing gate preflights the entire schedule before requesting
+        # this generator. Check bindings before invoking an external provider.
+        schedule = tuple(t for block in expected_blocks for t in block)
         previous_segment = None
-        for track in source:
-            if type(track) is not VisualTrack:
+        for index, track in enumerate(source):
+            if type(track) is not VisualTrack or type(track.ref) is not ObservationRef:
                 raise ValueError('Invalid visual observation')
+            if (index >= len(schedule) or track.ref.session_id != clock.session_id
+                    or track.ref.frame_index != index
+                    or track.ref.timestamp_ns != schedule[index]):
+                yield track.physical_observation()
+                return
             valid = (track.center is not None and track.corners is not None
                      and type(track.segment) is int and track.segment > 0)
             adjacent = valid and (
-                track.ref.frame_index == 0
-                or (previous_segment == track.segment and track.break_reason is None)
+                index == 0
+                or (previous_segment == track.segment and track.break_reason is None
+                    and schedule[index] - schedule[index-1] <= max_gap_ns)
             )
             previous_segment = track.segment if valid else None
             if not calibration_verified or not valid or not adjacent:
