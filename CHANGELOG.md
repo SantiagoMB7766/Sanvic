@@ -1,5 +1,9 @@
 # Historial
 
+## 17/12/2026 — Decisión temporal visual DEV
+
+- Consumidor offline de intervalos y segmentos: cruce/no cruce/abstención por clip completo, conserva pérdidas, reloj y exposición. Replay de 614 PTS de A/B/C; 22 focales. [Método y límites](docs/OFFLINE_VISUAL_CROSSING_TRIAL.md). Sin cambios de productor físico, TEST o progreso.
+
 ## 17/12/2026 — Continuidad T02
 
 - Consolidar #365–#367 y el registro de progreso: 8/25, sin criterio nuevo. Evidencia condicionada y petición R3 separadas de cruce físico; conservar expediente privado y mandato monocular. Sin cambios de runtime, TEST/V4/M2.

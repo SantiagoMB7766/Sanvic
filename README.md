@@ -39,6 +39,11 @@ para decidir si la evidencia por punto material es admisible bajo T01.
 El fundador ya entregó todas las medidas disponibles; trabajar con A/B/C
 sin pedir otra cámara, repetir capturas o elegir tolerancias por resultado.
 
+El [consumidor temporal visual por clip](docs/OFFLINE_VISUAL_CROSSING_TRIAL.md)
+reutiliza las trazas DEV de A/B/C y devuelve cruce, no cruce y abstención
+respectivamente, con sus pérdidas y exposición, sin adoptar aún un productor
+físico ni inferir precisión de tres clips.
+
 El [registro temporal de marcas estáticas](docs/OFFLINE_STATIC_REGISTRATION.md)
 contrasta H fija con correcciones de imagen sobre 614 cuadros DEV; la deriva
 observada no se convierte en calibración ni continuidad física.
