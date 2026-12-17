@@ -146,3 +146,30 @@ y contención analítica. La foto basal recibida muestra distintos anillos:
 80 mm es el diámetro exterior nominal, no el diámetro máximo corroborado
 de la huella. No convertir un contorno, residuo de ajuste o etiqueta
 seguida en evidencia de apoyo. REQ-S-T02-PHYSICAL-EVIDENCE-r1 sigue vigente.
+
+
+## Envolvente exterior y contacto separados
+
+Una región exterior corroborada que contiene **todos** los puntos de apoyo
+proyectados (no una máscara parcial) da una cota [a,d] de los extremos de
+la huella. Si existe apoyo no vacío, [a,d] estrictamente separado de cero
+permite certificar un lado sin identificar un testigo concreto. Si incluye
+cero, no prueba contacto. Los testigos se intersectan geométricamente con
+la región exterior, porque el punto verdadero pertenece a ambas regiones.
+Si alguna intersección es vacía o sale del dominio, no se acepta la fila.
+Para los intervalos proyectados de testigos, b=min(u_i), c=max(l_i).
+La huella tiene extremos en [a,b] y [c,d]. Si existe diámetro máximo externo
+D, se estrechan a [max(a,c-D),b] y [c,min(d,b+D)] y se rechaza c-b>D.
+Sin D, la región exterior corroborada es suficiente para acotar los
+extremos; no demuestra que la proyección de apoyo sea conexa.
+
+La composición offline acepta una región exterior explícitamente
+corroborada por observación, aparte de los testigos de contacto. Reutiliza
+la misma decisión temporal y veto por pérdida de segmento, sin convertir
+la envolvente exterior o una declaración del operador en un predictor.
+El fundador declara apoyo basal continuo en las tres tomas DEV y posible
+inclinación leve no cuantificada; la identidad durante ocultación es un
+hecho declarado, no una observación disponible al sistema. La oclusión
+sigue obligando a abstenerse. No se presume D a partir de 80 mm nominales,
+ni se promueve calibración o contacto por una caja de etiqueta.
+No se modifica el runtime ni los criterios, y no se cierra T02.

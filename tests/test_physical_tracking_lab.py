@@ -65,7 +65,8 @@ def test_invalid_schedule_never_opens_source_and_closes_tracker():
 
 
 def contact_trial(centers, *, loss=None, mismatch=False, verified=True, split=2,
-                  support=True, connected=True, continuity=True):
+                  support=True, connected=True, continuity=True,
+                  outer=False, outer_verified=True, diameter=20, touch=True):
     times = tuple(i*40_000_000 for i in range(len(centers)))
     closed = []
     calls = []
@@ -87,13 +88,18 @@ def contact_trial(centers, *, loss=None, mismatch=False, verified=True, split=2,
         center = centers[track.ref.frame_index]
         points = tuple((x, 20, x, 20) for x in (center-10, center+10))
         ref = ObservationRef('other', 0, 0) if mismatch else track.ref
+        if outer:
+            regions = points if center == 50 and touch else ()
+            return ContactWitness(ref, regions, support, connected, continuity,
+                                  (center-10, 10, center+10, 30), outer_verified)
         return ContactWitness(ref, points, support, connected, continuity)
 
     blocks = (times[:split], times[split:]) if split < len(times) else (times,)
     d = compose_contact_tracks_lab(
         clock(), tracks(), expected_blocks=blocks, provider=provider,
         projection=PlaneProjection((1, 0, -50, 0, 0, 1), (0, 0, 100, 100), 0),
-        diameter_upper_mm=20, calibration_verified=verified, calibration_id='generated-calibration',
+        diameter_upper_mm=diameter, calibration_verified=verified,
+        calibration_id='generated-calibration',
         scale_mm=50, margin=.08, max_gap_ns=80_000_000, max_crossing_ns=2_000_000_000,
         close_reason='source_closed',
     )
@@ -158,3 +164,28 @@ def test_contact_provider_not_called_for_mismatched_agenda(bad_ref):
 def test_contact_composition_return_to_origin():
     d, _ = contact_trial((20, 50, 20))
     assert d.complete and d.candidate is None and d.abstentions == 0
+
+
+@pytest.mark.parametrize('centers', [(20, 50, 80), (80, 50, 20)])
+def test_outer_contact_composes_without_diameter(centers):
+    d, calls = contact_trial(centers, outer=True, diameter=None)
+    assert d.complete and d.candidate is not None and d.abstentions == 0
+    assert calls == [0, 1, 2]
+
+
+@pytest.mark.parametrize('flags', [
+    {'touch': False}, {'outer_verified': False}, {'support': False},
+    {'connected': False}, {'continuity': False}, {'loss': 1},
+])
+def test_outer_contact_does_not_promote_uncertainty(flags):
+    d, _ = contact_trial((20, 50, 80), outer=True, diameter=None, **flags)
+    assert d.complete and d.candidate is None and d.abstentions > 0
+
+
+def test_outer_contact_keeps_non_crossing_and_seam():
+    d, _ = contact_trial((20, 25, 30), outer=True, diameter=None)
+    assert d.complete and d.candidate is None and d.abstentions == 0
+    centers = (20,)*255 + (50, 80) + (80,)*20
+    a, _ = contact_trial(centers, outer=True, diameter=None, split=256)
+    b, _ = contact_trial(centers, outer=True, diameter=None, split=254)
+    assert a == b and a.candidate is not None

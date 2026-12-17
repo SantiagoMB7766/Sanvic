@@ -1,7 +1,7 @@
 # Continuar Sanvic
 
 Corte del 17/12/2026. Fuente de progreso: `santiago-mvp-v1` en main
-`47c42f88fed5cc7b9a8ab44547cd2c2bc5db5dd1` (#360 integrada). **8/25 criterios integrados (32 %)**,
+`a83aa670d5a2616f7e470950f174019ccbc2fb73` (#361 integrada). **8/25 criterios integrados (32 %)**,
 0 puntos preparados y 68 puntos pendientes. Cada criterio pesa cuatro puntos.
 El porcentaje no mide precisión, esfuerzo ni preparación comercial.
 
@@ -80,6 +80,14 @@ extremos. Se necesita cota superior externa del diámetro, calibración,
 apoyo, conexión de la proyección y continuidad; las dimensiones nominales
 no acreditan esas precondiciones. REQ-S-T02-PHYSICAL-EVIDENCE-r1 pendiente;
 no repetir la decodificación ni abrir TEST. No se cierra T02.
+
+El fundador confirma apoyo basal continuo en A/B/C, posible inclinación leve
+no cuantificada y misma botella durante la ocultación. Conservar como
+metadatos de escena, no convertirlos en observación automática. La
+composición exterior/testigos separa el lado del contacto y admite una
+cota exterior corroborada sin diámetro máximo nominal. Pendientes:
+calibración con cota externa, envolvente completa y testigos efectivos,
+continuidad observable y cotejo R3. No repetir segmentaciones descartadas.
 
 ## T02: vínculo y permiso son comprobaciones separadas
 

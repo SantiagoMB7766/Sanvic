@@ -212,6 +212,62 @@ class PlaneProjection:
         except (OverflowError, ValueError):
             return None
 
+    def footprint_from_outer_region(
+        self, outer: Rect, witnesses: tuple[Rect, ...], *,
+        diameter_upper_mm: float | None = None,
+    ) -> FootprintEnvelope | None:
+        """Combine a certified outer enclosure with corroborated contact points.
+
+        Outer encloses every projected support point, including invisible ones;
+        it is not assumed to be occupied. All regions use native image pixels.
+        The caller separately verifies nonempty support, connected projection,
+        continuity, calibration and the enclosure. No diameter is inferred.
+        Without witnesses only a strictly separated side is admissible.
+        """
+        if type(witnesses) is not tuple or len(witnesses) > 16:
+            raise ValueError('Invalid outer contact witness profile')
+        diameter = None if diameter_upper_mm is None else _ratio(diameter_upper_mm)
+        if diameter is not None and not 0 < diameter <= 1_000_000:
+            raise ValueError('Invalid physical diameter')
+        box = _rect(outer)
+        enclosure = self._project_region(box)
+        if enclosure is None:
+            return None
+        a, d = map(Fraction, enclosure)
+        if not witnesses:
+            if a <= 0 <= d:
+                return None
+            return FootprintEnvelope(enclosure[0], enclosure[1], enclosure[0], enclosure[1])
+
+        b, c = d, a
+        u0, v0, u1, v1 = self._domain
+        for witness in witnesses:
+            x0, y0, x1, y1 = _rect(witness)
+            if not (u0 <= x0 <= x1 <= u1 and v0 <= y0 <= y1 <= v1):
+                return None
+            # The actual point must belong to both independently justified
+            # regions. Their intersection is evidence fusion, not extrapolation.
+            overlap = (max(box[0], x0), max(box[1], y0),
+                       min(box[2], x1), min(box[3], y1))
+            if overlap[0] > overlap[2] or overlap[1] > overlap[3]:
+                return None
+            interval = self._project_region(overlap)
+            if interval is None:
+                return None
+            lo, hi = map(Fraction, interval)
+            b, c = min(b, hi), max(c, lo)
+        if diameter is not None:
+            if c-b > diameter:
+                return None
+            a, d = max(a, c-diameter), min(d, b+diameter)
+        try:
+            return FootprintEnvelope(
+                _outward(a, lower=True), _outward(b, lower=False),
+                _outward(c, lower=True), _outward(d, lower=False),
+            )
+        except (OverflowError, ValueError):
+            return None
+
     @staticmethod
     def _footprint(
         lo: tuple[float, float] | None, hi: tuple[float, float] | None,

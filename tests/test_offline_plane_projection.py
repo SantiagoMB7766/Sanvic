@@ -288,3 +288,51 @@ def test_contact_witnesses_contain_analytic_discs():
                     low, high = center-50-radius, center-50+radius
                     assert f.lo_min <= low <= f.lo_max
                     assert f.hi_min <= high <= f.hi_max
+
+
+def test_outer_enclosure_without_witness_only_certifies_separated_side():
+    p = PlaneProjection(AFFINE, DOMAIN, 0)
+    f = p.footprint_from_outer_region((10, 10, 30, 30), ())
+    assert (f.lo_min, f.lo_max, f.hi_min, f.hi_max) == (-40, -20, -40, -20)
+    assert f.conservative_bounds(50)[1] < 0
+    assert p.footprint_from_outer_region((40, 10, 60, 30), ()) is None
+    assert p.footprint_from_outer_region((50, 10, 50, 30), ()) is None
+    assert p.footprint_from_outer_region((90, 10, 101, 30), ()) is None
+
+
+def test_outer_enclosure_fuses_contact_without_diameter():
+    p = PlaneProjection(AFFINE, DOMAIN, 0)
+    outer = (35, 10, 65, 30)
+    witnesses = ((33, 15, 42, 20), (56, 20, 70, 25))
+    f = p.footprint_from_outer_region(outer, witnesses)
+    assert (f.lo_min, f.lo_max, f.hi_min, f.hi_max) == (-15, -8, 6, 15)
+    assert f.conservative_bounds(50)[0] < 0 < f.conservative_bounds(50)[1]
+    d = p.footprint_from_outer_region(outer, witnesses, diameter_upper_mm=20)
+    assert (d.lo_min, d.lo_max, d.hi_min, d.hi_max) == (-14, -8, 6, 12)
+    assert p.footprint_from_outer_region(outer, witnesses, diameter_upper_mm=13) is None
+    assert p.footprint_from_outer_region(outer, ((40, 31, 45, 32),)) is None
+    assert p.footprint_from_outer_region(outer, ((40, 10, 101, 20),)) is None
+    uncertain = p.footprint_from_outer_region(outer, ((49, 10, 51, 15),))
+    assert uncertain.conservative_bounds(50) is None
+
+
+def test_outer_enclosure_contains_analytic_discs_with_and_without_diameter():
+    p = PlaneProjection(AFFINE, DOMAIN, .25)
+    for center in range(20, 81, 5):
+        for radius in (2, 5, 10):
+            outer = (center-radius-1, 0, center+radius+1, 30)
+            for x in range(center-radius, center+radius+1):
+                witnesses = ((x-.125, 10, x+.125, 10),)
+                for diameter in (None, 2*radius):
+                    f = p.footprint_from_outer_region(
+                        outer, witnesses, diameter_upper_mm=diameter,
+                    )
+                    assert f.lo_min <= center-radius-50 <= f.lo_max
+                    assert f.hi_min <= center+radius-50 <= f.hi_max
+
+
+@pytest.mark.parametrize('bad', (0, -1, True, float('nan'), float('inf')))
+def test_outer_enclosure_invalid_diameter(bad):
+    p = PlaneProjection(AFFINE, DOMAIN, 0)
+    with pytest.raises(ValueError):
+        p.footprint_from_outer_region((10, 10, 20, 20), (), diameter_upper_mm=bad)
