@@ -3,7 +3,12 @@ from fractions import Fraction
 import pytest
 
 from sanvic.offline_chain_brackets import ChainSample
-from sanvic.offline_joint_support import motion_floor, pose_support, spin_floor
+from sanvic.offline_joint_support import (
+    pivot_excluded,
+    motion_floor,
+    pose_support,
+    spin_floor,
+)
 
 
 def support(anchor, rim, **changes):
@@ -87,3 +92,44 @@ def test_intermediate_extreme_and_strict_contact():
 )
 def test_loss_or_discontinuity(bad):
     assert run([ChainSample(0, 0, (0, 0)), bad]) is None
+
+
+def screen(xs, rim=None, axial=(2, 8)):
+    return pivot_excluded(
+        (ChainSample(i, i, None if x is None else (x, x)) for i, x in enumerate(xs)),
+        length_mm=10,
+        radius_mm=4,
+        pivot_mm=5,
+        label_axial_mm=axial,
+        max_gap_ns=1,
+        rim_by_index=rim or {},
+    )
+
+
+def test_pivot_exact_tangency_and_interior_extreme():
+    assert screen([0, 10, 0]) is False
+    assert screen([0, 10.000000000000002, 0]) is True
+    assert screen([0, 11, None]) is None
+    assert screen([0]) is None
+
+
+def test_rim_intersection_and_inconsistent_model():
+    assert screen([0, 10]) is False
+    assert screen([0, 10], {0: (-10, -10)}) is True
+    assert screen([0, 10], {0: (-50, -50)}) is None
+    assert screen([0, 10], {99: (-50, -50)}) is False
+
+
+def test_stationary_pivot_rotations_survive():
+    for x, y in [(3, 4), (4, 3), (5, 0), (0, 5)]:
+        # Pivot at zero, label at axial zero and radius four.
+        a = x + 4 * y / 5
+        assert screen([-a, a], {0: (-x, -x), 1: (x, x)}, (0, 0)) is False
+
+
+def test_stream_validates_non_extreme_rows():
+    with pytest.raises(ValueError):
+        run([ChainSample(0, 0, (1, 1)), ChainSample(1, 1, (0, float("nan")))])
+    assert run(
+        [ChainSample(0, 0, (0, 0)), ChainSample(1, 1, (8.000000000000002, 9))]
+    ) == Fraction(1, 2**49)
