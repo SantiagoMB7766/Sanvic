@@ -117,3 +117,32 @@ independiente. Valida el perfil una vez, conserva los intervalos
 racionales, la cota externa y la guardia de orden existente.
 No deduce apoyo ni continuidad, no convierte un bounding box en huella,
 no modifica el contrato del productor y no habilita DEV.
+
+
+## Composición con puntos de contacto corroborados (T02)
+
+No es necesario localizar exactamente los dos extremos físicos si existe
+un conjunto de puntos de contacto corroborados sobre el plano y una cota
+superior independiente D del diámetro de la huella conectada. Para cada
+testigo proyectado en [l_i,u_i], sea b=min(u_i), c=max(l_i). Entonces los
+extremos reales L,H satisfacen c-D <= L <= b y c <= H <= b+D: toda pareja
+de puntos de la huella tiene distancia normal <= D, y cada testigo
+pertenece a la huella. Si c-b>D, las hipótesis son incompatibles. Se
+conservan aritmética racional, redondeo exterior de extremos, dominio y
+la guardia de contacto garantizado de FootprintEnvelope. Un testigo
+incierto junto a la línea no acredita contacto. El método no presupone
+que toda la base circular esté apoyada: el diámetro exterior nominal
+no es una cota certificada ni prueba de contacto.
+
+`compose_contact_tracks_lab` conecta esta vía alternativa con el tracker
+existente y la decisión global de bloques. Requiere calibración externa,
+diámetro máximo, regiones nativas de contacto ligadas a cada
+ObservationRef, apoyo, proyección conectada y continuidad independientes.
+Pérdida o cambio de segmento visual veta la continuidad; la ausencia
+de calibración nunca consulta al proveedor. No activa runtime, no altera
+contratos compartidos ni admite evaluación DEV. Las pruebas generadas
+cubren cruce, retorno/no cruce, pérdida, referencia ajena, costura 255/256
+y contención analítica. La foto basal recibida muestra distintos anillos:
+80 mm es el diámetro exterior nominal, no el diámetro máximo corroborado
+de la huella. No convertir un contorno, residuo de ajuste o etiqueta
+seguida en evidencia de apoyo. REQ-S-T02-PHYSICAL-EVIDENCE-r1 sigue vigente.

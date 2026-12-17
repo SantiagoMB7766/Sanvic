@@ -252,3 +252,39 @@ def test_resized_footprint_physical_decision(reverse):
     assert result.candidate is not None
     assert result.candidate.direction == (1 if reverse else -1)
     assert result.verified_coverage[0].duration_ns == 80
+
+
+
+def test_contact_witnesses_bound_physical_extrema_without_assuming_extrema():
+    p = PlaneProjection(AFFINE, DOMAIN, 0)
+    # Only points of the support are known, not which are the extrema.
+    f = p.footprint_from_contact_witnesses(((40, 20, 42, 22), (56, 20, 58, 22)), 20)
+    assert (f.lo_min, f.lo_max, f.hi_min, f.hi_max) == (-14, -8, 6, 12)
+    assert f.conservative_bounds(50)[0] < 0 < f.conservative_bounds(50)[1]
+    # One uncertain point near the boundary is not confirmed contact.
+    f = p.footprint_from_contact_witnesses(((49, 20, 51, 22),), 20)
+    assert f.conservative_bounds(50) is None
+
+
+def test_contact_witnesses_reject_impossible_and_extrapolated():
+    p = PlaneProjection(AFFINE, DOMAIN, 0)
+    assert p.footprint_from_contact_witnesses(((10, 0, 10, 0), (40, 0, 40, 0)), 20) is None
+    assert p.footprint_from_contact_witnesses(((100, 0, 101, 0),), 20) is None
+    for bad in (0, -1, True, float('nan'), float('inf')):
+        with pytest.raises(ValueError):
+            p.footprint_from_contact_witnesses(((10, 0, 10, 0),), bad)
+    with pytest.raises(ValueError):
+        p.footprint_from_contact_witnesses((), 20)
+
+
+def test_contact_witnesses_contain_analytic_discs():
+    p = PlaneProjection(AFFINE, DOMAIN, .25)
+    for center in range(20, 81, 5):
+        for radius in (2, 5, 10):
+            for a in range(-radius, radius+1):
+                for b in (-radius, 0, radius):
+                    witnesses = tuple((center+v-.125, 10, center+v+.125, 10) for v in (a, b))
+                    f = p.footprint_from_contact_witnesses(witnesses, 2*radius)
+                    low, high = center-50-radius, center-50+radius
+                    assert f.lo_min <= low <= f.lo_max
+                    assert f.hi_min <= high <= f.hi_max

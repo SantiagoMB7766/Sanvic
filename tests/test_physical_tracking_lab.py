@@ -1,8 +1,10 @@
 import numpy as np
 import pytest
 
+from sanvic.offline_bottle_tracking import VisualTrack
+from sanvic.offline_plane_projection import PlaneProjection
 from sanvic.temporal import ObservationRef, SessionClock
-from tools.physical_tracking_lab import run_tracking_lab
+from tools.physical_tracking_lab import ContactWitness, compose_contact_tracks_lab, run_tracking_lab
 
 
 def clock():
@@ -60,3 +62,99 @@ def test_invalid_schedule_never_opens_source_and_closes_tracker():
     with pytest.raises(ValueError):
         run_tracking_lab(clock(), source(), seed_box=(50, 40, 90, 70), expected_blocks=((1,),))
     assert not opened
+
+
+def contact_trial(centers, *, loss=None, mismatch=False, verified=True, split=2,
+                  support=True, connected=True, continuity=True):
+    times = tuple(i*40_000_000 for i in range(len(centers)))
+    closed = []
+    calls = []
+
+    def tracks():
+        try:
+            for i, t in enumerate(times):
+                ref = ObservationRef('generated', t, i)
+                valid = i != loss
+                segment = None if not valid else 2 if loss is not None and i > loss else 1
+                yield VisualTrack(ref, (centers[i], 20) if valid else None,
+                                  ((10, 10), (20, 10), (20, 20), (10, 20)) if valid else None,
+                                  segment, 'generated')
+        finally:
+            closed.append(True)
+
+    def provider(track):
+        calls.append(track.ref.frame_index)
+        center = centers[track.ref.frame_index]
+        points = tuple((x, 20, x, 20) for x in (center-10, center+10))
+        ref = ObservationRef('other', 0, 0) if mismatch else track.ref
+        return ContactWitness(ref, points, support, connected, continuity)
+
+    blocks = (times[:split], times[split:]) if split < len(times) else (times,)
+    d = compose_contact_tracks_lab(
+        clock(), tracks(), expected_blocks=blocks, provider=provider,
+        projection=PlaneProjection((1, 0, -50, 0, 0, 1), (0, 0, 100, 100), 0),
+        diameter_upper_mm=20, calibration_verified=verified, calibration_id='generated-calibration',
+        scale_mm=50, margin=.08, max_gap_ns=80_000_000, max_crossing_ns=2_000_000_000,
+        close_reason='source_closed',
+    )
+    assert closed == [True]
+    return d, calls
+
+
+def test_contact_composition_crossing_and_non_crossing():
+    for centers in ((20, 50, 80), (80, 50, 20)):
+        d, calls = contact_trial(centers)
+        assert d.complete and d.candidate is not None and d.abstentions == 0
+        assert calls == [0, 1, 2]
+    d, _ = contact_trial((20, 25, 30))
+    assert d.complete and d.candidate is None and d.abstentions == 0
+
+
+def test_contact_composition_loss_unverified_and_unbound():
+    d, calls = contact_trial((20, 50, 80, 80), loss=1)
+    assert d.complete and d.candidate is None and d.abstentions >= 2
+    assert calls == [0, 3]
+    d, calls = contact_trial((20, 50, 80), verified=False)
+    assert d.complete and d.reason == 'calibration_missing' and d.abstentions == 3
+    assert calls == []
+    d, _ = contact_trial((20, 50, 80), mismatch=True)
+    assert not d.complete and d.candidate is None and d.reason == 'source_failed'
+
+
+@pytest.mark.parametrize('flags', [{'support': False}, {'connected': False}, {'continuity': False}])
+def test_contact_composition_requires_independent_claims(flags):
+    d, _ = contact_trial((20, 50, 80), **flags)
+    assert d.complete and d.candidate is None and d.abstentions == 3
+
+
+def test_contact_composition_preserves_block_seam():
+    centers = (20,)*255 + (50, 80) + (80,)*20
+    a, _ = contact_trial(centers, split=256)
+    b, _ = contact_trial(centers, split=254)
+    assert a == b and a.complete and a.candidate is not None
+    assert a.observations == 277 and a.abstentions == 0
+
+
+@pytest.mark.parametrize('bad_ref', [
+    ObservationRef('other', 0, 0), ObservationRef('generated', 1, 0),
+    ObservationRef('generated', 0, 1),
+])
+def test_contact_provider_not_called_for_mismatched_agenda(bad_ref):
+    track = VisualTrack(bad_ref, (20, 20), ((10, 10),)*4, 1, 'generated')
+
+    def provider(_track):
+        pytest.fail('provider called for invalid binding')
+
+    d = compose_contact_tracks_lab(
+        clock(), iter((track,)), expected_blocks=((0,),), provider=provider,
+        projection=PlaneProjection((1, 0, -50, 0, 0, 1), (0, 0, 100, 100), 0),
+        diameter_upper_mm=20, calibration_verified=True, calibration_id='generated-calibration',
+        scale_mm=50, margin=.08, max_gap_ns=80_000_000, max_crossing_ns=2_000_000_000,
+        close_reason='source_closed',
+    )
+    assert d.reason == 'observation_mismatch' and not d.complete and d.candidate is None
+
+
+def test_contact_composition_return_to_origin():
+    d, _ = contact_trial((20, 50, 20))
+    assert d.complete and d.candidate is None and d.abstentions == 0

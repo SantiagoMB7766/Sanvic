@@ -1,5 +1,10 @@
 # Historial
 
+## 17/12/2026 — T02 composición experimental
+
+- Integrada #360: consistencia proyectiva necesaria, 12/12 CI y 3992/40; no certifica tolerancia.
+- Composición offline de huella a partir de testigos físicos y diámetro máximo corroborado, seguimiento y decisión global. Sin activación ni cierre T02.
+
 ## Arcos basales fragmentados — 17/12/2026
 
 - #357 integrada: semillas geométricas condicionadas, asociaciones múltiples y abstención visual acotada. Dos asociaciones en la foto DEV, ninguna en A0.

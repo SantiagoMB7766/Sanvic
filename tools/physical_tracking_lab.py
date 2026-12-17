@@ -1,7 +1,7 @@
 """Visual-only offline lab joined to the existing conservative physical gate."""
 
 import argparse
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
 import json
 from time import perf_counter_ns, process_time_ns
@@ -9,7 +9,10 @@ from time import perf_counter_ns, process_time_ns
 import numpy as np
 
 from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile, VisualTrack
-from sanvic.offline_physical_decision import PhysicalDecision, evaluate_physical_evidence_blocks_lab
+from sanvic.offline_physical_decision import (
+    PhysicalDecision, PhysicalObservation, evaluate_physical_evidence_blocks_lab,
+)
+from sanvic.offline_plane_projection import PlaneProjection, Rect
 from sanvic.temporal import ObservationRef, SessionClock
 from tools.physical_video_source import _distribution
 
@@ -60,6 +63,110 @@ def run_tracking_lab(
     finally:
         tracker.close()
         close = getattr(iterator, 'close', None)
+        if close is not None:
+            close()
+
+
+
+@dataclass(frozen=True, slots=True)
+class ContactWitness:
+    """Independent, native-pixel physical evidence for exactly one observation."""
+
+    ref: ObservationRef
+    regions: tuple[Rect, ...]
+    support_verified: bool
+    connected_projection_verified: bool
+    continuity_verified: bool
+
+
+def compose_contact_tracks_lab(
+    clock: SessionClock, tracks: Iterable[VisualTrack], *,
+    expected_blocks: tuple[tuple[int, ...], ...],
+    provider: Callable[[VisualTrack], ContactWitness | None],
+    projection: PlaneProjection | None, diameter_upper_mm: float | None,
+    calibration_verified: bool, calibration_id: str | None,
+    scale_mm: float | None, margin: float, max_gap_ns: int,
+    max_crossing_ns: int, close_reason: str,
+) -> PhysicalDecision:
+    """Join verified contact regions to visual tracks and the existing T02 gate.
+
+    Offline only. Provider claims require independent physical corroboration;
+    visual scores, a fitted rim or the nominal outer diameter are insufficient.
+    A visual loss/reacquisition vetoes continuity even with positive external
+    claims. No reference labels are read here. In an unverified scene, the
+    provider is not called, and every native row remains an abstention.
+    """
+    if type(calibration_verified) is not bool or not callable(provider):
+        raise ValueError('Invalid contact laboratory profile')
+    if calibration_verified and (
+        type(projection) is not PlaneProjection
+        or type(diameter_upper_mm) not in (int, float)
+        or not 0 < diameter_upper_mm <= 1_000_000
+        or type(scale_mm) not in (int, float)
+        or not 0 < scale_mm <= 1_000_000
+        or calibration_id is None
+    ):
+        raise ValueError('Missing verified contact projection profile')
+
+    source = iter(tracks)
+
+    def observations():
+        # The existing gate preflights the entire schedule before requesting
+        # this generator. Check bindings before invoking an external provider.
+        schedule = tuple(t for block in expected_blocks for t in block)
+        previous_segment = None
+        for index, track in enumerate(source):
+            if type(track) is not VisualTrack or type(track.ref) is not ObservationRef:
+                raise ValueError('Invalid visual observation')
+            if (index >= len(schedule) or track.ref.session_id != clock.session_id
+                    or track.ref.frame_index != index
+                    or track.ref.timestamp_ns != schedule[index]):
+                yield track.physical_observation()
+                return
+            valid = (track.center is not None and track.corners is not None
+                     and type(track.segment) is int and track.segment > 0)
+            adjacent = valid and (
+                index == 0
+                or (previous_segment == track.segment and track.break_reason is None
+                    and schedule[index] - schedule[index-1] <= max_gap_ns)
+            )
+            previous_segment = track.segment if valid else None
+            if not calibration_verified or not valid or not adjacent:
+                yield track.physical_observation()
+                continue
+            witness = provider(track)
+            if witness is None:
+                yield track.physical_observation()
+                continue
+            if (type(witness) is not ContactWitness or witness.ref != track.ref
+                    or any(type(flag) is not bool for flag in (
+                        witness.support_verified, witness.connected_projection_verified,
+                        witness.continuity_verified,
+                    ))):
+                raise ValueError('Unbound or invalid contact evidence')
+            if not (witness.support_verified and witness.connected_projection_verified
+                    and witness.continuity_verified):
+                yield track.physical_observation()
+                continue
+            footprint = projection.footprint_from_contact_witnesses(
+                witness.regions, diameter_upper_mm,
+            )
+            if (footprint is None or footprint.lo_min < -scale_mm
+                    or footprint.hi_max > scale_mm):
+                yield track.physical_observation()
+                continue
+            yield PhysicalObservation(track.ref, footprint, True, True, True)
+
+    try:
+        return evaluate_physical_evidence_blocks_lab(
+            clock, observations(), expected_blocks=expected_blocks,
+            scale_mm=scale_mm if calibration_verified else None,
+            calibration_id=calibration_id if calibration_verified else None,
+            margin=margin, max_gap_ns=max_gap_ns, max_crossing_ns=max_crossing_ns,
+            close_reason=close_reason,
+        )
+    finally:
+        close = getattr(source, 'close', None)
         if close is not None:
             close()
 
