@@ -1,5 +1,9 @@
 # Historial
 
+## 17/12/2026 — Registro de marcas estáticas
+
+- Ajuste afín offline y predicciones LOO en tiempo lineal; 17 focales y 614 conjuntos DEV contrastados, sin consumidor ni cota física. [Método y límites](docs/OFFLINE_STATIC_REGISTRATION.md). T02 pendiente.
+
 ## 17/12/2026 — Arco inferior visual
 
 - Búsqueda acotada por contraste normal firmado, 488/614 hipótesis DEV; optimización de recorte y vistas con igualdad exacta en 614 filas y 100 imágenes generadas. 14 regresiones focales, sin flags físicos ni cierre T02.

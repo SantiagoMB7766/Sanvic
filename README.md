@@ -29,6 +29,10 @@ diagnóstico DEV de 324 a 496 hipótesis en 614 cuadros y conserva 118
 desconocidos de la oclusión. Las 614 observaciones físicas se abstienen:
 T02 sigue pendiente por huella, apoyo, continuidad y cota corroboradas.
 
+El [registro temporal de marcas estáticas](docs/OFFLINE_STATIC_REGISTRATION.md)
+contrasta H fija con correcciones de imagen sobre 614 cuadros DEV; la deriva
+observada no se convierte en calibración ni continuidad física.
+
 El [extractor local del borde basal](docs/OFFLINE_BASE_RIM.md) añade ajuste
 elíptico y rechazo de arcos incompletos o anillos ambiguos. El diagnóstico
 inicial conserva la abstención; la huella física sigue sin corroborarse.
