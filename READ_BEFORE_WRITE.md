@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- RES-S-PIVOT-18 liberada · Santiago · #374 integrada en 3ffe692724ac4678782c55a63ea2a3709cacd68d, árbol e2dda3f9c279d657e408de6d400e054fe852293e idéntico al head 650247e8. CI 4/4, 18 focales, Drive verificado. [#280/7824163802](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7824163802). Sin solape #372. 8/25.
+
 - RES-S-PIVOT-18 activa · Santiago · 17/12 23:10 UTC. #280 R2 offline sobre b7093d3cd5108580e6d181909c414641bc209ac1, santiago/t02-pivot-screen, solo sanvic/offline_joint_support.py y tests/test_offline_joint_support.py. Descartar pivote estacionario con distancia rígida y cotas conjuntas, conservar igualdad y abstenciones. Optimizar extremos de cadena sin perder exactitud. Contrastar oráculo y tiempos sintéticos antes de PR, sin reselección DEV, cambios de contratos ni puertas. Sin solape previsto.
 
 - **RES-S-JOINT-17 liberada · Santiago · 17/12 · [#373](https://github.com/SantiagoMB7766/Sanvic/pull/373) integrada.** Main b7093d3cd5108580e6d181909c414641bc209ac1, árbol 2fb80d86a38597e7a83c2f9ada65782bd46000e5 idéntico al head 833c4220, CI 4/4 jobs en dos workflows, 14 focales. [#280/7823603694](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7823603694) y expediente privado releído. T02 8/25. #372 requiere cotejar composición documental sobre nuevo main por IA Miguel. Sin cambios en ramas ajenas.
