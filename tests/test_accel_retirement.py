@@ -89,6 +89,26 @@ def test_rollback_requires_new_generation_and_publication_check(custody):
         assert gate.db.execute("SELECT generation FROM receipts").fetchall() == [(7,)]
 
 
+def test_receipt_uniqueness_does_not_span_same_generation_restore(custody):
+    connect, _, _, active = custody
+    gate = connect()
+    attempt = "1" * 64
+    with closing(gate.db), closing(sqlite3.connect(":memory:")) as before:
+        gate.db.backup(before)
+        gate.record(active, "lab", attempt, "2" * 64, resources=available)
+        first = gate.db.execute("SELECT generation, seal FROM receipts").fetchone()
+        with pytest.raises(sqlite3.IntegrityError):
+            gate.record(active, "lab", attempt, "3" * 64, resources=available)
+
+        before.backup(gate.db)
+        assert gate.guard(active, "lab", available)(A.model, A.recipe)
+        assert gate.db.execute("SELECT 1 FROM receipts").fetchall() == []
+        gate.record(active, "lab", attempt, "3" * 64, resources=available)
+        generation, seal = gate.db.execute("SELECT generation, seal FROM receipts").fetchone()
+        assert generation == first[0] == active.generation
+        assert seal != first[1]
+
+
 @pytest.mark.parametrize("damage", ["DELETE FROM authority", "DROP TABLE authority",
                                     "UPDATE authority SET body='{'"])
 def test_missing_or_damaged_authority_cannot_bootstrap(custody, damage):
