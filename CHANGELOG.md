@@ -1,5 +1,9 @@
 # Historial
 
+## 17/12/2026 — T02 composición exterior y contacto
+
+- Cota exterior corroborada para determinar lado; testigos independientes para contacto. Diámetro máximo opcional si la envolvente externa está certificada. Conserva abstención por pérdida e incertidumbre, sin activar escena ni cambiar progreso.
+
 ## 17/12/2026 — T02 composición experimental
 
 - Integrada #360: consistencia proyectiva necesaria, 12/12 CI y 3992/40; no certifica tolerancia.

@@ -77,6 +77,8 @@ class ContactWitness:
     support_verified: bool
     connected_projection_verified: bool
     continuity_verified: bool
+    outer_region: Rect | None = None
+    outer_verified: bool = False
 
 
 def compose_contact_tracks_lab(
@@ -100,8 +102,10 @@ def compose_contact_tracks_lab(
         raise ValueError('Invalid contact laboratory profile')
     if calibration_verified and (
         type(projection) is not PlaneProjection
-        or type(diameter_upper_mm) not in (int, float)
-        or not 0 < diameter_upper_mm <= 1_000_000
+        or (diameter_upper_mm is not None and (
+            type(diameter_upper_mm) not in (int, float)
+            or not 0 < diameter_upper_mm <= 1_000_000
+        ))
         or type(scale_mm) not in (int, float)
         or not 0 < scale_mm <= 1_000_000
         or calibration_id is None
@@ -141,16 +145,28 @@ def compose_contact_tracks_lab(
             if (type(witness) is not ContactWitness or witness.ref != track.ref
                     or any(type(flag) is not bool for flag in (
                         witness.support_verified, witness.connected_projection_verified,
-                        witness.continuity_verified,
+                        witness.continuity_verified, witness.outer_verified,
                     ))):
                 raise ValueError('Unbound or invalid contact evidence')
             if not (witness.support_verified and witness.connected_projection_verified
                     and witness.continuity_verified):
                 yield track.physical_observation()
                 continue
-            footprint = projection.footprint_from_contact_witnesses(
-                witness.regions, diameter_upper_mm,
-            )
+            if witness.outer_verified:
+                if witness.outer_region is None:
+                    yield track.physical_observation()
+                    continue
+                footprint = projection.footprint_from_outer_region(
+                    witness.outer_region, witness.regions,
+                    diameter_upper_mm=diameter_upper_mm,
+                )
+            elif witness.outer_region is not None or diameter_upper_mm is None:
+                yield track.physical_observation()
+                continue
+            else:
+                footprint = projection.footprint_from_contact_witnesses(
+                    witness.regions, diameter_upper_mm,
+                )
             if (footprint is None or footprint.lo_min < -scale_mm
                     or footprint.hi_max > scale_mm):
                 yield track.physical_observation()
