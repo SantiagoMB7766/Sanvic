@@ -200,6 +200,68 @@ Siguiente: distinguir borde óptico del apoyo mediante restricciones
 geométricas y observaciones existentes, incluyendo inclinación;
 mantener incertidumbre y abstención cuando falten testigos.
 
+## Altura de botella confirmada y coherencia de pose (17/12)
+
+Nueva aclaración del fundador: altura de botella 255 mm confirmada,
+diámetro de apoyo 80 mm y contacto con el suelo confirmados por él.
+Marcas 200 mm y franja 135 mm conservadas. Altura de cámara ~1000 mm
+(990–1000 mm orientativos, no límites); inclinación ~30° respecto al
+suelo, no medida certificada. No asumir perpendicularidad exacta ni
+convertir el contacto declarado en observación automática.
+
+Bajo cámara central ideal de píxeles cuadrados y skew cero, sea G=H^-1
+(normalizada con G33=1), g la norma de las dos primeras entradas de su
+última fila, u el vector unitario perpendicular a esa fila en el plano
+del mundo, U la norma de las dos primeras componentes de G(u,0).
+Para g>0 y orientación descendente compatible, la escala de la
+descomposición es lambda=f/U y la ortogonalidad implica
+cos(alpha)=lambda*g. Por determinante, det(G)=f²*h/lambda³,
+por lo que h=f*det(G)/U³ y:
+
+    h / cos(alpha) = det(G)/(U²*g)
+
+alpha es la inclinación del eje óptico respecto al plano horizontal,
+no la del chasis ni un rayo particular. La rama descendente se
+reconstruye sin las 60 iteraciones de bisección anteriores: fijar h,
+obtener focal, cos(alpha), punto principal y rotación. Rechazar
+homografías afines/degeneradas y alturas incompatibles. Es un prototipo
+privado, no una calibración o sustitución del código principal.
+
+| Clip | h/cos(alpha) (mm) | alpha a h=990 mm | alpha a h=1000 mm | h a alpha=30° (mm) |
+| --- | ---: | ---: | ---: | ---: |
+| A | 3535,889 | 73,741° | 73,572° | 3062,170 |
+| B | 3542,266 | 73,771° | 73,602° | 3067,692 |
+| C | 3552,437 | 73,818° | 73,650° | 3076,500 |
+
+Los 30° sobre el suelo no son simultáneamente compatibles con h=1 m
+y esas H bajo el modelo ideal. No afirmar que la cámara real estaba
+a 3 m o a 73,6°: intrínsecos, recorte, orientación y modelo siguen
+sin certificar. Si 30° fueran respecto a vertical (60° al suelo),
+el caso ideal exigiría h~1768–1776 mm, tampoco una medición real.
+No cambiar H ni medidas físicas para hacerlas encajar.
+
+Con centro de tapa visible y eje de botella vertical, aplicar a su
+rayo la corrección X=(1-255/h)Q+(255/h)C para estimar la proyección
+horizontal de la base. No usar etiqueta arbitraria como tapa ni
+forzar verticalidad cuando se inclina. Proyección hipotética de
+117 posiciones por clip con h=1000 mm: confundir la tapa con un
+punto del suelo desplaza ~99–260 mm en el plano, incluso si la
+botella apoya. Algunas posiciones pueden quedar fuera de la vista;
+no son errores observados ni cotas físicas. No rescatar la oclusión.
+
+1000 cámaras generadas independientemente con distintos focales,
+puntos principales, alturas, azimut, roll y ángulo, homografías con
+escala arbitraria y signo alternable: máximo error numérico de centro
+1,06e-10 mm, ángulo 1,99e-13°, base desde tapa 1,09e-10 mm, reproyección
+1,65e-9 px. Dos casos degenerados rechazados. En las tres H nominales,
+117 posiciones y cuatro poses por clip: error de ida/vuelta de suelo
+<4e-13 mm y tapa-base <5e-13 mm. No observación de tapas reales,
+nueva decodificación ni medición integral. El driver y el informe
+privados se cotejaron por SHA-256. Próximo: identificar tapa/centro
+superior y borde basal en observaciones reales, contrastar inclinación
+y construir incertidumbre calibrada con abstención si faltan testigos.
+No TEST/V4/M2, no cierre T02 ni cambio de criterios.
+
 ## Límites
 
 El arco visible puede ser un borde óptico elevado, reflejo o sombra.
