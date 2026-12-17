@@ -54,6 +54,67 @@ filas y 100 imágenes generadas (incluye vistas invertidas y bordes).
 Ruff local instalado. El expediente privado existente conserva dos
 JSON únicos con recetas, fuentes y resultados. No rendimiento Aorus.
 
+## Ambigüedad y círculo nominal
+
+#363 integrada en `16155d3173b5dcec2bd99e4e2b85bcca2ffdb512`, árbol exacto
+al head `a74bba4f`, 12/12 CI y 4036/40 pruebas. El diagnóstico posterior
+conserva todos los candidatos de la malla con score >=15, diferencia con
+el máximo <=5, al menos ocho sectores y centro interior. No altera el
+resultado del localizador. Las 488 filas aceptadas son multiforma;
+496 conjuntos incluyendo ocho filas ambiguas de A. Las medianas de
+candidatos por conjunto son 62, 29 y 65 para A, B y C. La proyección
+nominal al plano y el ajuste circular no acreditan el diámetro de apoyo:
+80 mm solo cae en el intervalo de 18/496 conjuntos. El círculo rectificado
+nominal posterior (A275/B97/C3) también falla un control generado de
+localización (3,1623 > 3 mm); no se integra. No elegir forma por el
+resultado esperado.
+
+## Observabilidad de la altura
+
+Sea Q el punto donde el rayo visual intersecta el suelo, C la proyección
+vertical del centro óptico de la cámara, h su altura sobre el suelo, y z
+la altura física del punto observado, con 0 <= z < h. En cámara central:
+
+```
+X(z) = (1 - z/h) Q + (z/h) C
+```
+
+X(z) es la coordenada horizontal del punto elevado, no necesariamente
+un punto de apoyo. La igualdad se comprobó contra proyección 3D directa
+independiente en 1000 casos generados (máximo error numérico 2,08e-12 mm).
+No es una garantía de precisión física.
+
+Sobre las H nominales de recepción A/B/C, bajo cámara central, píxeles
+cuadrados y skew cero, las restricciones de ortogonalidad y norma igual
+de las dos primeras columnas extrínsecas permiten resolver el focal y
+la coordenada horizontal del punto principal al fijar la vertical.
+La familia con coordenada vertical a media altura da alturas aproximadas
+1426, 1434 y 1430 mm. Otra completación por clip tiene h=990 mm y una
+coordenada vertical del punto principal de aproximadamente 91,2%,
+93,8% y 91,2% de la altura de imagen. Ambas reproducen la misma H
+nominal en 117 posiciones por clip (error numérico <1e-8 px). Esto no
+valida ninguna cámara ni contradice por sí solo la altura declarada:
+la focal, recorte, intrínsecos y modelo real necesitan evidencia.
+
+Con los 496 conjuntos de arcos archivados y sus 614 PTS originales,
+la corrección hipotética a 20 mm produce cambios transversales máximos
+5,49/5,97/5,39 mm para A/B/C entre las dos cámaras de ejemplo respecto
+a la intersección con el suelo. No son cotas externas. Si todos los
+puntos del arco estuvieran a una misma altura entre 0 y 20 mm, el diámetro
+nominal 80 sería compatible con el rango corregido de 53/496 conjuntos
+(A53/B0/C0), frente a 18/496 con z=0. No seleccionar un radio ni fijar
+20 mm como altura real; la discrepancia no se resuelve con esa hipótesis.
+
+La foto de base existente muestra anillos del vidrio y una regla,
+no mide la altura del borde óptico respecto al apoyo ni acredita la
+identidad del anillo durante los vídeos. Para avanzar hacen falta
+medidas externas de la altura y posición del centro óptico original,
+geometría/altura del borde respecto al apoyo real, incertidumbre de
+calibración en el dominio y testigos observados con continuidad. La
+corroboración R3 continúa separada. Los dos nuevos artefactos de cálculo
+y el informe se conservan en el expediente privado; no se volvió a
+decodificar vídeo ni se ejecutó TEST/V4/M2. Véase el relevo de #280.
+
 ## Límites
 
 El arco visible puede ser un borde óptico elevado, reflejo o sombra.
