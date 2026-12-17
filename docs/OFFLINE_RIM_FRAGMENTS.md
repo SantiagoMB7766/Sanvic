@@ -57,3 +57,31 @@ Es un aumento de coste; no declarar ahorro, FPS de vídeo, RSS ni energía.
 El informe y receta privados se conservan fuera de GitHub. Este entorno
 no tiene checkout completo ni lock oficial; suite, CLI, Ruff y auditoría
 integrales se dejan a los checks exigidos, sin afirmar su aprobación.
+
+## Optimización exacta del grafo (17/12)
+
+La versión posterior a #357 admite los ocho tipos de enlace por lotes
+NumPy con halo falso y orden fijo. Se conserva el recorrido, la eliminación
+de diagonales redundantes, los identificadores de cadenas y todos los filtros
+posteriores. Espacio adicional O(ROI + píxeles de borde); no se altera ningún
+presupuesto ni se elimina una hipótesis por coste.
+
+Dos regresiones nuevas: oráculo independiente de enlaces y grados para las
+512 máscaras 3×3 y orden exacto de ciclo/unión. Ambas ejecutadas sobre las
+funciones extraídas. Comparación exacta adicional con la versión anterior:
+512 máscaras + 1000 matrices generadas (incluye vistas invertidas y bordes
+vacíos/llenos) y dos mapas Canny de las imágenes DEV previamente expuestas,
+originales cotejados con el informe previo. Cero diferencias en cadenas y orden.
+
+50 pares alternados por mapa, calentamiento excluido, mismo Linux local,
+Python 3.13.5, OpenCV 4.13.0, NumPy 2.3.5, un hilo OpenCV:
+
+| Mapa | Cadenas | Anterior ms | Nuevo ms |
+| --- | ---: | ---: | ---: |
+| A0 | 227 | 6.214 | 3.442 |
+| Foto basal | 1018 | 34.092 | 19.843 |
+
+Medición exclusiva de extracción de cadenas (incluye comparación de salida);
+no latencia total, RSS, energía, calidad física ni Aorus. El informe y driver
+reproducible se conservan en custodia privada. El resto de `_group_edges`
+permanece idéntico. No se repite la campaña de 614 cuadros ni se abre TEST.

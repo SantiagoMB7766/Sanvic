@@ -10,7 +10,7 @@ Allí están los entregables acreditados, los 25 criterios, las dependencias y l
 comandos de reanudación. [AGENTS.md](AGENTS.md) y las dos
 [memorias vivas](READMEAI.md) fijan las reglas y reservas actuales.
 
-## Estado actual — 16 de diciembre de 2026
+## Estado actual — 17 de diciembre de 2026
 
 El registro [santiago-mvp-v1](docs/SANTIAGO_PROGRESS.json) de main acredita
 **8/25 criterios, 32 %**. Ese porcentaje mide criterios integrados, no precisión,
@@ -32,6 +32,10 @@ T02 sigue pendiente por huella, apoyo, continuidad y cota corroboradas.
 El [extractor local del borde basal](docs/OFFLINE_BASE_RIM.md) añade ajuste
 elíptico y rechazo de arcos incompletos o anillos ambiguos. El diagnóstico
 inicial conserva la abstención; la huella física sigue sin corroborarse.
+La [agrupación de arcos fragmentados](docs/OFFLINE_RIM_FRAGMENTS.md) integrada
+por #357 conserva dos asociaciones visuales ambiguas en la foto y ninguna en
+A0. La vectorización del grafo mantiene las cadenas exactas, sin acreditar
+huella, apoyo, continuidad ni cota física.
 
 ## Probar Studio
 
