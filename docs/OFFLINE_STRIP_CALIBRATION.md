@@ -167,9 +167,10 @@ La composición offline acepta una región exterior explícitamente
 corroborada por observación, aparte de los testigos de contacto. Reutiliza
 la misma decisión temporal y veto por pérdida de segmento, sin convertir
 la envolvente exterior o una declaración del operador en un predictor.
-El fundador declara apoyo basal continuo en las tres tomas DEV y posible
-inclinación leve no cuantificada; la identidad durante ocultación es un
-hecho declarado, no una observación disponible al sistema. La oclusión
+El fundador declara apoyo basal continuo en A/B, con posible inclinación
+leve no cuantificada en A; confirma misma botella apoyada en el suelo
+durante la ocultación de C. Son hechos declarados, no observaciones
+independientes disponibles al sistema. La oclusión
 sigue obligando a abstenerse. No se presume D a partir de 80 mm nominales,
 ni se promueve calibración o contacto por una caja de etiqueta.
 No se modifica el runtime ni los criterios, y no se cierra T02.

@@ -81,8 +81,8 @@ apoyo, conexión de la proyección y continuidad; las dimensiones nominales
 no acreditan esas precondiciones. REQ-S-T02-PHYSICAL-EVIDENCE-r1 pendiente;
 no repetir la decodificación ni abrir TEST. No se cierra T02.
 
-El fundador confirma apoyo basal continuo en A/B/C, posible inclinación leve
-no cuantificada y misma botella durante la ocultación. Conservar como
+El fundador confirma apoyo basal continuo en A/B, posible inclinación leve
+no cuantificada en A, y la misma botella apoyada durante la ocultación de C. Conservar como
 metadatos de escena, no convertirlos en observación automática. La
 composición exterior/testigos separa el lado del contacto y admite una
 cota exterior corroborada sin diámetro máximo nominal. Pendientes:
