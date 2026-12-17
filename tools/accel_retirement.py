@@ -48,9 +48,10 @@ class State:
 class Fixture:
     """Single custody domain; separate connections contend at BEGIN IMMEDIATE.
 
-    The external witness must acknowledge a transition *after* commit. During
-    that gap or after a stale restore, all operations fail closed. Never recover
-    the witness from this DB. Wall clock and resource checks are trusted inputs.
+    The external witness acknowledges authority transitions *after* commit.
+    While authority differs from the witness, operations fail closed. The witness
+    does not cover receipts, so restoring the same authority can lose deduplication.
+    Never recover the witness from this DB. Clock and resource checks are trusted inputs.
     """
 
     def __init__(self, db: sqlite3.Connection, witness: Callable[[], str], now: Callable[[], int]):
@@ -144,7 +145,7 @@ class Fixture:
 
     def record(self, expected: State, scope: str, attempt: str, result: str, *,
                resources: Callable[[str, str], bool]) -> None:
-        """Exercise a single atomic local publication, not an external HTTP write."""
+        """Insert a local receipt, deduplicated only in the current database."""
         lease = expected.active
         if not lease or not _digest(attempt) or not _digest(result):
             raise ValueError("Invalid publication identity")
