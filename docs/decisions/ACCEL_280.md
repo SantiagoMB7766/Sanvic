@@ -139,6 +139,11 @@ interrumpir, `drained` solo con prueba de purga y cese, nueva concesión para
 rollback elegible. Una retirada terminal excluye el hash de modelo incluso
 renombrado. `record` serializa un recibo local frente a la barrera; no hace
 atómica la entrega a HTTP ni sustituye el control de intentos de Jobs.
+El sello externo cubre exclusivamente la fila de autoridad. Restaurar una
+copia anterior con esa misma autoridad puede perder recibos y volver a
+admitir un intento ya registrado. La unicidad solo se aplica a la base vigente.
+Para garantizar deduplicación tras restauraciones se necesitaría una referencia
+externa duradera de intentos y un protocolo de reconciliación con el proveedor.
 
 Sin autoridad persistente de producción, uso en cámara o piloto. Para #56
 faltan fuente, horario, concesión, retención y presupuesto aprobados por
