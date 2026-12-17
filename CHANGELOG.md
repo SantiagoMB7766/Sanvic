@@ -1,5 +1,9 @@
 # Historial
 
+## 17/12/2026 — Arco inferior visual
+
+- Búsqueda acotada por contraste normal firmado, 488/614 hipótesis DEV; optimización de recorte y vistas con igualdad exacta en 614 filas y 100 imágenes generadas. 14 regresiones focales, sin flags físicos ni cierre T02.
+
 ## 17/12/2026 — T02 composición exterior y contacto
 
 - Cota exterior corroborada para determinar lado; testigos independientes para contacto. Diámetro máximo opcional si la envolvente externa está certificada. Conserva abstención por pérdida e incertidumbre, sin activar escena ni cambiar progreso.
