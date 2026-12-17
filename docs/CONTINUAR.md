@@ -1,7 +1,7 @@
 # Continuar Sanvic
 
 Corte del 17/12/2026. Fuente de progreso: `santiago-mvp-v1` en main
-`7c8d610bd3c2eb8a953c1452dd17852394da7709` (#364 integrada). **8/25 criterios integrados (32 %)**,
+`37ed2c1ec45078e4c8bb3c47c5455d63df5e8347` (#367 integrada). **8/25 criterios integrados (32 %)**,
 0 puntos preparados y 68 puntos pendientes. Cada criterio pesa cuatro puntos.
 El porcentaje no mide precisión, esfuerzo ni preparación comercial.
 
@@ -132,12 +132,15 @@ admiten h970–1030 y beta16,5–17 conjuntamente; máximos de anchura
 nominal de altura en puntos sintéticos A/B/C multipunto 5,295/5,364/6,327
 →2,523/2,497/2,990 mm. Extremos continuos en hasta cuatro evaluaciones;
 25 focales, sin consumidor ni cota física. #364 integrada con CI12/12.
-Siguiente acción verificable: identificar el borde óptico y su altura,
-corroborar posición óptica y justificar cota de calibración en el dominio
-y cotejar observaciones de apoyo/continuidad sin usar declaraciones como
-flags. Reutilizar el expediente privado y el enlace de coordinación;
-no repetir segmentaciones por mera cobertura. Si no existen datos
-admisibles, mantener abstención y el criterio pendiente.
+[#365](https://github.com/SantiagoMB7766/Sanvic/pull/365) y [#366](https://github.com/SantiagoMB7766/Sanvic/pull/366) integradas con CI 12/12: transferencia tapa-base condicionada y registro afín de marcas. La revisión manual de 21 PTS admite ocho ajustes de tapa bajo ambas H; no acredita el centro basal ni el apoyo. El registro afín reduce el máximo nominal de C de 1,336 a 0,488 mm, pero el contraste de bordes retenidos no mejora uniformemente: no adoptar como calibrador. En la evidencia monocular de 614 PTS, A ofrece un bracket nominal de ROI del eje de 1,208 s, B conserva 97/97 a izquierda y C conserva 118 pérdidas. [#367](https://github.com/SantiagoMB7766/Sanvic/pull/367) integrada con CI 12/12: 1399 cadenas, 7313 muestras, 29379 contrastes con oráculo y 43 brackets condicionados a margen adicional cero. Los 19 del eje son hipótesis correlacionadas, no eventos independientes. Los siete márgenes predeclarados son escenarios, no cotas. No se ha adoptado proveedor físico.
+
+La [solicitud R3 REQ-S-T02-OBSERVABLE-INTERVAL-r1](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7817168920) distingue cruce por un punto material de cruce de huella apoyada. El acuerdo literal T01 ([taxonomía](https://github.com/SantiagoMB7766/Sanvic/issues/52#issuecomment-7560547486), [aceptación](https://github.com/SantiagoMB7766/Sanvic/issues/52#issuecomment-7568413217), [conformidad](https://github.com/SantiagoMB7766/Sanvic/issues/52#issuecomment-7568463894)) exige evidencia positiva continua del mismo objeto, no contiene una equivalencia punto/huella. Cotejar con Miguel antes de adoptar. Si se acepta una variante, predeclarar frontera, dominio de error, identidad y referencias antes de evaluar; si no, continuar proveedor de huella con cota, apoyo y continuidad corroboradas. No convertir valores nominales o correlación visual en certeza física.
+
+MANDATO-S-T02-MONOCULAR17: no solicitar otra cámara, nuevas medidas o
+capturas; reutilizar el expediente privado único, sin reextraer ni ajustar
+umbrales por rutina. No hay acción pendiente del fundador. Mantener
+TEST/V4/M2 cerrados y V4 histórico separado. Si falta evidencia admisible,
+conservar abstención y 8/25 (32 %).
 
 ## T02: vínculo y permiso son comprobaciones separadas
 

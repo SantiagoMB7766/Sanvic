@@ -1,6 +1,6 @@
 # Roadmap de Sanvic
 
-Corte del 16/12/2026. [CONTINUAR.md](CONTINUAR.md) contiene el estado operativo
+Corte del 17/12/2026. [CONTINUAR.md](CONTINUAR.md) contiene el estado operativo
 completo y la siguiente acción por frente. Las reservas actuales están en
 [coordination/ai](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
 El [registro santiago-mvp-v1](SANTIAGO_PROGRESS.json) acredita 8/25 (32 %).
@@ -11,7 +11,7 @@ El [registro santiago-mvp-v1](SANTIAGO_PROGRESS.json) acredita 8/25 (32 %).
 | --- | --- | --- |
 | Base matemática y herramientas | F01–F05, C01–C02 y T01 integrados | Mantener regresiones y contratos; no contar mantenimiento como criterio nuevo |
 | Corpus | MAN37 r2: 38 respuestas / 323 cajas enlazadas a medios | Miguel C03–C05: reserva final, representatividad, QA y auditoría |
-| Temporal / V4 | Candidato y traza histórica conservados, cotejo de integridad/PTS preparado | Diagnóstico histórico: #348 aceptada, #350 pendiente cotejo/proveedor/concesión. T02 requiere cruce T01 corroborado; T03–T04 después con evidencia compatible |
+| Temporal / V4 | #365–#367 integradas; 614 PTS y 43 brackets condicionados, sin cruce físico acreditado. Candidato histórico y traza conservados | T02: cotejo R3 punto/huella y evidencia admisible bajo T01; sin medidas nuevas ni ajuste por resultado. #350 recotejo focal aprobado, composición #330 y custodia efectiva pendientes. T03–T04 después |
 | Calidad de objetos | Evaluadores y comparadores disponibles | M01–M03 con corpus final, negativos, condiciones difíciles e incertidumbre agrupada |
 | Integración | Replays generados, revisión/persistencia y recuperación probados | I01–I02 sobre salida y productor físicos admisibles; cotejos R3 pendientes por PR |
 | Recursos | Optimizaciones aisladas y mediciones históricas identificadas | O01–O03 en mismo medio/host, coste integral y estabilidad del motor |
