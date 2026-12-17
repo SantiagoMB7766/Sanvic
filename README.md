@@ -40,7 +40,10 @@ huella, apoyo, continuidad ni cota física.
 El [diagnóstico de inclinación de cámara](docs/OFFLINE_BASAL_ARC.md#nueva-medición-y-evaluador-de-inclinación-1712)
 utiliza la altura lente–suelo y la homografía nominal; ~16,5° de cuerpo
 es una hipótesis DEV, no calibración física. El evaluador offline reutiliza
-la invariante por H y mantiene el detector principal intacto.
+la invariante por H y mantiene el detector principal intacto. #364 integrada
+con CI12/12; el fundador corroboró después 16,5–17° con transportador.
+La [transferencia analítica](docs/OFFLINE_BASAL_ARC.md#corroboración-angular-externa-y-transferencia-analítica-1712)
+reduce la sensibilidad nominal de tapa a base, sin certificar contacto.
 
 ## Probar Studio
 

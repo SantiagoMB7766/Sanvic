@@ -1,7 +1,7 @@
 # Continuar Sanvic
 
 Corte del 17/12/2026. Fuente de progreso: `santiago-mvp-v1` en main
-`16155d3173b5dcec2bd99e4e2b85bcca2ffdb512` (#363 integrada). **8/25 criterios integrados (32 %)**,
+`7c8d610bd3c2eb8a953c1452dd17852394da7709` (#364 integrada). **8/25 criterios integrados (32 %)**,
 0 puntos preparados y 68 puntos pendientes. Cada criterio pesa cuatro puntos.
 El porcentaje no mide precisión, esfuerzo ni preparación comercial.
 
@@ -126,6 +126,12 @@ orientativos; cuerpo ~20–23°. El [evaluador de inclinación](OFFLINE_BASAL_AR
 obtiene ~16,5° de cuerpo a h1000 con H nominal ideal; sensibilidad de
 39 reajustes y h970–1030 ~15,8–17,9°, descriptiva. Módulo offline sin
 consumidor, 15 focales, 500 cámaras/1500 escalados; no fijar pose real.
+El fundador mide después 16,5–17° de cuerpo con transportador (16,8°
+orientativo). [Corroboración y transferencia analítica](OFFLINE_BASAL_ARC.md#corroboración-angular-externa-y-transferencia-analítica-1712): todas las ocho H
+admiten h970–1030 y beta16,5–17 conjuntamente; máximos de anchura
+nominal de altura en puntos sintéticos A/B/C multipunto 5,295/5,364/6,327
+→2,523/2,497/2,990 mm. Extremos continuos en hasta cuatro evaluaciones;
+25 focales, sin consumidor ni cota física. #364 integrada con CI12/12.
 Siguiente acción verificable: identificar el borde óptico y su altura,
 corroborar posición óptica y justificar cota de calibración en el dominio
 y cotejar observaciones de apoyo/continuidad sin usar declaraciones como

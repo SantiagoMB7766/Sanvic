@@ -329,6 +329,65 @@ Sin suite integral local; exigir CI exacta. T02 y TEST/V4/M2 intactos;
 faltan cotejo físico de calibración, tapa/base, apoyo observado y
 continuidad, y dependencias R3.
 
+## Corroboración angular externa y transferencia analítica (17/12)
+
+El fundador mide con transportador el cuerpo del móvil, 16,5–17°
+(16,8° como referencia aproximada). Es una corroboración manual posterior
+a la predicción DEV, no una tolerancia certificada ni prueba de la pose
+histórica exacta. Conserva lente–suelo 1000 mm con ±30 mm orientativos,
+dimensiones horizontales 80/135/200 mm, altura botella 255 mm y apoyo
+declarado. No seleccionar H por coincidencia con el ángulo.
+
+A partir de S=h/sin(beta), invertir el ángulo medido sin otra inversión
+matricial: h=S sin(beta). Las ocho H de foto y clips (esquinas y
+multipunto) tienen intersección no vacía entre el escenario [970,1030] mm
+y el derivado de [16,5,17]°. A beta=16,8°, las H multipunto implican
+1009,66/1018,68/1015,01 mm en A/B/C y 994,55 mm en la foto. No son
+nuevas mediciones físicas; no asumir que las vistas comparten una H.
+
+El modelo fijo de cámara ideal se puede escribir como C(h)=C0+C1*s,
+s=sqrt(1-(h/S)^2). Para el rayo rectificado Q de un centro de tapa
+observado, a altura z conocida y objeto vertical, la posición
+horizontal es X(h)=Q+z/h*(C0-Q+C1*s). Su derivada por componente es
+-z/h²*(C0-Q+C1/s). En un intervalo de alturas positivo por debajo de S,
+los extremos se obtienen en los dos extremos del intervalo y, por
+componente, en s=-C1/(C0-Q) si pertenece al interior. A lo sumo cuatro
+evaluaciones por consulta; una inversión matricial por H. No requiere
+muestreo de alturas, matriz por cuadro ni almacenar una nube de poses.
+Los extremos son nominales en binary64, no redondeados hacia fuera;
+el rectángulo de coordenadas no es un conjunto de factibilidad conjunta.
+
+La nueva medición restringe la sensibilidad de altura para puntos
+sintéticos de tapa visibles en las ocho H archivadas (431 combinaciones
+de H/punto en cuadrícula, no detecciones reales). Máximo de la anchura
+del intervalo por coordenada sobre A/B/C, H multipunto:
+
+| Clip | Solo h970–1030 (mm) | h y ángulo conjunto (mm) |
+| --- | ---: | ---: |
+| A | 5,295 | 2,523 |
+| B | 5,364 | 2,497 |
+| C | 6,327 | 2,990 |
+
+No es error de posición total: faltan distorsión, incertidumbre de H,
+asociación/centro de tapa, verticalidad y observación efectiva. La
+reducción no acredita contacto ni continuidad; la oclusión permanece
+desconocida.
+
+25/25 pruebas focales locales (0,52 s) y compileall; se conservan
+las 15 anteriores. 500 cámaras generadas en la nueva prueba, 8500
+evaluaciones de sensibilidad, escala y caso estacionario interior;
+el prototipo privado contrasta otros 8500 valores con reconstrucción
+de pose anterior (diferencia máxima 9,95e-13 mm, exceso nominal de
+intervalo 6,54e-13 mm). La primera generación incluyó un punto tras la
+cámara, correctamente rechazado; se restringió el oráculo a rayos
+visibles. Cotejo módulo/prototipo sobre 431 combinaciones nominales,
+diferencia máxima 2,85e-13 mm. No suite integral local ni medición
+de RSS o Aorus. Driver/informe SHA-256 cotejados en Drive. #364
+integrada en 7c8d610b, árbol idéntico 767f121d, CI12/12.
+Nuevo módulo ampliado sin consumidor runtime, TEST/V4/M2 intactos;
+faltan detección de tapa real, incertidumbre física y cotejo R3.
+T02 pendiente.
+
 ## Límites
 
 El arco visible puede ser un borde óptico elevado, reflejo o sombra.
