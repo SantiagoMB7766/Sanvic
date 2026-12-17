@@ -1,5 +1,7 @@
 # Roadmap de Sanvic
 
+T02 · Distinguir giro e inclinación con el [soporte de pose](../sanvic/offline_joint_support.py). Pendientes el dominio físico y el cotejo R3 de la cadena material.
+
 Corte del 17/12/2026. [CONTINUAR.md](CONTINUAR.md) contiene el estado operativo
 completo y la siguiente acción por frente. Las reservas actuales están en
 [coordination/ai](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).

@@ -1,5 +1,8 @@
 # Continuar Sanvic
 
+Base de la revisión geométrica `194d1a5052ab04a0977e87238b69f19b19c43d7d` (#370). Soporte conjunto DEV de etiqueta y borde basal (#280). El giro vertical y el pivote fijo con inclinación son hipótesis distintas. Con posición axial libre, la proyección admite solapamiento en el punto medio. Sin acreditación física ni cambio de productor.
+Reutilizar los resultados privados r1 de las 1.399 cadenas. Mantener 867 exploratoria. Siguiente paso: acotar la posición axial en las imágenes y validar identidad y calibración antes del cotejo R3.
+
 Corte del 17/12/2026. Fuente de progreso: `santiago-mvp-v1` en main
 `78aa6b96482a2c29be817dbaa5f2a3085102ddcb` (#369 integrada). **8/25 criterios integrados (32 %)**,
 0 puntos preparados y 68 puntos pendientes. Cada criterio pesa cuatro puntos.
