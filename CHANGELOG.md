@@ -1,5 +1,9 @@
 # Historial
 
+## 17/12/2026 — Continuidad T02
+
+- Consolidar #365–#367 y el registro de progreso: 8/25, sin criterio nuevo. Evidencia condicionada y petición R3 separadas de cruce físico; conservar expediente privado y mandato monocular. Sin cambios de runtime, TEST/V4/M2.
+
 ## 17/12/2026 — Intervalos condicionados de cadenas visuales
 
 - Comparación racional de lados, guardias de reloj y pérdida, brackets temporales offline; 23 focales, 29379 contrastes cadena/escenario. [Método y límites](docs/OFFLINE_CHAIN_BRACKETS.md). No consumidor ni cierre T02.

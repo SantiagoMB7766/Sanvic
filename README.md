@@ -32,6 +32,12 @@ T02 sigue pendiente por huella, apoyo, continuidad y cota corroboradas.
 El [cálculo de intervalos de cadenas visuales](docs/OFFLINE_CHAIN_BRACKETS.md)
 contrasta sensibilidad temporal frente a incertidumbre adicional sobre 1399
 cadenas DEV, sin confundirlas con eventos ni acreditar tolerancia física.
+[#367](https://github.com/SantiagoMB7766/Sanvic/pull/367) integrada con 12/12
+controles: 43 brackets condicionados, no eventos; 19 en el eje a margen
+adicional cero. [Cotejo R3 pendiente](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7817168920)
+para decidir si la evidencia por punto material es admisible bajo T01.
+El fundador ya entregó todas las medidas disponibles; trabajar con A/B/C
+sin pedir otra cámara, repetir capturas o elegir tolerancias por resultado.
 
 El [registro temporal de marcas estáticas](docs/OFFLINE_STATIC_REGISTRATION.md)
 contrasta H fija con correcciones de imagen sobre 614 cuadros DEV; la deriva
