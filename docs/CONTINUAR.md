@@ -113,11 +113,13 @@ reduce RMSE retenido de 1,974 a 1,821 mm (23 marcas/vistas correlacionadas)
 pero aumenta máximo de 3,589 a 3,657 mm. No se adopta; 500 cámaras
 sintéticas y 48.000 puntos interiores de comprobación, driver/informe privados.
 Aclaración posterior: altura botella 255 mm y apoyo al suelo confirmados
-por fundador; cámara ~1 m y ~30° sobre el suelo orientativos. El
+por fundador; cámara ~1 m y cuerpo del móvil ~30° sobre el suelo orientativos;
+montado boca abajo, eje óptico ~60° al suelo si es normal al cuerpo
+(corrección posterior de convención angular del fundador). El
 [control de pose](OFFLINE_BASAL_ARC.md#altura-de-botella-confirmada-y-coherencia-de-pose-1712)
 resuelve la familia H sin bisección y verifica 1000 cámaras generadas.
-A h=1000 mm, H nominal ideal implica 73,57–73,65°; no imponer 30° ni
-inferir pose física. La tapa a 255 mm ofrece otra referencia geométrica
+A h=1000 mm, H nominal ideal implica 73,57–73,65° de eje óptico;
+la discrepancia condicional con ~60° es ~13,6°, no inferir pose física. La tapa a 255 mm ofrece otra referencia geométrica
 condicional si su centro es observable y el eje vertical; no acredita apoyo.
 Siguiente acción verificable: identificar el borde óptico y su altura,
 corroborar posición óptica y justificar cota de calibración en el dominio

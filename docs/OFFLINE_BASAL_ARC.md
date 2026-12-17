@@ -262,6 +262,28 @@ superior y borde basal en observaciones reales, contrastar inclinación
 y construir incertidumbre calibrada con abstención si faltan testigos.
 No TEST/V4/M2, no cierre T02 ni cambio de criterios.
 
+## Corrección de convención angular del fundador (17/12)
+
+Santiago aclara que los ~30° corresponden al cuerpo del móvil, montado
+boca abajo en trípode, respecto a una línea horizontal paralela al suelo.
+No son el ángulo del eje óptico. Si el eje óptico es normal al cuerpo
+y la inclinación descrita está en el plano de visión vertical, el eje
+descendente forma ~60° con el suelo. No confundir la orientación del
+cuerpo con metadatos de rotación de imagen; altura y ángulo siguen
+siendo aproximados. No imponer valores ni asumir recorte/intrínsecos.
+
+La tabla anterior conserva los cálculos para ángulos ópticos, no
+declaraciones de pose real. Bajo el modelo ideal a h=1000 mm, la
+diferencia respecto a la hipótesis óptica de 60° es 13,572/13,602/13,650°
+(A/B/C). A 60° exactos exigiría h~1768–1776 mm bajo ese modelo,
+no una medición de altura. La discrepancia no prueba error del usuario,
+del dispositivo ni de la homografía por separado. Se corrige solo la
+interpretación de la declaración; no se recalibra, ni se cambian
+medidas físicas, ni se repiten los ensayos ya archivados.
+Sin cambios de detector, contrato, criterios, TEST/V4/M2 o contacto
+observado. Próximo: cotejar intrínsecos/orientación disponibles y
+referencias superiores/basales, conservando incertidumbre y abstención.
+
 ## Límites
 
 El arco visible puede ser un borde óptico elevado, reflejo o sombra.
