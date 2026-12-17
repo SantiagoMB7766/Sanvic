@@ -1,5 +1,10 @@
 # Historial
 
+## Arcos basales fragmentados — 17/12/2026
+
+- #357 integrada: semillas geométricas condicionadas, asociaciones múltiples y abstención visual acotada. Dos asociaciones en la foto DEV, ninguna en A0.
+- Vectorización de admisión de vecinos del grafo, sin alterar cadenas ni recorrido. Oráculo exhaustivo 3×3 y regresión de orden. [Método y coste](docs/OFFLINE_RIM_FRAGMENTS.md). Sin cambios del productor físico, criterios o TEST.
+
 ## Borde basal offline — 17/12/2026
 
 - Ajuste elíptico local con presupuesto de componentes/puntos, cobertura angular, rechazo de anillos ambiguos y extremos de imagen. Sin indicadores físicos automáticos.

@@ -1,7 +1,7 @@
 # Continuar Sanvic
 
-Corte del 16/12/2026. Fuente de progreso: `santiago-mvp-v1` en main
-`7ed745c806f97d4f9b8f2ccd512e0005a57aa744`. **8/25 criterios integrados (32 %)**,
+Corte del 17/12/2026. Fuente de progreso: `santiago-mvp-v1` en main
+`762fa30e76c2102ed366c008ab8d37cf95008020`. **8/25 criterios integrados (32 %)**,
 0 puntos preparados y 68 puntos pendientes. Cada criterio pesa cuatro puntos.
 El porcentaje no mide precisión, esfuerzo ni preparación comercial.
 
@@ -54,8 +54,11 @@ antiguo. Confirmar los actuales por GitHub antes de reservar o publicar.
 
 El [ajuste basal local](OFFLINE_BASE_RIM.md) incorpora 27 pruebas y controles
 de arco, degeneración y anillos múltiples. El perfil inicial se abstiene en las
-dos imágenes DEV probadas; siguiente: agrupación acotada de arcos y restricciones
-nominales, sin deducir cota física del residuo. #348 está integrada como diseño.
+dos imágenes DEV probadas. [#357](https://github.com/SantiagoMB7766/Sanvic/pull/357)
+integra [agrupación acotada de arcos](OFFLINE_RIM_FRAGMENTS.md): dos asociaciones
+ambiguas en la foto basal, ninguna en A0. La optimización vectorizada conserva
+las cadenas exactas. Siguiente: discriminar anillos y establecer cota externa,
+sin deducir apoyo físico del residuo. #348 está integrada como diseño.
 #350 ya tiene recotejo de implementación aprobado; quedan la composición de
 dependencias #330 y, para uso real, custodia, plan y concesión efectivos.
 

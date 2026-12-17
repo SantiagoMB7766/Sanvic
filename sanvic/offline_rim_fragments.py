@@ -38,20 +38,22 @@ class FragmentResult:
 
 def _chains(edge: np.ndarray) -> Iterator[list[int]]:
     """Partition pixel links at branches, removing redundant diagonal links."""
-    h, w = edge.shape
-    nodes = set(np.flatnonzero(edge).tolist())
-    graph = {}
-    for i in sorted(nodes):
-        y, x = divmod(i, w)
-        adj = []
-        for dy, dx in ((-1, 0), (0, -1), (0, 1), (1, 0),
-                       (-1, -1), (-1, 1), (1, -1), (1, 1)):
-            if not (0 <= y+dy < h and 0 <= x+dx < w):
-                continue
-            j = i+dy*w+dx
-            if j in nodes and not (dy and dx and (i+dy*w in nodes or i+dx in nodes)):
-                adj.append(j)
-        graph[i] = adj
+    _, w = edge.shape
+    nodes = np.flatnonzero(edge)
+    graph: dict[int, list[int]] = {i: [] for i in nodes.tolist()}
+    # Batch neighbour admission by direction. A false halo prevents row wrap;
+    # the fixed direction order preserves graph traversal and chain identity.
+    padded = np.pad(edge != 0, 1)
+    y, x = np.divmod(nodes, w)
+    y, x = y+1, x+1
+    for dy, dx in ((-1, 0), (0, -1), (0, 1), (1, 0),
+                   (-1, -1), (-1, 1), (1, -1), (1, 1)):
+        valid = padded[y+dy, x+dx]
+        if dy and dx:
+            valid &= ~(padded[y+dy, x] | padded[y, x+dx])
+        offset = dy*w+dx
+        for i in nodes[valid].tolist():
+            graph[i].append(i+offset)
     seen = set()
 
     def link(a: int, b: int) -> tuple[int, int]:

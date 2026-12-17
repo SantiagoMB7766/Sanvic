@@ -1,3 +1,6 @@
+from collections import Counter
+from itertools import combinations
+
 import cv2
 import numpy as np
 import pytest
@@ -154,3 +157,38 @@ def test_public_image_path():
 def test_invalid_profile(roi, kwargs):
     with pytest.raises(ValueError):
         locate_fragmented_rims(np.zeros((256, 260), np.uint8), roi, **kwargs)
+
+
+def test_chain_links_exhaustive_3x3():
+    for mask in range(512):
+        edge = np.array([(mask >> i) & 1 for i in range(9)], dtype=np.uint8).reshape(3, 3)
+        vertices = set(np.flatnonzero(edge).tolist())
+        expected = set()
+        for a, b in combinations(sorted(vertices), 2):
+            ay, ax = divmod(a, 3)
+            by, bx = divmod(b, 3)
+            dy, dx = abs(by-ay), abs(bx-ax)
+            if max(dy, dx) != 1:
+                continue
+            if dy and dx and (ay*3+bx in vertices or by*3+ax in vertices):
+                continue
+            expected.add((a, b))
+        paths = list(_chains(edge))
+        actual = [tuple(sorted((a, b))) for path in paths for a, b in zip(path, path[1:])]
+        assert len(actual) == len(set(actual))
+        assert set(actual) == expected
+        degrees = Counter(v for link in expected for v in link)
+        for path in paths:
+            assert all(degrees[v] == 2 for v in path[1:-1])
+            if path[0] != path[-1]:
+                assert degrees[path[0]] != 2 and degrees[path[-1]] != 2
+        assert paths == list(_chains(edge[:, ::-1][:, ::-1]))
+
+
+def test_chain_order_cycle_and_branch():
+    edge = np.zeros((8, 8), np.uint8)
+    edge[1, 1:4] = edge[3, 1:4] = 255
+    edge[1:4, 1] = edge[1:4, 3] = 255
+    edge[4:7, 2] = 255
+    assert list(_chains(edge)) == [[26, 25, 17, 9, 10, 11, 19, 27, 26],
+                                    [26, 34, 42, 50]]
