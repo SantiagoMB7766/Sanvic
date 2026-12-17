@@ -156,6 +156,50 @@ nominal. La H presenta residuales nominales retenidos de 3,581/3,579/3,589 mm
 óptica pero no prueba el borde, el apoyo ni la continuidad observada.
 Sin nueva decodificación, cambios de parámetros, TEST/V4/M2 o productor.
 
+## Aclaración posterior y ajuste multipunto DEV (17/12)
+
+El fundador reafirma separación nominal 200 mm, anchura de franja 135 mm
+y diámetro de apoyo 80 mm. La altura de cámara se estima en 990–1000 mm,
+no es un intervalo certificado: admite valores algo menores o mayores.
+Altura de botella 255 mm aproximada; perpendicularidad no garantizada,
+sin ángulos ni tolerancias cuantificados. La sección anterior describe
+un caso de cálculo a 1000 mm, no una calibración ni una altura fijada.
+No modificar dimensiones horizontales para acomodar arcos ópticos.
+
+Se ensayó DLT multipunto con normalización isotrópica, SVD, comprobación
+de rango, singularidad y denominador positivo en el dominio. La H del
+suelo no exige conocer altura o inclinación si el modelo proyectivo
+plano es válido. En 500 cámaras centrales generadas con rotaciones y
+ruido gaussiano de 1 px, 48.000 puntos interiores ajenos al ajuste,
+RMSE 0,4650→0,2897 mm y máximo 1,9293→1,2392 mm; sin ruido error
+numérico máximo 6,83e-13 mm. Caso colineal rechazado. No eficacia real.
+
+En las coordenadas de las marcas ya archivadas (sin decodificar), cada
+marca no esquinera se excluye de su propio ajuste multipunto; se compara
+con la H de cuatro esquinas sobre exactamente la misma marca retenida.
+Las cuatro vistas de una escena son correlacionadas; 23 comparaciones
+descriptivas, no 23 muestras físicas independientes.
+
+| Vista | N | RMSE esquinas / multipunto (mm) | Máximo esquinas / multipunto (mm) |
+| --- | ---: | ---: | ---: |
+| Foto | 6 | 1,963 / 1,756 | 3,577 / 3,515 |
+| A | 6 | 1,924 / 1,799 | 3,581 / 3,569 |
+| B | 5 | 2,129 / 1,970 | 3,579 / 3,657 |
+| C | 6 | 1,899 / 1,777 | 3,589 / 3,599 |
+| Conjunto | 23 | 1,974 / 1,821 | 3,589 / 3,657 |
+
+Tres comprobaciones de anchura transversal de franja en la foto, no
+usadas para ajuste: 135,665/134,998/134,698 mm con cuatro esquinas;
+135,758/135,025/134,667 mm con multipunto. Frente a 135 nominal, tampoco
+mejora el peor residuo. El ajuste reduce RMSE pero no el máximo: no se
+adopta ni se recalculan arcos como si la H estuviera validada. Tiempo
+local de ajustes reales y comprobaciones 0,0073 s, no coste de vídeo ni
+Aorus. Driver e informe únicos en Drive privado con SHA-256 cotejados.
+No se cambia detector, contrato, productor, criterio ni TEST/V4/M2.
+Siguiente: distinguir borde óptico del apoyo mediante restricciones
+geométricas y observaciones existentes, incluyendo inclinación;
+mantener incertidumbre y abstención cuando falten testigos.
+
 ## Límites
 
 El arco visible puede ser un borde óptico elevado, reflejo o sombra.

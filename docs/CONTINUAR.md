@@ -103,9 +103,15 @@ punto principal a media altura y otra con altura de cámara nominal de
 0..20 mm solo permite compatibilidad nominal con 80 mm en 53/496
 conjuntos, frente a 18/496 sin corrección; no acredita el contacto.
 
-Santiago confirma altura lente–suelo 1000 mm y diámetro de apoyo 80 mm.
+Santiago reafirma diámetro de apoyo 80 mm, marcas 200 mm y franja 135 mm.
+Altura lente–suelo aproximadamente 990–1000 mm, sin intervalo certificado;
+altura de botella aproximada y perpendicularidad no garantizada.
 El [recálculo](OFFLINE_BASAL_ARC.md#confirmación-del-fundador-y-recálculo-a-1000-mm-1712)
 conserva 53/496 compatibilidades condicionales para z=0..20 mm; no rescata B/C.
+El [ensayo multipunto](OFFLINE_BASAL_ARC.md#aclaración-posterior-y-ajuste-multipunto-dev-1712)
+reduce RMSE retenido de 1,974 a 1,821 mm (23 marcas/vistas correlacionadas)
+pero aumenta máximo de 3,589 a 3,657 mm. No se adopta; 500 cámaras
+sintéticas y 48.000 puntos interiores de comprobación, driver/informe privados.
 Siguiente acción verificable: identificar el borde óptico y su altura,
 corroborar posición óptica y justificar cota de calibración en el dominio
 y cotejar observaciones de apoyo/continuidad sin usar declaraciones como
