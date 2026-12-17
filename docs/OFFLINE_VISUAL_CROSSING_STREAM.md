@@ -1,0 +1,107 @@
+# Flujo directo de cruce visual DEV
+
+17/12/2026 · R2 offline. Conecta el tracker existente, la proyección nominal
+de ROI y el consumidor temporal de #369 sin conservar una traza intermedia.
+No usa referencias de clase/resultado como predictor. `VisualRoiProjection`
+construye una sola vez por escena hasta cuatro modelos ideales de cámara,
+escala de centros de píxel y dominio de alturas compatibles. Por observación
+usa centro y cuatro vértices del ROI; para z entre 0 y la altura hipotética
+máxima, los extremos en z son suficientes por afinidad. Reutiliza
+`TopTransferModel.height_envelope` para el intervalo continuo de altura de
+cámara, sin cuadrícula ni ajuste nuevo. No es una cota certificada ni huella.
+
+`run_visual_crossing_lab` recibe fotogramas grises ya autorizados, agenda
+nativa en ns, semilla explícita y comprobación de EOF del llamante.
+Vincula sesión, índice, PTS, forma y segmento. Una pérdida geométrica o visual
+produce muestra desconocida. No entrega resultado antes de comprobar cierre,
+y libera tracker e iterador. El productor físico y el runtime no cambian.
+No se retienen imágenes ni filas de metadatos: estado de imágenes acotado
+por el tracker (un gris anterior, parche y banco de tres plantillas).
+Agenda y brackets intermedios acotados por 4096 muestras. No nuevas
+dependencias.
+
+## Una pasada de los tres originales
+
+SHA-256 y tamaño de cada MOV coinciden con recepción privada; tres JSON de
+recepción, perfil de tracking y H multipunto cotejados con el expediente.
+Semillas iniciales, reducción bilineal a ancho 1200 y AREA a 600, tracker
+con perfil previo sin cambio. Familia nominal de ambas H, h 970–1030 mm,
+cuerpo 16,5–17°, z 0–255 mm; eje 302,5 mm, extra 0, gap 80 ms, span 2 s
+ya registrados antes de esta pasada. No seleccionar parámetros por resultado.
+FFmpeg showinfo coteja todos los ticks 1/600 y su conversión racional
+en ns, recuento y EOF nativo. A/B/C procesados una sola vez, sin escribir
+fotogramas ni guardar trazas nuevas.
+
+| Clip | PTS y EOF | Decisión visual | Observadas / total | Pared s | CPU propio s | CPU decodificador s |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| A | 277/277, sí | crossing | 277/277 | 4,489 | 4,108 | 8,034 |
+| B | 97/97, sí | no_crossing | 97/97 | 1,412 | 1,277 | 2,430 |
+| C | 240/240, sí | abstain | 122/240 | 4,063 | 3,887 | 6,405 |
+
+Los tres informes son idénticos al replay de #369, incluido bracket A de
+1,208333333 s, 28 intervalos ambiguos, exposición de pares y 118 pérdidas C.
+No usar nombres/etiquetas como características: la comparación con referencias
+declaradas se hizo después de predecir. 3/3 concordancias DEV de una escena
+expuesta, no precisión/recall representativos ni test independiente.
+La referencia de C es abstención esperada, no ausencia física de cruce.
+
+Linux x86_64/Python 3.13.5/OpenCV 4.13.0/NumPy 2.3.5, un hilo OpenCV y
+OpenCL desactivado, dos hilos FFmpeg de entrada. Pared acumulada 9,964 s
+para 25,413 s entre primeros/últimos PTS (2,55x tiempo real descriptivo);
+incluye decodificación, preproceso, tracker, proyección, decisión y cierre,
+excluye descarga, SHA y construcción previa de geometría. Pico acumulado
+RSS propio 130540 KiB, hijo 182168 KiB; no sumar como pico conjunto ni
+atribuirlos a una optimización comparativa. Una pasada, no Aorus,
+no rendimiento integral de producto ni ahorro energético.
+
+32/32 focales (22 del consumidor anterior + 10 nuevas), 0,32 s, compileall.
+Blobs locales exactos tracker e4eee73f, similitud 0c8087b2, cámara 5af1cde4,
+brackets 2cce89fb; extracto de ObservationRef con validadores y stub de
+PhysicalObservation no invocado. No checkout integral ni suite local completa;
+CI requerida. No se toca el contrato compartido.
+
+## Reproducción del flujo
+
+Con los originales, T02_RECEPCION_20261216.json, T02_TRACKING_COMPARISON_20261216.json
+y T02_MULTIPOINT_GEOMETRY_RESULT_20261217.json ya custodiados, usar el
+lector de FFmpeg showinfo del driver T02_TRACKING_COMPARISON_DRIVER_20261216.py.
+Conservar el SHA/tamaño, orientación, escala, semilla, agenda y verificación
+EOF del mismo perfil. Sustituir su comparación NCC/track y escritura de
+overlays por un generador que entregue `(ObservationRef(key, ns, index), gray)`
+y un flag EOF que solo sea True tras código de retorno cero, agenda completa
+y cierre de la cola de showinfo. No ejecutar el driver de comparación antiguo
+completo para esta prueba. La composición exacta del nuevo flujo:
+
+```python
+import numpy as np
+from sanvic.offline_visual_roi import VisualRoiProjection
+from tools.visual_crossing_lab import run_visual_crossing_lab
+
+# receipt, track, multi: JSON privados previamente verificados; key y name
+# identifican el clip, sin transmitir su referencia al predictor.
+meta = receipt["timeline"][name]
+h, w, _ = meta["candidate_working_bgr_shape_hw3"]
+v = round(h / 2)
+nominal = receipt["nominal_geometry"][key]
+projection = VisualRoiProjection(
+    (np.array(nominal["H_px_to_nominal_mm"]),
+     np.array(multi["views"][key]["fit_all_H"])),
+    native_size=tuple(nominal["size_oriented_px"]),
+    grid_size=(600, v), point_height_mm=255.,
+    camera_height_mm=(970., 1030.), body_degrees=(16.5, 17.))
+x0, y0, x1, y1 = track["profile"]["seeds_preview_900"][key]
+seed = (round(x0*600/900), round(y0*v/round(h*900/w/2)*.5),
+        round(x1*600/900), round(y1*v/round(h*900/w/2)*.5))
+report = run_visual_crossing_lab(
+    key, frames(), expected_ns=tuple(meta["pts_ns_nearest_even"]),
+    source_closed=lambda: status["eof"], seed_box=seed, projection=projection,
+    boundary_mm=302.5, uncertainty_mm=0, max_span_ns=2_000_000_000)
+```
+
+El fundador reafirma que el cruce grabado es positivo y no hay más
+mediciones/cámaras que pedir. Aceptarlo como referencia DEV declarada, sin
+confundirlo con la inferencia. Siguiente trabajo: cotejar alcance de T01
+con REQ-S-T02-OBSERVABLE-INTERVAL-r1 y preparar decisión técnica de
+admisibilidad del flujo visual (no regrabar ni repetir ensayos por rutina).
+T02 permanece pendiente, 8/25, hasta resolver alcance R3. TEST/V4/M2
+intactos, no consumidor de producto ni activación.

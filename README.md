@@ -44,6 +44,12 @@ reutiliza las trazas DEV de A/B/C y devuelve cruce, no cruce y abstención
 respectivamente, con sus pérdidas y exposición, sin adoptar aún un productor
 físico ni inferir precisión de tres clips.
 
+El [flujo directo de cruce visual](docs/OFFLINE_VISUAL_CROSSING_STREAM.md)
+une frames, tracker, proyección y decisión sin traza intermedia. Una pasada
+real de A/B/C reproduce cruce, no cruce y abstención (614/614 PTS y EOF);
+9,964 s de pared para 25,413 s de span, solo DEV en host local. No requiere
+medidas ni cámaras adicionales, no es aún productor físico de runtime.
+
 El [registro temporal de marcas estáticas](docs/OFFLINE_STATIC_REGISTRATION.md)
 contrasta H fija con correcciones de imagen sobre 614 cuadros DEV; la deriva
 observada no se convierte en calibración ni continuidad física.

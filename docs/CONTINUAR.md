@@ -1,7 +1,7 @@
 # Continuar Sanvic
 
 Corte del 17/12/2026. Fuente de progreso: `santiago-mvp-v1` en main
-`37ed2c1ec45078e4c8bb3c47c5455d63df5e8347` (#367 integrada). **8/25 criterios integrados (32 %)**,
+`78aa6b96482a2c29be817dbaa5f2a3085102ddcb` (#369 integrada). **8/25 criterios integrados (32 %)**,
 0 puntos preparados y 68 puntos pendientes. Cada criterio pesa cuatro puntos.
 El porcentaje no mide precisión, esfuerzo ni preparación comercial.
 
@@ -141,6 +141,19 @@ capturas; reutilizar el expediente privado único, sin reextraer ni ajustar
 umbrales por rutina. No hay acción pendiente del fundador. Mantener
 TEST/V4/M2 cerrados y V4 histórico separado. Si falta evidencia admisible,
 conservar abstención y 8/25 (32 %).
+
+### Flujo directo de vídeo DEV — siguiente puerta
+
+[#369](https://github.com/SantiagoMB7766/Sanvic/pull/369) integrada CI12/12,
+consume intervalos y segmentos. El [flujo directo](OFFLINE_VISUAL_CROSSING_STREAM.md)
+conecta originales, tracker, ROI y decisión en una pasada sin guardar trazas.
+SHA-256 y 614/614 PTS/EOF coincidentes: A crossing, B no_crossing, C abstain
+(118 pérdidas); los tres informes coinciden exactamente con el replay.
+32 focales locales, pared acumulada 9,964 s. No es precisión poblacional
+ni certificación física. El fundador reafirma el cruce positivo, referencia
+DEV declarada; no pedir nuevas pruebas, medidas, grabaciones ni cámara.
+Próxima puerta: cotejo de admisibilidad T01 en REQ-S-T02-OBSERVABLE-INTERVAL-r1,
+no repetir experimentos sin delta. Conservar T02 pendiente y TEST/V4/M2.
 
 ## T02: vínculo y permiso son comprobaciones separadas
 

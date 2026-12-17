@@ -1,6 +1,6 @@
 # Santiago · alcance y estado
 
-Corte documental del 17/12/2026 sobre main `37ed2c1ec45078e4c8bb3c47c5455d63df5e8347`.
+Corte documental del 17/12/2026 sobre main `78aa6b96482a2c29be817dbaa5f2a3085102ddcb`.
 La entrada de trabajo es [CONTINUAR.md](CONTINUAR.md); las reservas y decisiones
 actuales se consultan en [coordination/ai](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
 El registro [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json) conserva
@@ -20,6 +20,12 @@ brackets visuales condicionados (1399 cadenas, no eventos). Véase
 [solicitud R3](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7817168920).
 No hay evidencia admisible de apoyo/continuidad/cota física; no pedir
 medidas ni cámaras adicionales. T02 pendiente; ninguna acción fundador.
+
+El [flujo visual directo](OFFLINE_VISUAL_CROSSING_STREAM.md) obtiene las
+tres decisiones DEV esperadas sobre 614 PTS originales con EOF verificado,
+sin traza intermedia: A cruce, B no cruce, C abstención. #369 integrada
+12/12; el nuevo adaptador conserva hipótesis de cámara y límites de T02.
+No se pide al fundador demostrar de nuevo la grabación. R3 pendiente.
 
 ## Objetivo del proyecto
 

@@ -1,5 +1,9 @@
 # Historial
 
+## 17/12/2026 — Flujo directo visual DEV
+
+- Proyección nominal de ROI y consumidor de frames en una pasada, sin traza intermedia. 614 PTS originales/EOF, A cruce, B no cruce, C abstención. 10 focales nuevas, 32 junto al consumidor; 9,964 s de pared total local. [Método y límites](docs/OFFLINE_VISUAL_CROSSING_STREAM.md). Sin runtime ni criterio nuevo.
+
 ## 17/12/2026 — Decisión temporal visual DEV
 
 - Consumidor offline de intervalos y segmentos: cruce/no cruce/abstención por clip completo, conserva pérdidas, reloj y exposición. Replay de 614 PTS de A/B/C; 22 focales. [Método y límites](docs/OFFLINE_VISUAL_CROSSING_TRIAL.md). Sin cambios de productor físico, TEST o progreso.
