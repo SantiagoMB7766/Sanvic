@@ -284,6 +284,51 @@ Sin cambios de detector, contrato, criterios, TEST/V4/M2 o contacto
 observado. Próximo: cotejar intrínsecos/orientación disponibles y
 referencias superiores/basales, conservando incertidumbre y abstención.
 
+## Nueva medición y evaluador de inclinación (17/12)
+
+El fundador vuelve a medir desde el suelo hasta la lente del móvil ya
+inclinado: 1000 mm, posible discrepancia estimada de 20–30 mm. Revisa
+la inclinación del cuerpo a ~20–23°, orientativa. Diámetro 80 mm, altura
+255 mm, marcas 200 mm, franja 135 mm y apoyo declarado se conservan.
+No convertir ±30 mm en cota certificada ni usar el ángulo para ajustar H.
+
+El módulo offline `sanvic/offline_camera_inclination.py` reutiliza la
+invariante S=h/sin(beta)=det(G)/(U²g) de la sección de pose, con beta
+el ángulo del cuerpo respecto al suelo si el eje es normal al móvil.
+Calcula S una sola vez por H y beta=asin(h/S); para un H fijo el
+intervalo de sensibilidad a altura es monótono. No hace afirmaciones
+sobre distorsión, intrínsecos reales o error del modelo. Rechaza
+homografías afines, singulares, handedness incompatible y alturas
+fuera de la rama descendente estricta. No tiene consumidor runtime.
+
+Comparación de marcas DEV archivadas, sin nueva decodificación ni
+ajuste al ángulo declarado. H original de cuatro esquinas frente a
+DLT de todas las marcas visibles, con eliminación individual de
+cada marca (39 reajustes en las cuatro vistas correlacionadas).
+
+| Vista | beta esquinas h1000 | beta multipunto h1000 | Sensibilidad LOO y h970–1030 |
+| --- | ---: | ---: | ---: |
+| A | 16,428° | 16,635° | 16,012–17,637° |
+| B | 16,398° | 16,483° | 15,808–17,593° |
+| C | 16,350° | 16,544° | 15,924–17,521° |
+| Foto | 16,661° | 16,895° | 16,256–17,914° |
+
+Referencia operativa DEV redondeada: beta ~16,5° (eje ~73,5°),
+no pose física certificada ni valor para fijar parámetros de producción.
+La amplitud descriptiva ~15,8–17,9° incluye solo variantes probadas,
+no un intervalo de confianza ni incertidumbre de intrínsecos.
+Las H multipunto conservan la limitación del peor residuo previo.
+
+15 pruebas focales locales y compileall: 500 cámaras independientes,
+1500 comprobaciones con escalados de H, sensibilidad monótona y
+rechazos. Microbenchmark local de 10000 consultas de altura sobre H
+fija: 0,26457 s recalculando el modelo frente a 0,00336 s reutilizándolo
+(~79x, resultados idénticos). No rendimiento de vídeo ni Aorus,
+no RSS de proceso medido. Driver/informe con SHA-256 cotejados en Drive.
+Sin suite integral local; exigir CI exacta. T02 y TEST/V4/M2 intactos;
+faltan cotejo físico de calibración, tapa/base, apoyo observado y
+continuidad, y dependencias R3.
+
 ## Límites
 
 El arco visible puede ser un borde óptico elevado, reflejo o sombra.

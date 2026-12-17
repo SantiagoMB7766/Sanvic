@@ -121,6 +121,11 @@ resuelve la familia H sin bisección y verifica 1000 cámaras generadas.
 A h=1000 mm, H nominal ideal implica 73,57–73,65° de eje óptico;
 la discrepancia condicional con ~60° es ~13,6°, no inferir pose física. La tapa a 255 mm ofrece otra referencia geométrica
 condicional si su centro es observable y el eje vertical; no acredita apoyo.
+Nueva medición fundador: lente inclinada–suelo 1000 mm, posible ±30 mm
+orientativos; cuerpo ~20–23°. El [evaluador de inclinación](OFFLINE_BASAL_ARC.md#nueva-medición-y-evaluador-de-inclinación-1712)
+obtiene ~16,5° de cuerpo a h1000 con H nominal ideal; sensibilidad de
+39 reajustes y h970–1030 ~15,8–17,9°, descriptiva. Módulo offline sin
+consumidor, 15 focales, 500 cámaras/1500 escalados; no fijar pose real.
 Siguiente acción verificable: identificar el borde óptico y su altura,
 corroborar posición óptica y justificar cota de calibración en el dominio
 y cotejar observaciones de apoyo/continuidad sin usar declaraciones como

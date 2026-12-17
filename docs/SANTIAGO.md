@@ -1,11 +1,16 @@
 # Santiago · alcance y estado
 
-Corte documental del 16/12/2026 sobre main `7ed745c806f97d4f9b8f2ccd512e0005a57aa744`.
+Corte documental del 17/12/2026 sobre main `16155d3173b5dcec2bd99e4e2b85bcca2ffdb512`.
 La entrada de trabajo es [CONTINUAR.md](CONTINUAR.md); las reservas y decisiones
 actuales se consultan en [coordination/ai](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
 El registro [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json) conserva
 `santiago-mvp-v1`: F01–F05, C01–C02 y T01 integrados, 8/25 (32 %),
 17 criterios pendientes. TEST cerrado.
+
+El [diagnóstico de inclinación](OFFLINE_BASAL_ARC.md#nueva-medición-y-evaluador-de-inclinación-1712)
+reutiliza las marcas DEV: cuerpo ~16,5° a altura nominal 1000 mm,
+sensibilidad descriptiva ~15,8–17,9°. Evaluador offline sin activación;
+no acredita huella, apoyo, continuidad ni cota física. T02 pendiente.
 
 ## Objetivo del proyecto
 
