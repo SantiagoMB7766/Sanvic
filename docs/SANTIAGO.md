@@ -1,5 +1,7 @@
 # Santiago · alcance y estado
 
+Soporte conjunto DEV de etiqueta y borde basal (#280). El giro vertical y el pivote fijo con inclinación son hipótesis distintas. Con posición axial libre, la proyección admite solapamiento en el punto medio. Sin acreditación física ni cambio de productor. Miguel acepta el alcance de diseño condicional en [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7821629434). El ensayo de giro recorre cada cadena en O(n) con memoria auxiliar constante.
+
 Corte documental del 17/12/2026 sobre main `78aa6b96482a2c29be817dbaa5f2a3085102ddcb`.
 La entrada de trabajo es [CONTINUAR.md](CONTINUAR.md); las reservas y decisiones
 actuales se consultan en [coordination/ai](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
