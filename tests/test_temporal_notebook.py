@@ -29,7 +29,7 @@ def test_temporal_evaluation_notebook():
 def test_paired_temporal_notebook():
     import pytest
 
-    lab = execute_notebook("02_paired_temporal.ipynb", 3)
+    lab = execute_notebook("02_paired_temporal.ipynb", 6)
     expected = {"velocity": (3, 0, 1), "head": (2, 1, 2), "agreement": (2, 0, 2)}
     assert lab["head"].size == 5763
     for mode, counts in expected.items():
@@ -46,3 +46,35 @@ def test_paired_temporal_notebook():
         with pytest.raises(ValueError, match="unordered"):
             run("bad", rows[:2] + rows[1:], mode)
     assert not run("uncertain", rows, "velocity", epsilon=.1)[1]
+
+    for mode in expected:
+        total, groups = lab["reports"][mode]
+        fraction = .75 if mode == "velocity" else .5
+        assert lab["latency"](total, 250000000) == (210000000, None, fraction)
+        assert lab["latency"](total, 209999999)[2] == 0
+        assert lab["latency"](groups["c"], 250000000)[2] is None
+        if mode == "head":
+            assert lab["sweep"][mode, .026] is total
+        else:
+            assert 0 < lab["sweep"][mode, .024].observed_ns < total.observed_ns
+            assert lab["sweep"][mode, .026].observed_ns == 0
+            assert lab["sweep"][mode, .026].counts.fn == 4
+
+    for result in lab["comparisons"].values():
+        assert result["delta"]["recall"] == -.25
+        assert result["leave_one_group_out"]["a"]["recall"] == 0
+        stats = result["bootstrap"]["metrics"]["recall"]
+        assert stats["defined"] + stats["undefined"] == 1000
+        assert stats["undefined"] > 0 and stats["percentile_95"] is None
+    with pytest.raises(ValueError, match="unpaired"):
+        lab["paired"](groups, {"a": groups["a"]})
+
+    check = lab["excludes_contact"]
+    bands = lab["bands"]
+    assert check(*bands, 100000000, 17999)
+    assert not check(*bands, 100000000, 18000)
+    assert not check((-1, 0), (-1, 0), 1, 0)
+    with pytest.raises(ValueError, match="incompatible"):
+        check(*bands, 1, 0)
+    with pytest.raises(ValueError, match="invalid"):
+        check(*bands, True, 12)
