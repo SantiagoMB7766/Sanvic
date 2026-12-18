@@ -1,5 +1,9 @@
 # Historial
 
+## 18/12/2026 — Incertidumbre dimensional de silueta virtual
+
+- Relajación racional de dimensiones y error de extremos, con intersección afín compartida y pruebas de monotonía y paridad. [1200 poses y límites](docs/OFFLINE_VIRTUAL_LAB.md#incertidumbre-dimensional-y-de-extremos). Sin nuevas dependencias, activación física ni cambios de criterio.
+
 ## 18/12/2026 — Cotas virtuales de silueta
 
 - Intersección exacta de intervalos de profundidad y restricciones lineales laterales, con envolvente completa de la base y abstención en tangencia. [Hipótesis y rejilla de 720 poses](docs/OFFLINE_VIRTUAL_LAB.md#cotas-racionales-condicionadas-de-un-cuboide-vertical). Sin activación física ni criterios nuevos.

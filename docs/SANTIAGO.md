@@ -1,5 +1,9 @@
 # Santiago · alcance y estado
 
+## Incertidumbre de dimensiones (18/12)
+
+[Ensayo racional](OFFLINE_VIRTUAL_LAB.md#incertidumbre-dimensional-y-de-extremos): 1200 cuboides, envolventes conservadoras y monotonía bajo aumento de cotas; 1177/1200 y 1200/1200 ambiguos en los dos perfiles de incertidumbre. No acreditar calibración, postura ni continuidad desde la caja; no cambia T01/T02. TEST cerrado, 8/25.
+
 ## Cotas exteriores de silueta virtual (18/12)
 
 [Rejilla exacta](OFFLINE_VIRTUAL_LAB.md#cotas-racionales-condicionadas-de-un-cuboide-vertical): 720 poses, 679 decisiones condicionadas compatibles con referencia y 41 ambiguas. Las dimensiones independientes permiten separar una pareja de imágenes idénticas bajo modelo ideal; falta acreditar las hipótesis en escena real. No prueba continuidad ni cambia T01/T02. TEST cerrado, 8/25.

@@ -144,3 +144,49 @@ Cinco pasadas locales exploratorias previas a añadir validación estructural
 a UprightSupport: mediana 52,13 ms CPU por 720 consultas de caja ya extraída;
 no es un benchmark de inferencia ni una mejora comparativa del motor.
 Sin TEST/V4/M2, pesos, inferencia real ni nuevo criterio.
+
+## Incertidumbre dimensional y de extremos
+
+Extensión conservadora de #391: `upright_box_interval_support` recibe
+intervalos racionales externos independientes de ancho, alto y profundidad,
+y error absoluto de cada extremo en píxeles (incluida cuantización).
+Se conserva cámara ideal fija, base y=0, cuboide vertical alineado y
+silueta completa sin recorte. No se estiman esas hipótesis desde una caja.
+
+Con profundidad cercana N=Z-D/2, q=90-v y error e<q, necesariamente
+f H_min/(q+e) <= N <= f H_max/(q-e). Los cocientes de extremos
+horizontales, a_l..a_u y b_l..b_u, acotan X entre las dos rectas
+inferiores a_l(N+D_min)+W_min/2 y b_l N-W_max/2 y las superiores
+a_u(N+D_max)+W_max/2 y b_u N-W_min/2. Se comparten con #391 la
+intersección de las cuatro restricciones y la evaluación de extremos
+de pendientes positivas. Para la base se intersectan las cotas del
+centro ampliadas por W_max/2 con a_l(N_min+D_min) y b_u N_max.
+Todas las operaciones son racionales. No se requiere optimizador,
+muestreo de dimensiones, ni dependencias nuevas.
+
+La relajación de dimensiones compartidas puede admitir estados espurios;
+no acredita existencia de un estado conjunto, orientación, calibración
+ni continuidad. Una entrada incompatible o fuera de dominio devuelve
+None, no negativo físico. Dentro del dominio, ampliar los intervalos
+dimensionales o de error no reduce la envolvente; al salir del dominio
+se pierde soporte. Con dimensiones puntuales y error 1/2 px coincide
+con #391.
+
+17 focales locales, compileall correcto. Semilla 392: 1200 cuboides con
+dimensiones independientes y extremos redondeados más desplazamiento
+entero de hasta 1 px, referencia calculada sin el renderizador.
+1200/1200 centros y base contenidos, monotonía de las cuatro cotas al
+pasar de +/-10% y 1,5 px a +/-20% y 2 px. En el primer perfil, 23
+fuera de profundidad y 1177 ambiguos; en el segundo, 1200 ambiguos.
+La pareja de escala conserva lados de la traslación con dimensiones
++/-1% y 1/2 px; con intervalos que admiten ambas escalas, ambos extremos
+son ambiguos. La baja cobertura es un límite del perfil, no se ajusta
+para reducir abstenciones ni equivale a T01/T02.
+
+Cotejo local separado: 1200/1200 salidas puntuales idénticas a #391
+y a la variante con intervalos degenerados. Siete pasadas de CPU
+alternando orden sobre las mismas 1200 cajas precalculadas: medianas
+193,70 ms (#391), 175,53 ms (ruta puntual refactorizada), 231,84 ms
+(intervalos); dispersión considerable, no se afirma mejora estable
+ni rendimiento de inferencia. Sin TEST/V4/M2, datos privados, inferencia
+real o criterios nuevos.
