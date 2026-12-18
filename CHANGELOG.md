@@ -1,5 +1,9 @@
 # Historial
 
+## 18/12/2026 — C04, cotejo poscierre en laboratorio
+
+- [DEC-M-C04-POS r1](docs/C04_POSTSEAL.md): reproducción separada en memoria de compromisos Y16 de distinta selección con vectores fabricados. Sin emisión, exportación ni activación.
+
 ## 17/12/2026 — Diagnóstico C04
 
 - [Cotejo local Y16](docs/C04_QUALITY.md) de selección, hojas, cajas y soporte por grupo. Separa cambios literales de emparejamientos geométricos. El autocontrol conserva su procedencia DEV; C04 sigue pendiente.
