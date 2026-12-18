@@ -151,6 +151,26 @@ class UprightSupport:
             raise ValueError("Base support must enclose center at positive depth")
 
 
+def _line_support(lower, upper, lo: Q, hi: Q) -> tuple[Q, Q, Q, Q] | None:
+    """Intersect positive-slope lower and upper affine envelopes."""
+    # Each lower x bound must be <= each upper x bound. Their intersection
+    # is exactly an interval of depth; all line slopes are positive.
+    for a, b in lower:
+        for c, d in upper:
+            slope, offset = a - c, d - b
+            if slope > 0:
+                hi = min(hi, offset / slope)
+            elif slope < 0:
+                lo = max(lo, offset / slope)
+            elif offset < 0:
+                return None
+    if lo > hi:
+        return None
+    xlo = max(a * lo + b for a, b in lower)
+    xhi = min(a * hi + b for a, b in upper)
+    return xlo, xhi, lo, hi
+
+
 def upright_box_support(box: tuple[int, int, int, int], dimensions: Point) -> UprightSupport | None:
     """Conditioned exact support from a complete, rounded silhouette bounding box.
 
@@ -181,22 +201,59 @@ def upright_box_support(box: tuple[int, int, int, int], dimensions: Point) -> Up
         return (a, hx + a * hz), (b, -hx - b * hz)
 
     lower, upper = lines(-half), lines(half)
-    # Each lower x bound must be <= each upper x bound. Their intersection
-    # is exactly an interval of depth; all line slopes are positive.
-    for a, b in lower:
-        for c, d in upper:
-            slope, offset = a - c, d - b
-            if slope > 0:
-                hi = min(hi, offset / slope)
-            elif slope < 0:
-                lo = max(lo, offset / slope)
-            elif offset < 0:
-                return None
-    if lo > hi:
+    bounds = _line_support(lower, upper, lo, hi)
+    if bounds is None:
         return None
-    xlo = max(a * lo + b for a, b in lower)
-    xhi = min(a * hi + b for a, b in upper)
+    xlo, xhi, lo, hi = bounds
     return UprightSupport((xlo, xhi), (lo, hi), (xlo - hx, xhi + hx), (lo - hz, hi + hz))
+
+
+def upright_box_interval_support(
+    box: tuple[int, int, int, int],
+    dimensions: tuple[tuple[Q, Q], tuple[Q, Q], tuple[Q, Q]],
+    *, pixel_error: Q = Q(1, 2),
+) -> UprightSupport | None:
+    """Outer relaxation for independently bounded dimensions and pixel extrema.
+
+    Same camera and upright/aligned/full-silhouette hypotheses as the point
+    version. Error includes quantization. Bounds must be supplied externally;
+    None means unsupported or inconsistent, not a physical negative. This
+    relaxation need not be tight or prove a feasible joint state.
+    """
+    if (type(box) is not tuple or len(box) != 4 or any(type(v) is not int for v in box)
+            or type(dimensions) is not tuple or len(dimensions) != 3
+            or any(type(b) is not tuple or len(b) != 2
+                   or any(not isinstance(v, Q) for v in b) or not 0 < b[0] <= b[1]
+                   for b in dimensions)
+            or not isinstance(pixel_error, Q) or pixel_error < 0):
+        raise ValueError("Expected integer box and rational external intervals/error")
+    left, top, right, bottom = box
+    e = pixel_error
+    if not (80 < left - e <= right + e < 159 and left <= right
+            and 0 < top - e and top + e < 90 and top < bottom < 127
+            and abs(bottom - 90) <= e):
+        return None
+    (wlo, whi), (hlo, hhi), (dlo, dhi) = dimensions
+    xlo_half, xhi_half = wlo / 2, whi / 2
+    f = Q(160)
+    q = 90 - top
+    # Near face depth N = Z - D/2; far face depth is N + D.
+    lo, hi = f * hlo / (q + e), f * hhi / (q - e)
+    al, au = (left - 80 - e) / f, (left - 80 + e) / f
+    bl, bu = (right - 80 - e) / f, (right - 80 + e) / f
+    lower = ((al, xlo_half + al * dlo), (bl, -xhi_half))
+    upper = ((au, xhi_half + au * dhi), (bu, -xlo_half))
+    # Relax shared dimensions independently in each line. All slopes are
+    # positive; each lower/upper pair restricts the same near-depth interval.
+    bounds = _line_support(lower, upper, lo, hi)
+    if bounds is None:
+        return None
+    xlo, xhi, lo, hi = bounds
+    # The observed left/right ratios also bound the full lateral extent
+    # directly, so intersect these bounds with the center-plus-width envelope.
+    base_x = (max(xlo - xhi_half, al * (lo + dlo)), min(xhi + xhi_half, bu * hi))
+    return UprightSupport((xlo, xhi), (lo + dlo / 2, hi + dhi / 2),
+                          base_x, (lo, hi + dhi))
 
 
 def upright_support_side(support: UprightSupport) -> str:

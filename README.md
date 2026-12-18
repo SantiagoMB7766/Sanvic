@@ -12,6 +12,8 @@ comandos de reanudación. [AGENTS.md](AGENTS.md) y las dos
 
 ## Estado actual — 18 de diciembre de 2026
 
+La [relajación dimensional](docs/OFFLINE_VIRTUAL_LAB.md#incertidumbre-dimensional-y-de-extremos) conserva cotas de toda la base cuando dimensiones y extremos tienen incertidumbre externa. 1200 poses generadas; la abstención aumenta con el margen. Sin activación física ni nuevo criterio.
+
 El [cálculo virtual de cotas](docs/OFFLINE_VIRTUAL_LAB.md#cotas-racionales-condicionadas-de-un-cuboide-vertical) resuelve intervalos racionales de toda la base para una caja ideal con dimensiones y cámara conocidas. 720 poses generadas contienen la verdad; no acredita esas hipótesis en vídeo real ni modifica T02.
 
 El [replay virtual DEV](docs/OFFLINE_VIRTUAL_LAB.md#replay-ffv1-mediante-el-importador-y-notebook-02) integra el generador con FFV1, importador y notebook 02. Once clips, siete grupos, comparación de tres reglas diagnósticas con entradas indistinguibles y pérdida explícita; sin entrenamiento, inferencia real ni certificación física.
