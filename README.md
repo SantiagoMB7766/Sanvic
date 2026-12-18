@@ -16,10 +16,10 @@ El registro [santiago-mvp-v1](docs/SANTIAGO_PROGRESS.json) de main acredita
 **8/25 criterios, 32 %**. Ese porcentaje mide criterios integrados, no precisión,
 plazo ni preparación comercial. TEST permanece cerrado.
 
-El [laboratorio temporal 02](notebooks/02_paired_temporal.ipynb) compara siete variantes de tres métodos sobre seis secuencias generadas. Para comparar resultados DEV, el [cotejo de manifiestos](docs/SANTIAGO.md#procedencia-y-reloj-de-dev) comprueba las fuentes declaradas y los tiempos antes de agrupar sesiones. Las pruebas se ejecutan sin vídeos ni pesos.
+El [laboratorio temporal 02](notebooks/02_paired_temporal.ipynb) compara siete variantes de tres métodos sobre seis secuencias generadas. Para comparar resultados DEV, el [cotejo de manifiestos](docs/SANTIAGO.md#procedencia-y-reloj-de-dev) comprueba las fuentes declaradas y los tiempos antes de agrupar sesiones. El [replay de DEV](docs/SANTIAGO.md#reproducción-causal-en-dev) reconstruye las decisiones a partir de las puntuaciones antes de cargar las referencias. Las pruebas usan datos generados y pesos de diagnóstico.
 
 ```bash
-python -m pytest -q tests/test_temporal_notebook.py tests/test_action_alignment.py tests/test_action_dev_alignment.py tests/test_offline_action_evaluation.py
+python -m pytest -q tests/test_temporal_notebook.py tests/test_action_alignment.py tests/test_action_dev_alignment.py tests/test_offline_action_evaluation.py tests/test_offline_action_dino_evaluation.py
 ```
 
 El [análisis de pose](sanvic/offline_joint_support.py) sigue siendo condicional. La [evidencia pendiente de T02](docs/CONTINUAR.md) requiere revisión independiente.

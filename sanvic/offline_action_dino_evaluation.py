@@ -70,6 +70,14 @@ def replay_dino_clip(clip: dict, rows: list[dict]) -> DinoReplay:
             or any(type(clip[k]) is not str or re.fullmatch(r'[a-z0-9]{1,32}', clip[k]) is None
                    for k in ('clip', 'session', 'group'))):
         raise ValueError('Expected blind test clip')
+    observed, predicted, abstentions = _replay_rows(clip, rows)
+    return DinoReplay(clip['clip'], clip['group'], _ns(clip['duration']), observed, predicted, abstentions)
+
+
+def _replay_rows(
+    clip: dict, rows: list[dict],
+) -> tuple[tuple[Interval, ...], tuple[PredictedAction, ...], int]:
+    """Internal causal calculation after admission. No split conversion or reference labels."""
     duration = _ns(clip['duration'])
     frames = clip['frames']
     if (type(frames) is not list or not 1 <= len(frames) <= 256 or type(rows) is not list
@@ -153,4 +161,4 @@ def replay_dino_clip(clip: dict, rows: list[dict]) -> DinoReplay:
         block += 1
         _same(row, expected)
     _same(rows[-1], {'eof': collect(gate.finish())})
-    return DinoReplay(clip['clip'], clip['group'], duration, tuple(observed), tuple(predicted), abstentions)
+    return tuple(observed), tuple(predicted), abstentions
