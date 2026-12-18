@@ -107,3 +107,40 @@ No se usa para inferir T01. Las dos parejas ambiguas implican que una
 regla determinista binaria que solo recibe sus observaciones debe errar
 al menos una vez por pareja si no se abstiene. No son ensayos independientes
 ni estimaciones poblacionales. No modificar criterio ni abrir TEST/V4/M2.
+
+## Cotas racionales condicionadas de un cuboide vertical
+
+Modelo ideal del generador, no modelo físico acreditado para A/B/C. Se conocen
+externamente cámara fija (f=160, principal 80/90), cuboide alineado y vertical
+con base y=0, dimensiones exactas, silueta completa sin recorte ni oclusión y
+error de redondeo de extremos de hasta medio píxel. Todo el objeto está a
+profundidad positiva y a la derecha del eje óptico. La caja visible no
+certifica esas hipótesis: si no se conocen, no procede usar la función.
+
+Con semianchos h_x, h_z, altura H y centro (X,Z), las razones de los extremos
+horizontales son (X-h_x)/(Z+h_z) y (X+h_x)/(Z-h_z).
+El extremo superior cumple 90-v = f H/(Z-h_z). Su intervalo de medio píxel
+acota Z. Las dos restricciones horizontales producen dos rectas inferiores
+y dos superiores para X. Cada inferior <= cada superior restringe Z mediante
+una desigualdad lineal. Como las pendientes son positivas, los extremos de X
+se calculan en los extremos factibles de Z. No hay búsqueda iterativa ni
+muestreo de pose. Todas las operaciones son racionales exactas; las envolventes
+de la base añaden los semianchos completos, no sustituyen el objeto por un punto.
+
+Prueba focal: 14/14 locales (incluidas las 11 existentes). Rejilla de 720 poses
+(16 x 15 x 3), todas las posiciones y vértices basales reales contenidos en
+las cotas. 640 fuera de profundidad, 21 derecha, 18 izquierda, 41 ambiguos;
+679/679 declaraciones condicionadas compatibles con la referencia.
+Muestra construida, no intervalo poblacional ni rendimiento del producto.
+En la pareja de escala con BGR idénticos, las dimensiones independientes
+distinguen la traslación (izquierda, ambiguo, derecha) de la escala reducida
+(fuera de profundidad en los tres instantes). Si se desconoce la dimensión
+no se puede elegir entre las dos soluciones. La igualdad con la frontera
+no certifica lado; una caja incompatible devuelve None. No acredita
+continuidad, velocidad, identidad, orientación o calibración real.
+
+Reproducir: `python -m pytest -q tests/test_offline_virtual_lab.py`.
+Cinco pasadas locales exploratorias previas a añadir validación estructural
+a UprightSupport: mediana 52,13 ms CPU por 720 consultas de caja ya extraída;
+no es un benchmark de inferencia ni una mejora comparativa del motor.
+Sin TEST/V4/M2, pesos, inferencia real ni nuevo criterio.

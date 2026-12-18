@@ -1,5 +1,9 @@
 # Santiago · alcance y estado
 
+## Cotas exteriores de silueta virtual (18/12)
+
+[Rejilla exacta](OFFLINE_VIRTUAL_LAB.md#cotas-racionales-condicionadas-de-un-cuboide-vertical): 720 poses, 679 decisiones condicionadas compatibles con referencia y 41 ambiguas. Las dimensiones independientes permiten separar una pareja de imágenes idénticas bajo modelo ideal; falta acreditar las hipótesis en escena real. No prueba continuidad ni cambia T01/T02. TEST cerrado, 8/25.
+
 ## Replay virtual desde BGR (18/12)
 
 [Ensayo reproducible](OFFLINE_VIRTUAL_LAB.md#replay-ffv1-mediante-el-importador-y-notebook-02): 103 cuadros FFV1, 102 BGR admitidos, 11 clips y siete grupos. El reloj declarado, las firmas de imagen y la igualdad de decisiones se verifican antes de la referencia generada. Comparación ingenua de silueta muestra errores de escala, inclinación, cámara y submuestreo; no es una métrica poblacional ni T01. Sin cambios de progreso, TEST/V4/M2 o productor.

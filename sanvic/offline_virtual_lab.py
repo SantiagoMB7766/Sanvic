@@ -129,3 +129,85 @@ def fixtures() -> tuple[Scene, ...]:
         Scene("camera_motion", "camera", camera_vx=Q(-4, 5)),
         Scene("partial", "partial", vx=Q(2, 5)),
     )
+
+
+@dataclass(frozen=True)
+class UprightSupport:
+    """Outer intervals of an ideal, aligned cuboid in the fixture camera."""
+
+    center_x: tuple[Q, Q]
+    center_depth: tuple[Q, Q]
+    base_x: tuple[Q, Q]
+    base_depth: tuple[Q, Q]
+
+    def __post_init__(self) -> None:
+        for bounds in (self.center_x, self.center_depth, self.base_x, self.base_depth):
+            if (type(bounds) is not tuple or len(bounds) != 2
+                    or any(not isinstance(v, Q) for v in bounds) or bounds[0] > bounds[1]):
+                raise ValueError("Invalid rational support interval")
+        if not (self.base_x[0] <= self.center_x[0] <= self.center_x[1] <= self.base_x[1]
+                and 0 < self.base_depth[0] <= self.center_depth[0]
+                <= self.center_depth[1] <= self.base_depth[1]):
+            raise ValueError("Base support must enclose center at positive depth")
+
+
+def upright_box_support(box: tuple[int, int, int, int], dimensions: Point) -> UprightSupport | None:
+    """Conditioned exact support from a complete, rounded silhouette bounding box.
+
+    Camera is the fixed ideal fixture camera. All vertices must be in front,
+    on the positive-x side, and unclipped. Base is y=0, edges aligned with
+    world axes, dimensions independently known. Every projected extremum
+    must be rounded within 1/2 px; these are external hypotheses, not facts
+    inferred from a green mask. Empty/unsupported input returns None; a
+    feasible interval does not establish those hypotheses or continuity.
+    """
+    if (type(box) is not tuple or len(box) != 4 or any(type(v) is not int for v in box)
+            or type(dimensions) is not tuple or len(dimensions) != 3
+            or any(not isinstance(v, Q) or v <= 0 for v in dimensions)):
+        raise ValueError("Expected integer box and positive rational dimensions")
+    left, top, right, bottom = box
+    if not (80 < left <= right < 159 and 0 < top < bottom == 90):
+        return None
+    width, height, depth = dimensions
+    hx, hz = width / 2, depth / 2
+    half = Q(1, 2)
+    f = Q(160)
+    q = 90 - top
+    lo = hz + f * height / (q + half)
+    hi = hz + f * height / (q - half)
+
+    def lines(error: Q) -> tuple[tuple[Q, Q], tuple[Q, Q]]:
+        a, b = (left - 80 + error) / f, (right - 80 + error) / f
+        return (a, hx + a * hz), (b, -hx - b * hz)
+
+    lower, upper = lines(-half), lines(half)
+    # Each lower x bound must be <= each upper x bound. Their intersection
+    # is exactly an interval of depth; all line slopes are positive.
+    for a, b in lower:
+        for c, d in upper:
+            slope, offset = a - c, d - b
+            if slope > 0:
+                hi = min(hi, offset / slope)
+            elif slope < 0:
+                lo = max(lo, offset / slope)
+            elif offset < 0:
+                return None
+    if lo > hi:
+        return None
+    xlo = max(a * lo + b for a, b in lower)
+    xhi = min(a * hi + b for a, b in upper)
+    return UprightSupport((xlo, xhi), (lo, hi), (xlo - hx, xhi + hx), (lo - hz, hi + hz))
+
+
+def upright_support_side(support: UprightSupport) -> str:
+    """Certify only strict sides of the finite fixture gate; otherwise ambiguous."""
+    near, far = support.base_depth
+    lo, hi = GATE_DEPTH
+    if far < lo or near > hi:
+        return "outside_depth"
+    if lo <= near <= far <= hi:
+        if support.base_x[1] < GATE_X:
+            return "left"
+        if support.base_x[0] > GATE_X:
+            return "right"
+    return "ambiguous"

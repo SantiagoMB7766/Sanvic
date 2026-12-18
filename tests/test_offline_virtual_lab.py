@@ -61,3 +61,70 @@ def test_other_conditions_and_stream():
 def test_reject_invalid_times(times):
     with pytest.raises(ValueError):
         list(observations(SCENES["still"], times))
+
+
+def _silhouette_box(scene, t):
+    image = render(scene, t)
+    ys, xs = np.nonzero(np.all(image == (0, 220, 0), axis=2))
+    return int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
+
+
+def test_upright_bounds_distinguish_scale_only_with_independent_dimensions():
+    from sanvic.offline_virtual_lab import upright_box_support, upright_support_side
+
+    a, b = SCENES["translation"], SCENES["scaled_no_gate"]
+    for t, side in ((Q(0), "left"), (Q(1, 2), "ambiguous"), (Q(1), "right")):
+        box = _silhouette_box(a, t)
+        assert box == _silhouette_box(b, t)
+        first = upright_box_support(box, truth_at(a, t).dimensions)
+        second = upright_box_support(box, truth_at(b, t).dimensions)
+        assert first is not None and second is not None
+        assert upright_support_side(first) == side
+        assert upright_support_side(second) == "outside_depth"
+        assert all(v / 2 == w for p, q in zip((first.center_x, first.center_depth),
+                                              (second.center_x, second.center_depth))
+                   for v, w in zip(p, q))
+
+
+def test_upright_bounds_cover_generated_world_states():
+    from sanvic.offline_virtual_lab import Scene, upright_box_support, upright_support_side
+
+    for x in (Q(i, 10) for i in range(3, 19)):
+        for z in (Q(i, 2) for i in range(10, 25)):
+            for scale in (Q(1, 2), Q(1), Q(2)):
+                scene = Scene("grid", "grid", x=x, depth=z, scale=scale)
+                truth = truth_at(scene, Q(0))
+                support = upright_box_support(_silhouette_box(scene, Q(0)), truth.dimensions)
+                assert support is not None
+                for value, interval in ((truth.position[0], support.center_x),
+                                        (truth.position[2], support.center_depth)):
+                    assert interval[0] <= value <= interval[1]
+                for bx, _, bz in truth.base:
+                    assert support.base_x[0] <= bx <= support.base_x[1]
+                    assert support.base_depth[0] <= bz <= support.base_depth[1]
+                side = upright_support_side(support)
+                if side != "ambiguous":
+                    assert side == base_side(truth)
+
+
+def test_upright_bounds_reject_unsupported_inconsistent_and_tangent():
+    from sanvic.offline_virtual_lab import UprightSupport, upright_box_support, upright_support_side
+
+    dimensions = (Q(1, 5), Q(2), Q(1, 5))
+    for box in ((80, 50, 95, 90), (90, 0, 95, 90), (90, 50, 159, 90),
+                (90, 50, 95, 91), (90, 90, 95, 90), (90, 50, 150, 90)):
+        assert upright_box_support(box, dimensions) is None
+    with pytest.raises(ValueError):
+        upright_box_support((90, 50, 95, 90), (Q(0), Q(2), Q(1, 5)))
+    with pytest.raises(ValueError):
+        upright_box_support((90, 50, 95, True), dimensions)
+    for base in ((Q(0), Q(1)), (Q(1), Q(2))):
+        support = UprightSupport((Q(1), Q(1)), (Q(8), Q(8)), base, (Q(7), Q(9)))
+        assert upright_support_side(support) == "ambiguous"
+
+    with pytest.raises(ValueError):
+        UprightSupport((Q(1), Q(0)), (Q(8), Q(8)), (Q(0), Q(2)), (Q(7), Q(9)))
+    with pytest.raises(ValueError):
+        UprightSupport((Q(1), Q(1)), (Q(8), Q(8)), (Q(0), Q(2)), (Q(-1), Q(9)))
+    with pytest.raises(ValueError):
+        UprightSupport((Q(1), Q(2)), (Q(8), Q(8)), (Q(0), Q(1)), (Q(7), Q(9)))
