@@ -208,18 +208,11 @@ def upright_box_support(box: tuple[int, int, int, int], dimensions: Point) -> Up
     return UprightSupport((xlo, xhi), (lo, hi), (xlo - hx, xhi + hx), (lo - hz, hi + hz))
 
 
-def upright_box_interval_support(
+def _upright_interval_geometry(
     box: tuple[int, int, int, int],
     dimensions: tuple[tuple[Q, Q], tuple[Q, Q], tuple[Q, Q]],
-    *, pixel_error: Q = Q(1, 2),
-) -> UprightSupport | None:
-    """Outer relaxation for independently bounded dimensions and pixel extrema.
-
-    Same camera and upright/aligned/full-silhouette hypotheses as the point
-    version. Error includes quantization. Bounds must be supplied externally;
-    None means unsupported or inconsistent, not a physical negative. This
-    relaxation need not be tight or prove a feasible joint state.
-    """
+    pixel_error: Q,
+) -> tuple[Q, Q, Q, Q, Q, Q] | None:
     if (type(box) is not tuple or len(box) != 4 or any(type(v) is not int for v in box)
             or type(dimensions) is not tuple or len(dimensions) != 3
             or any(type(b) is not tuple or len(b) != 2
@@ -233,14 +226,33 @@ def upright_box_interval_support(
             and 0 < top - e and top + e < 90 and top < bottom < 127
             and abs(bottom - 90) <= e):
         return None
-    (wlo, whi), (hlo, hhi), (dlo, dhi) = dimensions
-    xlo_half, xhi_half = wlo / 2, whi / 2
+    _, (hlo, hhi), _ = dimensions
     f = Q(160)
     q = 90 - top
-    # Near face depth N = Z - D/2; far face depth is N + D.
     lo, hi = f * hlo / (q + e), f * hhi / (q - e)
     al, au = (left - 80 - e) / f, (left - 80 + e) / f
     bl, bu = (right - 80 - e) / f, (right - 80 + e) / f
+    return lo, hi, al, au, bl, bu
+
+
+def upright_box_interval_support(
+    box: tuple[int, int, int, int],
+    dimensions: tuple[tuple[Q, Q], tuple[Q, Q], tuple[Q, Q]],
+    *, pixel_error: Q = Q(1, 2),
+) -> UprightSupport | None:
+    """Outer relaxation for independently bounded dimensions and pixel extrema.
+
+    Same camera and upright/aligned/full-silhouette hypotheses as the point
+    version. Error includes quantization. Bounds must be supplied externally;
+    None means unsupported or inconsistent, not a physical negative. This
+    relaxation need not be tight or prove a feasible joint state.
+    """
+    geometry = _upright_interval_geometry(box, dimensions, pixel_error)
+    if geometry is None:
+        return None
+    lo, hi, al, au, bl, bu = geometry
+    (wlo, whi), _, (dlo, dhi) = dimensions
+    xlo_half, xhi_half = wlo / 2, whi / 2
     lower = ((al, xlo_half + al * dlo), (bl, -xhi_half))
     upper = ((au, xhi_half + au * dhi), (bu, -xlo_half))
     # Relax shared dimensions independently in each line. All slopes are
@@ -254,6 +266,42 @@ def upright_box_interval_support(
     base_x = (max(xlo - xhi_half, al * (lo + dlo)), min(xhi + xhi_half, bu * hi))
     return UprightSupport((xlo, xhi), (lo + dlo / 2, hi + dhi / 2),
                           base_x, (lo, hi + dhi))
+
+
+def upright_box_coupled_support(
+    box: tuple[int, int, int, int],
+    dimensions: tuple[tuple[Q, Q], tuple[Q, Q], tuple[Q, Q]],
+    *, pixel_error: Q = Q(1, 2),
+) -> UprightSupport | None:
+    """Tight coordinate bounds for the same ideal domain as the relaxation.
+
+    Use near/far depths N,F and lateral edges L,R. The projected extrema
+    constrain L/F and R/N, while F-N and R-L share dimension intervals.
+    Exact positive-slope envelopes eliminate L,R and then F. These are
+    coordinate extrema, not a Cartesian product of feasible physical poses.
+    The external upright/aligned, camera and complete-silhouette hypotheses
+    are not established by this calculation.
+    """
+    geometry = _upright_interval_geometry(box, dimensions, pixel_error)
+    if geometry is None:
+        return None
+    lo, hi, al, au, bl, bu = geometry
+    (wlo, whi), _, (dlo, dhi) = dimensions
+    # Feasibility of R-L in [wlo,whi] is equivalent to the two cross
+    # inequalities bl*N-au*F <= whi and bu*N-al*F >= wlo.
+    lower = ((Q(1), dlo), (bl / au, -whi / au))
+    upper = ((Q(1), dhi), (bu / al, -wlo / al))
+    bounds = _line_support(lower, upper, lo, hi)
+    if bounds is None:
+        return None
+    flo, fhi, nlo, nhi = bounds
+    # All edge extrema are monotone in N,F. The componentwise depth
+    # extrema are jointly feasible, as are the paired lower/upper edges.
+    llo, rlo = max(al * flo, bl * nlo - whi), max(bl * nlo, al * flo + wlo)
+    lhi, rhi = min(au * fhi, bu * nhi - wlo), min(bu * nhi, au * fhi + whi)
+    return UprightSupport(((llo + rlo) / 2, (lhi + rhi) / 2),
+                          ((nlo + flo) / 2, (nhi + fhi) / 2),
+                          (llo, rhi), (nlo, fhi))
 
 
 def upright_support_side(support: UprightSupport) -> str:

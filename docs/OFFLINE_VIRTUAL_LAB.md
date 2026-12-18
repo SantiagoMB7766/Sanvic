@@ -190,3 +190,35 @@ alternando orden sobre las mismas 1200 cajas precalculadas: medianas
 (intervalos); dispersión considerable, no se afirma mejora estable
 ni rendimiento de inferencia. Sin TEST/V4/M2, datos privados, inferencia
 real o criterios nuevos.
+
+## Soporte exacto acoplado de dimensiones
+
+`upright_box_coupled_support` conserva el mismo dominio ideal de #392,
+sin adoptar sus hipótesis en A/B/C. Sean N,F las profundidades cercana y
+lejana, L,R los extremos laterales, y a_l,a_u,b_l,b_u los límites de los
+cocientes observados. Se requiere L en [a_l F,a_u F], R en [b_l N,b_u N],
+F−N en [D_min,D_max] y R−L en [W_min,W_max]. La altura elimina H
+mediante el mismo intervalo de N. La condición de existencia de L,R
+es exactamente b_l N−a_u F <= W_max y b_u N−a_l F >= W_min.
+Por tanto F queda entre max(N+D_min,(b_l N−W_max)/a_u) y
+min(N+D_max,(b_u N−W_min)/a_l). Las cuatro comparaciones de rectas
+restringen N; todas tienen pendiente positiva. Sus extremos de N y F
+son simultáneamente alcanzables. Para el mínimo lateral, L=min factible
+y R=min factible son conjuntamente alcanzables; análogamente para el
+máximo. Así se obtienen extremos exactos del centro y de la base,
+no una garantía de que cualquier combinación de coordenadas sea factible.
+Se comparte el parser de dominio con la relajación anterior, sin dependencias.
+
+Contraste local del núcleo racional aislado (Python, sin checkout completo):
+1200 poses generadas semilla 396, error 1,5 px y dimensiones ±10 %.
+1200/1200 verdades contenidas y 602 soportes estrictamente más estrechos;
+22 fuera de profundidad y 1178 ambiguos con ambos métodos. Cinco pasadas
+sobre cajas precalculadas: medianas CPU 62,59 ms (relajación) y 74,47 ms
+(acoplado). No es inferencia ni mejora de coste. Cotejo numérico independiente
+de 2000 objetivos lineales mediante SciPy/HiGHS (250 cajas, cinco variables),
+tolerancia absoluta 1e-8, sin divergencias; SciPy no se incorpora al proyecto.
+Rejilla exploratoria de 1152 cajas: 19 casos pasan de ambiguo a fuera de
+profundidad; ejemplo (102,40,104,90), profundidad máxima 2339/330 →
+9920/1419 m, estrictamente menor que 7. No seleccionar un perfil por resultado.
+Pruebas de repositorio preparadas, CI pendiente; no suite local integral,
+ni evidencia física nueva. T02 pendiente; no TEST/V4/M2.
