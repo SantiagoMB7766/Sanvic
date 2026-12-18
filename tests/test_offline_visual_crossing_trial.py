@@ -81,3 +81,27 @@ def test_incomplete_and_exact_large_pts():
 def test_invalid_inputs_fail(rows, params):
     with pytest.raises(ValueError):
         run(rows, **params)
+
+
+def test_many_transitions_consume_all_rows_without_candidate():
+    rows = [VisualSample(i, i * 10, 1, (2, 3) if i % 2 else (-3, -2))
+            for i in range(4096)]
+    result = run(rows)
+    assert (result.outcome, result.reason, result.bracket) == (
+        'abstain', 'ambiguous_or_multiple_crossings', None)
+    assert (result.samples, result.observed, result.ambiguous) == (4096, 4096, 0)
+    assert result.covered_ns == result.span_ns == 40950
+    rows[-1] = VisualSample(4095, 40950, 1, (3, 2))
+    with pytest.raises(ValueError, match='Reversed coordinate interval'):
+        run(rows)
+
+
+@pytest.mark.parametrize('bad', [{'uncertainty_mm': -1}, {'max_span_ns': True}, {'max_gap_ns': 0}])
+def test_reject_bad_parameters_before_reading_source(bad):
+    def source():
+        pytest.fail('Invalid parameters must not read the source')
+        yield
+    params = dict(boundary_mm=0, uncertainty_mm=0, max_gap_ns=10, max_span_ns=40,
+                  expected_samples=2, source_closed=True)
+    with pytest.raises(ValueError):
+        visual_crossing_trial(source(), **(params | bad))
