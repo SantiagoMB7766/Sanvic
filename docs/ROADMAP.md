@@ -1,8 +1,8 @@
 # Roadmap de Sanvic
 
-T02 · Distinguir giro e inclinación con el [soporte de pose](../sanvic/offline_joint_support.py). Pendientes el dominio físico y el cotejo R3 de la cadena material.
+T02 · [Cotejo bilateral #387](SANTIAGO.md#contraste-independiente-de-a101-y-a171): una marca no sustituye al objeto; faltan cotas externas e identidad continua. Laboratorio DEV [notebook 02](../notebooks/02_paired_temporal.ipynb) y [cotas virtuales](OFFLINE_VIRTUAL_LAB.md) ya integrados, no validación física. [Arnés de estabilidad](DETECTOR_SOAK.md) #393 integrado, campaña real pendiente.
 
-Corte del 17/12/2026. [CONTINUAR.md](CONTINUAR.md) contiene el estado operativo
+Corte del 18/12/2026. [CONTINUAR.md](CONTINUAR.md) contiene el estado operativo
 completo y la siguiente acción por frente. Las reservas actuales están en
 [coordination/ai](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
 El [registro santiago-mvp-v1](SANTIAGO_PROGRESS.json) acredita 8/25 (32 %).
@@ -12,8 +12,8 @@ El [registro santiago-mvp-v1](SANTIAGO_PROGRESS.json) acredita 8/25 (32 %).
 | Bloque | Acreditado | Condición siguiente |
 | --- | --- | --- |
 | Base matemática y herramientas | F01–F05, C01–C02 y T01 integrados | Mantener regresiones y contratos; no contar mantenimiento como criterio nuevo |
-| Corpus | MAN37 r2: 38 respuestas / 323 cajas enlazadas a medios | Miguel C03–C05: reserva final, representatividad, QA y auditoría |
-| Temporal / V4 | #365–#367 integradas; 614 PTS y 43 brackets condicionados, sin cruce físico acreditado. Candidato histórico y traza conservados | T02: cotejo R3 punto/huella y evidencia admisible bajo T01; sin medidas nuevas ni ajuste por resultado. #350 recotejo focal aprobado, composición #330 y custodia efectiva pendientes. T03–T04 después |
+| Corpus | MAN37 r2: 38 respuestas / 323 cajas enlazadas a medios | Miguel C03–C05: reserva final, representatividad, QA y auditoría; #372/#378 preparación sin integración ni adjudicación |
+| Temporal / V4 | #365–#367 integradas; 614 PTS y 43 brackets condicionados, sin cruce físico acreditado. Candidato histórico y traza conservados | T02: evidencia física admisible bajo T01 tras dictamen #387; sin medidas nuevas ni ajuste por resultado. #350 recotejo focal aprobado, composición #330/#371, sincronización y custodia efectiva pendientes. T03–T04 después |
 | Calidad de objetos | Evaluadores y comparadores disponibles | M01–M03 con corpus final, negativos, condiciones difíciles e incertidumbre agrupada |
 | Integración | Replays generados, revisión/persistencia y recuperación probados | I01–I02 sobre salida y productor físicos admisibles; cotejos R3 pendientes por PR |
 | Recursos | Optimizaciones aisladas y mediciones históricas identificadas | O01–O03 en mismo medio/host, coste integral y estabilidad del motor |
