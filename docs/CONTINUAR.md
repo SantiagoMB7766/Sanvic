@@ -1,5 +1,7 @@
 # Continuar Sanvic
 
+**18/12 · Estabilidad neuronal O03/R02.** [Arnés de repetición de adaptadores](DETECTOR_SOAK.md): bloques de entradas generadas, hashes y contadores de sesión, memoria nativa por bloque. No se cargan pesos en CI ordinario. La campaña prolongada con pesos y hosts objetivo sigue pendiente, igual que actualización/retirada del candidato final. No modificar autoridad ni criterio.
+
 **18/12 · Incertidumbre dimensional.** [Relajación racional](OFFLINE_VIRTUAL_LAB.md#incertidumbre-dimensional-y-de-extremos) con intervalos externos y error de extremos; 1200 poses, monotonía y paridad puntual. La cobertura cae al ampliar incertidumbre, sin forzar certezas. Siguiente: orientación/calibración externa y evaluación independiente de estabilidad/retirada O03/R02; no repetir vídeos reales ni abrir TEST/V4/M2.
 
 **18/12 · Cotas virtuales condicionadas.** [Intersección racional de restricciones de silueta](OFFLINE_VIRTUAL_LAB.md#cotas-racionales-condicionadas-de-un-cuboide-vertical). 720 poses generadas; con dimensiones, orientación, cámara ideal y silueta completa conocidas de forma independiente, cotas exteriores de toda la base. No inferir dichas condiciones de una caja ni extrapolar a A/B/C. Siguiente: relajar hipótesis con límites externos acreditados, y preparar O03/R02 sin saltar dependencias. TEST/V4/M2 cerrados.
