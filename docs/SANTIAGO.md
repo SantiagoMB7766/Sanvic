@@ -40,7 +40,11 @@ Pruebas reproducibles en [test_action_dev_alignment.py](../tests/test_action_dev
 
 La función elimina los objetivos de entrenamiento antes del cálculo causal. Reproduce los pasos de calentamiento, decisiones, interrupciones y cierre en los PTS originales. Solo tras verificar todos los clips llama a `load_references()`, que devuelve por sesión la pareja de intervalos revisados y referencias independientes. Una salida tardía corrupta impide esa llamada. El resultado conserva la sesión original aunque el identificador de clip sea distinto y puede pasarse a `evaluate_dev_actions`.
 
-La coherencia entre puntuaciones y decisiones no demuestra qué modelo produjo las puntuaciones. El siguiente contraste requiere vincular el registro de ejecución al modelo y a los fotogramas de origen mediante evidencia independiente. No hay validación de calidad real.
+Para recalcular, pasar juntos `head_path` y `weights` a `replay_dev_trials` en un proceso local aislado con las dependencias del laboratorio. El primero apunta a la cabeza DEV con el formato de exportación del productor, el segundo al checkpoint local de DINOv2. Situar los BGR junto a `clips.json`. Se cotejan SHA de la cabeza, perfil temporal, identidad del extractor, código del productor y manifiesto. El extractor verifica el checkpoint antes de cargarlo y configura un hilo. Con solo una ruta se rechaza la ejecución. Sin ambas se reproduce únicamente la lógica de decisión de #385.
+
+Se comparan las filas completas de `predict` sin tolerancia numérica. Una diferencia de entorno puede impedir reproducir el resultado. Cada aparición de una imagen vuelve a comprobar sus bytes. La caché local conserva hasta 16 vectores por SHA y dimensiones (48 KiB de datos float64) y se libera antes de solicitar referencias. Con diez imágenes generadas de dos contenidos se midieron dos extracciones. El ensayo usa un extractor de diagnóstico y también comprueba el rechazo de pesos inválidos con el lector real.
+
+Reproducir el resultado no autentica una ejecución histórica ni demuestra que el BGR corresponda al original. Siguen pendientes la custodia externa, la prueba con pesos autorizados reales y la evaluación independiente de calidad.
 
 ## Estado previo
 

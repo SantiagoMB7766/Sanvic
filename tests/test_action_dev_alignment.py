@@ -1,6 +1,7 @@
 """Generated metadata and diagnostic weights. No video or real permissions."""
 from copy import deepcopy
-from dataclasses import replace
+from dataclasses import asdict, replace
+from pathlib import Path
 from hashlib import sha256
 import json
 
@@ -9,6 +10,7 @@ import pytest
 
 from sanvic.offline_action_evaluation import ActionTrial, ReferenceAction
 from sanvic.temporal import Interval
+from tools import action_dev_alignment as dev
 from tools.action_dev_alignment import evaluate_dev_actions, replay_dev_trials
 from tools.action_dino_lab import predict
 from tools.action_dino_import import _plan
@@ -216,3 +218,122 @@ def test_wrong_pin_or_reference_scope(tmp_path):
         replay(tmp_path, runs, lambda: {"a": ((), ())})
     with pytest.raises(ValueError, match="lift/place"):
         replay(tmp_path, runs, lambda: {"sessiona": ((FULL,), (ReferenceAction(2, FULL),))})
+
+
+@pytest.fixture
+def pixel_run(tmp_path, monkeypatch):
+    row, clip, records = generated_run(tmp_path)
+    for i, frame in enumerate(clip["frames"]):
+        raw = bytes([int(i < 8)]) * (32 * 32 * 3)
+        frame["sha256"] = sha256(raw).hexdigest()
+        (tmp_path / (frame["sha256"] + ".bgr")).write_bytes(raw)
+    source, prepared = tmp_path / "input.json", tmp_path / "clips.json"
+    first, second = save(source, [row]), save(prepared, [clip])
+    calls = []
+    opened = []
+
+    class Diagnostic:
+        dimension = 384
+
+        def __init__(self, path, *, letterbox):
+            assert path == tmp_path / "weights" and letterbox
+
+        def extract(self, image):
+            calls.append(int(image[0, 0, 0]))
+            v = np.zeros(384)
+            v[0] = calls[-1]
+            return v
+
+    monkeypatch.setattr(dev.lab, "DinoV2Embedding", Diagnostic)
+    monkeypatch.setattr(dev, "_identity", lambda: {"model": "generated"})
+    monkeypatch.setattr(dev, "_set_opencv", lambda: None)
+    head = np.zeros((1921, 3))
+    head[0, 0], head[-1, 2] = 10, 4
+    meta = dict(head=head.tolist(), backbone=dev._identity(), manifest=second,
+                profile={k: str(v) if k.endswith("_ns") else v for k, v in asdict(dev.lab.PROFILE).items()},
+                code=sha256(Path(dev.lab.__file__).read_bytes()).hexdigest())
+
+    def references():
+        opened.append(True)
+        return {"sessiona": ((), ())}
+
+    def run(**overrides):
+        head_path, output = tmp_path / "head.json", tmp_path / "dev.json"
+        digest = save(head_path, meta)
+        receipt = save(output, dict(model=digest, predictions={"a": records}))
+        options = dict(source_sha=first, prepared_sha=second, predictions_sha=receipt, head_sha=digest,
+                       load_references=references, head_path=head_path, weights=tmp_path / "weights")
+        return replay_dev_trials(source, prepared, output, **(options | overrides))
+
+    return run, calls, opened, meta, records
+
+
+def test_recompute_reuses_vectors_without_skipping_timestamps(pixel_run):
+    run, calls, opened, _, _ = pixel_run
+    trial, = run()
+    assert calls == [1, 0] and opened == [True]
+    assert len(trial.observed) == 5 and len(trial.predicted) == 1
+    assert run() == (trial,)
+    assert calls == [1, 0, 1, 0]
+
+
+@pytest.mark.parametrize("damage", ["manifest", "backbone", "code", "profile", "boolean",
+                                    "infinite", "shape", "coefficient", "scores"])
+def test_recompute_rejects_resealed_changes_before_references(pixel_run, damage):
+    run, _, opened, meta, records = pixel_run
+    if damage in ("manifest", "backbone", "code", "profile"):
+        meta[damage] = "changed"
+    elif damage == "shape":
+        meta["head"].pop()
+    elif damage == "scores":
+        # Same label and gate decisions. Score-only replay cannot detect this.
+        records[4]["scores"] = [.98, .01, .01]
+    else:
+        meta["head"][0][0] = {"boolean": True, "infinite": float("inf"), "coefficient": 9.5}[damage]
+    with pytest.raises(ValueError):
+        run()
+    assert not opened
+
+
+def test_pixel_recheck_on_cache_hit(pixel_run, monkeypatch):
+    run, calls, opened, _, _ = pixel_run
+    original = dev.lab._pixels
+
+    def change_after_read(root, frame):
+        pixels = original(root, frame)
+        (root / (frame["sha256"] + ".bgr")).write_bytes(bytes(pixels.nbytes))
+        return pixels
+
+    monkeypatch.setattr(dev.lab, "_pixels", change_after_read)
+    with pytest.raises(ValueError, match="Frame mismatch"):
+        run()
+    assert calls == [1] and not opened
+
+
+def test_missing_recompute_input_never_falls_back(pixel_run):
+    run, _, opened, _, _ = pixel_run
+    for missing in ("weights", "head_path"):
+        with pytest.raises(ValueError, match="both"):
+            run(**{missing: None})
+    assert not opened
+
+
+def test_invalid_real_checkpoint_rejected_before_torch(pixel_run, tmp_path, monkeypatch):
+    from tools.dinov2_lab import DinoV2Embedding
+
+    run, _, opened, _, _ = pixel_run
+    monkeypatch.setattr(dev.lab, "DinoV2Embedding", DinoV2Embedding)
+    (tmp_path / "weights").write_bytes(b"not a checkpoint")
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        run()
+    assert not opened
+
+
+def test_changed_scores_can_preserve_all_decisions(pixel_run):
+    run, calls, opened, _, records = pixel_run
+    records[4]["scores"] = [.98, .01, .01]
+    trial, = run(head_path=None, weights=None)
+    assert len(trial.predicted) == 1 and not calls
+    with pytest.raises(ValueError, match="causal replay"):
+        run()
+    assert opened == [True]
