@@ -1,14 +1,16 @@
-"""Generated metadata only. No video, weights, or real permissions."""
+"""Generated metadata and diagnostic weights. No video or real permissions."""
 from copy import deepcopy
 from dataclasses import replace
 from hashlib import sha256
 import json
 
+import numpy as np
 import pytest
 
 from sanvic.offline_action_evaluation import ActionTrial, ReferenceAction
 from sanvic.temporal import Interval
-from tools.action_dev_alignment import evaluate_dev_actions
+from tools.action_dev_alignment import evaluate_dev_actions, replay_dev_trials
+from tools.action_dino_lab import predict
 from tools.action_dino_import import _plan
 
 START = 2**53 + 1
@@ -134,3 +136,83 @@ def test_reject_inconsistent_original_map(tmp_path):
     pts[2] = str(START + 21)
     with pytest.raises(ValueError, match="mapa PTS"):
         evaluate(tmp_path, [row], [clip], [trial])
+
+
+def generated_run(root, key="a"):
+    row, _, _ = example(root, key)
+    row["session"] = "session" + key
+    row["duration"] = str(START + 10 * 100_000_000)
+    row["frames"] = [
+        dict(index=i, pts=str(START + i * 100_000_000), target="idle",
+             edge="covered" if i else "start") for i in range(10)
+    ]
+    clip = _plan(row, root)[0]
+    for i, frame in enumerate(clip["frames"]):
+        frame["sha256"] = sha256(f"{key}{i}".encode()).hexdigest()
+    head = np.zeros((1921, 3))
+    head[0, 0] = 10
+    head[-1, 2] = 4
+
+    def feature(frame):
+        vector = np.zeros(384)
+        vector[0] = float(frame["index"] < 8)
+        return vector
+
+    return row, clip, predict(clip, feature, head)
+
+
+def replay(root, runs, callback, *, mutate=None, wrong_pin=False):
+    source, prepared, predictions = (root / f"{name}.json" for name in ("input", "clips", "dev"))
+    result = {"model": "f"*64, "predictions": {c["clip"]: records for _, c, records in runs}}
+    if mutate:
+        mutate(result)
+    digest = save(predictions, result)
+    return replay_dev_trials(
+        source, prepared, predictions,
+        source_sha=save(source, [r for r, _, _ in runs]),
+        prepared_sha=save(prepared, [c for _, c, _ in reversed(runs)]),
+        predictions_sha="0"*64 if wrong_pin else digest, head_sha="f"*64,
+        load_references=callback,
+    )
+
+
+def test_replay_preserves_session_and_never_uses_training_targets(tmp_path):
+    run = generated_run(tmp_path)
+    span = Interval(START + 400_000_000, START + 800_000_000)
+    full = Interval(START, START + 1_000_000_000)
+    refs = {"sessiona": ((full,), (ReferenceAction(0, span),))}
+    trial, = replay(tmp_path, [run], lambda: refs)
+    assert trial.session == "sessiona" and trial.group == "a"
+    assert trial.reference == refs["sessiona"][1]
+    assert len(trial.predicted) == 1 and trial.predicted[0].span == span
+    assert trial.predicted[0].confirmation_ns == START + 600_000_000
+    assert trial.observed[0].start_ns == span.start_ns
+    assert trial.observed[-1].end_ns == START + 900_000_000
+    assert evaluate(tmp_path, [run[0]], [run[1]], [trial])["one"][0].counts.tp == 1
+
+
+@pytest.mark.parametrize("damage", [
+    lambda e: e.update(model="0"*64),
+    lambda e: e["predictions"].pop("b"),
+    lambda e: e["predictions"].update(extra=[]),
+    lambda e: e["predictions"]["b"].pop(),
+    lambda e: e["predictions"]["b"][-1].update(eof={}),
+    lambda e: e["predictions"]["b"][9].update(pts=str(START+900_000_001)),
+    lambda e: e["predictions"]["b"][4].update(scores=[0, 1, 0]),
+    lambda e: e["predictions"]["b"][7].update(block=True),
+    lambda e: e["predictions"]["b"][8].update(result=None),
+])
+def test_bad_last_clip_prevents_reference_access(tmp_path, damage):
+    runs = [generated_run(tmp_path), generated_run(tmp_path, "b")]
+    with pytest.raises(ValueError):
+        replay(tmp_path, runs, lambda: pytest.fail("reference read too early"), mutate=damage)
+
+
+def test_wrong_pin_or_reference_scope(tmp_path):
+    runs = [generated_run(tmp_path)]
+    with pytest.raises(ValueError, match="digest"):
+        replay(tmp_path, runs, lambda: pytest.fail("reference read too early"), wrong_pin=True)
+    with pytest.raises(ValueError, match="sessions"):
+        replay(tmp_path, runs, lambda: {"a": ((), ())})
+    with pytest.raises(ValueError, match="lift/place"):
+        replay(tmp_path, runs, lambda: {"sessiona": ((FULL,), (ReferenceAction(2, FULL),))})

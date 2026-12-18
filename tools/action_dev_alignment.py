@@ -3,28 +3,35 @@
 The caller supplies independently pinned digests and trusted local paths.
 This check does not authenticate permissions, media bytes or model execution.
 """
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from hashlib import sha256
 from itertools import pairwise
 import json
 from pathlib import Path
 import re
 
-from sanvic.offline_action_evaluation import ActionTrial, _Coverage, evaluate_aligned_actions
+from sanvic.offline_action_dino_evaluation import _replay_rows
+from sanvic.offline_action_evaluation import (
+    ActionTrial, ReferenceAction, _Coverage, evaluate_aligned_actions,
+)
 from sanvic.temporal import Interval
 from tools.action_dino_import import _plan, check_segment_lineage
 from tools.action_dino_lab import _unique, inspect_clips
 
 
-def _read(path: Path, expected: str) -> list[dict]:
+def _pinned_json(path: Path, expected: str, limit: int):
     if (type(expected) is not str or not re.fullmatch("[0-9a-f]{64}", expected)
             or path.is_symlink() or not path.is_file()):
         raise ValueError("Invalid manifest or digest")
     with path.open("rb") as stream:
-        raw = stream.read(8_000_001)
-    if len(raw) > 8_000_000 or sha256(raw).hexdigest() != expected:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit or sha256(raw).hexdigest() != expected:
         raise ValueError("Manifest budget or digest mismatch")
-    rows = json.loads(raw, object_pairs_hook=_unique)
+    return json.loads(raw, object_pairs_hook=_unique)
+
+
+def _read(path: Path, expected: str) -> list[dict]:
+    rows = _pinned_json(path, expected, 8_000_000)
     if (type(rows) is not list or not 1 <= len(rows) <= 64
             or any(type(row) is not dict or row.get("split") not in ("train", "dev")
                    for row in rows)):
@@ -61,10 +68,15 @@ def _dev_scope(source: Path, prepared: Path, source_sha: str, prepared_sha: str)
         # _plan downgrades unsupported edges. Never extend the final sample to EOF.
         cells = tuple(Interval(int(a["pts"]), int(b["pts"]))
                       for a, b in pairwise(clip["frames"]) if b["edge"] == "covered")
-        scope[session] = clip["group"], duration, _Coverage(cells, duration)
+        scope[session] = clip, _Coverage(cells, duration)
     if not scope:
         raise ValueError("No DEV sessions")
     return scope
+
+
+def _check_coverage(observed: tuple[Interval, ...], coverage: _Coverage) -> None:
+    if any(not coverage.contains(s.start_ns, s.end_ns) for s in observed):
+        raise ValueError("Observation outside source coverage")
 
 
 def _checked(trials: Iterable[ActionTrial], scope: dict) -> Iterable[ActionTrial]:
@@ -73,11 +85,10 @@ def _checked(trials: Iterable[ActionTrial], scope: dict) -> Iterable[ActionTrial
         if type(trial) is not ActionTrial or trial.session not in missing:
             raise ValueError("Unexpected or repeated DEV session")
         missing.remove(trial.session)
-        group, duration, coverage = scope[trial.session]
-        if trial.group != group or trial.duration_ns != duration:
+        clip, coverage = scope[trial.session]
+        if trial.group != clip["group"] or trial.duration_ns != int(clip["duration"]):
             raise ValueError("Different group or clock")
-        if any(not coverage.contains(s.start_ns, s.end_ns) for s in trial.observed):
-            raise ValueError("Observation outside source coverage")
+        _check_coverage(trial.observed, coverage)
         yield trial
     if missing:
         raise ValueError("Missing DEV session")
@@ -96,3 +107,47 @@ def evaluate_dev_actions(
             raise ValueError("Method refers to another batch or input")
         streams[name] = _checked(trials, scope)
     return evaluate_aligned_actions(streams)
+
+
+def replay_dev_trials(
+    source: Path, prepared: Path, predictions: Path, *,
+    source_sha: str, prepared_sha: str, predictions_sha: str, head_sha: str,
+    load_references: Callable[[], Mapping[str, tuple[tuple[Interval, ...], tuple[ReferenceAction, ...]]]],
+) -> tuple[ActionTrial, ...]:
+    """Replay separately pinned DEV scores before requesting independent references.
+
+    Pins must be authenticated together by the caller. This verifies consistency
+    of per-PTS decisions with scores, not that any particular network ran.
+    """
+    scope = _dev_scope(source, prepared, source_sha, prepared_sha)
+    export = _pinned_json(predictions, predictions_sha, 32_000_000)
+    if (type(export) is not dict or set(export) != {"model", "predictions"}
+            or type(head_sha) is not str or not re.fullmatch("[0-9a-f]{64}", head_sha)
+            or export["model"] != head_sha):
+        raise ValueError("Invalid DEV export or model digest")
+    rows = export["predictions"]
+    if type(rows) is not dict or set(rows) != {clip["clip"] for clip, _ in scope.values()}:
+        raise ValueError("Different DEV clip sets")
+
+    verified = {}
+    for session, (clip, coverage) in scope.items():
+        # The producer's training targets are never an evaluation reference.
+        frames = [{k: v for k, v in frame.items() if k != "target"} for frame in clip["frames"]]
+        observed, predicted, _ = _replay_rows(dict(clip, frames=frames), rows.pop(clip["clip"]))
+        _check_coverage(observed, coverage)
+        verified[session] = observed, predicted
+
+    references = load_references()
+    if references.keys() != verified.keys():
+        raise ValueError("Different DEV reference sessions")
+    trials = []
+    for session, (observed, predicted) in verified.items():
+        clip, _ = scope[session]
+        reviewed, reference = references[session]
+        if type(reference) is not tuple or any(
+            type(r) is not ReferenceAction or r.label not in (0, 1) for r in reference
+        ):
+            raise ValueError("Expected lift/place references")
+        trials.append(ActionTrial(session, clip["group"], int(clip["duration"]),
+                                  reviewed, observed, reference, predicted))
+    return tuple(trials)

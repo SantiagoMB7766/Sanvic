@@ -32,7 +32,15 @@ Un intercambio de etiquetas entre dos sesiones del mismo grupo puede dejar idén
 
 El control reutiliza el plan de importación, la validación de particiones y el cotejo de segmentos. Empareja por clip, conserva PTS enteros y exige una única secuencia por sesión DEV. Solo admite tiempo observado entre muestras consecutivas cubiertas. Un corte, una pérdida o el final del archivo no amplían la cobertura. Los intervalos revisados pueden incluir tiempo perdido para contar omisiones. Los resultados pasan después al cotejo por sesión de #383.
 
-Pruebas reproducibles en [test_action_dev_alignment.py](../tests/test_action_dev_alignment.py). Solo se leen metadatos. Quedan fuera sesiones multisegmento sin reloj reconciliado, inferencia, entrenamiento y acreditación física de T02.
+Pruebas reproducibles en [test_action_dev_alignment.py](../tests/test_action_dev_alignment.py). La comprobación de manifiestos solo lee metadatos. Quedan fuera sesiones multisegmento sin reloj reconciliado, inferencia, entrenamiento y acreditación física de T02.
+
+### Reproducción causal en DEV
+
+`replay_dev_trials` consume un lote de desarrollo dedicado y un archivo de predicciones DEV con los campos existentes `model` y `predictions`. No usar el archivo ciego de TEST. El productor habitual no emite automáticamente este archivo DEV. Se ha ejercitado con `predict` y vectores generados. El custodio debe autenticar juntos los SHA de entrada, lote preparado, cabeza y predicciones, junto con la procedencia y el permiso.
+
+La función elimina los objetivos de entrenamiento antes del cálculo causal. Reproduce los pasos de calentamiento, decisiones, interrupciones y cierre en los PTS originales. Solo tras verificar todos los clips llama a `load_references()`, que devuelve por sesión la pareja de intervalos revisados y referencias independientes. Una salida tardía corrupta impide esa llamada. El resultado conserva la sesión original aunque el identificador de clip sea distinto y puede pasarse a `evaluate_dev_actions`.
+
+La coherencia entre puntuaciones y decisiones no demuestra qué modelo produjo las puntuaciones. El siguiente contraste requiere vincular el registro de ejecución al modelo y a los fotogramas de origen mediante evidencia independiente. No hay validación de calidad real.
 
 ## Estado previo
 
