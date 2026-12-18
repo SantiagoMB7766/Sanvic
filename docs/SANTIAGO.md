@@ -1,5 +1,9 @@
 # Santiago · alcance y estado
 
+## Laboratorio cinemático virtual DEV (18/12)
+
+[#389](https://github.com/SantiagoMB7766/Sanvic/pull/389), [método y reproducción](OFFLINE_VIRTUAL_LAB.md): nueve escenarios, siete grupos, BGR/PTS separados de posición, velocidad, aceleración, orientación y región basal exactas. Escalado perspectiva y excursión intersample producen observaciones iguales con hechos diferentes bajo las hipótesis generadas. Inclinación mantiene la región basal a la izquierda; no sustituir el objeto por un punto. No certifica no identificabilidad de A con todas sus restricciones reales, ni simula dinámica de contacto. Preparar comparación matemática/neuronal/híbrida a partir de píxeles y medir cobertura/falsas certezas; sin TEST/V4/M2 ni nuevo criterio.
+
 ## Intervalos y cruce del objeto
 
 18/12, cotejo bilateral de REQ-S-T02-OBSERVABLE-INTERVAL-r1. Coincidimos en la implicación condicional y en rechazar un punto arbitrario como sustituto del objeto. La variante queda sin adoptar. En los acuerdos #52 el sujeto del cruce es el objeto. No se fija explícitamente qué punto representa su posición. Un cambio de signo de una marca continua acredita el paso de esa marca bajo las hipótesis de medida. Por sí solo no resuelve la ambigüedad.
