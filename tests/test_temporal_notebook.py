@@ -82,3 +82,66 @@ def test_paired_temporal_notebook():
         check(*bands, 1, 0)
     with pytest.raises(ValueError, match="invalid"):
         check(*bands, True, 12)
+
+
+def test_generated_video_to_notebook(tmp_path):
+    """Check the lossless import, declared clock and a pixel-derived velocity."""
+    from hashlib import sha256
+
+    import cv2
+    import numpy as np
+
+    from tools.action_dino_import import import_clips
+    from tools.action_dino_lab import _pixels
+
+    origin, step = 2**53 + 1, 100_000_000
+    clips = []
+    for name in ("rise", "still", "lost"):
+        path = tmp_path / (name + ".avi")
+        writer = cv2.VideoWriter(str(path), cv2.CAP_FFMPEG, cv2.VideoWriter_fourcc(*"FFV1"),
+                                 10, (64, 48))
+        frames = []
+        try:
+            assert writer.isOpened()
+            for i in range(13):
+                image = np.zeros((48, 64, 3), dtype=np.uint8)
+                y = 30 if name == "still" else 30 - min(5, max(0, i-4))
+                item = dict(index=i, pts=str(origin + step*i), edge="covered" if i else "start")
+                if name == "lost" and i == 8:
+                    item["status"] = "occlusion"
+                else:
+                    image[y:y+3, 10:13] = 255
+                    item["target"] = "lift" if name != "still" and 5 <= i <= 9 else "idle"
+                writer.write(image)
+                frames.append(item)
+        finally:
+            writer.release()
+        clips.append(dict(clip=name, session=name, group="static" if name == "still" else "moving",
+                          split="dev", permit="approved:dev", frames=frames, width=64, height=48,
+                          video=path.name, sha256=sha256(path.read_bytes()).hexdigest(),
+                          duration=str(origin + 13*step)))
+    source, batch = tmp_path / "input.json", tmp_path / "batch"
+    source.write_text(json.dumps(clips), encoding="utf-8")
+    import_clips(source, batch)
+    lab = execute_notebook("02_paired_temporal.ipynb", 6)
+    predictions = {}
+    for clip in json.loads((batch / "clips.json").read_bytes()):
+        rows = []
+        for i, frame in enumerate(clip["frames"]):
+            timestamp = int(frame["pts"])
+            assert timestamp == origin + i*step
+            sample = None
+            if frame["status"] == "ok":
+                pixels = _pixels(batch, frame)
+                ys, _ = np.nonzero(pixels[:, :, 0])
+                assert len(ys) == 9
+                # Ten pixels per unit, upwards positive. No target passed to the notebook.
+                sample = (-float(ys.mean()) / 10, np.zeros(384))
+            rows.append((timestamp, sample))
+        name = clip["clip"]
+        _, predictions[name] = lab["run"](name, rows, "velocity")
+    action, = predictions["rise"]
+    assert action.label == 0
+    assert action.span == lab["Interval"](origin + 5*step, origin + 10*step)
+    assert action.confirmation_ns == origin + 7*step
+    assert predictions["still"] == predictions["lost"] == ()
