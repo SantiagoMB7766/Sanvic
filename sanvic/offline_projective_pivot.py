@@ -93,3 +93,107 @@ def fixed_axis_pivot_gap(
     if count < 2 or missing or left is None or right is None:
         return None
     return ProjectivePivotGap(left, right, li, ri)
+
+
+Rect = tuple[float, float, float, float]
+_Point = tuple[Fraction, Fraction]
+
+
+@dataclass(frozen=True, slots=True)
+class AxisImageSupport2D:
+    index: int
+    base_px: Rect | None
+    cap_px: Rect | None
+    extra_px: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectivePivotSeparation2D:
+    first_index: int
+    last_index: int
+    normal: _Point
+    first_upper_px: Fraction
+    last_lower_px: Fraction
+
+    @property
+    def gap_px(self) -> Fraction:
+        """Gap along the L1-normalized separating direction, not Euclidean distance."""
+        return max(Fraction(0), self.last_lower_px - self.first_upper_px)
+
+
+def _corners(rect: Rect, margin: Fraction) -> list[_Point]:
+    if type(rect) is not tuple or len(rect) != 4:
+        raise ValueError("Expected a closed rectangle (x0, y0, x1, y1)")
+    x0, y0, x1, y1 = map(_number, rect)
+    if x0 > x1 or y0 > y1:
+        raise ValueError("Reversed rectangle")
+    return [(x, y) for x in (x0-margin, x1+margin) for y in (y0-margin, y1+margin)]
+
+
+def _turn(a: _Point, b: _Point, c: _Point) -> Fraction:
+    return (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0])
+
+
+def _hull(points: list[_Point]) -> list[_Point]:
+    ordered = sorted(set(points))
+    if len(ordered) <= 1:
+        return ordered
+    def half(seq):
+        out = []
+        for p in seq:
+            while len(out) >= 2 and _turn(out[-2], out[-1], p) <= 0:
+                out.pop()
+            out.append(p)
+        return out
+    return half(ordered)[:-1] + half(reversed(ordered))[:-1]
+
+
+def _axis_hull(row: AxisImageSupport2D) -> list[_Point] | None:
+    if (type(row) is not AxisImageSupport2D or type(row.index) is not int
+            or not 0 <= row.index <= (1 << 63)-1):
+        raise ValueError("Invalid frame")
+    margin = _number(row.extra_px)
+    if margin < 0:
+        raise ValueError("Negative margin")
+    base = None if row.base_px is None else _corners(row.base_px, margin)
+    cap = None if row.cap_px is None else _corners(row.cap_px, margin)
+    return None if base is None or cap is None else _hull(base + cap)
+
+
+def fixed_axis_pivot_separation_2d(
+    first: AxisImageSupport2D, last: AxisImageSupport2D,
+) -> ProjectivePivotSeparation2D | None:
+    """Conditional two-frame outer-hull test in a common reference image.
+
+    Rectangles enclose the projections of the same axis endpoints. Extra
+    error bounds apply in L-infinity to the entire projected segment,
+    including distortion and reference-camera variation. Convexity of
+    positive-depth perspective and the separating axis theorem then
+    exclude a common projected point if gap_px > 0. Zero (also tangency)
+    is inconclusive; missing endpoints return None. No crossing, contact,
+    identity, calibration, continuity or external-pivot certification.
+    Fixed-size inputs: at most eight corners per hull; exact rationals.
+    """
+    a, b = _axis_hull(first), _axis_hull(last)
+    if first.index >= last.index:
+        raise ValueError("Invalid frame order")
+    if a is None or b is None:
+        return None
+    axes = [(Fraction(1), Fraction(0)), (Fraction(0), Fraction(1))]
+    for hull in (a, b):
+        for p, q in zip(hull, hull[1:] + hull[:1]):
+            dx, dy = q[0]-p[0], q[1]-p[1]
+            norm = abs(dx) + abs(dy)
+            if norm:
+                axes.append((-dy/norm, dx/norm))
+    best = None
+    for nx, ny in axes:
+        pa = [nx*x + ny*y for x, y in a]
+        pb = [nx*x + ny*y for x, y in b]
+        for direction, upper, lower in (
+            ((nx, ny), max(pa), min(pb)),
+            ((-nx, -ny), -min(pa), -max(pb)),
+        ):
+            if best is None or lower-upper > best.last_lower_px-best.first_upper_px:
+                best = ProjectivePivotSeparation2D(first.index, last.index, direction, upper, lower)
+    return best
