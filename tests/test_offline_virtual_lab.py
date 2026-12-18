@@ -203,3 +203,61 @@ def test_interval_support_validation_and_unsupported_error():
     assert upright_box_interval_support(box, dims, pixel_error=Q(12)) is None
     assert upright_box_interval_support((91, 50, 95, 92), dims) is None
     assert upright_box_interval_support((91, 50, 150, 90), dims) is None
+
+def test_coupled_support_exact_depth_contrast_and_point_limit():
+    from sanvic.offline_virtual_lab import (
+        upright_box_coupled_support, upright_box_interval_support, upright_box_support,
+        upright_support_side,
+    )
+
+    dims = ((Q(1, 10), Q(3, 10)), (Q(19, 10), Q(21, 10)), (Q(1, 10), Q(3, 10)))
+    box = (102, 40, 104, 90)
+    relaxed = upright_box_interval_support(box, dims)
+    exact = upright_box_coupled_support(box, dims)
+    assert relaxed is not None and exact is not None
+    assert relaxed.base_depth[1] == Q(2339, 330)
+    assert exact.base_depth[1] == Q(9920, 1419)
+    assert upright_support_side(relaxed) == "ambiguous"
+    assert upright_support_side(exact) == "outside_depth"
+    for t in TIMES:
+        scene = SCENES["translation"]
+        point = truth_at(scene, t).dimensions
+        box = _silhouette_box(scene, t)
+        assert upright_box_coupled_support(box, tuple((v, v) for v in point)) == (
+            upright_box_support(box, point)
+        )
+    assert upright_box_coupled_support((91, 50, 150, 90), dims) is None
+    assert upright_box_coupled_support((80, 50, 95, 90), dims) is None
+    with pytest.raises(ValueError):
+        upright_box_coupled_support(box, dims, pixel_error=Q(-1))
+
+
+def test_coupled_support_generated_oracle_and_containment():
+    from random import Random
+
+    from sanvic.offline_virtual_lab import upright_box_coupled_support, upright_box_interval_support
+
+    rng = Random(396)
+    tightened = 0
+    for _ in range(1200):
+        w, h, d = (Q(rng.randint(10, 40), 100), Q(rng.randint(100, 250), 100),
+                   Q(rng.randint(10, 60), 100))
+        x, z = Q(rng.randint(50, 180), 100), Q(rng.randint(600, 1000), 100)
+        us = [80 + 160 * (x + dx) / (z + dz) for dx in (-w / 2, w / 2)
+              for dz in (-d / 2, d / 2)]
+        vs = [90 - 160 * y / (z + dz) for y in (Q(0), h) for dz in (-d / 2, d / 2)]
+        box = tuple(round(v) + rng.randint(-1, 1) for v in (min(us), min(vs), max(us), max(vs)))
+        dims = tuple((v * Q(9, 10), v * Q(11, 10)) for v in (w, h, d))
+        wide_dims = tuple((v * Q(4, 5), v * Q(6, 5)) for v in (w, h, d))
+        relaxed = upright_box_interval_support(box, dims, pixel_error=Q(3, 2))
+        exact = upright_box_coupled_support(box, dims, pixel_error=Q(3, 2))
+        wide = upright_box_coupled_support(box, wide_dims, pixel_error=Q(2))
+        assert relaxed is not None and exact is not None and wide is not None
+        for key, lo, hi in (("center_x", x, x), ("center_depth", z, z),
+                            ("base_x", x - w / 2, x + w / 2),
+                            ("base_depth", z - d / 2, z + d / 2)):
+            a, b, c = (getattr(s, key) for s in (relaxed, exact, wide))
+            assert a[0] <= b[0] <= lo <= hi <= b[1] <= a[1]
+            assert c[0] <= b[0] <= b[1] <= c[1]
+        tightened += relaxed != exact
+    assert tightened == 602
