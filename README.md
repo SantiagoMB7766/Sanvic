@@ -1,5 +1,7 @@
 # Sanvic
 
+El [laboratorio temporal 02](notebooks/02_paired_temporal.ipynb) compara velocidad, cabeza lineal y acuerdo en seis secuencias generadas. Usa PTS irregulares y mide cobertura y coste sin vídeo ni pesos aprendidos. Ejecutar ambos notebooks con `python -m pytest -q tests/test_temporal_notebook.py`.
+
 El [análisis de pose offline](sanvic/offline_joint_support.py) acota el movimiento de un punto del eje a partir de intervalos de etiqueta y borde basal. T02 sigue pendiente.
 
 Motor experimental local de visión artificial y análisis temporal de vídeo.

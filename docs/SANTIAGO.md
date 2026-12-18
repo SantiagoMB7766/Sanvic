@@ -1,5 +1,21 @@
 # Santiago · alcance y estado
 
+## Intervalos y cruce del objeto
+
+18/12, REQ-S-T02-OBSERVABLE-INTERVAL-r1 pendiente de cotejo R3. En los acuerdos #52 el sujeto del cruce es el objeto. No se fija explícitamente qué punto representa su posición. Un cambio de signo de una marca continua acredita el paso de esa marca bajo las hipótesis de medida. Por sí solo no resuelve la ambigüedad.
+
+Contraejemplo generado en sección vertical con frontera x=0. Para t entre 0 y 1, centro basal x=−3+t, semiancho 1, eje de longitud 10 y ángulo respecto de la vertical θ=arcsin(0,4t). La tapa tiene x=−3+5t y cruza en t=0,6. Toda la base conserva x≤−1. Incluso cada punto axial de altura material h entre 0 y 10 cambia de x con pendiente 1+0,4h positiva. Excluir un pivote axial fijo tampoco demuestra que la base cruce. Puede elevarse el centro basal en sin θ para mantener el extremo inferior sobre la mesa. Este ejemplo no ajusta ni describe DEV A.
+
+Condición suficiente más fuerte, sin sustituir el acuerdo. Para una frontera física orientada predeclarada y una región material acordada, acotar todas las distancias firmadas admisibles en ambos extremos. Si el supremo inicial es negativo y el ínfimo final positivo, todo punto persistente de esa región cambia de lado por continuidad. Para una frontera finita se debe acotar también el lugar de paso dentro de sus límites. El argumento no demuestra contacto, instante único ni ausencia de cruces intermedios en B. No usarlo para convertir solapamiento en negativo.
+
+En DEV faltan cotas externas conjuntas para registro de cámara, distorsión y calibración, posición de frontera y extensión de la región material, junto con identidad y cobertura sin interrupción. Los residuos de ajuste no acotan por sí solos estos errores. La cadena 867 y las envolventes de eje no delimitan la huella. Mantener abstención ante huecos y revisión independiente antes de cualquier cambio de criterio.
+
+## Laboratorio temporal generado
+
+[Comparación 02](../notebooks/02_paired_temporal.ipynb), seis secuencias en tres grupos. TP/FP/FN de velocidad 3/0/1, cabeza con pesos de diagnóstico 2/1/2 y acuerdo 2/0/2. Tiempo cubierto 4,3/7,2 s en los dos primeros y 3,1/7,2 s al exigir acuerdo. Sin inferencia de vídeo ni estimación de rendimiento poblacional.
+
+## Estado previo
+
 Soporte conjunto DEV de etiqueta y borde basal (#280). El giro vertical y el pivote fijo con inclinación son hipótesis distintas. Con posición axial libre, la proyección admite solapamiento en el punto medio. Sin acreditación física ni cambio de productor. Miguel acepta el alcance de diseño condicional en [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7821629434). El ensayo de giro recorre cada cadena en O(n) con memoria auxiliar constante.
 
 Corte documental del 17/12/2026 sobre main `78aa6b96482a2c29be817dbaa5f2a3085102ddcb`.
