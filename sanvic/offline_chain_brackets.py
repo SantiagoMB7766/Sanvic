@@ -30,6 +30,33 @@ class ChainBracket:
     direction: int
 
 
+def _bracket_limits(boundary_mm, uncertainty_mm, max_gap_ns, max_span_ns):
+    boundary, extra = _number(boundary_mm), _number(uncertainty_mm)
+    if (extra < 0 or type(max_gap_ns) is not int or type(max_span_ns) is not int
+            or not 0 < max_gap_ns <= _MAX_NS or not 0 < max_span_ns <= _MAX_NS):
+        raise ValueError('Invalid bracket parameters')
+    return boundary-extra, boundary+extra
+
+
+def _definite_side(coordinate_mm, left, right):
+    if type(coordinate_mm) is not tuple or len(coordinate_mm) != 2:
+        raise ValueError('Invalid coordinate interval')
+    lo, hi = map(_number, coordinate_mm)
+    if lo > hi:
+        raise ValueError('Reversed coordinate interval')
+    return -1 if hi < left else 1 if lo > right else 0
+
+
+def _opposite_bracket(last, current, max_span_ns):
+    if last is None:
+        return None
+    old_index, old_ns, old_side = last
+    index, ns, side = current
+    if old_side != side and ns-old_ns <= max_span_ns:
+        return ChainBracket(old_index, index, old_ns, ns, side)
+    return None
+
+
 def conditional_brackets(
     samples: Iterable[ChainSample], *, boundary_mm: float, uncertainty_mm: float,
     max_gap_ns: int, max_span_ns: int,
@@ -43,11 +70,7 @@ def conditional_brackets(
     Caller supplies linkage and metric intervals; nothing here certifies
     material identity, contact, physical continuity, calibration or events.
     """
-    boundary, extra = _number(boundary_mm), _number(uncertainty_mm)
-    if (extra < 0 or type(max_gap_ns) is not int or type(max_span_ns) is not int
-            or not 0 < max_gap_ns <= _MAX_NS or not 0 < max_span_ns <= _MAX_NS):
-        raise ValueError('Invalid bracket parameters')
-    left, right = boundary-extra, boundary+extra
+    left, right = _bracket_limits(boundary_mm, uncertainty_mm, max_gap_ns, max_span_ns)
     previous = last = None
     result = []
     for row in samples:
@@ -65,18 +88,12 @@ def conditional_brackets(
         if row.coordinate_mm is None:
             last = None
             continue
-        if type(row.coordinate_mm) is not tuple or len(row.coordinate_mm) != 2:
-            raise ValueError('Invalid coordinate interval')
-        lo, hi = map(_number, row.coordinate_mm)
-        if lo > hi:
-            raise ValueError('Reversed coordinate interval')
-        side = -1 if hi < left else 1 if lo > right else 0
+        side = _definite_side(row.coordinate_mm, left, right)
         if not side:
             continue
-        if last is not None:
-            old, old_side = last
-            if old_side != side and row.timestamp_ns-old.timestamp_ns <= max_span_ns:
-                result.append(ChainBracket(old.index, row.index, old.timestamp_ns,
-                                           row.timestamp_ns, side))
-        last = row, side
+        current = row.index, row.timestamp_ns, side
+        bracket = _opposite_bracket(last, current, max_span_ns)
+        if bracket is not None:
+            result.append(bracket)
+        last = current
     return tuple(result)
