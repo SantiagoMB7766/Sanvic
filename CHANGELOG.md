@@ -1,5 +1,9 @@
 # Historial
 
+## 18/12/2026 — Laboratorio virtual DEV
+
+- Generador cinemático racional 3D con BGR/PTS separados de la verdad, nueve escenarios, siete grupos, 11 focales; dos contraejemplos de observabilidad. [Método, coste y límites](docs/OFFLINE_VIRTUAL_LAB.md). Sin cambios de productor, criterio ni TEST/V4/M2.
+
 ## 17/12/2026 — Geometría de pose offline
 
 - Soporte conjunto DEV de etiqueta y borde basal (#280). El giro vertical y el pivote fijo con inclinación son hipótesis distintas. Con posición axial libre, la proyección admite solapamiento en el punto medio. Sin acreditación física ni cambio de productor.
