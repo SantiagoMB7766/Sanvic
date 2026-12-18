@@ -14,6 +14,12 @@ En DEV faltan cotas externas conjuntas para registro de cámara, distorsión y c
 
 [Comparación 02](../notebooks/02_paired_temporal.ipynb), seis secuencias en tres grupos. TP/FP/FN de velocidad 3/0/1, cabeza con pesos de diagnóstico 2/1/2 y acuerdo 2/0/2. Tiempo cubierto 4,3/7,2 s en los dos primeros y 3,1/7,2 s al exigir acuerdo. Sin inferencia de vídeo ni estimación de rendimiento poblacional.
 
+### Sensibilidad y tiempo entre muestras
+
+El notebook 02 reutiliza el [núcleo agrupado](GROUP_COMPARISON_MATH.md). En los seis casos generados el p95 de aciertos es 210 ms. Con omisiones, ninguno alcanza el 95 %. En 250 ms se confirman 3/4, 2/4 y 2/4 referencias. Al excluir el grupo a desaparece la diferencia de recall. Las réplicas sin positivos dejan el intervalo sin definir. Al elevar el error supuesto de 0,005 a 0,024 unidades la cobertura de velocidad baja de 59,72 % a 29,86 % y se pierden los cuatro positivos. Son sensibilidades del ejemplo.
+
+Para B, sean b y d los extremos superiores negativos de dos bandas de distancia firmada en µm. Con velocidad normal absoluta acotada por V en µm/s y separación Δ en ns, llegar al límite y regresar exige VΔ ≥ −(b+d)·10⁹. La desigualdad estricta contraria excluye incluso tocarlo. La igualdad no permite excluir contacto. El notebook rechaza pares localmente incompatibles y ensaya el umbral exacto con enteros. Esta prueba local no demuestra consistencia global. Para aplicarla harían falta una trayectoria admisible común, cotas externas, cobertura de todo el tiempo y continuidad de observación. No se puede deducir V de las diferencias entre PTS ni salvar una oclusión con esta fórmula. Ninguna aplicación al DEV real.
+
 ## Estado previo
 
 Soporte conjunto DEV de etiqueta y borde basal (#280). El giro vertical y el pivote fijo con inclinación son hipótesis distintas. Con posición axial libre, la proyección admite solapamiento en el punto medio. Sin acreditación física ni cambio de productor. Miguel acepta el alcance de diseño condicional en [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7821629434). El ensayo de giro recorre cada cadena en O(n) con memoria auxiliar constante.

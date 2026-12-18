@@ -2,6 +2,8 @@
 
 **18/12 · Santiago · base 9f425d24.** 8/25. Antes de abrir anotaciones, comprobar [revisión T01](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7836708745) y [contraste axial](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7837114695). Conservar A101/A171 y cadena 867. Ver [contraejemplo y condiciones](SANTIAGO.md#intervalos-y-cruce-del-objeto). Solo usar #380 si 1D independiente inconcluyente y referencias 2D autorizadas. No reprocesar los 614 PTS. TEST cerrado, V4 y M2 sin cambios.
 
+[Sensibilidad temporal](SANTIAGO.md#sensibilidad-y-tiempo-entre-muestras) generada sobre 497ba135. En B solo considerar exclusión entre muestras si existe una cota externa de velocidad normal. Conservar abstenciones. Antes de comparar acciones reales conciliar grupos, referencias e intervalos revisados por sesión, incluso si coinciden los totales.
+
 [Notebook 02](../notebooks/02_paired_temporal.ipynb) ejecutable por pytest. Siguiente paso condicionado a procedencia y permiso de uso de grupos TRAIN/DEV de acciones. Mantener el evaluador sellado de TEST separado. La propuesta [DEC-S-TEMPORAL-NOTEBOOKS r1](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7839309315) sigue sin activar.
 
 Base de la revisión geométrica `194d1a5052ab04a0977e87238b69f19b19c43d7d` (#370). Soporte conjunto DEV de etiqueta y borde basal (#280). El giro vertical y el pivote fijo con inclinación son hipótesis distintas. Con posición axial libre, la proyección admite solapamiento en el punto medio. Sin acreditación física ni cambio de productor.
