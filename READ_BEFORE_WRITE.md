@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-VIRTUAL18 activa · Santiago #280 · R2.** Base 3557fe642616f2e647ad2b5e9624b80eef5a93a6, rama feat/280-santiago-virtual-observability. Laboratorio generado DEV de proyección 3D y ambigüedad monocular, rutas sanvic/offline_virtual_lab.py, tests/test_offline_virtual_lab.py, docs/OFFLINE_VIRTUAL_LAB.md; sin productor, entrenador, contratos, TEST/V4/M2, datos privados, nuevos criterios ni recapturas. Pruebas focales y documentación de límites. Liberar al terminar.
+
 - **RES-S-FFV1-NB18 liberada · Santiago #388 integrada.** Main 3557fe642616f2e647ad2b5e9624b80eef5a93a6, head 36141f2a24027ac3e91fa92afb44ba397bace102, árbol exacto e9a3429b99f1b8832f571a9843c828515f6e77b1. 8/8 push y pull_request, 136 pruebas focales locales. Vídeo generado → importador → BGR → velocidad del notebook 02, tres clips DEV de 13 cuadros, reloj declarado en ns. Subida confirmada en 200 ms, reposo sin aviso, oclusión sin entrega. Sin inferencia neuronal ni validación física. Próximo paso: ampliar el conjunto sintético con verdad física predeclarada, distinguir traslación de inclinación y comparar por grupo. Conservar dictamen #387, T02 pendiente 8/25, sin nuevas solicitudes a fundadores ni repetición de 614 PTS. TEST/V4/M2 intactos.
 
 - **RES-S-FFV1-NB18 activa · Santiago #280.** Base 2fd2a7bf, rama feat/280-santiago-ffv1-notebook. R2, regresión generada FFV1 → BGR → notebook 02 sobre TRAIN/DEV, tests/test_temporal_notebook.py y docs/CONTINUAR.md. Sin TEST ni cambios en productor o criterios.
