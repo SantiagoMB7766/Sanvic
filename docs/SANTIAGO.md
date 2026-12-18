@@ -20,6 +20,12 @@ El notebook 02 reutiliza el [núcleo agrupado](GROUP_COMPARISON_MATH.md). En los
 
 Para B, sean b y d los extremos superiores negativos de dos bandas de distancia firmada en µm. Con velocidad normal absoluta acotada por V en µm/s y separación Δ en ns, llegar al límite y regresar exige VΔ ≥ −(b+d)·10⁹. La desigualdad estricta contraria excluye incluso tocarlo. La igualdad no permite excluir contacto. El notebook rechaza pares localmente incompatibles y ensaya el umbral exacto con enteros. Esta prueba local no demuestra consistencia global. Para aplicarla harían falta una trayectoria admisible común, cotas externas, cobertura de todo el tiempo y continuidad de observación. No se puede deducir V de las diferencias entre PTS ni salvar una oclusión con esta fórmula. Ninguna aplicación al DEV real.
 
+### Comparación de acciones por sesión
+
+En el [evaluador offline](../sanvic/offline_action_evaluation.py), `evaluate_aligned_actions` coteja los métodos con el primero por identificador de sesión. Deben coincidir grupo, duración, unión de intervalos revisados y secuencia exacta de referencias con clase e intervalo. Se rechazan duplicados, sesiones ausentes o adicionales. Se conserva el orden del primer método para los retardos y se aplican los mismos límites de IoU y transición. Las observaciones y predicciones pueden diferir. El notebook 02 compara las siete variantes distintas en una llamada y reutiliza la cabeza cuando solo cambia el error cinemático.
+
+Un intercambio de etiquetas entre dos sesiones del mismo grupo puede dejar idénticos todos los informes agregados. La regresión en [test_action_alignment.py](../tests/test_action_alignment.py) rechaza ese caso. El índice conserva el ámbito de referencia y un método a la vez. El cotejo no prueba origen, reloj compartido, partición ni independencia de grupos. Para datos externos se necesitan esas comprobaciones antes de construir los ensayos.
+
 ## Estado previo
 
 Soporte conjunto DEV de etiqueta y borde basal (#280). El giro vertical y el pivote fijo con inclinación son hipótesis distintas. Con posición axial libre, la proyección admite solapamiento en el punto medio. Sin acreditación física ni cambio de productor. Miguel acepta el alcance de diseño condicional en [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7821629434). El ensayo de giro recorre cada cadena en O(n) con memoria auxiliar constante.

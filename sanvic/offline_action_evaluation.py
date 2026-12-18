@@ -1,7 +1,7 @@
 """Offline evaluation of exclusive action streams, not incident adjudication."""
 from bisect import bisect_right
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from itertools import chain
 
@@ -345,6 +345,41 @@ def evaluate_action_trials(trials: Iterable[ActionTrial], *, iou_numerator: int 
         total.add(report)
         groups[trial.group].add(report)
     return total.finish(), {group: row.finish() for group, row in sorted(groups.items())}
+
+
+def evaluate_aligned_actions(
+    methods: Mapping[str, Iterable[ActionTrial]], *, iou_numerator: int = 1,
+    iou_denominator: int = 2, max_transition_gap_ns: int = 0,
+) -> dict[str, tuple[ActionReport, dict[str, ActionReport]]]:
+    """Evaluate the same reviewed sessions in first-method order, one method at a time.
+
+    Adjacent reviewed intervals are equivalent. Observations and predictions
+    may differ. Callers must still establish source identity, authorization,
+    group independence and a common time basis outside this comparison.
+    """
+    if len(methods) < 2 or any(type(name) is not str or not name for name in methods):
+        raise ValueError('Expected at least two named methods')
+    expected: dict[str, tuple[str, int, tuple[Interval, ...], tuple[ReferenceAction, ...]]] = {}
+    reports = {}
+    for name, trials in methods.items():
+        indexed: dict[str, ActionTrial] = {}
+        for trial in trials:
+            if type(trial) is not ActionTrial or trial.session in indexed:
+                raise ValueError('Invalid or repeated session')
+            scope = (trial.group, trial.duration_ns,
+                     tuple(_Coverage(trial.reviewed, trial.duration_ns).spans), trial.reference)
+            if not reports:
+                expected[trial.session] = scope
+            elif expected.get(trial.session) != scope:
+                raise ValueError('Unmatched session, group, duration, review or reference')
+            indexed[trial.session] = trial
+        if not indexed or len(indexed) != len(expected):
+            raise ValueError('Missing sessions')
+        reports[name] = evaluate_action_trials(
+            (indexed[key] for key in expected), iou_numerator=iou_numerator,
+            iou_denominator=iou_denominator, max_transition_gap_ns=max_transition_gap_ns,
+        )
+    return reports
 
 
 @dataclass(frozen=True, slots=True)

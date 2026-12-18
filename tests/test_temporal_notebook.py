@@ -31,6 +31,10 @@ def test_paired_temporal_notebook():
 
     lab = execute_notebook("02_paired_temporal.ipynb", 6)
     expected = {"velocity": (3, 0, 1), "head": (2, 1, 2), "agreement": (2, 0, 2)}
+    assert len(lab["aligned"]) == 7
+    extra = dict(lab["outputs"]["head"], extra=((), ()))
+    with pytest.raises(ValueError, match="unmatched prediction sessions"):
+        list(lab["trials_for"](extra))
     assert lab["head"].size == 5763
     for mode, counts in expected.items():
         total, groups = lab["reports"][mode]
