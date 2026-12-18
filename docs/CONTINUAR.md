@@ -1,5 +1,7 @@
 # Continuar Sanvic
 
+**18/12 · Cotas virtuales condicionadas.** [Intersección racional de restricciones de silueta](OFFLINE_VIRTUAL_LAB.md#cotas-racionales-condicionadas-de-un-cuboide-vertical). 720 poses generadas; con dimensiones, orientación, cámara ideal y silueta completa conocidas de forma independiente, cotas exteriores de toda la base. No inferir dichas condiciones de una caja ni extrapolar a A/B/C. Siguiente: relajar hipótesis con límites externos acreditados, y preparar O03/R02 sin saltar dependencias. TEST/V4/M2 cerrados.
+
 **18/12 · Replay virtual DEV.** [FFV1/importador/notebook 02](OFFLINE_VIRTUAL_LAB.md#replay-ffv1-mediante-el-importador-y-notebook-02) sobre nueve escenas y dos variantes de muestreo, siete grupos. Comparar decisiones desde BGR sin referencia física hasta el sello local; los pares ambiguos permanecen indistinguibles. No confundir las reglas diagnósticas de movimiento con T01. Siguiente: comparación de hipótesis con cotas físicas explícitas y preparación de O03/R02; no repetir vídeos reales ni abrir TEST/V4/M2.
 
 **18/12 · Laboratorio virtual #389.** [Generador exacto y resultados](OFFLINE_VIRTUAL_LAB.md): nueve escenas/siete grupos, 11 focales, dos pares no identificables por sus observaciones. Reutilizar FFV1 y notebook 02 para comparar métodos sobre BGR/PTS sin verdad ni identificadores, con sellado previo y evaluación posterior por grupo. No se repiten vídeos reales. Mantener el cotejo #387 y 8/25.
