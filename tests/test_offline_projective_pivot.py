@@ -4,7 +4,10 @@ from random import Random
 
 import pytest
 
-from sanvic.offline_projective_pivot import AxisImageSupport, fixed_axis_pivot_gap
+from sanvic.offline_projective_pivot import (
+    AxisImageSupport, AxisImageSupport2D, clockwise_display_support,
+    fixed_axis_pivot_gap, fixed_axis_pivot_separation_2d,
+)
 
 
 def test_separated_and_witnesses():
@@ -94,3 +97,48 @@ def test_positive_depth_perspective_fixed_pivot():
                 x = 300+500*((1-t)*a[0]+t*b[0])/((1-t)*a[1]+t*b[1])
                 assert min(u, v)-1e-10 <= x <= max(u, v)+1e-10
         assert fixed_axis_pivot_gap(rows).gap_px == 0
+
+
+def test_clockwise_native_overlap_becomes_display_separation():
+    rows = [AxisImageSupport2D(i, (1, y, 4, y+1), (2, y+1, 3, y+2))
+            for i, y in enumerate((6, 1))]
+    display = [clockwise_display_support(x, native_size=(6, 10), display_size=(10, 6))
+               for x in rows]
+    assert display[0].base_px == (2, 1, 3, 4)
+    for pair, gap in ((rows, 0), (display, 3)):
+        supports = [AxisImageSupport(x.index, x.base_px[::2], x.cap_px[::2]) for x in pair]
+        assert fixed_axis_pivot_gap(supports).gap_px == gap
+        assert fixed_axis_pivot_separation_2d(*pair).gap_px == 3
+
+
+def test_clockwise_conservative_bounds_with_unequal_scales():
+    rng = Random(386)
+    for i in range(250):
+        w, h, dw, dh = (rng.randint(1, 512) for _ in range(4))
+        x, y = rng.randrange(w), rng.randrange(h)
+        e = Fraction(rng.randrange(9), 4)
+        src = AxisImageSupport2D(i, (x, y, x, y), None, float(e))
+        dst = clockwise_display_support(src, native_size=(w, h), display_size=(dw, dh))
+        assert dst.cap_px is None and dst.extra_px == 0
+        # Independently express the map relative to both grid centres.
+        u = Fraction(dw-1, 2) - (y-Fraction(h-1, 2))*dw/h
+        v = Fraction(dh-1, 2) + (x-Fraction(w-1, 2))*dh/w
+        assert dst.base_px == (floor(u-e*dw/h), floor(v-e*dh/w),
+                               ceil(u+e*dw/h), ceil(v+e*dh/w))
+
+
+@pytest.mark.parametrize("size", [(1, 0), (True, 1), (3.0, 4), (2,), [2, 3], (1, 10**9+1)])
+def test_bad_grid(size):
+    with pytest.raises(ValueError):
+        clockwise_display_support(AxisImageSupport2D(0, None, None),
+                                  native_size=size, display_size=(1, 1))
+
+
+def test_outward_rounding_never_creates_false_separation():
+    # Strictly separated native points collapse into overlapping outer boxes.
+    rows = [AxisImageSupport2D(i, (2, i, 2, i), (2, i, 2, i)) for i in (0, 1)]
+    assert fixed_axis_pivot_separation_2d(*rows).gap_px == 1
+    small = [clockwise_display_support(x, native_size=(8, 8), display_size=(2, 2))
+             for x in rows]
+    assert small[0].base_px[2] == 2  # retain out-of-image uncertainty
+    assert fixed_axis_pivot_separation_2d(*small).gap_px == 0
