@@ -1,5 +1,9 @@
 # Santiago · alcance y estado
 
+## Replay virtual desde BGR (18/12)
+
+[Ensayo reproducible](OFFLINE_VIRTUAL_LAB.md#replay-ffv1-mediante-el-importador-y-notebook-02): 103 cuadros FFV1, 102 BGR admitidos, 11 clips y siete grupos. El reloj declarado, las firmas de imagen y la igualdad de decisiones se verifican antes de la referencia generada. Comparación ingenua de silueta muestra errores de escala, inclinación, cámara y submuestreo; no es una métrica poblacional ni T01. Sin cambios de progreso, TEST/V4/M2 o productor.
+
 ## Laboratorio cinemático virtual DEV (18/12)
 
 [#389](https://github.com/SantiagoMB7766/Sanvic/pull/389), [método y reproducción](OFFLINE_VIRTUAL_LAB.md): nueve escenarios, siete grupos, BGR/PTS separados de posición, velocidad, aceleración, orientación y región basal exactas. Escalado perspectiva y excursión intersample producen observaciones iguales con hechos diferentes bajo las hipótesis generadas. Inclinación mantiene la región basal a la izquierda; no sustituir el objeto por un punto. No certifica no identificabilidad de A con todas sus restricciones reales, ni simula dinámica de contacto. Preparar comparación matemática/neuronal/híbrida a partir de píxeles y medir cobertura/falsas certezas; sin TEST/V4/M2 ni nuevo criterio.

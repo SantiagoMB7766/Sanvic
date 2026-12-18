@@ -81,3 +81,29 @@ No usar TEST, V4, M2 ni declarar nuevo criterio.
 
 No hay admisión de corpus por esta lista. Revisar artefactos, atribuciones,
 licencias, permisos, particiones y finalidad antes de descargar o entrenar.
+
+## Replay FFV1 mediante el importador y notebook 02
+
+Prueba `python -m pytest -q tests/test_temporal_notebook.py -k virtual_video`.
+Nueve escenas a 10 FPS y dos variantes de reposo/excursión a 1 FPS (solo
+extremos), siete grupos, 103 cuadros y 102 observaciones BGR admitidas.
+El reloj declarado usa un origen mayor que 2^53 y pasos enteros; no se
+certifican PTS nativos del contenedor. FFV1, importador y lector verifican
+bytes, deduplicación, pérdida y cortes. El campo target requerido en DEV
+es un marcador de transporte, no referencia ni dato de entrenamiento.
+
+La velocidad vertical y el vector de diagnóstico se extraen solo de
+píxeles; se reutilizan las tres reglas del notebook 02. No son detectores
+de cruce ni inferencia DINO. Las dos parejas con observaciones iguales
+conservan las mismas decisiones en los tres modos. Los dos clips de 1 FPS
+no tienen soporte para decisiones. Se sella localmente el resultado antes
+de abrir la referencia física generada (no es custodia independiente).
+
+El comparador ingenuo de borde derecho de silueta frente a la marca de
+frontera inicial tiene, para esta referencia de cruce basal completo,
+2 positivos correctos, 3 falsos positivos, 4 negativos correctos,
+1 positivo perdido por submuestreo y 1 positivo en abstención por pérdida.
+No se usa para inferir T01. Las dos parejas ambiguas implican que una
+regla determinista binaria que solo recibe sus observaciones debe errar
+al menos una vez por pareja si no se abstiene. No son ensayos independientes
+ni estimaciones poblacionales. No modificar criterio ni abrir TEST/V4/M2.

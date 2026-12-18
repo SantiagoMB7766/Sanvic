@@ -1,5 +1,9 @@
 # Historial
 
+## 18/12/2026 — Replay virtual de vídeo DEV
+
+- Ensayo FFV1/importador/notebook 02 con nueve escenarios y dos variantes de muestreo; cotejo de bytes y reloj declarado, decisiones idénticas para pares ambiguos, pérdida y referencia separadas. [Método y límites](docs/OFFLINE_VIRTUAL_LAB.md#replay-ffv1-mediante-el-importador-y-notebook-02). Sin criterios nuevos.
+
 ## 18/12/2026 — Laboratorio virtual DEV
 
 - Generador cinemático racional 3D con BGR/PTS separados de la verdad, nueve escenarios, siete grupos, 11 focales; dos contraejemplos de observabilidad. [Método, coste y límites](docs/OFFLINE_VIRTUAL_LAB.md). Sin cambios de productor, criterio ni TEST/V4/M2.
