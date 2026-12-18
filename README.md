@@ -1,5 +1,7 @@
 # Sanvic
 
+El [análisis de pose offline](sanvic/offline_joint_support.py) acota el movimiento de un punto del eje a partir de intervalos de etiqueta y borde basal. T02 sigue pendiente.
+
 Motor experimental local de visión artificial y análisis temporal de vídeo.
 Puede detectar objetos, conservar omisiones y abstenciones y entregar resultados
 a una consola de revisión con persistencia. Los ensayos generados y la evidencia

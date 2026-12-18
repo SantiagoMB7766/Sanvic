@@ -4,6 +4,10 @@
 
 - [Cotejo local Y16](docs/C04_QUALITY.md) de selección, hojas, cajas y soporte por grupo. Separa cambios literales de emparejamientos geométricos. El autocontrol conserva su procedencia DEV; C04 sigue pendiente.
 
+## 17/12/2026 — Geometría de pose offline
+
+- Soporte conjunto DEV de etiqueta y borde basal (#280). El giro vertical y el pivote fijo con inclinación son hipótesis distintas. Con posición axial libre, la proyección admite solapamiento en el punto medio. Sin acreditación física ni cambio de productor.
+
 ## 17/12/2026 — Flujo directo visual DEV
 
 - Proyección nominal de ROI y consumidor de frames en una pasada, sin traza intermedia. 614 PTS originales/EOF, A cruce, B no cruce, C abstención. 10 focales nuevas, 32 junto al consumidor; 9,964 s de pared total local. [Método y límites](docs/OFFLINE_VISUAL_CROSSING_STREAM.md). Sin runtime ni criterio nuevo.
