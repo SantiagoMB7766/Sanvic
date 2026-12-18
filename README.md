@@ -1,9 +1,5 @@
 # Sanvic
 
-El [laboratorio temporal 02](notebooks/02_paired_temporal.ipynb) compara velocidad, cabeza lineal y acuerdo en seis secuencias generadas. Usa PTS irregulares y mide cobertura y coste sin vídeo ni pesos aprendidos. Ejecutar ambos notebooks con `python -m pytest -q tests/test_temporal_notebook.py`.
-
-El [análisis de pose offline](sanvic/offline_joint_support.py) acota el movimiento de un punto del eje a partir de intervalos de etiqueta y borde basal. T02 sigue pendiente.
-
 Motor experimental local de visión artificial y análisis temporal de vídeo.
 Puede detectar objetos, conservar omisiones y abstenciones y entregar resultados
 a una consola de revisión con persistencia. Los ensayos generados y la evidencia
@@ -14,11 +10,19 @@ Allí están los entregables acreditados, los 25 criterios, las dependencias y l
 comandos de reanudación. [AGENTS.md](AGENTS.md) y las dos
 [memorias vivas](READMEAI.md) fijan las reglas y reservas actuales.
 
-## Estado actual — 17 de diciembre de 2026
+## Estado actual — 18 de diciembre de 2026
 
 El registro [santiago-mvp-v1](docs/SANTIAGO_PROGRESS.json) de main acredita
 **8/25 criterios, 32 %**. Ese porcentaje mide criterios integrados, no precisión,
 plazo ni preparación comercial. TEST permanece cerrado.
+
+El [laboratorio temporal 02](notebooks/02_paired_temporal.ipynb) compara siete variantes de tres métodos sobre seis secuencias generadas. Para comparar resultados DEV, el [cotejo de manifiestos](docs/SANTIAGO.md#procedencia-y-reloj-de-dev) comprueba las fuentes declaradas y los tiempos antes de agrupar sesiones. Las pruebas se ejecutan sin vídeos ni pesos.
+
+```bash
+python -m pytest -q tests/test_temporal_notebook.py tests/test_action_alignment.py tests/test_action_dev_alignment.py tests/test_offline_action_evaluation.py
+```
+
+El [análisis de pose](sanvic/offline_joint_support.py) sigue siendo condicional. La [evidencia pendiente de T02](docs/CONTINUAR.md) requiere revisión independiente.
 
 | Frente | Acreditado | Próxima puerta |
 | --- | --- | --- |

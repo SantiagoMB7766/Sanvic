@@ -26,6 +26,14 @@ En el [evaluador offline](../sanvic/offline_action_evaluation.py), `evaluate_ali
 
 Un intercambio de etiquetas entre dos sesiones del mismo grupo puede dejar idénticos todos los informes agregados. La regresión en [test_action_alignment.py](../tests/test_action_alignment.py) rechaza ese caso. El índice conserva el ámbito de referencia y un método a la vez. El cotejo no prueba origen, reloj compartido, partición ni independencia de grupos. Para datos externos se necesitan esas comprobaciones antes de construir los ensayos.
 
+### Procedencia y reloj de DEV
+
+[Evaluación de desarrollo](../tools/action_dev_alignment.py) para lotes locales autorizados de TRAIN y DEV, sin TEST. Usar solo manifiestos dedicados. No extraer partes de un lote sellado para adaptarlo. La función recibe las rutas de input.json y clips.json y sus SHA-256 externos. Cada método aporta ambos SHA declarados y sus ensayos DEV. Antes de usar datos reales, comprobar fuera del evaluador los permisos, los bytes de los medios y que cada ejecución está vinculada al par de SHA. Declararlos no autentica esa relación.
+
+El control reutiliza el plan de importación, la validación de particiones y el cotejo de segmentos. Empareja por clip, conserva PTS enteros y exige una única secuencia por sesión DEV. Solo admite tiempo observado entre muestras consecutivas cubiertas. Un corte, una pérdida o el final del archivo no amplían la cobertura. Los intervalos revisados pueden incluir tiempo perdido para contar omisiones. Los resultados pasan después al cotejo por sesión de #383.
+
+Pruebas reproducibles en [test_action_dev_alignment.py](../tests/test_action_dev_alignment.py). Solo se leen metadatos. Quedan fuera sesiones multisegmento sin reloj reconciliado, inferencia, entrenamiento y acreditación física de T02.
+
 ## Estado previo
 
 Soporte conjunto DEV de etiqueta y borde basal (#280). El giro vertical y el pivote fijo con inclinación son hipótesis distintas. Con posición axial libre, la proyección admite solapamiento en el punto medio. Sin acreditación física ni cambio de productor. Miguel acepta el alcance de diseño condicional en [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7821629434). El ensayo de giro recorre cada cadena en O(n) con memoria auxiliar constante.
