@@ -2,13 +2,23 @@
 
 ## Intervalos y cruce del objeto
 
-18/12, REQ-S-T02-OBSERVABLE-INTERVAL-r1 pendiente de cotejo R3. En los acuerdos #52 el sujeto del cruce es el objeto. No se fija explícitamente qué punto representa su posición. Un cambio de signo de una marca continua acredita el paso de esa marca bajo las hipótesis de medida. Por sí solo no resuelve la ambigüedad.
+18/12, cotejo bilateral de REQ-S-T02-OBSERVABLE-INTERVAL-r1. Coincidimos en la implicación condicional y en rechazar un punto arbitrario como sustituto del objeto. La variante queda sin adoptar. En los acuerdos #52 el sujeto del cruce es el objeto. No se fija explícitamente qué punto representa su posición. Un cambio de signo de una marca continua acredita el paso de esa marca bajo las hipótesis de medida. Por sí solo no resuelve la ambigüedad.
 
 Contraejemplo generado en sección vertical con frontera x=0. Para t entre 0 y 1, centro basal x=−3+t, semiancho 1, eje de longitud 10 y ángulo respecto de la vertical θ=arcsin(0,4t). La tapa tiene x=−3+5t y cruza en t=0,6. Toda la base conserva x≤−1. Incluso cada punto axial de altura material h entre 0 y 10 cambia de x con pendiente 1+0,4h positiva. Excluir un pivote axial fijo tampoco demuestra que la base cruce. Puede elevarse el centro basal en sin θ para mantener el extremo inferior sobre la mesa. Este ejemplo no ajusta ni describe DEV A.
 
 Condición suficiente más fuerte, sin sustituir el acuerdo. Para una frontera física orientada predeclarada y una región material acordada, acotar todas las distancias firmadas admisibles en ambos extremos. Si el supremo inicial es negativo y el ínfimo final positivo, todo punto persistente de esa región cambia de lado por continuidad. Para una frontera finita se debe acotar también el lugar de paso dentro de sus límites. El argumento no demuestra contacto, instante único ni ausencia de cruces intermedios en B. No usarlo para convertir solapamiento en negativo.
 
 En DEV faltan cotas externas conjuntas para registro de cámara, distorsión y calibración, posición de frontera y extensión de la región material, junto con identidad y cobertura sin interrupción. Los residuos de ajuste no acotan por sí solos estos errores. La cadena 867 y las envolventes de eje no delimitan la huella. Mantener abstención ante huecos y revisión independiente antes de cualquier cambio de criterio.
+
+### Contraste independiente de A101 y A171
+
+[Dictamen B de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7847581287), cadena 867 fijada antes de medir. Cotejados el ZIP y el JSON previo con los dos SHA publicados, su identidad byte a byte dentro del ZIP, CRC, manifiesto, huellas de imágenes y del original en Drive, 277 PTS de la recepción y los dos tiempos del informe previo. La independencia declarada se refiere a los valores manuales. Las hipótesis eran conocidas y los hashes por sí solos no demuestran el orden de lectura.
+
+Con centros de píxel desde cero, un giro horario lleva (x,y) a (H−1−y,x). Para cada coordenada girada u se usa (u+½)·escala−½, con escala propia por eje. [clockwise_display_support](../sanvic/offline_projective_pivot.py) amplía primero las cajas en la rejilla nativa y redondea hacia fuera al final. No recorta las cajas ni presupone que una interpolación garantice la localización física.
+
+La horizontal nativa se solapa. Tras girar, la horizontal procede de la vertical nativa. Se reprodujeron la transformación y los siete márgenes de #380. En la rejilla de Santiago, los intervalos correspondientes de base y tapa se solapan entre revisores en ambos extremos. La separación entre fotogramas persiste incluso tomando por extremo la envolvente de ambas estimaciones y la caja horizontal previa del objeto. Es una comprobación de sensibilidad sobre dos imágenes. La unión de estimaciones visuales no se convierte en una cota certificada por concordancia.
+
+Se mantiene el resultado visual de A, el negativo visual de B sin exclusión entre muestras y la abstención de C. La recepción, las dimensiones y la declaración de apoyo no fijan tolerancias conjuntas ni una región y un paso finito inequívocos. Para reabrir el cierre físico haría falta evidencia independiente de esos límites, signos estrictos, identidad y continuidad. No repetir la anotación de los mismos extremos ni escoger otra referencia retrospectivamente.
 
 ## Laboratorio temporal generado
 

@@ -22,7 +22,7 @@ El [laboratorio temporal 02](notebooks/02_paired_temporal.ipynb) compara siete v
 python -m pytest -q tests/test_temporal_notebook.py tests/test_action_alignment.py tests/test_action_dev_alignment.py tests/test_offline_action_evaluation.py tests/test_offline_action_dino_evaluation.py
 ```
 
-El [análisis de pose](sanvic/offline_joint_support.py) sigue siendo condicional. La [evidencia pendiente de T02](docs/CONTINUAR.md) requiere revisión independiente.
+El [contraste independiente de T02](docs/SANTIAGO.md#contraste-independiente-de-a101-y-a171) confirma separación visual entre los extremos fijados tras corregir la orientación. El [análisis de pose](sanvic/offline_joint_support.py) sigue condicionado a cotas físicas externas.
 
 | Frente | Acreditado | Próxima puerta |
 | --- | --- | --- |

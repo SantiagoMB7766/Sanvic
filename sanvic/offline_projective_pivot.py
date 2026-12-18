@@ -3,6 +3,7 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 from fractions import Fraction
+from math import ceil, floor
 
 
 Interval = tuple[float, float]
@@ -130,6 +131,41 @@ def _corners(rect: Rect, margin: Fraction) -> list[_Point]:
     return [(x, y) for x in (x0-margin, x1+margin) for y in (y0-margin, y1+margin)]
 
 
+def clockwise_display_support(
+    row: AxisImageSupport2D, *, native_size: tuple[int, int], display_size: tuple[int, int],
+) -> AxisImageSupport2D:
+    """Rotate clockwise then scale the full image using pixel-centre coordinates.
+
+    Sizes are (width, height). Expand native L-infinity uncertainty before
+    anisotropic scaling. Round each final bound outwards exactly once. Never
+    clip a bound to the visible frame. Crops, padding, resampling footprints
+    and camera uncertainty need their own evidence outside this conversion.
+    """
+    for size in (native_size, display_size):
+        if (type(size) is not tuple or len(size) != 2
+                or any(type(n) is not int or not 1 <= n <= 10**9 for n in size)):
+            raise ValueError("Invalid image size")
+    margin = _frame_margin(row)
+    width, height = native_size
+    sx, sy = Fraction(display_size[0], height), Fraction(display_size[1], width)
+    half = Fraction(1, 2)
+
+    def convert(rect: Rect | None) -> Rect | None:
+        if rect is None:
+            return None
+        corners = _corners(rect, margin)
+        (x0, y0), (x1, y1) = corners[0], corners[-1]
+        result = (floor((height - half - y1) * sx - half),
+                  floor((x0 + half) * sy - half),
+                  ceil((height - half - y0) * sx - half),
+                  ceil((x1 + half) * sy - half))
+        if any(abs(v) > 10**9 for v in result):
+            raise ValueError("Transformed support exceeds coordinate budget")
+        return result
+
+    return AxisImageSupport2D(row.index, convert(row.base_px), convert(row.cap_px))
+
+
 def _turn(a: _Point, b: _Point, c: _Point) -> Fraction:
     return (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0])
 
@@ -148,13 +184,18 @@ def _hull(points: list[_Point]) -> list[_Point]:
     return half(ordered)[:-1] + half(reversed(ordered))[:-1]
 
 
-def _axis_hull(row: AxisImageSupport2D) -> list[_Point] | None:
+def _frame_margin(row: AxisImageSupport2D) -> Fraction:
     if (type(row) is not AxisImageSupport2D or type(row.index) is not int
             or not 0 <= row.index <= (1 << 63)-1):
         raise ValueError("Invalid frame")
     margin = _number(row.extra_px)
     if margin < 0:
         raise ValueError("Negative margin")
+    return margin
+
+
+def _axis_hull(row: AxisImageSupport2D) -> list[_Point] | None:
+    margin = _frame_margin(row)
     base = None if row.base_px is None else _corners(row.base_px, margin)
     cap = None if row.cap_px is None else _corners(row.cap_px, margin)
     return None if base is None or cap is None else _hull(base + cap)
@@ -187,7 +228,12 @@ def fixed_axis_pivot_separation_2d(
             if norm:
                 axes.append((-dy/norm, dx/norm))
     best = None
+    seen = set()
     for nx, ny in axes:
+        # Both directions are evaluated below. Preserve the first witness on ties.
+        if (nx, ny) in seen or (-nx, -ny) in seen:
+            continue
+        seen.add((nx, ny))
         pa = [nx*x + ny*y for x, y in a]
         pb = [nx*x + ny*y for x, y in b]
         for direction, upper, lower in (
