@@ -288,3 +288,49 @@ OpenVINO CPU/Iris Xe (Apache 2.0 para el toolkit; revisar drivers y export)
 es alternativa para despliegue sin NVIDIA, no garantía de aceleración.
 [Requisitos OpenVINO](https://docs.openvino.ai/2026/about-openvino/release-notes-openvino/system-requirements.html).
 Ningún ensayo GPU autoriza V4, M2, TEST ni cambios compartidos.
+
+
+## Smoke PDH Aorus y campaña controlada (19/12)
+
+#405 integrada: adquisición nativa en c9eb3796, informe y traza ligados por
+SHA-256. 18 forwards/18 limitadas, 12 detecciones y 3/3 hashes de bloque
+iguales, 16 retenidas/2 expulsadas. Media 309,571 ms; 3,2298 inf/s; pico
+309,6875 MiB. Plan Equilibrado, 12 muestras AC; 3/3 contadores abiertos.
+8 intervalos íntegros, cobertura de unión 73,3403% (53,98%, 86,11%, 80,67%
+por bloque). Intervalo medio de muestreo 511,58 ms. El valor cero del
+contador CPU del hilo muestreador no demuestra coste cero. Sin errores y
+salida 0. No reproduce las ralentizaciones históricas. Cotejo independiente
+de selección, unión, contabilidad y SHA; originales en custodia privada,
+no publicados. [Evidencia #405](https://github.com/SantiagoMB7766/Sanvic/pull/405#issuecomment-7869192834).
+
+El lanzador `tools.detector_soak_campaign` requiere Windows nativo, checkout
+limpio, entorno ya instalado y el mismo YOLOX-S local verificado. Mantener
+portátil conectado, mismo plan, sin otras tareas pesadas. No cambiar energía
+ni afinidad. Primero ejecuta cuatro procesos nuevos en orden ABBA: control,
+PDH, PDH, control; cada uno 3 bloques de 2 ciclos (18 forwards), 72 en total.
+Valida hashes idénticos en los cuatro, contabilidad, revisión y entorno,
+y GUID del plan antes/después de cada proceso. Las muestras AC solo cubren
+los perfiles con PDH. Timeout externo 180 s por proceso. El resumen conserva
+las cuatro medias, diferencia de medianas y orden; no es una prueba causal,
+no hay aleatorización ni estimación de variabilidad poblacional.
+
+    python -m tools.detector_soak_campaign
+
+Con `--extended` solo después de superar la fase breve se ejecuta un
+perfil nuevo de 60 bloques/20 ciclos con PDH a 500 ms, timeout 2700 s.
+No se repite NanoDet ni el perfil largo sin instrumentar: el objetivo es
+investigar las ventanas históricas 37–219 y 684–777 s, no demostrar que
+volverán a ocurrir. El presupuesto 3600 forwards no garantiza cubrir
+777 s reales; comprobar duración observada. Preservar todos los informes,
+también si no hay anomalías; la campaña histórica no es control aleatorizado.
+La primera fase informa del coste de instrumentación en arranques breves;
+no garantiza igual coste durante toda la sesión. No fijar umbral de cierre
+O03 con estos resultados, ni inferir temperatura o planificación P/E.
+
+    python -m tools.detector_soak_campaign --extended
+
+Los informes quedan en una carpeta nueva `reports/o03-pdh-*`; no se
+sobrescriben los anteriores, ni se suben automáticamente. Se publican
+resúmenes solo de fases completas. Si falla, conservar los parciales y el
+mensaje, no reintentar a ciegas. Se necesita aprobación y validación del
+perfil integral/candidato final antes de cerrar O03/R02.
