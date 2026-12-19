@@ -89,3 +89,71 @@ def test_soak_cli_does_not_replace_or_publish_failed_load(tmp_path):
     with pytest.raises(SystemExit) as error:
         main(args)
     assert error.value.code == 2 and report.read_text(encoding="utf-8") == "existing"
+
+
+def test_input_digest_matches_logical_bytes_and_observes_mutation():
+    from hashlib import sha256
+
+    import numpy as np
+
+    from tools.detector_soak import _digest
+
+    image = np.arange(60, dtype=np.uint8).reshape(4, 5, 3)
+    for frame in (image.view(), image[::-1], image[:, ::2], image.transpose(1, 0, 2)):
+        frame.setflags(write=False)
+        before = _digest(frame)
+        assert before == sha256(frame.tobytes()).hexdigest()
+        image[0, 0, 0] ^= 1
+        assert _digest(frame) != before
+
+
+def test_verified_adapter_replacement_and_rollback_opt_in(tmp_path):
+    """Cold replacement only. Never edit the provisioned exports."""
+    import gc
+    import os
+    import weakref
+
+    import cv2
+
+    from sanvic.detection import YoloXDetector
+    from sanvic.nanodet import NanoDetDetector
+
+    yolo = os.environ.get("SANVIC_TEST_MODEL")
+    nano = os.environ.get("SANVIC_TEST_NANODET")
+    if not yolo or not nano:
+        pytest.skip("Requires both explicitly provisioned approved ONNX exports")
+
+    def profile(factory, path):
+        detector = factory(path)
+        report = run_soak(detector, memory, blocks=2, cycles=1, retention=1)
+        assert report["deterministic_outputs"]
+        assert report["blocks"][-1]["evicted"] == 5
+        return weakref.ref(detector), report
+
+    previous_threads = cv2.getNumThreads()
+    previous_opencl = cv2.ocl.useOpenCL()
+    try:
+        cv2.setNumThreads(1)
+        reports = []
+        for factory, path in ((YoloXDetector, yolo), (NanoDetDetector, nano),
+                              (YoloXDetector, yolo)):
+            reference, report = profile(factory, path)
+            reports.append(report)
+            gc.collect()
+            assert reference() is None
+            if len(reports) == 1:
+                # A failed switch must not publish the previous report as the new one.
+                target = tmp_path / "rejected.json"
+                with pytest.raises(SystemExit) as failure:
+                    main(["--detector", "nanodet", "--model", yolo,
+                          "--report", str(target)])
+                assert failure.value.code == 2
+                assert not list(tmp_path.iterdir())
+        first, other, restored = reports
+        assert first["inputs_sha256"] == other["inputs_sha256"] == restored["inputs_sha256"]
+        assert first["model"]["model_sha256"] != other["model"]["model_sha256"]
+        assert first["model"]["model_sha256"] == restored["model"]["model_sha256"]
+        assert first["blocks"][0]["output_sha256"] == restored["blocks"][0]["output_sha256"]
+    finally:
+        cv2.setNumThreads(previous_threads)
+        cv2.ocl.setUseOpenCL(previous_opencl)

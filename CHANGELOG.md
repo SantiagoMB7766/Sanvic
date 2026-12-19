@@ -1,6 +1,10 @@
 # Historial
 19/12/2026 · [Cuaderno 04](notebooks/04_temporal_bounds.ipynb) con tiempos racionales, tangencias, pérdida de cobertura y contraste por enumeración. Sin cambios del productor ni de los criterios.
 
+## 19/12/2026 — Estabilidad neuronal Linux
+
+- [Perfil de los dos adaptadores](docs/DETECTOR_SOAK.md#comparación-linux-del-1912), comparación de bloques en el cuaderno 05, prueba optativa de cambio en frío y huella de entrada sin copia para imágenes contiguas.
+
 ## 19/12/2026 — Frontera finita
 
 - El cuaderno 04 distingue la prolongación de la recta, sus extremos y el interior mediante dos coordenadas sincronizadas y cotas externas.
