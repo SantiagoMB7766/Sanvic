@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-AORUS-RESULT19 · Santiago · 19/12.** Liberada, [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7867195687). #404 integrada 71b44c19e2782230a41163b0ac41dd6af0b3742d. Seis informes Aorus recibidos, no pedir ni repetir. Preparar diagnóstico sincronizado de ralentizaciones con duración y condiciones acordadas. O03 parcial, 8/25, #387 vigente. Sin cambios TEST/V4/M2.
+
 - **RES-S-AORUS-RESULT19 · Santiago · 19/12.** Activa #280 R2 sobre 2db81334, rama feat/280-santiago-aorus-results. Verificación y custodia de seis informes entregados, caracterizar variación temporal sin atribuir causas, comparar con Linux y registrar evidencia parcial O03. tools/detector_soak_review.py, tests/test_detector_soak_review.py, docs/{DETECTOR_SOAK,CONTINUAR,SANTIAGO,ROADMAP}.md, docs/SANTIAGO_PROGRESS.json (solo evidencia), README.md y CHANGELOG.md. Recalcular resúmenes sin cambiar v1, probar incongruencias y conservar criterios. Sin nueva inferencia larga ni TEST/V4/M2.
 
 - **RES-S-AORUS-PAIR19 · Santiago · 19/12.** Liberada. #403 integrada en 2db81334b3ce591b5f779a3ff2d3758dcea3525b. [Relevo](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7866600158). Pendiente medición CPU en Windows nativo del Aorus. Pedir solo summary-60.json para primer cotejo y conservar originales. C04 pendiente de contraste privado de Miguel. No repetir campaña larga Linux, 614 PTS ni autocontrol. 8/25.
