@@ -1,4 +1,20 @@
 # Historial
+
+- #410 · El ensayo conserva el diario y el bloqueo durante la retirada ante cancelaciones. El fallo parcial exige reintento.
+
+- #325 · El host de laboratorio deniega el siguiente permiso IPC tras perder
+  la autorización y drena el trabajo aunque se pierda el aviso de retirada.
+
+- #325 · La retirada directa tras reiniciar comprueba la receta del diario
+  antes de revocar permisos, incluso si todavía no se ha consultado la lista.
+
+- #280 · Diagnóstico offline de identidad, entrega y revisión, preflight de
+  evidencia, comparación por grupo y perfiles, medición acotada y ensayo de
+  retirada por candidato. Consulta del registro oficial en solo lectura.
+  #325: extremos observados en PTS y fin exclusivo, inventario de partes
+  SQLite, vínculo por intento y revisión, control de receta al reabrir y
+  al conceder el primer trabajo del host aislado.
+
 19/12/2026 · [Cuaderno 04](notebooks/04_temporal_bounds.ipynb) con tiempos racionales, tangencias, pérdida de cobertura y contraste por enumeración. Sin cambios del productor ni de los criterios.
 
 ## 19/12/2026 — Perfil Windows del Aorus
