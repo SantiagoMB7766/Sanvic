@@ -47,9 +47,12 @@ externa del proceso y la interrupción siguen siendo necesarias.
   inferencia se obtiene aparte de la sesión. No es energía ni latencia
   de alerta.
 - Memoria antes/después de carga y por bloque mediante el preflight nativo:
-  Windows working set actual/pico; Linux/macOS pico RSS de vida del
-  proceso (incluye imports), no RSS instantáneo. Ausencia de medida
-  explícita; un pico estable no descarta fugas.
+  Windows working set actual/pico; macOS pico RSS de vida del proceso.
+  Linux conserva el pico getrusage y añade RSS actual de smaps_rollup
+  cuando está disponible. Si no, el valor actual sigue siendo nulo.
+  El estado disponible puede significar solo pico. Los dos contadores
+  Linux tienen distinto método e instante y no se exige orden entre ellos.
+  Un pico estable no descarta fugas; el RSS actual tampoco las demuestra.
 - Salida 0: determinismo intra-proceso y disponibilidad de medida.
   Salida 2 con informe: divergencia o memoria no disponible. Error de
   presupuesto, carga, forward, mutación o contabilidad: error y sin
@@ -77,3 +80,16 @@ No abrir TEST/V4/M2, ni cambiar criterios o defaults. El entorno de
 desarrollo de esta sesión no tiene los archivos ONNX ni checkout Git
 completo (DNS); la prueba real queda pendiente, sin petición inmediata
 a los fundadores.
+
+## Sonda de RSS actual Linux (19/12)
+
+16 pruebas focales locales, incluida lectura real de /proc/self/smaps_rollup.
+En un proceso Python Linux sin modelos, RSS actual inicial 97.923.072 B,
+114.708.480 B tras reservar y tocar 16 MiB, 97.927.168 B tras liberar;
+el pico getrusage permaneció en 114.429.952 B tras liberar. Mediana de
+50 lecturas combinadas: 290,596 microsegundos. Son medidas del proceso
+local de prueba, no de inferencia ni una campaña de estabilidad. La lectura
+es acotada a 16 KiB, rechaza unidades, duplicados y cifras inválidas;
+si falla se conserva el informe nativo sin inventar memoria actual.
+No se cambia el preflight compartido ni las claves del informe. No se
+requieren dependencias nuevas. Ruff y suite integral pendientes de CI.

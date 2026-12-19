@@ -3,6 +3,7 @@
 import argparse
 from collections.abc import Callable
 from dataclasses import asdict
+from functools import partial
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -16,6 +17,7 @@ from sanvic.detection import DetectionSession, ObjectDetector, YoloXDetector
 from sanvic.nanodet import NanoDetDetector
 from sanvic.object_dataset import new_output
 from sanvic.synthetic import stop_sign_frame
+from tools.detector_soak_memory import sample_soak_memory
 
 
 def _validate(blocks: int, cycles: int, retention: int) -> None:
@@ -106,6 +108,7 @@ def run_soak(
 def main(argv: list[str] | None = None) -> int:
     from tools.physical_host_preflight import checkout_revision, process_memory
 
+    sample_memory = partial(sample_soak_memory, process_memory)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--detector", choices=("yolox-s", "nanodet"), required=True)
     parser.add_argument("--model", type=Path, required=True, help="Verified local ONNX file")
@@ -119,11 +122,11 @@ def main(argv: list[str] | None = None) -> int:
         with new_output(args.report) as destination:
             cv2.setNumThreads(1)
             cv2.ocl.setUseOpenCL(False)
-            before = process_memory()
+            before = sample_memory()
             factory = YoloXDetector if args.detector == "yolox-s" else NanoDetDetector
             detector = factory(args.model)
-            loaded = process_memory()
-            report = run_soak(detector, process_memory, blocks=args.blocks,
+            loaded = sample_memory()
+            report = run_soak(detector, sample_memory, blocks=args.blocks,
                               cycles=args.cycles, retention=args.retention)
             report.update(
                 revision=checkout_revision(),
