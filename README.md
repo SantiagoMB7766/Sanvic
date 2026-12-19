@@ -104,6 +104,13 @@ son laboratorios opt-in. Su estado y condiciones están en
 [MVP16](docs/MVP16.md) y [GENERATED_STREAM.md](docs/GENERATED_STREAM.md).
 No habilitar una ruta privada porque una demo generada haya pasado.
 
+[Auditoría de apoyo #280](docs/SUPPORT_AUDIT.md): `python -m tools.support_audit I01 I02 R01 R02 --json`
+consulta el registro oficial. Cotejos offline separados para entregas v1 y diario
+generado. El host de ensayo comprueba la receta al conceder el trabajo,
+revalida el permiso en las consultas del trabajador y rechaza retirar
+trabajos vivos de otra receta.
+Próximo: cotejo independiente y traza real autorizada.
+
 ## Instalación y prueba básica
 
 Para instalar el backend y la consola sintética juntos en macOS o Linux, consulta la [guía de operación local](docs/LOCAL_OPS.md). Los comandos siguientes siguen disponibles para probar el motor por separado.
