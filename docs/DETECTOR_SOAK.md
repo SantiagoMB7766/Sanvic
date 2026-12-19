@@ -499,3 +499,35 @@ No se dispone de las matrices para calcular directamente la norma entre
 ambos ORT. Sin tolerancias de aceptación nuevas ni equivalencia general.
 Siguiente cuestión experimental: estabilidad de un candidato integral con
 presupuesto previo, telemetría de memoria dedicada y tiempos sin perfilado.
+
+## Flujo CUDA sin perfilado (19/12)
+
+Desde checkout limpio y entorno experimental de #409, sin instalar paquetes:
+
+    python -m tools.detector_cuda_flow MODELO INFORME --sha SHA
+
+Usar una ruta de informe nueva fuera del checkout. CUDA 0, FP32 sin TF32,
+sin fallback de sesión ni asignación permitida a CPU. Se exige el export
+fijado y se reutilizan las dos asignaciones de entrada y salida con
+[IOBinding](https://onnxruntime.ai/docs/api/python/api_summary.html).
+Se conserva la copia al host del tensor de salida para el decodificador y
+NMS comunes. Cinco posiciones de la escena moving se contrastan con OpenCV
+y con la llamada ordinaria de CUDA antes de medir. Si cambia un umbral,
+el orden de clases o el tensor entre rutas CUDA, conservar el informe parcial.
+El control no fija tolerancia ni valida equivalencia general.
+
+3000 imágenes generadas a 25 Hz en 120 s nominales, un solo consumidor,
+sin descarte. Se fuerza muestreo 25/25 solo en este ensayo. Motor de movimiento,
+anillo JPEG, episodios, sesión de 16 observaciones y evaluación contra las cajas
+del generador. Se enlaza la única detección de clase 11 entre cuadros consecutivos
+con IoU ≥ 0,5. Ausencia o ambigüedad rompe el enlace. Es un diagnóstico de
+continuidad visual, sin identidad física, interfaz, cámara ni veredicto T01.
+
+Los tiempos corresponden al host, incluido el coste de evaluación.
+queue_wait mide retraso frente al calendario nominal, incluido el despertar
+del hilo, sin cola de imágenes en memoria. response suma retraso y servicio.
+late_frames cuenta respuestas superiores a 40 ms. Se conservan bloques de 250
+servicios y percentiles por rango superior. Las muestras opcionales de
+nvidia-smi cada segundo describen toda la GPU, no consumo exclusivo del proceso.
+Los valores ausentes quedan nulos. No inferir energía total ni coste de producto.
+Prueba nativa pendiente. Sin cambio de backend predeterminado.

@@ -99,3 +99,16 @@ def rotated_radii(
     if max(result) > 10**12:
         raise ValueError("Radius outside material support range")
     return result
+
+
+def cylinder_radii(radius_um: int, half_height_um: int, *, tilt_sine: tuple[int, int]):
+    """Outer planar radii about the projected cylinder centre, under orthogonal projection.
+
+    The axis can tilt away from the plane normal by an externally bounded
+    sine, in any azimuth. Along a planar unit direction its absolute scalar
+    component s is at most that sine. The axial interval contributes h*s,
+    the perpendicular disk contributes r*sqrt(1-s*s). Never apply directly
+    to perspective pixels or an off-centre mark.
+    """
+    outer, _ = rotated_radii((radius_um, half_height_um), sin_cap=tilt_sine)
+    return outer, outer
