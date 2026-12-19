@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "santiago-mvp-v1",
-  "updated_date": "2026-12-18",
+  "updated_date": "2026-12-19",
   "owner": "SantiagoMB7766",
   "scope": "Contribución de IA/visión al primer MVP: un contexto, un evento observable, una cámara, revisión humana; excluye infraestructura de Miguel e investigación futura abierta. T01 acordado e integrado en #197; validación física, criterios restantes y condiciones de piloto pendientes.",
   "baseline_commit": "dfa1d2d",
@@ -145,7 +145,7 @@
       "criterion": "Estabilidad prolongada y portabilidad del motor IA validadas",
       "weight": 4,
       "status": "pending",
-      "evidence": "Demo Windows y prueba física inicial #149/#150; perfil rápido sintético. Nuevo laboratorio con pesos reales: Linux 48417106094/job 148708107456 y Windows 48417288633/job 148708761546; 249/249 focales y 12/12 casos por plataforma, paridad de filas frame/end intra-modelo y entre hosts en escena sintética. Retest físico, estabilidad prolongada y validación de plataformas objetivo pendientes; RSS Windows no medido. 18/12: #393 integrada en e58bf363, arnés opt-in con entradas generadas, contabilidad, hashes por bloque y muestras de memoria nativa. 8/8 CI, sin ejecución prolongada ONNX ni plataforma objetivo validada. No cierre."
+      "evidence": "Demo Windows y prueba física inicial #149/#150; perfil rápido sintético. Nuevo laboratorio con pesos reales: Linux 48417106094/job 148708107456 y Windows 48417288633/job 148708761546; 249/249 focales y 12/12 casos por plataforma, paridad de filas frame/end intra-modelo y entre hosts en escena sintética. Retest físico, estabilidad prolongada y validación de plataformas objetivo pendientes; RSS Windows no medido. 18/12: #393 integrada en e58bf363, arnés opt-in con entradas generadas, contabilidad, hashes por bloque y muestras de memoria nativa. 8/8 CI, sin ejecución prolongada ONNX ni plataforma objetivo validada en ese corte. 19/12: #399–#403, perfiles Linux dc977182 y Windows Aorus 2db81334 con ambos ONNX. 18+3600 inferencias por modelo y host, 126/126 hashes de bloque coincidentes y memoria residente medida. Dos periodos lentos en YOLOX-S Windows. Ver docs/DETECTOR_SOAK.md. Falta validar estabilidad prolongada y flujo integral del candidato en plataformas objetivo. No cierre."
     },
     {
       "id": "I01",

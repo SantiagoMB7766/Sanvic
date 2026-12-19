@@ -166,4 +166,43 @@ Desde la raíz se importan los módulos locales. No hace falta activar el entorn
 - Cada proceso tiene un límite de 180 segundos en la prueba breve y 45 minutos en la ampliada. Son límites operativos, no criterios de rendimiento. Un error o un cambio de revisión interrumpe el lote. No se publican resúmenes de parejas incompletas. Se conservan los informes anteriores. Las rutas se crean en una carpeta nueva de `reports` y requieren enlaces duros locales.
 - Para un primer cotejo compartir solo `summary-60.json` de la carpeta que imprime el comando, o `summary-3.json` si solo se hizo la prueba breve. Incluye revisión, versiones, arquitectura y resultados. No incluye credenciales, vídeo, imágenes ni rutas personales. Conservar los JSON por modelo para verificación independiente. No hay envío automático.
 
-El ensayo local de desarrollo con los dos exports en Linux verificó el recorrido breve y la publicación del resumen. Sigue pendiente una ejecución nativa en el Aorus. Ni el lanzador ni una sola ejecución otorgan O03 o R02.
+El ensayo local de desarrollo con los dos exports en Linux verificó el recorrido breve y la publicación del resumen. La ejecución nativa del Aorus figura a continuación. Ni el lanzador ni una sola ejecución otorgan O03 o R02.
+
+## Resultados del Aorus (19/12)
+
+Seis informes recibidos del Aorus, revisión limpia declarada `2db81334b3ce591b5f779a3ff2d3758dcea3525b`. Windows AMD64, Python 3.12.10, NumPy 2.5.5, OpenCV 4.14.0 en CPU con un hilo y OpenCL desactivado. El nombre del equipo procede de la entrega. Los archivos no autentican el hardware. El lanzador #403 ejecuta los modelos en serie. No mide la GPU.
+
+Ambos resúmenes se reprodujeron a partir de los cuatro informes originales. La prueba breve dio 12 y 0 detecciones en 18 inferencias por modelo. La ampliada dio los siguientes resultados, incluido el calentamiento.
+
+| Medida | YOLOX-S | NanoDet |
+| --- | ---: | ---: |
+| Tiempo acumulado de bloques (s) | 1279,83 | 218,05 |
+| CPU (s) | 1270,22 | 216,80 |
+| Inferencias/s | 2,81 | 16,51 |
+| Media por inferencia (ms) | 355,46 | 60,54 |
+| Mediana de medias de bloque (ms) | 309,95 | 60,50 |
+| p95 de medias de bloque (ms) | 555,11 | 61,44 |
+| Mayor media de bloque (ms) | 1039,11 | 61,78 |
+| Pico de memoria residente (MiB) | 299,57 | 70,36 |
+| Detecciones repetidas | 2400 | 0 |
+
+Por modelo, 3600 inferencias y 3600 entradas limitadas, 16 resultados retenidos y 3584 expulsados. Sesenta lecturas de memoria por proceso. Cambio de mediana del conjunto de trabajo entre las diez primeras y últimas muestras de −48 920 576 B y +542 720 B. No demuestra liberación efectiva ni ausencia de fugas.
+
+Los tres hashes de entrada coinciden con Linux dc977182. En cada pareja del mismo modelo y presupuesto coinciden los hashes de salida, 126 de 126 bloques contando ambos perfiles y modelos. Son secuencias repetidas, no 126 escenas. NanoDet devuelve salidas vacías con estos dibujos. Tampoco se puede atribuir la diferencia de tiempo al sistema operativo, dadas las distintas máquinas, revisiones y ejecución concurrente en Linux.
+
+### Dos periodos lentos
+
+Ejecutar `python -m tools.detector_soak_review DIRECTORIO` sobre la carpeta privada con los seis JSON. Se cotejan ambos resúmenes y se agrupan medias de bloque superiores a 1,5 veces la mediana de cada proceso ampliado. Es un diagnóstico exploratorio elegido tras observar los datos. No modifica la admisión, elimina observaciones ni estima percentiles por fotograma.
+
+En YOLOX-S, bloques 2–5 y 31–32 (base cero, inclusivos), de 37,05 a 219,23 s y de 684,04 a 777,31 s de tiempo acumulado de bloques. Esos seis bloques reúnen el 10 % de las inferencias y el 21,52 % del tiempo de inferencia. CPU/tiempo de bloque entre 0,974 y 0,991 en los seis. El coste en CPU también aumenta. Sin datos sincronizados de frecuencia, energía, temperatura o planificación no se conoce el motivo. NanoDet no presenta esos intervalos.
+
+No repetir la campaña sin información adicional. Antes de medir de nuevo, fijar duración, presupuesto de latencia y condiciones de carga. Para discriminar causas, sincronizar frecuencia efectiva y estado de alimentación con los bloques en un ensayo controlado. Quedan la validación del candidato final y el flujo integral en los equipos objetivo. O03 sigue pendiente.
+
+Custodia privada en `Continuidad-Santiago/O03-Aorus-Windows-2db81334-20261219`. SHA-256 cotejados con Drive.
+
+- `nanodet-3.json` · `cad0a1326a7b3923ee1576429b4f1fd185a7b0ef7a25acf0f6daf4ec0520aa10`
+- `nanodet-60.json` · `6ae1c3237b42e6aa3303831d67cf6f5035ac6c41b7ca1de26a14d340d87ab2a8`
+- `summary-3.json` · `93bfdb7419f16428dc2380c04e620238dd3228a900883265b38d30978e8acae5`
+- `summary-60.json` · `0b79bcc41d0c2e3eaf1ab9352ac9953c2e2d327c46d1a9eb31f400eb32d8a7df`
+- `yolox-s-3.json` · `6908dca0c94870395da941d53267b3b0d21feaa71716240865c57d2db6b21537`
+- `yolox-s-60.json` · `8182f06bf50a7115a244794dac6ac53261fd89a0a9d3f997a52b63b971c61d4f`

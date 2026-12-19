@@ -1,8 +1,8 @@
 # Continuar Sanvic
 
-**19/12 · Siguiente paso O03.** Ejecutar el [perfil del Aorus](DETECTOR_SOAK.md#aorus-y-otros-equipos-con-windows) en un checkout independiente. Comparar primero la estabilidad de cada proceso. Conservar los informes originales y distinguir ejecución secuencial de la concurrente de Linux. Sin activaciones ni repetición de A/B/C.
+**19/12 · O03, 8/25.** [Aorus Windows](DETECTOR_SOAK.md#resultados-del-aorus-1912) y Linux cotejados, 126/126 hashes de bloques coinciden. No pedir otra vez los seis archivos ni repetir el mismo perfil. Preparar diagnóstico sincronizado de las ralentizaciones de YOLOX-S, con duración y condiciones acordadas antes de ejecutar. Sin cambios en #387 ni TEST/V4/M2.
 
-**19/12 · O03/R02.** [Perfil Linux](DETECTOR_SOAK.md#comparación-linux-del-1912) completo en dc977182, informes en custodia y comparación en el [cuaderno 05](../notebooks/05_detector_soak.ipynb). No repetir el mismo perfil sin cambios. Siguiente paso: contrastar el mismo presupuesto en hosts objetivo con artefactos autorizados y documentar duración real. La prueba de cambio en frío no sustituye la retirada del proceso activo. T02 conserva [#401](https://github.com/SantiagoMB7766/Sanvic/pull/401) y #387, 8/25.
+**19/12 · O03/R02.** [Perfil Linux](DETECTOR_SOAK.md#comparación-linux-del-1912) completo en dc977182, informes en custodia y comparación en el [cuaderno 05](../notebooks/05_detector_soak.ipynb). No repetir el mismo perfil sin cambios. Contraste Windows incorporado más arriba. La prueba de cambio en frío no sustituye la retirada del proceso activo. T02 conserva [#401](https://github.com/SantiagoMB7766/Sanvic/pull/401) y #387, 8/25.
 
 **19/12 · T02, frontera finita.** [Cuaderno 04](../notebooks/04_temporal_bounds.ipynb) y [condiciones](SANTIAGO.md#t02--frontera-finita-1912). Ejecutar `python -m pytest -q tests/test_offline_temporal_bounds.py tests/test_offline_motion_envelope.py`. No usar la coincidencia entre intervalos como acreditación física. Sin cambios en A/B/C ni en el progreso.
 

@@ -12,7 +12,7 @@ comandos de reanudación. [AGENTS.md](AGENTS.md) y las dos
 
 ## Estado actual — 19 de diciembre de 2026
 
-[Medir los dos detectores en Windows](docs/DETECTOR_SOAK.md#aorus-y-otros-equipos-con-windows) con entradas generadas y un resumen local de tiempos y memoria.
+[Resultados del Aorus](docs/DETECTOR_SOAK.md#resultados-del-aorus-1912) con 3600 inferencias por modelo en CPU. Las salidas coinciden con Linux en estos dibujos. Se detectaron dos periodos lentos de YOLOX-S.
 
 El [cuaderno 04](notebooks/04_temporal_bounds.ipynb) calcula cuándo una coordenada podría tocar cero con una velocidad máxima conocida. Distingue entre alcanzar una recta y atravesar el [tramo finito](docs/SANTIAGO.md#t02--frontera-finita-1912), con abstención ante huecos. T02 sigue pendiente. El [cuaderno 05](notebooks/05_detector_soak.ipynb) compara coste y memoria de las [3600 inferencias por detector en Linux](docs/DETECTOR_SOAK.md#comparación-linux-del-1912). NanoDet no dio detecciones en los dibujos. Se mantiene YOLOX-S por defecto.
 
