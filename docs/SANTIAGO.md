@@ -1,5 +1,24 @@
 # Santiago · alcance y estado
 
+## T02 · Región alrededor de una referencia (19/12)
+
+[Cuaderno 04](../notebooks/04_temporal_bounds.ipynb) y [material_support](../sanvic/offline_material_support.py).
+En un marco fijo, el punto de referencia tiene bandas y velocidades externas por eje.
+Para todo instante y punto persistente del objeto se exige desplazamiento relativo
+acotado por (rx, ry), incluidos giros y deformaciones. Si un punto toca x=0 con
+a≤y≤b, la referencia debe satisfacer |x|≤rx e y en [a−ry,b+ry].
+Se intersectan ambos soportes exactos en tiempo racional. Este conjunto exterior
+puede incluir combinaciones de desplazamientos que la geometría no admite.
+
+Si al inicio toda la región está estrictamente de un lado y al final del otro,
+cada trayectoria material continua tiene al menos un cero. Para garantizar que
+está dentro del tramo basta excluir y≤a+ry e y≥b−ry de la referencia durante
+toda la ventana |x|≤rx. La igualdad retira el certificado. El cálculo es lineal
+en muestras y no requiere seguir cada punto por separado. Sin simultaneidad ni
+unicidad implícitas. Marcar solo el centro omite posibles pasos por los extremos.
+Los radios no se pueden obtener de la concordancia de dos anotaciones.
+Faltan cotas físicas conjuntas e identidad continua. Mantener #387.
+
 ## O03 · Prueba de CPU en Windows
 
 [Preparación y reproducción](DETECTOR_SOAK.md#aorus-y-otros-equipos-con-windows). El lanzador exige la misma revisión para ambos adaptadores y conserva la prueba breve. La ejecución larga es explícita. [Aorus Windows](DETECTOR_SOAK.md#resultados-del-aorus-1912) ya medido con ambos exports. [Campaña sincronizada](DETECTOR_SOAK.md#aorus-abba-y-cobertura-por-contador-1912) completada. Los dos periodos lentos no reaparecen en las medias de bloque. Faltan causa, presupuesto de duración acordado y validación integral del candidato final.
