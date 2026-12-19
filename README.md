@@ -1,7 +1,5 @@
 # Sanvic
 
-El [análisis de pose offline](sanvic/offline_joint_support.py) acota el movimiento de un punto del eje a partir de intervalos de etiqueta y borde basal. T02 sigue pendiente.
-
 Motor experimental local de visión artificial y análisis temporal de vídeo.
 Puede detectar objetos, conservar omisiones y abstenciones y entregar resultados
 a una consola de revisión con persistencia. Los ensayos generados y la evidencia
@@ -12,11 +10,27 @@ Allí están los entregables acreditados, los 25 criterios, las dependencias y l
 comandos de reanudación. [AGENTS.md](AGENTS.md) y las dos
 [memorias vivas](READMEAI.md) fijan las reglas y reservas actuales.
 
-## Estado actual — 17 de diciembre de 2026
+## Estado actual — 18 de diciembre de 2026
+
+La [relajación dimensional](docs/OFFLINE_VIRTUAL_LAB.md#incertidumbre-dimensional-y-de-extremos) conserva cotas de toda la base cuando dimensiones y extremos tienen incertidumbre externa. 1200 poses generadas; la abstención aumenta con el margen. Sin activación física ni nuevo criterio.
+
+El [cálculo virtual de cotas](docs/OFFLINE_VIRTUAL_LAB.md#cotas-racionales-condicionadas-de-un-cuboide-vertical) resuelve intervalos racionales de toda la base para una caja ideal con dimensiones y cámara conocidas. 720 poses generadas contienen la verdad; no acredita esas hipótesis en vídeo real ni modifica T02.
+
+El [replay virtual DEV](docs/OFFLINE_VIRTUAL_LAB.md#replay-ffv1-mediante-el-importador-y-notebook-02) integra el generador con FFV1, importador y notebook 02. Once clips, siete grupos, comparación de tres reglas diagnósticas con entradas indistinguibles y pérdida explícita; sin entrenamiento, inferencia real ni certificación física.
+
+El [laboratorio virtual cinemático](docs/OFFLINE_VIRTUAL_LAB.md) (#389) separa verdad geométrica racional de BGR/PTS en nueve escenas y siete grupos. Reproduce una ambigüedad espacial (101 imágenes idénticas por par) y una temporal (extremos iguales, trayectoria diferente). No es inferencia neuronal ni validación física; TEST cerrado.
 
 El registro [santiago-mvp-v1](docs/SANTIAGO_PROGRESS.json) de main acredita
 **8/25 criterios, 32 %**. Ese porcentaje mide criterios integrados, no precisión,
 plazo ni preparación comercial. TEST permanece cerrado.
+
+El [laboratorio temporal 02](notebooks/02_paired_temporal.ipynb) compara siete variantes de tres métodos sobre seis secuencias generadas. Para comparar resultados DEV, el [cotejo de manifiestos](docs/SANTIAGO.md#procedencia-y-reloj-de-dev) comprueba las fuentes declaradas y los tiempos antes de agrupar sesiones. El [replay de DEV](docs/SANTIAGO.md#reproducción-causal-en-dev) reconstruye las decisiones a partir de las puntuaciones antes de cargar las referencias. El modo opcional con cabeza y pesos locales también recalcula las puntuaciones desde los fotogramas BGR. Las pruebas usan datos generados y un extractor de diagnóstico.
+
+```bash
+python -m pytest -q tests/test_temporal_notebook.py tests/test_action_alignment.py tests/test_action_dev_alignment.py tests/test_offline_action_evaluation.py tests/test_offline_action_dino_evaluation.py
+```
+
+El [contraste independiente de T02](docs/SANTIAGO.md#contraste-independiente-de-a101-y-a171) confirma separación visual entre los extremos fijados tras corregir la orientación. El [análisis de pose](sanvic/offline_joint_support.py) sigue condicionado a cotas físicas externas.
 
 | Frente | Acreditado | Próxima puerta |
 | --- | --- | --- |

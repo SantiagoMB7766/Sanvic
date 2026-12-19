@@ -142,21 +142,28 @@ def _verify_archive(data: bytes, receipt: dict, salt: str, expected: str) -> Non
         _check(_sha(buffer.getvalue()) == expected)
 
 
+def _bind_stamp(raw: Closure, commitment: dict) -> str:
+    """Bind the pinned private stamp to its commitment and unparsed progress."""
+    stamp = _object(raw.stamp, "parcial compromiso salt")
+    _check(
+        _encode(stamp["compromiso"]) == _encode(commitment)
+        and _hex(stamp["salt"])
+        and type(raw.progress) is bytes
+        and len(raw.progress) <= 8 * 1024**2
+        and stamp["parcial"] == _sha(raw.progress)
+    )
+    return stamp["salt"]
+
+
 def _recover(
     raw: Closure,
     edition: Edition,
     images: dict[str, Image],
     classes: tuple[str, ...],
     scope: tuple[dict, dict, list],
+    salt: str,
 ) -> dict[str, Sheet]:
     cfg, mine, material = scope
-    stamp = _object(raw.stamp, "parcial compromiso salt")
-    _check(
-        _encode(stamp["compromiso"]) == _encode(mine)
-        and type(raw.progress) is bytes
-        and len(raw.progress) <= 8 * 1024**2
-        and stamp["parcial"] == _sha(raw.progress)
-    )
     saved = _object(raw.progress, "identity config person revision rows")
     keys = [i["id"] for i in cfg["items"]]
     _check(
@@ -187,7 +194,7 @@ def _recover(
             for row in rows
         },
     )
-    _verify_archive(data, receipt, stamp["salt"], mine["sha256_cierre"])
+    _verify_archive(data, receipt, salt, mine["sha256_cierre"])
     return sheets
 
 
@@ -248,8 +255,11 @@ def compare_qa11(
     )
     aliases = {i["digest"]: i["id"] for i in left[0]["items"]}
     _check(all(aliases[i["digest"]] == i["id"] for i in right[0]["items"]))
-    sheets_b = _recover(primary, b, images, grant.classes, left)
-    sheets_a = _recover(review, a, images, grant.classes, right)
+    # Neither set of answers may be decoded before both seals are bound.
+    salt_b = _bind_stamp(primary, left[1])
+    salt_a = _bind_stamp(review, right[1])
+    sheets_b = _recover(primary, b, images, grant.classes, left, salt_b)
+    sheets_a = _recover(review, a, images, grant.classes, right, salt_a)
     result = tuple(compare(sheets_b[d], sheets_a[d], min_iou=0.5) for d in common)
     current = resolve()
     end = clock()

@@ -1,5 +1,79 @@
 # Santiago · alcance y estado
 
+## Incertidumbre de dimensiones (18/12)
+
+[Ensayo racional](OFFLINE_VIRTUAL_LAB.md#incertidumbre-dimensional-y-de-extremos): 1200 cuboides, envolventes conservadoras y monotonía bajo aumento de cotas; 1177/1200 y 1200/1200 ambiguos en los dos perfiles de incertidumbre. No acreditar calibración, postura ni continuidad desde la caja; no cambia T01/T02. TEST cerrado, 8/25.
+
+## Cotas exteriores de silueta virtual (18/12)
+
+[Rejilla exacta](OFFLINE_VIRTUAL_LAB.md#cotas-racionales-condicionadas-de-un-cuboide-vertical): 720 poses, 679 decisiones condicionadas compatibles con referencia y 41 ambiguas. Las dimensiones independientes permiten separar una pareja de imágenes idénticas bajo modelo ideal; falta acreditar las hipótesis en escena real. No prueba continuidad ni cambia T01/T02. TEST cerrado, 8/25.
+
+## Replay virtual desde BGR (18/12)
+
+[Ensayo reproducible](OFFLINE_VIRTUAL_LAB.md#replay-ffv1-mediante-el-importador-y-notebook-02): 103 cuadros FFV1, 102 BGR admitidos, 11 clips y siete grupos. El reloj declarado, las firmas de imagen y la igualdad de decisiones se verifican antes de la referencia generada. Comparación ingenua de silueta muestra errores de escala, inclinación, cámara y submuestreo; no es una métrica poblacional ni T01. Sin cambios de progreso, TEST/V4/M2 o productor.
+
+## Laboratorio cinemático virtual DEV (18/12)
+
+[#389](https://github.com/SantiagoMB7766/Sanvic/pull/389), [método y reproducción](OFFLINE_VIRTUAL_LAB.md): nueve escenarios, siete grupos, BGR/PTS separados de posición, velocidad, aceleración, orientación y región basal exactas. Escalado perspectiva y excursión intersample producen observaciones iguales con hechos diferentes bajo las hipótesis generadas. Inclinación mantiene la región basal a la izquierda; no sustituir el objeto por un punto. No certifica no identificabilidad de A con todas sus restricciones reales, ni simula dinámica de contacto. Preparar comparación matemática/neuronal/híbrida a partir de píxeles y medir cobertura/falsas certezas; sin TEST/V4/M2 ni nuevo criterio.
+
+## Intervalos y cruce del objeto
+
+18/12, cotejo bilateral de REQ-S-T02-OBSERVABLE-INTERVAL-r1. Coincidimos en la implicación condicional y en rechazar un punto arbitrario como sustituto del objeto. La variante queda sin adoptar. En los acuerdos #52 el sujeto del cruce es el objeto. No se fija explícitamente qué punto representa su posición. Un cambio de signo de una marca continua acredita el paso de esa marca bajo las hipótesis de medida. Por sí solo no resuelve la ambigüedad.
+
+Contraejemplo generado en sección vertical con frontera x=0. Para t entre 0 y 1, centro basal x=−3+t, semiancho 1, eje de longitud 10 y ángulo respecto de la vertical θ=arcsin(0,4t). La tapa tiene x=−3+5t y cruza en t=0,6. Toda la base conserva x≤−1. Incluso cada punto axial de altura material h entre 0 y 10 cambia de x con pendiente 1+0,4h positiva. Excluir un pivote axial fijo tampoco demuestra que la base cruce. Puede elevarse el centro basal en sin θ para mantener el extremo inferior sobre la mesa. Este ejemplo no ajusta ni describe DEV A.
+
+Condición suficiente más fuerte, sin sustituir el acuerdo. Para una frontera física orientada predeclarada y una región material acordada, acotar todas las distancias firmadas admisibles en ambos extremos. Si el supremo inicial es negativo y el ínfimo final positivo, todo punto persistente de esa región cambia de lado por continuidad. Para una frontera finita se debe acotar también el lugar de paso dentro de sus límites. El argumento no demuestra contacto, instante único ni ausencia de cruces intermedios en B. No usarlo para convertir solapamiento en negativo.
+
+En DEV faltan cotas externas conjuntas para registro de cámara, distorsión y calibración, posición de frontera y extensión de la región material, junto con identidad y cobertura sin interrupción. Los residuos de ajuste no acotan por sí solos estos errores. La cadena 867 y las envolventes de eje no delimitan la huella. Mantener abstención ante huecos y revisión independiente antes de cualquier cambio de criterio.
+
+### Contraste independiente de A101 y A171
+
+[Dictamen B de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7847581287), cadena 867 fijada antes de medir. Cotejados el ZIP y el JSON previo con los dos SHA publicados, su identidad byte a byte dentro del ZIP, CRC, manifiesto, huellas de imágenes y del original en Drive, 277 PTS de la recepción y los dos tiempos del informe previo. La independencia declarada se refiere a los valores manuales. Las hipótesis eran conocidas y los hashes por sí solos no demuestran el orden de lectura.
+
+Con centros de píxel desde cero, un giro horario lleva (x,y) a (H−1−y,x). Para cada coordenada girada u se usa (u+½)·escala−½, con escala propia por eje. [clockwise_display_support](../sanvic/offline_projective_pivot.py) amplía primero las cajas en la rejilla nativa y redondea hacia fuera al final. No recorta las cajas ni presupone que una interpolación garantice la localización física.
+
+La horizontal nativa se solapa. Tras girar, la horizontal procede de la vertical nativa. Se reprodujeron la transformación y los siete márgenes de #380. En la rejilla de Santiago, los intervalos correspondientes de base y tapa se solapan entre revisores en ambos extremos. La separación entre fotogramas persiste incluso tomando por extremo la envolvente de ambas estimaciones y la caja horizontal previa del objeto. Es una comprobación de sensibilidad sobre dos imágenes. La unión de estimaciones visuales no se convierte en una cota certificada por concordancia.
+
+Se mantiene el resultado visual de A, el negativo visual de B sin exclusión entre muestras y la abstención de C. La recepción, las dimensiones y la declaración de apoyo no fijan tolerancias conjuntas ni una región y un paso finito inequívocos. Para reabrir el cierre físico haría falta evidencia independiente de esos límites, signos estrictos, identidad y continuidad. No repetir la anotación de los mismos extremos ni escoger otra referencia retrospectivamente.
+
+## Laboratorio temporal generado
+
+[Comparación 02](../notebooks/02_paired_temporal.ipynb), seis secuencias en tres grupos. TP/FP/FN de velocidad 3/0/1, cabeza con pesos de diagnóstico 2/1/2 y acuerdo 2/0/2. Tiempo cubierto 4,3/7,2 s en los dos primeros y 3,1/7,2 s al exigir acuerdo. Sin inferencia de vídeo ni estimación de rendimiento poblacional.
+
+### Sensibilidad y tiempo entre muestras
+
+El notebook 02 reutiliza el [núcleo agrupado](GROUP_COMPARISON_MATH.md). En los seis casos generados el p95 de aciertos es 210 ms. Con omisiones, ninguno alcanza el 95 %. En 250 ms se confirman 3/4, 2/4 y 2/4 referencias. Al excluir el grupo a desaparece la diferencia de recall. Las réplicas sin positivos dejan el intervalo sin definir. Al elevar el error supuesto de 0,005 a 0,024 unidades la cobertura de velocidad baja de 59,72 % a 29,86 % y se pierden los cuatro positivos. Son sensibilidades del ejemplo.
+
+Para B, sean b y d los extremos superiores negativos de dos bandas de distancia firmada en µm. Con velocidad normal absoluta acotada por V en µm/s y separación Δ en ns, llegar al límite y regresar exige VΔ ≥ −(b+d)·10⁹. La desigualdad estricta contraria excluye incluso tocarlo. La igualdad no permite excluir contacto. El notebook rechaza pares localmente incompatibles y ensaya el umbral exacto con enteros. Esta prueba local no demuestra consistencia global. Para aplicarla harían falta una trayectoria admisible común, cotas externas, cobertura de todo el tiempo y continuidad de observación. No se puede deducir V de las diferencias entre PTS ni salvar una oclusión con esta fórmula. Ninguna aplicación al DEV real.
+
+### Comparación de acciones por sesión
+
+En el [evaluador offline](../sanvic/offline_action_evaluation.py), `evaluate_aligned_actions` coteja los métodos con el primero por identificador de sesión. Deben coincidir grupo, duración, unión de intervalos revisados y secuencia exacta de referencias con clase e intervalo. Se rechazan duplicados, sesiones ausentes o adicionales. Se conserva el orden del primer método para los retardos y se aplican los mismos límites de IoU y transición. Las observaciones y predicciones pueden diferir. El notebook 02 compara las siete variantes distintas en una llamada y reutiliza la cabeza cuando solo cambia el error cinemático.
+
+Un intercambio de etiquetas entre dos sesiones del mismo grupo puede dejar idénticos todos los informes agregados. La regresión en [test_action_alignment.py](../tests/test_action_alignment.py) rechaza ese caso. El índice conserva el ámbito de referencia y un método a la vez. El cotejo no prueba origen, reloj compartido, partición ni independencia de grupos. Para datos externos se necesitan esas comprobaciones antes de construir los ensayos.
+
+### Procedencia y reloj de DEV
+
+[Evaluación de desarrollo](../tools/action_dev_alignment.py) para lotes locales autorizados de TRAIN y DEV, sin TEST. Usar solo manifiestos dedicados. No extraer partes de un lote sellado para adaptarlo. La función recibe las rutas de input.json y clips.json y sus SHA-256 externos. Cada método aporta ambos SHA declarados y sus ensayos DEV. Antes de usar datos reales, comprobar fuera del evaluador los permisos, los bytes de los medios y que cada ejecución está vinculada al par de SHA. Declararlos no autentica esa relación.
+
+El control reutiliza el plan de importación, la validación de particiones y el cotejo de segmentos. Empareja por clip, conserva PTS enteros y exige una única secuencia por sesión DEV. Solo admite tiempo observado entre muestras consecutivas cubiertas. Un corte, una pérdida o el final del archivo no amplían la cobertura. Los intervalos revisados pueden incluir tiempo perdido para contar omisiones. Los resultados pasan después al cotejo por sesión de #383.
+
+Pruebas reproducibles en [test_action_dev_alignment.py](../tests/test_action_dev_alignment.py). La comprobación de manifiestos solo lee metadatos. Quedan fuera sesiones multisegmento sin reloj reconciliado, inferencia, entrenamiento y acreditación física de T02.
+
+### Reproducción causal en DEV
+
+`replay_dev_trials` consume un lote de desarrollo dedicado y un archivo de predicciones DEV con los campos existentes `model` y `predictions`. No usar el archivo ciego de TEST. El productor habitual no emite automáticamente este archivo DEV. Se ha ejercitado con `predict` y vectores generados. El custodio debe autenticar juntos los SHA de entrada, lote preparado, cabeza y predicciones, junto con la procedencia y el permiso.
+
+La función elimina los objetivos de entrenamiento antes del cálculo causal. Reproduce los pasos de calentamiento, decisiones, interrupciones y cierre en los PTS originales. Solo tras verificar todos los clips llama a `load_references()`, que devuelve por sesión la pareja de intervalos revisados y referencias independientes. Una salida tardía corrupta impide esa llamada. El resultado conserva la sesión original aunque el identificador de clip sea distinto y puede pasarse a `evaluate_dev_actions`.
+
+Para recalcular, pasar juntos `head_path` y `weights` a `replay_dev_trials` en un proceso local aislado con las dependencias del laboratorio. El primero apunta a la cabeza DEV con el formato de exportación del productor, el segundo al checkpoint local de DINOv2. Situar los BGR junto a `clips.json`. Se cotejan SHA de la cabeza, perfil temporal, identidad del extractor, código del productor y manifiesto. El extractor verifica el checkpoint antes de cargarlo y configura un hilo. Con solo una ruta se rechaza la ejecución. Sin ambas se reproduce únicamente la lógica de decisión de #385.
+
+Se comparan las filas completas de `predict` sin tolerancia numérica. Una diferencia de entorno puede impedir reproducir el resultado. Cada aparición de una imagen vuelve a comprobar sus bytes. La caché local conserva hasta 16 vectores por SHA y dimensiones (48 KiB de datos float64) y se libera antes de solicitar referencias. Con diez imágenes generadas de dos contenidos se midieron dos extracciones. El ensayo usa un extractor de diagnóstico y también comprueba el rechazo de pesos inválidos con el lector real.
+
+Reproducir el resultado no autentica una ejecución histórica ni demuestra que el BGR corresponda al original. Siguen pendientes la custodia externa, la prueba con pesos autorizados reales y la evaluación independiente de calidad.
+
+## Estado previo
+
 Soporte conjunto DEV de etiqueta y borde basal (#280). El giro vertical y el pivote fijo con inclinación son hipótesis distintas. Con posición axial libre, la proyección admite solapamiento en el punto medio. Sin acreditación física ni cambio de productor. Miguel acepta el alcance de diseño condicional en [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7821629434). El ensayo de giro recorre cada cadena en O(n) con memoria auxiliar constante.
 
 Corte documental del 17/12/2026 sobre main `78aa6b96482a2c29be817dbaa5f2a3085102ddcb`.

@@ -44,8 +44,11 @@ contrastar con permiso de cotejo vigente. Ninguna renovación implícita.
 
 ## Resultado y pruebas
 
-Cada compromiso se reproduce por separado en RAM con los bytes de su
-progreso, sal y recibo v1. Solo se devuelven los [diagnósticos](C04_QUALITY.md)
+Antes de leer la primera hoja, se comprueba en **ambos** cierres que el
+compromiso coincide con el externo, la sal tiene el formato v1 y la huella
+del progreso coincide con la del cierre privado. Después se reproduce cada
+compromiso por separado en RAM con su progreso, sal y recibo v1.
+Solo se devuelven los [diagnósticos](C04_QUALITY.md)
 en orden del plan tras validar ambos. Nunca respuestas, ZIP, recibos ni
 preimágenes. La intersección se calcula por huella; una intersección parcial,
 vacía o diferente de las 11 predeclaradas no es el plan y se rechaza.

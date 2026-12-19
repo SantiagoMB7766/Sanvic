@@ -2,7 +2,7 @@
 
 17/12/2026 · R2 offline. `visual_crossing_trial` consume intervalos visuales
 ligados al segmento de seguimiento, no etiquetas de referencia, imágenes,
-huellas físicas ni flags de contacto. Reutiliza `conditional_brackets`.
+huellas físicas ni flags de contacto. Comparte los auxiliares de validación, signo y bracket de `conditional_brackets`.
 Devuelve crossing, no_crossing o abstain con razón, observaciones,
 ambigüedades, exposición de pares y, cuando procede, un intervalo de
 cruce. No cambia el productor físico, contratos ni condiciones de TEST.
@@ -16,8 +16,9 @@ ambiguos conservan abstención. No interpolar ni sumar la cola tras el último
 PTS. La exposición visual no es cobertura física. El llamante suministra
 el cierre, recuento e intervalos; no se autentican en esta función.
 
-Coste O(n), estado de observaciones O(1), salida intermedia del núcleo O(k)
-acotada por 4096 muestras; ninguna imagen ni dependencia adicional.
+Coste O(n), memoria auxiliar O(1): una sola clasificación de cada intervalo,
+una última observación de lado definido y como máximo un bracket candidato.
+Hasta 4096 muestras; ninguna imagen ni dependencia adicional.
 Comparaciones racionales sobre valores de entrada, no error físico medido.
 
 ## Replay DEV de las trazas reales
@@ -102,3 +103,25 @@ JSON exploratorio, y cotejar admisibilidad de la variante de punto material
 con REQ-S-T02-OBSERVABLE-INTERVAL-r1. No solicitar al fundador demostrar de
 nuevo el evento grabado ni pedir medidas/cámaras. T02 pendiente 8/25 hasta
 acreditar el alcance acordado. Sin TEST/V4/M2 ni cambios de runtime.
+
+
+## Refactor de pasada única (18/12)
+
+Se elimina la doble clasificación racional, la creación de ChainSample por
+fila y la acumulación de brackets de un clip que solo admite un candidato.
+Los auxiliares de signo estricto, parámetros y bracket se comparten con
+conditional_brackets. Se conservan validaciones, motivos, conteos, exposición
+y consumo íntegro incluso tras una pérdida o una transición adicional.
+
+12000 secuencias generadas: paridad exacta de informe o ValueError (incluido
+mensaje) frente a ambos módulos originales, también de conditional_brackets,
+con PTS grandes, pérdidas, orden y parámetros inválidos. Cuatro regresiones
+nuevas ejecutadas y compileall correcto. Sin checkout integral ni suite
+completa local por DNS.
+
+Microensayo local aislado: 4096 metadatos preconstruidos, 12 pasadas medidas
+por versión con orden alternado, una previa por versión, mediana CPU;
+tracemalloc en una pasada aparte. Caso constante: 17,9150 a 8,2348 ms,
+pico 2432 a 800 B. Alternante: 22,4336 a 8,9342 ms, pico 362616 a 904 B.
+No incluye vídeo, proyección, tracking, RSS total ni latencia de producto.
+No implica aumento de cobertura física ni acredita T02.

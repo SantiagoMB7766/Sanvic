@@ -1,8 +1,24 @@
 # Historial
 
-## 18/12/2026 — C04, cotejo poscierre en laboratorio
+## 19/12/2026 — C04, cotejo poscierre en laboratorio
 
-- [DEC-M-C04-POS r1](docs/C04_POSTSEAL.md): reproducción separada en memoria de compromisos Y16 de distinta selección con vectores fabricados. Sin emisión, exportación ni activación.
+- [DEC-M-C04-POS r1](docs/C04_POSTSEAL.md): comprobación de los dos vínculos de cierre y progreso antes de reproducir en memoria los compromisos de distinta selección. Solo vectores fabricados, sin emisión, exportación ni activación.
+
+## 18/12/2026 — Incertidumbre dimensional de silueta virtual
+
+- Relajación racional de dimensiones y error de extremos, con intersección afín compartida y pruebas de monotonía y paridad. [1200 poses y límites](docs/OFFLINE_VIRTUAL_LAB.md#incertidumbre-dimensional-y-de-extremos). Sin nuevas dependencias, activación física ni cambios de criterio.
+
+## 18/12/2026 — Cotas virtuales de silueta
+
+- Intersección exacta de intervalos de profundidad y restricciones lineales laterales, con envolvente completa de la base y abstención en tangencia. [Hipótesis y rejilla de 720 poses](docs/OFFLINE_VIRTUAL_LAB.md#cotas-racionales-condicionadas-de-un-cuboide-vertical). Sin activación física ni criterios nuevos.
+
+## 18/12/2026 — Replay virtual de vídeo DEV
+
+- Ensayo FFV1/importador/notebook 02 con nueve escenarios y dos variantes de muestreo; cotejo de bytes y reloj declarado, decisiones idénticas para pares ambiguos, pérdida y referencia separadas. [Método y límites](docs/OFFLINE_VIRTUAL_LAB.md#replay-ffv1-mediante-el-importador-y-notebook-02). Sin criterios nuevos.
+
+## 18/12/2026 — Laboratorio virtual DEV
+
+- Generador cinemático racional 3D con BGR/PTS separados de la verdad, nueve escenarios, siete grupos, 11 focales; dos contraejemplos de observabilidad. [Método, coste y límites](docs/OFFLINE_VIRTUAL_LAB.md). Sin cambios de productor, criterio ni TEST/V4/M2.
 
 ## 17/12/2026 — Diagnóstico C04
 

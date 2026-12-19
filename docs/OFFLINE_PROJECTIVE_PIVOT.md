@@ -58,3 +58,37 @@ No se declara cota global, identidad ni T02 acreditado.
 Pruebas: 14 focales; 600 secuencias contra oráculo exhaustivo y 100
 pivotes proyectivos generados, 20 poses por pivote. Ejecutar:
 python -m pytest -q tests/test_offline_projective_pivot.py
+
+
+## Extensión bidimensional: comparación de dos extremos
+
+RES-S-T02-PROJECTIVE-2D18. Se usan rectángulos exteriores de las
+proyecciones de base y tapa en una misma imagen de referencia, ampliados
+por un margen externo en norma infinito. La envolvente convexa de sus
+ocho esquinas contiene la proyección del eje material bajo las premisas
+anteriores. El teorema del eje separador compara las dos envolventes
+usando las normales de sus aristas y los ejes coordenados, incluidos
+casos degenerados de puntos y segmentos. Una separación estricta
+descarta el pivote axial interior incluso cuando ambas proyecciones
+coordenadas se solapan. Contacto de las envolventes o solapamiento
+no descartan el pivote. Un extremo desconocido devuelve None.
+
+La normal tiene norma L1 igual a uno; gap_px mide separación en esa
+dirección, no distancia euclídea ni desplazamiento físico. Se usan
+fracciones exactas y como máximo ocho esquinas por envolvente; coste
+acotado por par, sin dependencias ni cambio del núcleo 1D.
+No se seleccionan pares a partir del resultado.
+
+Ejemplo fabricado: segmentos (0,0)-(2,2) y (0,1)-(2,3), ambos con
+solapamiento horizontal y vertical. Separación 1/2 px según la
+dirección (-1/2,1/2); con margen 1/4 px por envolvente, tangencia.
+14 pruebas focales locales, incluido un oráculo de segmentos y
+triángulos sobre 240 pares generados. Ejecutar:
+python -m pytest -q tests/test_offline_projective_pivot_2d.py
+
+El método es complementario, no una nueva premisa de T02. Solo se
+aplicará a extremos DEV ya fijados si el análisis independiente 1D
+es inconcluyente y existen rectángulos 2D autorizados. No se han leído
+referencias privadas ni se ha probado sobre los vídeos en este lote.
+Sin cota externa, identidad, continuidad y cruce corroborados,
+mantener abstención y el cotejo R3; TEST/V4/M2 intactos.

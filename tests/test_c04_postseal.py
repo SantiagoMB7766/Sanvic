@@ -224,6 +224,22 @@ def test_reordered_or_realiased_valid_package_is_not_the_control(pair):
             run(b, a, replace(grant, review=right, intersection=right.copies))
 
 
+def test_unbound_second_seal_never_opens_first_answers(pair, monkeypatch):
+    b, a, grant = pair
+
+    def unexpected_read(*args, **kwargs):
+        pytest.fail("A private sheet was read before both stamps were bound")
+
+    monkeypatch.setattr("tools.c04_postseal.read_sheets", unexpected_read)
+    with pytest.raises(ValueError):
+        run(b, replace(a, progress=a.progress[:-1]), grant)
+    for field, value in (("salt", ""), ("compromiso", json.loads(b.commitment))):
+        stamp = enc({**json.loads(a.stamp), field: value})
+        review = replace(grant.review, stamp_sha256=digest(stamp))
+        with pytest.raises(ValueError):
+            run(b, replace(a, stamp=stamp), replace(grant, review=review))
+
+
 def test_authority_identity_and_deadlines(pair):
     b, a, g = pair
     for invalid in (
