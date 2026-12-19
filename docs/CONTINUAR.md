@@ -1,6 +1,6 @@
 # Continuar Sanvic
 
-**19/12 · Diagnóstico O03 experimental.** [Telemetría Windows sincronizada](DETECTOR_SOAK.md#diagnóstico-de-reloj-y-contadores-windows-experimental), smoke primero, sin repetir campaña previa. No acredita rendimiento integral ni cierre de O03/R02. #387 sigue vigente.
+**19/12 · Diagnóstico O03 experimental.** [Telemetría Windows sincronizada](DETECTOR_SOAK.md#diagnóstico-de-reloj-y-contadores-windows-experimental), smoke primero desde una copia Git independiente si no se encuentra la anterior. El revisor offline valida el vínculo de los dos JSON y recalcula la cobertura. Sin repetir campaña previa. No acredita rendimiento integral ni cierre de O03/R02. #387 sigue vigente.
 
 **19/12 · O03, 8/25.** [Aorus Windows](DETECTOR_SOAK.md#resultados-del-aorus-1912) y Linux cotejados, 126/126 hashes de bloques coinciden. No pedir otra vez los seis archivos ni repetir el mismo perfil. Preparar diagnóstico sincronizado de las ralentizaciones de YOLOX-S, con duración y condiciones acordadas antes de ejecutar. Sin cambios en #387 ni TEST/V4/M2.
 

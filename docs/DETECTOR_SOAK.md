@@ -231,6 +231,30 @@ powercfg /getactivescheme
 .\.venv\Scripts\python.exe -m tools.detector_soak_trace --model models/public/yolox_s.onnx --report "$dir/soak.json" --trace "$dir/trace.json" --blocks 3 --cycles 2 --period-ms 500
 ```
 
+Si la copia anterior no está localizada, preparar otra desde Git en un único
+bloque de PowerShell (no ejecutar líneas sueltas después de un error).
+Desde el perfil de usuario, clonar la rama experimental, seleccionar el SHA
+de adquisición aprobado en CI, crear el venv Python 3.12 e instalar el lock.
+Para provisionar únicamente el YOLOX-S público ya aprobado, explícitamente:
+
+    python -c "from pathlib import Path; from sanvic import detection; from tools.detector_soak_pair import _prepare; _prepare(Path('models/public/yolox_s.onnx'), 'yolox', detection, True)"
+
+Usar el Python del venv desde la raíz Git y comprobar el código de salida
+de cada proceso nativo. No es necesario ejecutar detector_soak_pair ni
+descargar NanoDet. Una carpeta nueva conserva la copia anterior.
+
+Revisión offline (sin cargar modelos ni repetir forwards):
+
+    python -m tools.detector_soak_trace_review reports/trace-ID/soak.json reports/trace-ID/trace.json
+
+El revisor verifica el SHA de los bytes, contabilidad del arnés, reloj y
+cobertura recalculada, estados PDH y ausencia explícita de mediciones. Emite
+medianas descriptivas y número de intervalos válidos por contador y bloque,
+cobertura de brackets, latencia y cociente CPU/pared. La mediana no pondera
+duración y el estado AC solo corresponde a observaciones puntuales. No
+autentica hardware ni atribuye causas. Rechaza JSON duplicado, no finito,
+incongruente o mayor de 8 MiB por archivo.
+
 Salida 2 significa divergencia/memoria no disponible o cobertura/contadores
 insuficientes (se exige al menos un intervalo válido de rendimiento por bloque); conservar ambos archivos cuando existan. Un error puede dejar
 el informe base completo sin traza. Interrumpir externamente si el proceso
