@@ -1,5 +1,8 @@
 # Continuar Sanvic
 
+**19/12 · Composición histórica para cotejo R3.** Sobre main 86066745, incorporar los 16 blobs exactos de #350 `fc33ac09` y #371 `428ae29d` (10 comunes, 3 de cada delta); ambos cotejos focales se conservan. [Guía de admisión](HISTORICAL_DEV_ADMISSION.md) y [límites ACCEL](decisions/ACCEL_280.md). La composición no concede autoridad, no garantiza unicidad durable de intentos tras restaurar la base, no acredita T01/T02. Antes de uso real: cotejo R3 de composición, proveedor efectivo, admisión autenticada, plan adoptado y concesión exacta. No evaluar V4, no abrir TEST ni M2. #415 integrada, 8/25.
+
+
 **19/12 · #414 integrada en 63bc0f90.** 8/8 CI y Linux 4449/41 omitidas. Original CUDA privado con SHA verificado y 120 muestras recalculadas. [Núcleo compartido T02](SANTIAGO.md#t02--núcleo-temporal-compartido-de-punto-y-región): dos envolventes por consulta, cotejo local exacto y coste aislado, sin nueva acreditación física. Mantener 8/25, #387, #412 pendiente R3, TEST/V4/M2 intactos. No repetir Aorus ni A101/A171.
 
 
