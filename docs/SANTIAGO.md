@@ -1,5 +1,25 @@
 # Santiago · alcance y estado
 
+## T02 · Núcleo temporal compartido de punto y región
+
+`finite_segment_support` y `material_support` reutilizan el mismo cálculo
+privado. Dos envolventes por consulta, una por eje, frente a cuatro cuando
+los radios eran no nulos y la observación compatible. No se calculan
+ventanas intermedias de punto que luego se descartan. Los límites exteriores
+y el sentido certificado son idénticos; las entradas incompatibles o
+incompletas siguen sin producir evidencia física.
+
+Cotejo local con los tres blobs de main 63bc0f90 verificados por hash Git:
+24.086 comparaciones de estado, ventanas racionales, sentido y errores
+entre versiones (punto y región; muestras faltantes, huecos, relojes
+>2^53, velocidades nulas, casos incompatibles y extremos). Todas iguales.
+Siete tandas alternas de ocho consultas de 4.096 muestras, medianas CPU
+205,061 → 108,992 ms (−46,85%); solo cálculo offline, sin inferencia,
+RSS, energía ni medición integral. Los tests del repositorio mantienen
+los oráculos anteriores y comprueban dos llamadas a la envolvente.
+No hay nueva observación física ni cierre #387/T02.
+
+
 ## T02 · Perspectiva con profundidad externa
 
 Para la proyección pinhole normalizada u=X/Z, referencia u0=X0/Z0 y

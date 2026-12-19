@@ -1,5 +1,8 @@
 # Continuar Sanvic
 
+**19/12 · #414 integrada en 63bc0f90.** 8/8 CI y Linux 4449/41 omitidas. Original CUDA privado con SHA verificado y 120 muestras recalculadas. [Núcleo compartido T02](SANTIAGO.md#t02--núcleo-temporal-compartido-de-punto-y-región): dos envolventes por consulta, cotejo local exacto y coste aislado, sin nueva acreditación física. Mantener 8/25, #387, #412 pendiente R3, TEST/V4/M2 intactos. No repetir Aorus ni A101/A171.
+
+
 **19/12 · CUDA nativo cotejado.** [Resultado Aorus](DETECTOR_SOAK.md#resultado-nativo-cuda-del-aorus-1912): 3000/3000 a 25 Hz, p95 respuesta 33,772 ms, 102 tardíos, sin pérdidas en escena generada. Original privado verificado. Candidato de buffer host y cota de perspectiva condicional; sin mejora nativa posterior, sin cierre O03/T02. #412 R3 pendiente, 8/25, TEST/V4/M2 intactos.
 
 **19/12 · [Flujo CUDA sin perfilado](DETECTOR_SOAK.md#flujo-cuda-sin-perfilado-1912)** preparado para el Aorus. Esperar informe nativo antes de atribuir rendimiento. T02 añade soporte ortogonal condicional para inclinación de cilindro. #412 requiere cotejo R3 propio. 8/25, TEST/V4/M2 intactos.
