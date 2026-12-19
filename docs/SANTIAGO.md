@@ -2,7 +2,7 @@
 
 ## O03 · Prueba de CPU en Windows
 
-[Preparación y reproducción](DETECTOR_SOAK.md#aorus-y-otros-equipos-con-windows). El lanzador exige la misma revisión para ambos adaptadores y conserva la prueba breve. La ejecución larga es explícita. [Aorus Windows](DETECTOR_SOAK.md#resultados-del-aorus-1912) ya medido con ambos exports. Pendientes presupuesto de duración acordado, caracterización de los dos periodos lentos y validación integral del candidato final.
+[Preparación y reproducción](DETECTOR_SOAK.md#aorus-y-otros-equipos-con-windows). El lanzador exige la misma revisión para ambos adaptadores y conserva la prueba breve. La ejecución larga es explícita. [Aorus Windows](DETECTOR_SOAK.md#resultados-del-aorus-1912) ya medido con ambos exports. [Campaña sincronizada](DETECTOR_SOAK.md#aorus-abba-y-cobertura-por-contador-1912) completada. Los dos periodos lentos no reaparecen en las medias de bloque. Faltan causa, presupuesto de duración acordado y validación integral del candidato final.
 
 ## Estabilidad y sustitución en frío (19/12)
 

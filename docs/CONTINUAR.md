@@ -1,5 +1,7 @@
 # Continuar Sanvic
 
+**19/12 · #406 integrada.** [ABBA y PDH](DETECTOR_SOAK.md#aorus-abba-y-cobertura-por-contador-1912) ya cotejados. No repetir. Sonda ORT aislada pendiente de validación nativa, sin instalar dependencias. Candidato integral y revocación en caliente pendientes. 8/25.
+
 **19/12 · #405 integrada.** Smoke PDH Aorus correcto, 18/18 y cobertura 73,34%; custodia verificada. [Campaña controlada](DETECTOR_SOAK.md#smoke-pdh-aorus-y-campaña-controlada-1912): ABBA breve y ampliación explícita con telemetría, no repetir perfil anterior sin información nueva. 8/25, #387 intacta.
 
 **19/12 · Diagnóstico O03 experimental.** [Telemetría Windows sincronizada](DETECTOR_SOAK.md#diagnóstico-de-reloj-y-contadores-windows-experimental), smoke primero desde una copia Git independiente si no se encuentra la anterior. El revisor offline valida el vínculo de los dos JSON y recalcula la cobertura. Sin repetir campaña previa. No acredita rendimiento integral ni cierre de O03/R02. #387 sigue vigente.
