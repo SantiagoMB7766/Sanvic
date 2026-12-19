@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-19-FINITE · Santiago · 19/12.** Liberada #401 integrada en 6525e93c0e2ae50428640fbffae85ec937627b39. [Cotejo](https://github.com/SantiagoMB7766/Sanvic/pull/401#issuecomment-7865599293), 8/8 y árbol exacto. RES-S-19-ONNX continúa sobre esta base, sin cambio de criterios.
+
 - **RES-S-19-ONNX · Santiago · 19/12.** Ampliación de reserva activa sobre dc977182, rama feat/280-santiago-onnx-profile tras #401. Añadir tools/detector_soak_summary.py, tests/test_detector_soak_summary.py y notebooks/05_detector_soak.ipynb para comparar informes v1 ya generados, sin nueva carga de modelos. Rechazar perfiles incompatibles, distinguir velocidad, latencia media por bloque, detecciones y cobertura de RSS. No introducir criterios ni permisos. Campañas Linux en marcha, NanoDet completó 3600 y YOLOX-S sigue en ejecución.
 
 - **RES-S-19-FINITE · Santiago · 19/12.** Activa Santiago #280 R2 laboratorio T02 desde dc977182, rama feat/280-santiago-finite-support. sanvic/offline_temporal_bounds.py, tests/test_offline_temporal_bounds.py, notebooks/04_temporal_bounds.ipynb, docs/SANTIAGO.md, README.md, docs/CONTINUAR.md, CHANGELOG.md. Secuencia propia antes de publicar RES-S-19-ONNX. Intersectar tiempos de contacto normal con alcance tangencial finito. Verificar contra oráculo independiente, extremos, pérdida y tangencia. Sin modificar criterio, uso físico, contratos compartidos o componentes de Miguel.
