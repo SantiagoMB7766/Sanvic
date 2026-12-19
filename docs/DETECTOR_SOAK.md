@@ -131,3 +131,39 @@ El [cuaderno 05](../notebooks/05_detector_soak.ipynb) usa `tools.detector_soak_s
 ### Coste de huella de entrada
 
 En una copia de trabajo separada del perfil base se sustituyó la copia de cada entrada contigua por una vista al calcular SHA-256, conservando el orden lógico para vistas con saltos. En un dibujo BGR de 640×640, mediana local de 11 tandas de 30 lecturas con un núcleo lógico, la huella pasó de 751 a 618 µs. Pico trazado por Python por lectura de 1.228.865 a 392 bytes. Estas cifras aíslan la huella, no la inferencia. Las dos ejecuciones breves de contraste conservaron exactamente entradas, salidas, recuentos y expulsiones. No se atribuye la velocidad del perfil largo a este cambio.
+
+## Aorus y otros equipos con Windows
+
+El [lanzador](../tools/detector_soak_pair.py) usa CPU, un hilo de OpenCV y entradas generadas. No abre la cámara, no lee los vídeos privados y no mide CUDA ni la RTX. Conecta el portátil a la corriente, conserva el mismo perfil de energía y evita otras tareas pesadas. Anota cualquier cambio de carga o temperatura que pueda explicar variaciones.
+
+### Preparar una copia independiente
+
+PowerShell con Git y Python 3.12 instalados. Estos comandos crean una carpeta nueva en el perfil del usuario y no cambian su copia habitual. Para repetir una revisión concreta, seleccionar su SHA con `git switch --detach` antes de instalar. No usar un ZIP del repositorio porque falta la información de Git.
+
+```powershell
+$destino = Join-Path $HOME ("Sanvic-O03-" + [guid]::NewGuid().ToString("N").Substring(0,8))
+git clone https://github.com/SantiagoMB7766/Sanvic.git $destino
+if ($LASTEXITCODE) { throw "No se pudo clonar Sanvic" }
+Set-Location -LiteralPath $destino -ErrorAction Stop
+py -3.12 -m venv .venv
+if ($LASTEXITCODE) { throw "Revisa la instalación de Python 3.12" }
+.\.venv\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+if ($LASTEXITCODE) { throw "No se instalaron las dependencias" }
+.\.venv\Scripts\python.exe -m pip check
+if ($LASTEXITCODE) { throw "Entorno incompatible" }
+```
+
+Desde la raíz se importan los módulos locales. No hace falta activar el entorno ni cambiar la política de ejecución de PowerShell.
+
+### Medir
+
+```powershell
+.\.venv\Scripts\python.exe -m tools.detector_soak_pair --fetch-models --extended
+```
+
+- Sin `--fetch-models` se requieren ambos archivos locales. Con esa opción solo se descargan los exports públicos ausentes en `models/public`, unos 40 MB en total. El adaptador verifica los bytes que carga. Un archivo existente incorrecto detiene el ensayo sin sobrescribirlo.
+- Sin `--extended` se ejecutan únicamente 18 inferencias por modelo. Con la opción se empieza por esas 18 y, si ambos perfiles breves son válidos, se realizan 3600 por modelo. Se ejecutan **en serie**, en procesos nuevos. El perfil Linux de referencia usó dos procesos simultáneos. No atribuir todas las diferencias al sistema operativo.
+- Cada proceso tiene un límite de 180 segundos en la prueba breve y 45 minutos en la ampliada. Son límites operativos, no criterios de rendimiento. Un error o un cambio de revisión interrumpe el lote. No se publican resúmenes de parejas incompletas. Se conservan los informes anteriores. Las rutas se crean en una carpeta nueva de `reports` y requieren enlaces duros locales.
+- Para un primer cotejo compartir solo `summary-60.json` de la carpeta que imprime el comando, o `summary-3.json` si solo se hizo la prueba breve. Incluye revisión, versiones, arquitectura y resultados. No incluye credenciales, vídeo, imágenes ni rutas personales. Conservar los JSON por modelo para verificación independiente. No hay envío automático.
+
+El ensayo local de desarrollo con los dos exports en Linux verificó el recorrido breve y la publicación del resumen. Sigue pendiente una ejecución nativa en el Aorus. Ni el lanzador ni una sola ejecución otorgan O03 o R02.
