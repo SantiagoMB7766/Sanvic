@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **RES-S-AORUS-PAIR19 · Santiago · 19/12.** #403 head 2a9ec94e4249027eccc694d75d494684d04102d1, árbol 003f9dd6f783a8ece41f25ff963c4112d42ff3e5, CI 8/8 y 4/4 postmerge. [Evidencia](https://github.com/SantiagoMB7766/Sanvic/pull/403#issuecomment-7866475488). 4384/38 omitidas, CLI, Ruff, pip check y auditoría 51 OK. Smoke limpio 18 por modelo, huellas idénticas a dc977182. Tres informes de O03-Linux-smoke-2a9ec94e-20261219 cotejados en custodia. Nuevo lanzador secuencial con ampliación explícita. No acredita Windows, GPU, O03 o R02. TEST/V4/M2 intactos.
+
 - **RES-S-19-ONNX · Santiago · 19/12.** #402 head 0dfc39ff árbol 07e6d26e78f5dec0285ddf624a1db83906cb1af1 exacto, 8/8 y 4/4 postmerge. [Perfil y referencias](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7865899822). 4369/38 omitidas con pesos públicos, CLI 12s, Ruff, pip check y auditoría 51 OK. O03 3600 inferencias por export, hashes estables, salidas NanoDet vacías. Cuatro JSON cotejados en Continuidad-Santiago/O03-Linux-dc977182-20261219, sin subir pesos. Cuaderno 05 y cambio en frío A→B→A, no revocación en caliente. #387 y 8/25 vigentes. TEST/V4/M2 intactos.
 
 - **RES-S-19-FINITE · Santiago · 19/12.** #401 head 985453d2, árbol 06f685d125c6e4fc2c3f05821ee2d28adffae090. Cuaderno 04 con ejes sincronizados, tiempos exactos para producto independiente y cota exterior si están acoplados. 4349/38 omitidas con exports públicos y 3000 contrastes sin discrepancia. #387 sigue vigente, 8/25.
