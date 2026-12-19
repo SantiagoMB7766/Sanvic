@@ -9,6 +9,7 @@ from bisect import bisect_left
 import ctypes
 from hashlib import sha256
 import json
+import math
 from pathlib import Path
 import platform
 from threading import Event, Thread
@@ -86,8 +87,6 @@ class WindowsCounters:
             self.query = ctypes.c_void_p()
 
     def sample(self):
-        import math
-
         start = perf_counter_ns()
         status = self.collect(self.query)
         end = perf_counter_ns()
@@ -147,6 +146,18 @@ def align_intervals(blocks: list[dict], samples: list[dict]) -> list[dict]:
             "bracket_coverage_ns": covered,
         })
     return result
+
+
+def performance_coverage(blocks: list[dict], samples: list[dict]) -> list[int]:
+    """Count only assigned, finite, nonnegative performance measurements."""
+    return [
+        sum(
+            (value := samples[index]["values"]["processor_performance_pct"]) is not None
+            and math.isfinite(value) and value >= 0
+            for index in block["interval_sample_indices"]
+        )
+        for block in blocks
+    ]
 
 
 def _collect(counters, stop, samples, errors, stats, period):
@@ -210,9 +221,9 @@ def main(argv: list[str] | None = None) -> int:
                 raise RuntimeError("Counter thread did not terminate")
             counters.close()
         aligned = align_intervals(blocks, samples)
-        has_values = any(row["values"]["processor_performance_pct"] is not None
-                         for row in samples)
-        has_overlap = any(row["interval_sample_indices"] for row in aligned)
+        counts = performance_coverage(aligned, samples)
+        for block, count in zip(aligned, counts):
+            block["valid_performance_intervals"] = count
         report = {
             "kind": "windows_detector_soak_trace", "schema_version": 1,
             "soak_sha256": sha256(args.report.read_bytes()).hexdigest(),
@@ -221,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
             "blocks": aligned, "sampler": stats, "errors": errors,
             "temperature_c": None, "detector_core_assignment": None,
             "energy_j": None, "soak_exit_code": status,
-            "telemetry_available": has_values and has_overlap and not errors,
+            "telemetry_available": bool(counts) and all(counts) and not errors,
         }
         json.dump(report, destination, allow_nan=False, indent=2)
         destination.write("\n")

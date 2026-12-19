@@ -232,7 +232,7 @@ powercfg /getactivescheme
 ```
 
 Salida 2 significa divergencia/memoria no disponible o cobertura/contadores
-insuficientes; conservar ambos archivos cuando existan. Un error puede dejar
+insuficientes (se exige al menos un intervalo válido de rendimiento por bloque); conservar ambos archivos cuando existan. Un error puede dejar
 el informe base completo sin traza. Interrumpir externamente si el proceso
 nativo no retorna. La prueba breve comprueba adquisición, no reproduce la
 ralentización tardía. Antes de ampliar: fijar carga, energía, duración y

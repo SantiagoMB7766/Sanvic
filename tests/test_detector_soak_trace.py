@@ -2,7 +2,7 @@
 
 import pytest
 
-from tools.detector_soak_trace import align_intervals
+from tools.detector_soak_trace import align_intervals, performance_coverage
 
 
 def sample(start, end, status=0):
@@ -47,3 +47,38 @@ def test_missing_samples_and_boundary():
         align_intervals([block(0, 0)], [])
     with pytest.raises(ValueError):
         align_intervals([block(0, 5), block(4, 8)], [])
+
+
+def test_performance_must_be_inside_block_and_valid():
+    samples = [sample(0, 1), sample(10, 11), sample(20, 21), sample(30, 31)]
+    for row, value in zip(samples, [100.0, None, 130.0, 100.0]):
+        row["values"] = {"processor_performance_pct": value}
+    aligned = align_intervals([block(0, 11), block(12, 31)], samples)
+    assert performance_coverage(aligned, samples) == [0, 1]
+
+
+def test_observer_clock_and_output_identity():
+    from tools.detector_soak import run_soak
+
+    class EmptyDetector:
+        def detect(self, frame):
+            return ()
+
+        def metadata(self):
+            return {"model_id": "empty"}
+
+    def memory():
+        return {"status": "available"}
+
+    seen = []
+    baseline = run_soak(EmptyDetector(), memory, blocks=2, cycles=1)
+    observed = run_soak(EmptyDetector(), memory, blocks=2, cycles=1,
+                        block_observer=lambda i, a, b: seen.append((i, a, b)))
+    assert len(seen) == 2 and seen[0][2] <= seen[1][1]
+    for (index, start, end), row in zip(seen, observed["blocks"]):
+        assert index == row["block"] and end - start == row["wall_ns"]
+    for report in (baseline, observed):
+        for row in report["blocks"]:
+            for key in ("wall_ns", "cpu_ns", "inference_wall_seconds"):
+                del row[key]
+    assert observed == baseline
