@@ -50,7 +50,32 @@ class CandidateHost(studio_jobs.Jobs):
                 # The IPC loop can initiate a drain without an awaiting caller.
                 # Keep the journal and directory lease alive until it completes.
                 if self._drain is not None:
-                    await asyncio.shield(self._drain)
+                    await self._finish_retirement()
+
+    async def _finish_retirement(self) -> None:
+        # wait() never forwards cancellation to the child. Keep ownership
+        # through repeated caller cancellation and retrieve the actual result.
+        cancelled = None
+        while True:
+            task = self._drain
+            while not task.done():
+                try:
+                    await asyncio.wait({task})
+                except asyncio.CancelledError as exc:
+                    cancelled = cancelled or exc
+            if self._drain is task:
+                break
+            # A concurrent custodian retried a failed drain before we resumed.
+            if not task.cancelled():
+                task.exception()
+        try:
+            task.result()
+        except Exception as error:
+            if cancelled is not None:
+                raise cancelled from error
+            raise
+        if cancelled is not None:
+            raise cancelled
 
     def _available(self) -> bool:
         try:
