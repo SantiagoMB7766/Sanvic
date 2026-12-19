@@ -1,7 +1,9 @@
 """Opt-in, single-stream synthetic CUDA replay. No media or production registration."""
 
 import argparse
+from array import array
 from contextlib import contextmanager
+from dataclasses import asdict
 from hashlib import sha256
 import json
 from math import ceil, isfinite
@@ -16,6 +18,9 @@ import numpy as np
 
 CUDA = "CUDAExecutionProvider"
 PERIOD = 40_000_000
+MAX_SECONDS = 1800
+BLOCK_FRAMES = 250
+CHUNK_SECONDS = 120
 
 
 def describe(values):
@@ -140,24 +145,58 @@ class Adapter:
         return found
 
 
-def replay(detector, seconds, *, paced=True):
+def validate_seconds(seconds):
+    if type(seconds) is not int or not 1 <= seconds <= MAX_SECONDS:
+        raise ValueError("Invalid replay duration")
+
+
+def moving_frames(seconds):
+    """Repeat complete synthetic phases with a single absolute clock."""
+    from sanvic.synthetic import OBJECT_FPS, OBJECT_FRAMES, object_scene_frames
+
+    validate_seconds(seconds)
+    if (OBJECT_FPS != 25 or CHUNK_SECONDS*OBJECT_FPS % OBJECT_FRAMES
+            or BLOCK_FRAMES % OBJECT_FRAMES):
+        raise ValueError("Unexpected synthetic phase")
+    for offset in range(0, seconds, CHUNK_SECONDS):
+        length = min(CHUNK_SECONDS, seconds-offset)
+        count = 0
+        for local, (timestamp, frame) in enumerate(object_scene_frames("moving", length)):
+            if local >= length*OBJECT_FPS or timestamp != local/OBJECT_FPS:
+                raise ValueError("Unexpected synthetic clock")
+            count += 1
+            yield (offset*OBJECT_FPS + local)/OBJECT_FPS, frame
+        if count != length*OBJECT_FPS:
+            raise ValueError("Incomplete synthetic chunk")
+
+
+def block_agreement(blocks):
+    """Only equal-sized complete phase blocks are comparable."""
+    full = [row["output_sha256"] for row in blocks if row["frames"] == BLOCK_FRAMES]
+    return None if len(full) < 2 else len(set(full)) == 1
+
+
+def replay(detector, seconds, *, paced=True, memory_probe=None):
     from sanvic.detection import DetectionSession
     from sanvic.engine import Engine, Settings
     from sanvic.episodes import EpisodeSegmenter, EpisodeSettings
     from sanvic.object_evaluation import Box, ObjectBox, ObjectEvaluator, ObjectPrediction, box_iou
-    from sanvic.synthetic import object_scene_frames, object_scene_reference
+    from sanvic.synthetic import object_scene_reference
 
+    validate_seconds(seconds)
     engine = Engine(Settings(idle_fps=25, active_fps=25))
     session = DetectionSession(detector, max_frames=16, max_fps=25)
     episodes = EpisodeSegmenter(EpisodeSettings(motion_threshold=engine.cfg.motion_threshold,
                                 quiet_seconds=engine.cfg.hold_seconds, max_gap_seconds=1))
     evaluation = ObjectEvaluator()
-    frames = iter(object_scene_frames("moving", seconds))
+    frames = iter(moving_frames(seconds))
     previous = None
     links = fragments = completed = misses = 0
     keys = ("render", "engine", "prepare", "upload", "forward", "download",
             "decode", "tracking_eval", "service", "queue_wait", "response")
-    times = {key: [] for key in keys}
+    times = {key: array('Q') for key in keys}
+    blocks = []
+    digest = sha256()
     cpu, start = process_time_ns(), clock()
     for i in range(seconds*25):
         due = start+i*PERIOD
@@ -186,12 +225,23 @@ def replay(detector, seconds, *, paced=True):
         else:
             fragments += 1
         previous = current
+        digest.update(json.dumps([asdict(d) for d in detections], sort_keys=True,
+                                 allow_nan=False).encode())
+        digest.update(b"\n")
         end = clock()
         wait = max(0, begin-due) if paced else 0
         values = (rendered-begin, processed-rendered, *detector.last, end-detected,
                   end-begin, wait, wait+end-begin)
         for key, value in zip(keys, values, strict=True):
             times[key].append(value)
+        if (i+1) % BLOCK_FRAMES == 0 or i+1 == seconds*25:
+            first = (i//BLOCK_FRAMES)*BLOCK_FRAMES
+            blocks.append(dict(first_frame=first, frames=i+1-first,
+                               elapsed_ns=end-start, output_sha256=digest.hexdigest(),
+                               memory=None if memory_probe is None else memory_probe()))
+            digest = sha256()
+    if next(frames, None) is not None:
+        raise ValueError("Unexpected extra frame")
     wall_ns = clock()-start
     cpu_ns = process_time_ns()-cpu
     completed += episodes.finish() is not None
@@ -202,8 +252,12 @@ def replay(detector, seconds, *, paced=True):
                 adjacent_links=links, track_fragments=fragments, missing_or_ambiguous=misses,
                 late_frames=sum(x > PERIOD for x in times["response"]),
                 stage_ns={k: describe(v) for k, v in times.items()},
-                service_blocks_ns=[describe(times["service"][i:i+250])
-                                   for i in range(0, len(times["service"]), 250)])
+                seconds=seconds, timing_payload_bytes=sum(len(v)*v.itemsize for v in times.values()),
+                blocks=blocks, deterministic_full_blocks=block_agreement(blocks),
+                service_blocks_ns=[describe(times["service"][i:i+BLOCK_FRAMES])
+                                   for i in range(0, len(times["service"]), BLOCK_FRAMES)],
+                response_blocks_ns=[describe(times["response"][i:i+BLOCK_FRAMES])
+                                    for i in range(0, len(times["response"]), BLOCK_FRAMES)])
 
 
 def preflight(payload, device, settings):
@@ -242,12 +296,15 @@ def main():
     from sanvic import detection as d
     from tools.detector_ort_bench import loaded_modules
     from tools.physical_host_preflight import checkout_revision, process_memory
+    from tools.detector_soak_memory import sample_soak_memory
 
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("model", type=Path)
     parser.add_argument("report", type=Path)
     parser.add_argument("--sha", required=True)
+    parser.add_argument("--seconds", type=int, default=120)
     args = parser.parse_args()
+    validate_seconds(args.seconds)
     revision = dict(sha=args.sha, tracked_changes=False, untracked_files=False)
     if (checkout_revision() != revision or args.report.exists() or ort.__version__ != "1.22.0"
             or CUDA not in ort.get_available_providers() or np.__version__ != "2.5.5"
@@ -277,16 +334,22 @@ def main():
     ok = len(rows) == 5 and all(r["same_prepared_blob"] and r["same_cuda_tensor"] and r["same_class_order"]
                                 and not r["threshold_flips"] for r in rows)
     if ok:
-        result["memory_before"] = process_memory()
+        def sample_memory():
+            return sample_soak_memory(process_memory)
+
+        result["memory_before"] = sample_memory()
         with monitor(result):
-            result["flow"] = replay(Adapter(device, settings), 120)
-        result["memory_after"] = process_memory()
+            result["flow"] = replay(Adapter(device, settings), args.seconds,
+                                    memory_probe=sample_memory)
+        result["memory_after"] = sample_memory()
     if checkout_revision() != revision:
         raise ValueError("Checkout changed")
     with args.report.open("x", encoding="utf-8") as file:
         json.dump(result, file, indent=2, allow_nan=False)
     if not ok:
         raise SystemExit("Parity discrepancy. Review partial report.")
+    if result["flow"]["deterministic_full_blocks"] is False:
+        raise SystemExit("Output divergence. Review report.")
 
 
 if __name__ == "__main__":
