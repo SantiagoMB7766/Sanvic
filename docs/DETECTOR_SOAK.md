@@ -206,3 +206,85 @@ Custodia privada en `Continuidad-Santiago/O03-Aorus-Windows-2db81334-20261219`. 
 - `summary-60.json` · `0b79bcc41d0c2e3eaf1ab9352ac9953c2e2d327c46d1a9eb31f400eb32d8a7df`
 - `yolox-s-3.json` · `6908dca0c94870395da941d53267b3b0d21feaa71716240865c57d2db6b21537`
 - `yolox-s-60.json` · `8182f06bf50a7115a244794dac6ac53261fd89a0a9d3f997a52b63b971c61d4f`
+
+## Diagnóstico de reloj y contadores Windows (experimental)
+
+`tools.detector_soak_trace` ejecuta el mismo YOLOX-S de CPU con un observador
+opt-in de inicio/fin de cada bloque. Conserva el JSON v1 sin claves nuevas;
+un segundo JSON de telemetría se vincula mediante SHA-256 del primero.
+Los límites usan el mismo reloj monotónico que las colecciones PDH.
+Los intervalos de contador solo se asignan si ambas colecciones quedan
+dentro del bloque; se conserva cobertura de brackets sin doble conteo.
+PDH en inglés evita depender del idioma de Windows. Registra porcentaje
+de rendimiento, utilidad, frecuencia informada del sistema y alimentación
+AC. La primera colección es referencia; los valores no disponibles son
+nulos. No son frecuencia efectiva del hilo, temperatura, asignación P/E
+ni energía. El tiempo CPU del hilo muestreador permite detectar parte del
+coste añadido, no eliminar la perturbación. No cambia afinidad ni energía.
+
+Primero, solo smoke en el entorno Aorus ya instalado, sin descargar:
+
+```powershell
+$dir = Join-Path "reports" ("trace-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $dir -ErrorAction Stop | Out-Null
+powercfg /getactivescheme
+.\.venv\Scripts\python.exe -m tools.detector_soak_trace --model models/public/yolox_s.onnx --report "$dir/soak.json" --trace "$dir/trace.json" --blocks 3 --cycles 2 --period-ms 500
+```
+
+Si la copia anterior no está localizada, preparar otra desde Git en un único
+bloque de PowerShell (no ejecutar líneas sueltas después de un error).
+Desde el perfil de usuario, clonar la rama experimental, seleccionar el SHA
+de adquisición aprobado en CI, crear el venv Python 3.12 e instalar el lock.
+Para provisionar únicamente el YOLOX-S público ya aprobado, explícitamente:
+
+    python -c "from pathlib import Path; from sanvic import detection; from tools.detector_soak_pair import _prepare; _prepare(Path('models/public/yolox_s.onnx'), 'yolox', detection, True)"
+
+Usar el Python del venv desde la raíz Git y comprobar el código de salida
+de cada proceso nativo. No es necesario ejecutar detector_soak_pair ni
+descargar NanoDet. Una carpeta nueva conserva la copia anterior.
+
+Revisión offline (sin cargar modelos ni repetir forwards):
+
+    python -m tools.detector_soak_trace_review reports/trace-ID/soak.json reports/trace-ID/trace.json
+
+El revisor verifica el SHA de los bytes, contabilidad del arnés, reloj y
+cobertura recalculada, estados PDH y ausencia explícita de mediciones. Emite
+medianas descriptivas y número de intervalos válidos por contador y bloque,
+cobertura de brackets, latencia y cociente CPU/pared. La mediana no pondera
+duración y el estado AC solo corresponde a observaciones puntuales. No
+autentica hardware ni atribuye causas. Rechaza JSON duplicado, no finito,
+incongruente o mayor de 8 MiB por archivo.
+
+Salida 2 significa divergencia/memoria no disponible o cobertura/contadores
+insuficientes (se exige al menos un intervalo válido de rendimiento por bloque); conservar ambos archivos cuando existan. Un error puede dejar
+el informe base completo sin traza. Interrumpir externamente si el proceso
+nativo no retorna. La prueba breve comprueba adquisición, no reproduce la
+ralentización tardía. Antes de ampliar: fijar carga, energía, duración y
+perfil de latencia; comparar con/sin instrumentación y repetir en procesos
+nuevos. La campaña anterior no es control aleatorizado. Si hacen falta
+temperatura o ubicación por núcleo, usar fuente de sensores validada y ETW
+de planificación en otra fase; no identificar P/E por numeración.
+
+Referencias: [PDH](https://learn.microsoft.com/en-us/windows/win32/perfctrs/using-the-pdh-functions-to-consume-counter-data),
+[contadores WMI](https://learn.microsoft.com/en-us/windows/win32/wmisdk/monitoring-performance-data)
+y [CPU sets](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-system_cpu_set_information).
+
+### Aceleración candidata (sin instalación ni cambio de default)
+
+Primera comparación: ONNX Runtime CPU FP32 y CUDA FP32 en entorno
+experimental separado, mismo export verificado, pre/postprocesado y entradas,
+perfil por operador y registro de proveedores efectivos/fallback. No basta
+que CUDA aparezca como disponible. Comparar cajas, clase, score, orden,
+cobertura y discrepancias al umbral antes de interpretar el coste.
+Medir carga y calentamiento aparte, transferencia, forward, postproceso,
+pared integral, CPU/RSS y VRAM; potencia/energía solo cuando haya sensor
+válido. Alternar arranques independientes y conservar los resultados vacíos.
+La licencia MIT de ORT no cubre automáticamente CUDA/cuDNN. Fijar versiones,
+DLL, dependencias, avisos y términos de redistribución exactos antes de
+instalar o proponer integración. [CUDA EP](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html).
+TensorRT añade compatibilidad de runtime, compilación/caché y fallback;
+evaluar después del baseline CUDA. [TensorRT EP](https://onnxruntime.ai/docs/execution-providers/TensorRT-ExecutionProvider.html).
+OpenVINO CPU/Iris Xe (Apache 2.0 para el toolkit; revisar drivers y export)
+es alternativa para despliegue sin NVIDIA, no garantía de aceleración.
+[Requisitos OpenVINO](https://docs.openvino.ai/2026/about-openvino/release-notes-openvino/system-requirements.html).
+Ningún ensayo GPU autoriza V4, M2, TEST ni cambios compartidos.
