@@ -1,4 +1,5 @@
 # Historial
+19/12/2026 · [Cuaderno 04](notebooks/04_temporal_bounds.ipynb) con tiempos racionales, tangencias, pérdida de cobertura y contraste por enumeración. Sin cambios del productor ni de los criterios.
 
 ## 18/12/2026 — Incertidumbre dimensional de silueta virtual
 
