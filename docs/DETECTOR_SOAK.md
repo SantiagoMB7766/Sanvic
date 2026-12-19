@@ -334,3 +334,76 @@ sobrescriben los anteriores, ni se suben automáticamente. Se publican
 resúmenes solo de fases completas. Si falla, conservar los parciales y el
 mensaje, no reintentar a ciegas. Se necesita aprobación y validación del
 perfil integral/candidato final antes de cerrar O03/R02.
+
+## Aorus ABBA y cobertura por contador (19/12)
+
+[#406](https://github.com/SantiagoMB7766/Sanvic/pull/406#issuecomment-7869998438),
+fd3e16ab limpio según los cinco informes. ZIP y manifiesto de diez SHA-256
+en custodia privada, cotejados con Drive. Recalculados ambos resúmenes y
+los tres vínculos SHA-256 de traza. Coinciden los identificadores y ajustes
+del modelo, las tres huellas de entrada, el entorno registrado y las 72
+huellas de bloque frente al Windows histórico de igual longitud. La revisión
+de los informes no autentica el equipo ni vuelve a medir el modelo.
+
+| Proceso | Media ms | Mediana de medias ms | Rango de medias ms | inf/s | CPU s | Pico MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| A1 | 836,207 | 942,878 | 593,997–971,744 | 1,196 | 14,500 | 299,44 |
+| B1 | 322,041 | 313,279 | 310,906–341,938 | 3,105 | 5,531 | 309,00 |
+| B2 | 317,324 | 316,615 | 304,471–330,887 | 3,151 | 5,688 | 308,93 |
+| A2 | 310,083 | 303,892 | 302,106–324,250 | 3,224 | 5,578 | 299,34 |
+| Ampliada | 307,166 | 306,920 | 301,739–315,679 | 3,255 | 1098,469 | 310,30 |
+
+Cada breve 18 forwards, 18 entradas limitadas, 12 detecciones, 16 retenidas
+y 2 expulsadas. A1 lento en los tres bloques, CPU/pared 0,963. Espera sin
+CPU por sí sola no explica el exceso. Sin PDH en A1 ni A2. B1 y B2 tienen
+12 muestras AC y 8 intervalos cada uno, coberturas 69,78 % y 70,89 %.
+Plan Equilibrado según el GUID del resumen y controles del lanzador. No hay
+registro continuo del plan. Medianas A 573,145 y B 319,683 ms. El −44,22 %
+depende del primer control y no mide el efecto de instrumentar.
+
+Ampliada 3600 forwards, otras 3600 entradas limitadas, 2400 detecciones,
+16 retenidas y 3584 expulsadas. 1105,955 s de bloques, CPU/pared 0,9932.
+Mediana de RSS final menos inicial (10 bloques) −32,34 MiB. No descarta fugas.
+Desviación poblacional 3,317 ms y p95 por rango más próximo 312,400 ms
+entre 60 medias, sin percentiles individuales. Histórico 355,46 ms de media,
+309,95 de mediana y 555,11 de p95 de medias. Ningún bloque supera 1,5 veces
+la mediana nueva. Bloques que intersectan 37,05–219,23 s (2–11) y
+684,04–777,31 s (37–42) en tiempo acumulado, máximos 315,679 y 310,122 ms.
+No reaparecen episodios de esa magnitud a escala de bloque. No se descartan
+picos breves ni se atribuye la diferencia a una optimización.
+
+2179 muestras AC, tres altas correctas, salida 0, sin errores declarados.
+Muestreador 0,609 s de CPU. Medianas de intervalos asignados 1897 MHz,
+163,36 % de rendimiento y 10,37 % de utilidad. Correlaciones de Pearson
+entre medianas por bloque y latencia media −0,183, −0,210 y +0,169.
+No identifican temperatura, energía, frecuencia del hilo ni núcleo P/E.
+2117 intervalos, cobertura conjunta de brackets 97,209 %. Falta rendimiento
+en muestra 1328 del bloque 36 (base cero). Quedan 2116 válidos y 97,162 %
+para ese contador. La herramienta siguiente valida los originales y calcula
+la unión temporal por contador sin interpolar ni sumar dos veces los solapes.
+Mantiene el formato anterior intacto.
+
+    python -m tools.detector_counter_coverage RUTA/soak.json RUTA/trace.json
+
+### Sonda ORT opcional
+
+Solo laboratorio aislado con instalación ya revisada. Sin dependencia nueva.
+Revisar antes las versiones exactas, procedencia, licencia MIT de ORT y
+compatibilidad y términos de CUDA/cuDNN. No redistribuir binarios con esta
+sonda. Ejecutar por separado en procesos nuevos desde la raíz.
+
+    python -m tools.detector_ort_probe models/public/yolox_s.onnx
+    python -m tools.detector_ort_probe models/public/yolox_s.onnx --cuda
+
+Compara cada proveedor con OpenCV sobre los mismos bytes verificados,
+tres imágenes generadas, tensor y decodificador. Conserva vacíos, diferencias
+posicionales del prefijo común y recuentos completos. No empareja cajas ni
+fija tolerancia. CUDA exige [TF32 desactivado](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#use_tf32).
+Desactiva el [fallback de ejecución](https://onnxruntime.ai/docs/api/python/api_summary.html),
+comprueba proveedor de sesión y cuenta eventos Node terminados en
+`_kernel_time` atribuidos por proveedor. Si falta evidencia del solicitado
+o hay eventos de kernel sin atribuir, falla. Otros proveedores observados
+dan salida 2 tras imprimir los resultados. El perfil temporal se elimina.
+Salida 0 no garantiza paridad ni cobertura de operadores fuera del perfil.
+Faltan ejecución nativa, distribución de diferencias, transferencias y
+coste integral sin perfilado. No usar estos resultados para elegir backend.
