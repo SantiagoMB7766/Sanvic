@@ -1,5 +1,7 @@
 # Continuar Sanvic
 
+**19/12 · T02 y O03.** [Región material](SANTIAGO.md#t02--región-alrededor-de-una-referencia-1912) condicional y [prueba Aorus por etapas](DETECTOR_SOAK.md#medición-por-etapas-en-aorus-1912) pendiente de ejecución nativa. No repetir ABBA/PDH. Mantener 8/25, #387, TEST/V4/M2.
+
 **19/12 · #406 integrada.** [ABBA y PDH](DETECTOR_SOAK.md#aorus-abba-y-cobertura-por-contador-1912) ya cotejados. No repetir. Sonda ORT aislada pendiente de validación nativa, sin instalar dependencias. Candidato integral y revocación en caliente pendientes. 8/25.
 
 **19/12 · #405 integrada.** Smoke PDH Aorus correcto, 18/18 y cobertura 73,34%; custodia verificada. [Campaña controlada](DETECTOR_SOAK.md#smoke-pdh-aorus-y-campaña-controlada-1912): ABBA breve y ampliación explícita con telemetría, no repetir perfil anterior sin información nueva. 8/25, #387 intacta.

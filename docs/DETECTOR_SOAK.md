@@ -407,3 +407,47 @@ dan salida 2 tras imprimir los resultados. El perfil temporal se elimina.
 Salida 0 no garantiza paridad ni cobertura de operadores fuera del perfil.
 Faltan ejecución nativa, distribución de diferencias, transferencias y
 coste integral sin perfilado. No usar estos resultados para elegir backend.
+
+### Medición por etapas en Aorus (19/12)
+
+Desde un checkout Windows limpio del SHA revisado, usar
+`./tools/aorus_ort.ps1 -Trace "$HOME/Sanvic-Trace" -Revision $sha`.
+Por defecto no instala. Si falta ORT registra entorno y termina con error
+explícito. Con `-Prepare` y sin ORT previo ni laboratorio existente crea
+un venv en LocalAppData/Sanvic-ORT-122/env. Reutiliza en lectura los paquetes
+de Sanvic-Trace mediante .pth. Conserva el venv y crea una carpeta nueva
+de informes por ejecución. No sustituir paquetes de la aplicación.
+Si el entorno previo es incompatible o queda una instalación parcial,
+revisar el error antes de continuar.
+
+El [wheel oficial](https://pypi.org/project/onnxruntime-gpu/1.22.0/#files)
+para CPython 3.12 AMD64 pesa 214,9 MB. El script fija su SHA-256.
+ORT tiene licencia MIT. Pip resuelve los requisitos Python restantes
+solo con wheels y registra versiones relevantes. No es un lock completo.
+No empaquetar ni redistribuir. No instala CUDA, cuDNN, drivers ni MSVC.
+Para la compilación CUDA 12 se requiere cuDNN 9 y las DLL compatibles.
+[Compatibilidad y precarga](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html).
+La presencia en PATH es indicativa. La creación de sesión, sus opciones
+y los eventos efectivos deciden si se observó CUDA. No inferir el runtime
+instalado de la versión máxima que muestra el controlador.
+
+CPU y CUDA se ejecutan en procesos consecutivos con timeout de 180 s.
+Cada proceso compara las tres entradas, luego mide OpenCV y ORT en ese
+orden. Un ciclo adicional de calentamiento y tres ciclos medidos por
+adaptador, nueve observaciones útiles por combinación. Conserva las
+diferencias iniciales, salidas ORT y SHA-256 del tensor de salida por
+inferencia. El modo CUDA exige que la ruta con I/O Binding reproduzca el
+tensor de la llamada ordinaria del mismo proveedor. Código 3 si cambia,
+2 si hay mezcla de proveedores. Los resultados parciales quedan disponibles.
+La estabilidad dentro de cada backend no acredita paridad entre backends.
+
+Las marcas de pared son del host. En CUDA se mide creación del valor,
+enlace y sincronización de entrada, ejecución y sincronización de salida,
+y copia al host. Incluyen asignaciones y llamadas Python.
+[API de I/O Binding](https://onnxruntime.ai/docs/api/python/api_summary.html).
+Los campos de transferencia en CPU son nulos. El total incluye preparación,
+backend y decodificación con NMS. Excluye huellas, generación de imágenes
+y lectura de memoria. RSS y pico pertenecen al proceso con ambos modelos.
+VRAM sin medir. Perfilado activo, orden fijo y muestra corta. No estimar
+aceleración del producto ni confundir esta prueba con estabilidad integral.
+No hay ejecución Aorus de este protocolo acreditada al incorporarlo.
