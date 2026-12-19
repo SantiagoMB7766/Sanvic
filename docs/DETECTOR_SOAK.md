@@ -578,3 +578,32 @@ con copia directa BGR a planos RGB y fallback al preparador común para otras
 dimensiones. Preflight exige paridad exacta de entrada y mantiene el control
 CUDA previo. No se toca el decodificador, NMS, seguimiento, sincronización
 GPU o producción. La mejora de latencia/recursos en Aorus no está medida.
+
+## Campaña CUDA prolongada optativa (19/12)
+
+`--seconds` admite enteros de 1 a 1800; por defecto 120. Para una
+ventana de 1800 s autorizada, se mantienen detector, motor, anillo,
+sesión, evaluación y reloj global durante 45.000 cuadros. Las fuentes
+se regeneran por tramos de hasta 120 s, múltiplos de la fase de 50 cuadros,
+con comprobación del reloj y recuento por tramo; no son tomas independientes.
+No se cambia el límite de los generadores compartidos ni la ejecución por defecto.
+
+Los 11 vectores de tiempo usan enteros sin signo de 64 bits (3.960.000 B
+de payload a 45.000 cuadros), sin retener imágenes ni objetos de detección
+adicionales. La ordenación para percentiles usa memoria temporal aparte.
+Por cada 250 cuadros se conserva huella SHA-256 de la secuencia exacta de
+detecciones, tiempo transcurrido, muestra de memoria residente, y resúmenes
+separados de servicio y respuesta. Un bloque parcial no participa en el
+contraste de determinismo; menos de dos bloques completos devuelve null.
+Divergencia exacta conserva el informe y produce salida no exitosa.
+
+El hash forma parte de tracking_eval/servicio y la lectura de memoria se
+hace tras el cierre temporal del bloque; su coste entra en pared y puede
+afectar al siguiente retraso. Comparar únicamente mediciones con la misma
+instrumentación, no atribuir la diferencia respecto al informe previo al
+buffer host. RSS actual Linux se obtiene por la sonda existente; macOS
+puede disponer solo de pico. GPU sigue siendo telemetría de dispositivo,
+no atribución por proceso. No se garantiza timeout de llamada nativa ni
+se define presupuesto de aceptación O03. Antes de ejecutar más de 120 s,
+fijar ventana, alimentación, carga y presupuesto y conservar el informe.
+Sin campaña nativa nueva, sin acreditación física ni cierre O03.
