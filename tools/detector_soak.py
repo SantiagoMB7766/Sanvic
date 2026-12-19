@@ -39,6 +39,7 @@ def run_soak(
     blocks: int = 3,
     cycles: int = 2,
     retention: int = 16,
+    block_observer: Callable[[int, int, int], None] | None = None,
 ) -> dict:
     """One detector and session, bounded state, identical ordered input blocks.
 
@@ -58,7 +59,7 @@ def run_soak(
     baseline = None
     for block in range(blocks):
         digest = sha256()
-        wall, cpu = perf_counter_ns(), process_time_ns()
+        started, cpu = perf_counter_ns(), process_time_ns()
         before_inference = session.inference_wall_seconds
         before_detections = session.detections_total
         for cycle in range(cycles):
@@ -71,7 +72,8 @@ def run_soak(
                 digest.update(json.dumps([asdict(d) for d in detections],
                                          sort_keys=True, allow_nan=False).encode())
                 digest.update(b"\n")
-        wall, cpu = perf_counter_ns() - wall, process_time_ns() - cpu
+        ended, cpu = perf_counter_ns(), process_time_ns() - cpu
+        wall = ended - started
         if tuple(_digest(frame) for frame in frames) != digests:
             raise RuntimeError("Detector changed a generated input")
         summary = session.summary()
@@ -93,6 +95,8 @@ def run_soak(
             inference_wall_seconds=session.inference_wall_seconds - before_inference,
             memory=sample_memory(),
         ))
+        if block_observer is not None:
+            block_observer(block, started, ended)
     return dict(
         kind="synthetic_detector_soak", schema_version=1,
         model=detector.metadata(), inputs_sha256=list(digests),
@@ -105,7 +109,11 @@ def run_soak(
     )
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(
+    argv: list[str] | None = None,
+    *,
+    block_observer: Callable[[int, int, int], None] | None = None,
+) -> int:
     from tools.physical_host_preflight import checkout_revision, process_memory
 
     sample_memory = partial(sample_soak_memory, process_memory)
@@ -127,7 +135,8 @@ def main(argv: list[str] | None = None) -> int:
             detector = factory(args.model)
             loaded = sample_memory()
             report = run_soak(detector, sample_memory, blocks=args.blocks,
-                              cycles=args.cycles, retention=args.retention)
+                              cycles=args.cycles, retention=args.retention,
+                              block_observer=block_observer)
             report.update(
                 revision=checkout_revision(),
                 environment=dict(os=platform.system(), architecture=platform.machine(),
