@@ -1,5 +1,7 @@
 # Roadmap de Sanvic
 
+19/12 · [Ventanas de contacto posible](SANTIAGO.md#t02--tiempos-compatibles-con-cero-1912) en laboratorio. Para O03, #399 permite distinguir RSS actual y pico en Linux. Quedan las campañas con pesos autorizados.
+
 T02 · [Cotejo bilateral #387](SANTIAGO.md#contraste-independiente-de-a101-y-a171): una marca no sustituye al objeto; faltan cotas externas e identidad continua. Laboratorio DEV [notebook 02](../notebooks/02_paired_temporal.ipynb) y [cotas virtuales](OFFLINE_VIRTUAL_LAB.md) ya integrados, no validación física. [Arnés de estabilidad](DETECTOR_SOAK.md) #393 integrado, campaña real pendiente.
 
 Corte del 18/12/2026. [CONTINUAR.md](CONTINUAR.md) contiene el estado operativo

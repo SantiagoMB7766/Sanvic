@@ -1,5 +1,15 @@
 # Santiago · alcance y estado
 
+## T02 · Tiempos compatibles con cero (19/12)
+
+[Cuaderno 04](../notebooks/04_temporal_bounds.ipynb) y [cálculo exacto](../sanvic/offline_temporal_bounds.py). Se supone una misma coordenada material continua, bandas cerradas independientes en µm y cota externa V en µm/s. El resultado solo cubre del primer al último PTS. La envolvente global existente comprueba cobertura y factibilidad antes de buscar ventanas. Una incoherencia o un hueco dejan el diagnóstico sin decidir.
+
+Sea dᵢ la distancia de cero a la banda i. Añadir la observación (t, 0) exige dᵢ ≤ V |t − tᵢ| en segundos para cada i. Es suficiente porque las restricciones originales ya son compatibles por pares. Para las bandas ampliadas, el máximo de los conos inferiores lᵢ − V |t − tᵢ| es una trayectoria admisible. En cada observación alcanza al menos el extremo inferior y ningún cono supera el superior. El nuevo punto queda fijado a cero. La prueba no presupone interpolación lineal del objeto.
+
+Por hueco se intersectan las restricciones anteriores (máximo prefijo) y posteriores (mínimo sufijo). Se trabaja en enteros hasta devolver extremos racionales en ns. Para V=0 solo cabe una trayectoria constante. Coste lineal en tiempo y espacio. La unión conserva tangencias aisladas. Cada instante puede requerir una trayectoria distinta. Que la unión no sea vacía no prueba contacto ni dirección. Una transición forzada de signo exige evidencia adicional, por ejemplo bandas estrictamente opuestas con continuidad. Para T01 siguen pendientes la identidad, las cotas físicas de región y frontera finita y, para excluir excursiones entre PTS, una cota externa del movimiento.
+
+Validación generada: 125 tríos de bandas, cinco instantes por trío contrastados con enumeración discreta. En Linux Python 3.12.16, mediana de 11 ejecuciones con banda [1,1] µm cada ms y V=4000 µm/s, 512 muestras y 511 ventanas idénticas: 11,456 ms recalculando máximos y mínimos sobre todas las muestras por hueco frente a 0,824 ms con barridos. Con 4096 muestras, 6,993 ms con barridos. Es una comparación con la referencia cuadrática de este caso generado, sin inferencia.
+
 ## Incertidumbre de dimensiones (18/12)
 
 [Ensayo racional](OFFLINE_VIRTUAL_LAB.md#incertidumbre-dimensional-y-de-extremos): 1200 cuboides, envolventes conservadoras y monotonía bajo aumento de cotas; 1177/1200 y 1200/1200 ambiguos en los dos perfiles de incertidumbre. No acreditar calibración, postura ni continuidad desde la caja; no cambia T01/T02. TEST cerrado, 8/25.
