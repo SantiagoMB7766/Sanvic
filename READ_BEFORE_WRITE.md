@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-19-ONNX · Santiago · 19/12.** Liberada, [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7865899822). #402 integrada en 145596b4f48243b01f99c48a079694a9f38ca0c7 tras #401. No repetir perfil Linux dc977182 sin cambios. Priorizar hosts objetivo y retirada real del candidato final. REQ-M-C04-17 [confirmación comunicada](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7865514360), falta contraste de autoridad por copia y exposición por custodia de Miguel antes de emitir. Sin activaciones. 8/25.
+
 - **RES-S-19-FINITE · Santiago · 19/12.** Liberada #401 integrada en 6525e93c0e2ae50428640fbffae85ec937627b39. [Cotejo](https://github.com/SantiagoMB7766/Sanvic/pull/401#issuecomment-7865599293), 8/8 y árbol exacto. RES-S-19-ONNX continúa sobre esta base, sin cambio de criterios.
 
 - **RES-S-19-ONNX · Santiago · 19/12.** Ampliación de reserva activa sobre dc977182, rama feat/280-santiago-onnx-profile tras #401. Añadir tools/detector_soak_summary.py, tests/test_detector_soak_summary.py y notebooks/05_detector_soak.ipynb para comparar informes v1 ya generados, sin nueva carga de modelos. Rechazar perfiles incompatibles, distinguir velocidad, latencia media por bloque, detecciones y cobertura de RSS. No introducir criterios ni permisos. Campañas Linux en marcha, NanoDet completó 3600 y YOLOX-S sigue en ejecución.
