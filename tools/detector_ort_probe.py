@@ -117,7 +117,9 @@ def probe(path, cuda, *, timed=False):
                 numpy=np.__version__, requested=expected, placement=placed, frames=rows,
                 equivalence_validated=False)
     if timed:
-        result.update(timing=timing, profiling_enabled=True, vram_bytes=None)
+        from tools.detector_ort_bench import loaded_modules
+        result.update(timing=timing, profiling_enabled=True, vram_bytes=None,
+                      loaded_modules=loaded_modules())
     return result
 
 

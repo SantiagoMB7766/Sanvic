@@ -22,7 +22,7 @@ try {
     $changes = git status --porcelain --untracked-files=all
     Assert-NativeSuccess 'Git status'
     if ($head -ne $Revision -or $changes) { throw 'Expected pinned clean checkout' }
-    & $base -c "import sys,struct,cv2,numpy; assert sys.platform=='win32' and sys.version_info[:2]==(3,12) and struct.calcsize('P')==8 and cv2.__version__=='4.14.0' and numpy.__version__=='2.5.5'"
+    & $base -c "import sys,struct,cv2,numpy; sys.exit(0 if sys.platform=='win32' and sys.version_info[:2]==(3,12) and struct.calcsize('P')==8 and cv2.__version__=='4.14.0' and numpy.__version__=='2.5.5' else 1)"
     Assert-NativeSuccess 'Python / OpenCV / NumPy'
     & $base -m pip check
     Assert-NativeSuccess 'Base dependencies'
@@ -45,6 +45,13 @@ try {
         Assert-NativeSuccess 'Install hashed ORT wheel and Python prerequisites'
     } elseif (!(Test-Path -LiteralPath $python)) {
         $python = $base
+    }
+    if ($python -ne $base) {
+        $site = (Resolve-Path (Join-Path $Trace '.venv\Lib\site-packages')).Path
+        $link = Join-Path $sandbox 'Lib\site-packages\sanvic_base.pth'
+        if (!(Test-Path -LiteralPath $link) -or (Get-Content -LiteralPath $link -Raw).Trim() -ne $site) {
+            throw 'The existing lab does not reference this Trace environment'
+        }
     }
     & $python -m pip check
     Assert-NativeSuccess 'Lab dependencies'
