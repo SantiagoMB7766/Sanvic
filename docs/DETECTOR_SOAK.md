@@ -15,7 +15,7 @@ Desde checkout limpio con los pesos locales ya verificados según
 nueva fuera de Git y el entorno de dependencias bloqueado:
 
     python -m tools.detector_soak --detector yolox-s --model models/public/yolox_s.onnx --blocks 3 --cycles 2 --report reports/yolox-smoke.json
-    python -m tools.detector_soak --detector nanodet --model models/public/nanodet.onnx --blocks 3 --cycles 2 --report reports/nanodet-smoke.json
+    python -m tools.detector_soak --detector nanodet --model models/public/nanodet_m.onnx --blocks 3 --cycles 2 --report reports/nanodet-smoke.json
 
 Usar la ruta real del archivo NanoDet verificado si difiere del ejemplo.
 Para Windows usar el Python del entorno existente. Los informes requieren
@@ -76,10 +76,7 @@ autoridad acordada, candidato final, degradación y piloto. No simular
 revocación por borrar un archivo mientras la red conserva pesos ni
 modificar el mecanismo de autoridad en este arnés.
 
-No abrir TEST/V4/M2, ni cambiar criterios o defaults. El entorno de
-desarrollo de esta sesión no tiene los archivos ONNX ni checkout Git
-completo (DNS); la prueba real queda pendiente, sin petición inmediata
-a los fundadores.
+No abrir TEST/V4/M2, ni cambiar criterios o defaults. El ensayo Linux del 19/12 se detalla más abajo.
 
 ## Sonda de RSS actual Linux (19/12)
 
@@ -93,3 +90,44 @@ es acotada a 16 KiB, rechaza unidades, duplicados y cifras inválidas;
 si falla se conserva el informe nativo sin inventar memoria actual.
 No se cambia el preflight compartido ni las claves del informe. No se
 requieren dependencias nuevas. Ruff y suite integral pendientes de CI.
+
+## Comparación Linux del 19/12
+
+La campaña parte de `dc9771828390c4b902d08a689f5aa9206c8b3e74` limpio. Descarga explícita de los dos exports públicos fijados, con verificación de tamaño y SHA-256 antes de carga. Linux x86_64, Python 3.12.16, NumPy 2.5.5, OpenCV 4.14.0, CPU con un hilo OpenCV y OpenCL desactivado. Umbral 0,4 en ambos adaptadores. La misma cifra no implica calibración equivalente.
+
+Primero se ejecutaron los dos ejemplos de 18 inferencias, ambos deterministas y con memoria disponible. Para el perfil ampliado se usaron los mismos comandos con `--blocks 60 --cycles 20 --retention 16`, archivo nuevo por ejecución, `OMP_NUM_THREADS=1` y `OPENBLAS_NUM_THREADS=1`. Procesos lanzados en paralelo con afinidad en CPU lógicas distintas (2 YOLOX-S, 6 NanoDet) y timeout externo de 2700 s. Hubo otras tareas en el equipo. Parte del recorrido de YOLOX-S transcurrió después de finalizar NanoDet. Una ejecución por modelo no mide variación entre arranques ni garantiza una tasa en equipos de destino.
+
+### Resultados de 60 bloques de 20 ciclos
+
+| Medida | YOLOX-S | NanoDet |
+| --- | ---: | ---: |
+| Tiempo de los bloques (s) | 1199,914 | 205,410 |
+| CPU (s) | 1197,307 | 205,399 |
+| Inferencias/s | 3,000 | 17,526 |
+| Media por inferencia (ms) | 333,225 | 57,003 |
+| p95 de medias de bloque (ms) | 350,866 | 61,570 |
+| Pico de proceso (MiB) | 320,785 | 87,344 |
+| Variación de mediana RSS (KiB) | -4468,000 | 128,000 |
+| Detecciones acumuladas | 2400 | 0 |
+
+Por proceso se admitieron 3600 inferencias y se limitaron otras 3600 entradas. Los 60 bloques coincidieron exactamente con el primero de su propio modelo. La sesión conservó 16 resultados y expulsó 3584. Se obtuvieron las 60 lecturas de RSS actual y pico en ambos procesos. No se puede descartar una fuga por estos datos.
+
+NanoDet devolvió secuencias vacías en las tres entradas. La estabilidad de esas salidas no acredita detección. Los recuentos repiten los mismos dibujos, no son eventos independientes ni una estimación de precisión. Se conserva YOLOX-S por defecto. Falta validar el candidato y la duración en los equipos objetivo.
+
+Informes originales en custodia, carpeta `O03-Linux-dc977182-20261219`. Se indican las huellas SHA-256 de los informes completos.
+
+- `yolox-s-60.json` · `f8427676132c5e3869c4c21d26fe63260bc9ff60bfd78ab000ab7eee0126fc63`
+- `nanodet-60.json` · `ae4d8424b9cf3c76692951591373d8ea1a765f97e219a1b751753f25c1a80b9f`
+
+### Reproducir el análisis
+
+El [cuaderno 05](../notebooks/05_detector_soak.ipynb) usa `tools.detector_soak_summary.compare_soaks`. Recibe informes locales v1 ya comprobados por el responsable. Contrasta los identificadores y huellas de export, la revisión declarada, los parámetros, la secuencia de entradas, el entorno registrado y la contabilidad. No autentica el equipo ni la procedencia. No guardar en Git las rutas privadas, los informes o las salidas del cuaderno.
+
+- Inferencias/s divide los forwards por la suma de tiempos de bloque. No incluye carga, lectura de RSS entre bloques ni escritura del informe.
+- La media de inferencia incluye calentamiento. El p95 es la observación 57 de las 60 medias ordenadas, no el percentil de 3600 latencias individuales.
+- La variación de RSS resta la mediana de los diez primeros bloques a la de los diez últimos. Si el método cambia o faltan lecturas se deja sin estimar. Un pico y una muestra actual provienen de contadores distintos en Linux.
+- La prueba de cambio en frío se ejecuta con las variables de ambos modelos de [NanoDet](NANODET.md) y `python -m pytest -q tests/test_detector_soak.py`. Entre las cargas YOLOX-S → NanoDet → YOLOX-S se rechaza un archivo incompatible sin publicar informe. Se comprueba que las referencias débiles a los adaptadores se extinguen, que la cola de tamaño uno expulsa cinco de seis resultados y que el hash de salida se recupera. No certifica liberación del asignador nativo ni revocación en caliente.
+
+### Coste de huella de entrada
+
+En una copia de trabajo separada del perfil base se sustituyó la copia de cada entrada contigua por una vista al calcular SHA-256, conservando el orden lógico para vistas con saltos. En un dibujo BGR de 640×640, mediana local de 11 tandas de 30 lecturas con un núcleo lógico, la huella pasó de 751 a 618 µs. Pico trazado por Python por lectura de 1.228.865 a 392 bytes. Estas cifras aíslan la huella, no la inferencia. Las dos ejecuciones breves de contraste conservaron exactamente entradas, salidas, recuentos y expulsiones. No se atribuye la velocidad del perfil largo a este cambio.

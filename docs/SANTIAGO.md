@@ -1,5 +1,9 @@
 # Santiago · alcance y estado
 
+## Estabilidad y sustitución en frío (19/12)
+
+[Campaña Linux](DETECTOR_SOAK.md#comparación-linux-del-1912) con los dos exports exactos. 3600 inferencias por modelo sobre las mismas tres entradas generadas. Resultados deterministas, con salidas vacías de NanoDet. Verificar informes y perfiles con el [cuaderno 05](../notebooks/05_detector_soak.ipynb). Sin evidencia suficiente de portabilidad, retirada en caliente ni eficacia física.
+
 ## T02 · Frontera finita (19/12)
 
 El [cuaderno 04](../notebooks/04_temporal_bounds.ipynb) usa `finite_segment_support` en coordenadas ortogonales fijas. Para el segmento x=0, a≤y≤b, intersecta los tiempos posibles de x=0 con los de y en [a,b]. Para una banda observada [l,h], llegar al tramo exige cubrir al menos max(0,l−b,a−h). Si las observaciones son compatibles, sus intervalos alcanzables en t ya se cortan. Que cada uno toque [a,b] basta para que todos compartan algún valor en el tramo, por intersección de intervalos en una dimensión. Los barridos y la intersección de listas ordenadas mantienen coste O(n). Los instantes son racionales, sin redondear tangencias.

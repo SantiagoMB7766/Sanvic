@@ -29,7 +29,7 @@ def _validate(blocks: int, cycles: int, retention: int) -> None:
 
 
 def _digest(frame: np.ndarray) -> str:
-    return sha256(frame.tobytes()).hexdigest()
+    return sha256(memoryview(frame) if frame.flags.c_contiguous else frame.tobytes()).hexdigest()
 
 
 def run_soak(
