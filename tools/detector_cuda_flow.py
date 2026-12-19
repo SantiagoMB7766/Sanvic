@@ -102,18 +102,36 @@ class Device:
         return output, (sent-start, ready-sent, end-ready)
 
 
+class SquareInput:
+    """Single-owner host buffer for the fixed-size experimental replay."""
+
+    def __init__(self):
+        self.blob = np.empty((1, 3, 640, 640), dtype=np.float32)
+
+    def prepare(self, frame):
+        from sanvic.detection import prepare_input
+        from sanvic.images import bgr_frame_size
+
+        if bgr_frame_size(frame) != (640, 640):
+            return prepare_input(frame)
+        for channel in range(3):
+            np.copyto(self.blob[0, channel], frame[:, :, 2-channel])
+        return self.blob, (1.0, 1.0)
+
+
 class Adapter:
     def __init__(self, device, settings):
         self.device, self.settings = device, settings
         self.last = None
+        self.input = SquareInput()
 
     def metadata(self):
         return {"backend": "offline_cuda_fp32"}
 
     def detect(self, frame):
-        from sanvic.detection import prepare_input, decode_output
+        from sanvic.detection import decode_output
         start = clock()
-        blob, scales = prepare_input(frame)
+        blob, scales = self.input.prepare(frame)
         prepared = clock()
         out, phases = self.device.forward(blob)
         returned = clock()
@@ -198,18 +216,22 @@ def preflight(payload, device, settings):
     net.setPreferableBackend(cv2.dnn.DNN_BACKEND_OPENCV)
     net.setPreferableTarget(cv2.dnn.DNN_TARGET_CPU)
     rows = []
+    preparer = SquareInput()
     for i, (_, frame) in enumerate(object_scene_frames("moving")):
         if i not in (2, 8, 17, 29, 43):
             continue
         blob, scales = prepare_input(frame)
         net.setInput(blob)
         ref = net.forward()
-        raw, _ = device.forward(blob)
+        prepared, prepared_scales = preparer.prepare(frame)
+        same_prepared = prepared_scales == scales and np.array_equal(prepared, blob)
+        raw, _ = device.forward(prepared)
         ordinary, = device.session.run(None, {device.session.get_inputs()[0].name: blob})
         args = (frame.shape[:2], scales, settings)
         row = compare(ref, raw, decode_output(ref, *args), decode_output(raw, *args),
                       settings.score_threshold)
         rows.append(dict(index=i, input_sha256=sha256(frame).hexdigest(),
+                         same_prepared_blob=same_prepared,
                          same_cuda_tensor=np.array_equal(raw, ordinary), **row))
     return rows
 
@@ -252,7 +274,7 @@ def main():
     result = dict(revision=revision, model_sha256=d.MODEL_SHA256, ort=ort.__version__,
                   providers=session.get_providers(), profiling=False, parity=rows,
                   modules=loaded_modules(), physical_validated=False)
-    ok = len(rows) == 5 and all(r["same_cuda_tensor"] and r["same_class_order"]
+    ok = len(rows) == 5 and all(r["same_prepared_blob"] and r["same_cuda_tensor"] and r["same_class_order"]
                                 and not r["threshold_flips"] for r in rows)
     if ok:
         result["memory_before"] = process_memory()

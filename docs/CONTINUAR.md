@@ -1,5 +1,7 @@
 # Continuar Sanvic
 
+**19/12 · CUDA nativo cotejado.** [Resultado Aorus](DETECTOR_SOAK.md#resultado-nativo-cuda-del-aorus-1912): 3000/3000 a 25 Hz, p95 respuesta 33,772 ms, 102 tardíos, sin pérdidas en escena generada. Original privado verificado. Candidato de buffer host y cota de perspectiva condicional; sin mejora nativa posterior, sin cierre O03/T02. #412 R3 pendiente, 8/25, TEST/V4/M2 intactos.
+
 **19/12 · [Flujo CUDA sin perfilado](DETECTOR_SOAK.md#flujo-cuda-sin-perfilado-1912)** preparado para el Aorus. Esperar informe nativo antes de atribuir rendimiento. T02 añade soporte ortogonal condicional para inclinación de cilindro. #412 requiere cotejo R3 propio. 8/25, TEST/V4/M2 intactos.
 
 **19/12 · ORT medido.** [Aorus](DETECTOR_SOAK.md#resultados-ort-del-aorus-1912) CPU y CUDA ya cotejados. No repetir smoke ni ABBA/PDH. T02 incluye rotación plana condicional en cuaderno 04. [Cotejo focal #410](https://github.com/SantiagoMB7766/Sanvic/pull/410#pullrequestreview-6425162048) favorable sobre #325, sin merge. [C04](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7871441795) 0/11 autorizaciones individuales acreditadas del revisor distinto de B. 8/25, TEST/V4/M2 intactos.

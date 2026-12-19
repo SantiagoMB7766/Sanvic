@@ -531,3 +531,50 @@ servicios y percentiles por rango superior. Las muestras opcionales de
 nvidia-smi cada segundo describen toda la GPU, no consumo exclusivo del proceso.
 Los valores ausentes quedan nulos. No inferir energía total ni coste de producto.
 Prueba nativa pendiente. Sin cambio de backend predeterminado.
+
+
+## Resultado nativo CUDA del Aorus (19/12)
+
+Base limpia `5561b07d21a0e86877f284345c2a8c150aa9c06b`, ORT 1.22.0,
+export YOLOX-S fijado, cinco controles previos (cuatro hashes de imagen
+distintos). 3000/3000 cuadros generados, 119.9832431 s de pared,
+25.00349 cuadros/s con pacing, 102 respuestas >40 ms (3.4%); 3000 TP,
+0 FP/FN a IoU 0.5 y score 0.4, 2999 enlaces, un fragmento, un episodio,
+0 descartes y 16 observaciones retenidas. No identidad ni eficacia real.
+No confundir throughput limitado por pacing con capacidad máxima.
+
+| Etapa | Media ms | p95 ms | Máximo ms |
+| --- | ---: | ---: | ---: |
+| render | 3.369 | 6.367 | 12.813 |
+| engine | 0.872 | 1.632 | 19.322 |
+| prepare | 2.986 | 5.093 | 7.772 |
+| upload | 0.922 | 1.686 | 7.784 |
+| forward | 12.616 | 14.885 | 70.357 |
+| download | 0.761 | 1.429 | 4.306 |
+| decode | 1.021 | 2.325 | 4.849 |
+| tracking/eval | 0.115 | 0.257 | 7.982 |
+| service | 23.018 | 30.956 | 79.904 |
+| queue_wait | 1.112 | 0.758 | 80.425 |
+| response | 24.130 | 33.772 | 120.419 |
+
+Los 12 bloques de 250 suman 3000; p95 de servicio más alto 35.966 ms
+(bloque 6). Sin registros temporales individuales no atribuir cola o
+picos a un factor, ni estimar p99 a partir de resúmenes. CPU/pared 0.52794
+núcleos equivalentes. RSS inicial/final 836.594/842.379 MiB, pico
+1099.156 MiB en ambos cortes; payload máximo JPEG 1482537 B.
+120 muestras completas de dispositivo: VRAM 438–795 MiB, media 525.775;
+potencia 15.59–26.63 W, media 17.549; utilización 0–79%, media 29.783%;
+temperatura 47–49 C, media 47.533. No consumo del proceso, energía total,
+estabilidad prolongada ni perfil de producto. Las cinco comparaciones
+CUDA ordinaria/IOBinding coinciden bit a bit; OpenCV/CUDA 0 flips,
+0/5 detecciones exactas, diferencia máxima de tensor 0.000262023,
+score 1.193e-7, coordenadas 0.000110430 px. No tolerancia universal.
+Original íntegro conservado privadamente en Continuidad-Santiago,
+checksum remoto cotejado; no publicar identificadores privados.
+No repetir este ensayo sin una hipótesis material nueva.
+
+El candidato posterior reutiliza un tensor host FP32 para entrada 640x640,
+con copia directa BGR a planos RGB y fallback al preparador común para otras
+dimensiones. Preflight exige paridad exacta de entrada y mantiene el control
+CUDA previo. No se toca el decodificador, NMS, seguimiento, sincronización
+GPU o producción. La mejora de latencia/recursos en Aorus no está medida.
