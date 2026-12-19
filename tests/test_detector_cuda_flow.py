@@ -3,7 +3,7 @@ from unittest import TestCase
 
 import numpy as np
 
-from tools.detector_cuda_flow import Device, describe, replay, telemetry
+from tools.detector_cuda_flow import Device, SquareInput, describe, replay, telemetry
 
 
 class FlowTests(TestCase):
@@ -64,3 +64,28 @@ class FlowTests(TestCase):
         self.assertEqual(result["missing_or_ambiguous"], 1)
         self.assertEqual(result["track_fragments"], 2)
         self.assertEqual(result["adjacent_links"], 22)
+
+
+class SquareInputTests(TestCase):
+    def test_exact_rgb_float_and_reuse(self):
+        from sanvic.detection import prepare_input
+
+        rng = np.random.default_rng(42)
+        preparer = SquareInput()
+        for shape in ((640, 640, 3), (480, 640, 3), (640, 640, 3)):
+            frame = rng.integers(0, 256, shape, dtype=np.uint8)
+            for view in (frame, frame[:, ::-1]):
+                expected, scales = prepare_input(view)
+                before = view.copy()
+                got, got_scales = preparer.prepare(view)
+                np.testing.assert_array_equal(got, expected)
+                np.testing.assert_array_equal(view, before)
+                self.assertEqual(got_scales, scales)
+                self.assertEqual(got.dtype, np.float32)
+                self.assertTrue(got.flags.c_contiguous)
+                if shape[:2] == (640, 640):
+                    self.assertIs(got, preparer.blob)
+
+    def test_invalid_frame(self):
+        with self.assertRaises(ValueError):
+            SquareInput().prepare(np.zeros((640, 640, 3), dtype=np.float32))

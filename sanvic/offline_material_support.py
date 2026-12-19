@@ -112,3 +112,37 @@ def cylinder_radii(radius_um: int, half_height_um: int, *, tilt_sine: tuple[int,
     """
     outer, _ = rotated_radii((radius_um, half_height_um), sin_cap=tilt_sine)
     return outer, outer
+
+
+def perspective_radii(
+    offsets_um: tuple[int, int, int],
+    *,
+    min_reference_depth_um: int,
+    reference_normalized_caps: tuple[tuple[int, int], tuple[int, int]],
+):
+    """Outer radii in undistorted normalized pinhole image coordinates.
+
+    Offsets bound every material point relative to the reference in CAMERA
+    axes, including between observations. Reference depth and absolute
+    normalized reference coordinates must be independently bounded throughout.
+    This does not infer a 3D region, physical motion or identity from pixels.
+    """
+    from fractions import Fraction
+
+    if (type(offsets_um) is not tuple or len(offsets_um) != 3
+            or any(type(v) is not int or not 0 <= v <= 10**12 for v in offsets_um)
+            or type(min_reference_depth_um) is not int
+            or not offsets_um[2] < min_reference_depth_um <= 10**12
+            or type(reference_normalized_caps) is not tuple
+            or len(reference_normalized_caps) != 2):
+        raise ValueError("Invalid exterior offsets or reference depth")
+    caps = []
+    for cap in reference_normalized_caps:
+        if (type(cap) is not tuple or len(cap) != 2
+                or any(type(v) is not int for v in cap)
+                or not 0 <= cap[0] <= 10**12 or not 0 < cap[1] <= 10**12):
+            raise ValueError("Invalid normalized reference cap")
+        caps.append(Fraction(*cap))
+    x, y, z = offsets_um
+    depth = min_reference_depth_um-z
+    return (x + caps[0]*z)/depth, (y + caps[1]*z)/depth

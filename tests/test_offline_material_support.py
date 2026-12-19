@@ -86,3 +86,34 @@ class CylinderTests(TestCase):
             self.assertEqual(cylinder_radii(30, 40, tilt_sine=cap), (radius, radius))
         with self.assertRaises(ValueError):
             cylinder_radii(30, 40, tilt_sine=(2, 1))
+
+
+class PerspectiveTests(TestCase):
+    def test_exact_corners_and_reference_extremes(self):
+        from sanvic.offline_material_support import perspective_radii
+
+        for x, y, z, depth in product((0, 1, 7), (0, 2, 9), (0, 3), (4, 17)):
+            rx, ry = perspective_radii((x, y, z), min_reference_depth_um=depth,
+                                       reference_normalized_caps=((2, 3), (5, 7)))
+            for sx, sy, sz, cx, cy in product((-1, 1), repeat=5):
+                u, v = Fraction(cx*2, 3), Fraction(cy*5, 7)
+                actual_u = (u*depth+sx*x)/(depth+sz*z)
+                actual_v = (v*depth+sy*y)/(depth+sz*z)
+                self.assertLessEqual(abs(actual_u-u), rx)
+                self.assertLessEqual(abs(actual_v-v), ry)
+            self.assertEqual(rx, (x+Fraction(2, 3)*z)/(depth-z))
+            self.assertEqual(ry, (y+Fraction(5, 7)*z)/(depth-z))
+
+    def test_zero_and_invalid_depth(self):
+        from sanvic.offline_material_support import perspective_radii
+
+        self.assertEqual(perspective_radii((0, 0, 0), min_reference_depth_um=1,
+                                          reference_normalized_caps=((0, 1), (0, 1))), (0, 0))
+        for depth in (0, 1, True):
+            with self.assertRaises(ValueError):
+                perspective_radii((1, 1, 1), min_reference_depth_um=depth,
+                                  reference_normalized_caps=((1, 1), (1, 1)))
+        for cap in ((1, 0), (-1, 2), (True, 1)):
+            with self.assertRaises(ValueError):
+                perspective_radii((1, 1, 1), min_reference_depth_um=2,
+                                  reference_normalized_caps=(cap, (1, 1)))

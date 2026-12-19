@@ -1,5 +1,19 @@
 # Santiago · alcance y estado
 
+## T02 · Perspectiva con profundidad externa
+
+Para la proyección pinhole normalizada u=X/Z, referencia u0=X0/Z0 y
+vector relativo (dx,dy,dz), u−u0=(dx−u0 dz)/(Z0+dz).
+Si |dx|≤rx, |dy|≤ry, |dz|≤rz, Z0≥zmin>rz y |u0|≤cu, |v0|≤cv,
+los radios exteriores son (rx+cu rz)/(zmin−rz) y (ry+cv rz)/(zmin−rz).
+`perspective_radii` devuelve racionales exactos; rechaza profundidad no
+positiva del volumen. Las cotas son en ejes de cámara, para todo el
+intervalo, con modelo pinhole sin distorsión. No son micrómetros en la
+frontera; no pasar directamente a `material_support`. La conversión a
+píxeles requiere intrínsecos acotados, y a plano físico requiere hipótesis
+independientes de pose/profundidad. `rotated_radii` y `cylinder_radii`
+no justifican por sí solos estos datos ni la identidad. #387 permanece.
+
 ## T02 · Inclinación de un cilindro
 
 En proyección ortogonal sobre el plano, la semiextensión de un cilindro de
