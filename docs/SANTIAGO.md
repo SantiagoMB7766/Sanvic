@@ -1,5 +1,16 @@
 # Santiago · alcance y estado
 
+## T02 · Inclinación de un cilindro
+
+En proyección ortogonal sobre el plano, la semiextensión de un cilindro de
+radio r y semialtura h en una dirección unitaria del plano es
+r√(1−s²)+hs, con s el valor absoluto de la componente axial en esa dirección.
+La cota externa al seno de la inclinación respecto a la normal limita s
+para cualquier azimut. [cylinder_radii](../sanvic/offline_material_support.py)
+reutiliza el máximo entero exterior en ambos ejes. Referencia en el centro,
+dimensiones y ángulo válidos en todo el intervalo. No trasladar a una marca
+descentrada ni a píxeles en perspectiva. Sin acreditación nueva sobre DEV.
+
 ## T02 · Giro en el plano
 
 [Cuaderno 04](../notebooks/04_temporal_bounds.ipynb). Para semiejes a,b y |sen θ|≤p/q durante todo el intervalo, el máximo normal de a√(1−s²)+bs se alcanza en s=min(p/q,b/√(a²+b²)) salvo caja nula. Intercambiar ejes para la tangente. [rotated_radii](../sanvic/offline_material_support.py) compara cuadrados y usa raíz entera redondeada hacia arriba antes de dividir con techo. La cota es constante en número de observaciones. No se asume que las dimensiones o el giro estén medidos en DEV. Tampoco cubre por sí sola inclinación fuera del plano, perspectiva, error de registro o identidad. Mantener #387.

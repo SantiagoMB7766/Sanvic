@@ -1,5 +1,7 @@
 # Continuar Sanvic
 
+**19/12 · [Flujo CUDA sin perfilado](DETECTOR_SOAK.md#flujo-cuda-sin-perfilado-1912)** preparado para el Aorus. Esperar informe nativo antes de atribuir rendimiento. T02 añade soporte ortogonal condicional para inclinación de cilindro. #412 requiere cotejo R3 propio. 8/25, TEST/V4/M2 intactos.
+
 **19/12 · ORT medido.** [Aorus](DETECTOR_SOAK.md#resultados-ort-del-aorus-1912) CPU y CUDA ya cotejados. No repetir smoke ni ABBA/PDH. T02 incluye rotación plana condicional en cuaderno 04. [Cotejo focal #410](https://github.com/SantiagoMB7766/Sanvic/pull/410#pullrequestreview-6425162048) favorable sobre #325, sin merge. [C04](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7871441795) 0/11 autorizaciones individuales acreditadas del revisor distinto de B. 8/25, TEST/V4/M2 intactos.
 
 **19/12 · T02 y O03.** [Región material](SANTIAGO.md#t02--región-alrededor-de-una-referencia-1912) condicional y [prueba Aorus por etapas](DETECTOR_SOAK.md#medición-por-etapas-en-aorus-1912) ya ejecutada en db4d0c0b. No repetir ABBA/PDH. Mantener 8/25, #387, TEST/V4/M2.

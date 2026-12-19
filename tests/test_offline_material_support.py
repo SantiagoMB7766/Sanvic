@@ -77,3 +77,12 @@ class RotatedRadiiTests(TestCase):
                 radii((1, 2), sin_cap=bad)
         with self.assertRaises(ValueError):
             radii((10**12, 10**12), sin_cap=(1, 1))
+
+
+class CylinderTests(TestCase):
+    def test_vertical_tilt_and_unrestricted(self):
+        from sanvic.offline_material_support import cylinder_radii
+        for cap, radius in [((0, 1), 30), ((3, 5), 48), ((4, 5), 50), ((1, 1), 50)]:
+            self.assertEqual(cylinder_radii(30, 40, tilt_sine=cap), (radius, radius))
+        with self.assertRaises(ValueError):
+            cylinder_radii(30, 40, tilt_sine=(2, 1))
