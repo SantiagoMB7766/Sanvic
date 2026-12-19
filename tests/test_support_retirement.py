@@ -226,3 +226,57 @@ def test_reopen_requires_same_recipe_and_current_authority_even_for_list(tmp_pat
                 await jobs(revoked)
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("cancel_count,fail", [(0, True), (1, False), (3, False), (3, True)])
+def test_shutdown_owns_journal_until_retirement_finishes(tmp_path, cancel_count, fail):
+    import fcntl
+
+    async def scenario():
+        host = CandidateHost(tmp_path / "state", tmp_path, (None, None), None, "a"*64,
+                             asyncio.Event(), approved_model="a"*64, approved_recipe="c"*64,
+                             resource_check=lambda *_: True)
+        entered, release = asyncio.Event(), asyncio.Event()
+        original = host._retire_all
+
+        async def hold():
+            entered.set()
+            await release.wait()
+            assert host.db.execute("SELECT 1").fetchone()[0] == 1
+            if fail:
+                raise RuntimeError("generated withdrawal failure")
+            await original()
+
+        host._retire_all = hold
+
+        async def owner():
+            async with host.lifespan():
+                host._begin_retirement("version_replaced")
+
+        closing = asyncio.create_task(owner())
+        try:
+            await asyncio.wait_for(entered.wait(), 5)
+            for _ in range(cancel_count):
+                closing.cancel()
+                await asyncio.sleep(0)
+                assert not closing.done() and not host._drain.done()
+                assert host.db is not None
+                with pytest.raises(BlockingIOError):
+                    with studio_jobs.lease(host.directory, fcntl):
+                        raise AssertionError("lease released early")
+        finally:
+            release.set()
+        if cancel_count:
+            with pytest.raises(asyncio.CancelledError) as caught:
+                await closing
+            if fail:
+                assert isinstance(caught.value.__cause__, RuntimeError)
+                assert str(caught.value.__cause__) == "generated withdrawal failure"
+        else:
+            with pytest.raises(RuntimeError, match="generated withdrawal failure"):
+                await closing
+        assert host._drain.done() and host.db is None
+        with studio_jobs.lease(host.directory, fcntl):
+            pass
+
+    asyncio.run(scenario())
