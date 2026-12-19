@@ -1,5 +1,9 @@
 # Santiago · alcance y estado
 
+## O03 · Prueba de CPU en Windows
+
+[Preparación y reproducción](DETECTOR_SOAK.md#aorus-y-otros-equipos-con-windows). El lanzador exige la misma revisión para ambos adaptadores y conserva la prueba breve. La ejecución larga es explícita. Pendientes resultados nativos, presupuesto de duración acordado y candidato final.
+
 ## Estabilidad y sustitución en frío (19/12)
 
 [Campaña Linux](DETECTOR_SOAK.md#comparación-linux-del-1912) con los dos exports exactos. 3600 inferencias por modelo sobre las mismas tres entradas generadas. Resultados deterministas, con salidas vacías de NanoDet. Verificar informes y perfiles con el [cuaderno 05](../notebooks/05_detector_soak.ipynb). Sin evidencia suficiente de portabilidad, retirada en caliente ni eficacia física.

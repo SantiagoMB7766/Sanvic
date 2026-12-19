@@ -12,6 +12,8 @@ comandos de reanudación. [AGENTS.md](AGENTS.md) y las dos
 
 ## Estado actual — 19 de diciembre de 2026
 
+[Medir los dos detectores en Windows](docs/DETECTOR_SOAK.md#aorus-y-otros-equipos-con-windows) con entradas generadas y un resumen local de tiempos y memoria.
+
 El [cuaderno 04](notebooks/04_temporal_bounds.ipynb) calcula cuándo una coordenada podría tocar cero con una velocidad máxima conocida. Distingue entre alcanzar una recta y atravesar el [tramo finito](docs/SANTIAGO.md#t02--frontera-finita-1912), con abstención ante huecos. T02 sigue pendiente. El [cuaderno 05](notebooks/05_detector_soak.ipynb) compara coste y memoria de las [3600 inferencias por detector en Linux](docs/DETECTOR_SOAK.md#comparación-linux-del-1912). NanoDet no dio detecciones en los dibujos. Se mantiene YOLOX-S por defecto.
 
 La [relajación dimensional](docs/OFFLINE_VIRTUAL_LAB.md#incertidumbre-dimensional-y-de-extremos) conserva cotas de toda la base cuando dimensiones y extremos tienen incertidumbre externa. 1200 poses generadas; la abstención aumenta con el margen. Sin activación física ni nuevo criterio.
