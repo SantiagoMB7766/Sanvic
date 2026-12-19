@@ -1,6 +1,10 @@
 # Historial
 19/12/2026 · [Cuaderno 04](notebooks/04_temporal_bounds.ipynb) con tiempos racionales, tangencias, pérdida de cobertura y contraste por enumeración. Sin cambios del productor ni de los criterios.
 
+## 19/12/2026 — Frontera finita
+
+- El cuaderno 04 distingue la prolongación de la recta, sus extremos y el interior mediante dos coordenadas sincronizadas y cotas externas.
+
 ## 18/12/2026 — Incertidumbre dimensional de silueta virtual
 
 - Relajación racional de dimensiones y error de extremos, con intersección afín compartida y pruebas de monotonía y paridad. [1200 poses y límites](docs/OFFLINE_VIRTUAL_LAB.md#incertidumbre-dimensional-y-de-extremos). Sin nuevas dependencias, activación física ni cambios de criterio.
