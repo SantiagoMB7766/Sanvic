@@ -1,6 +1,10 @@
 # Historial
 19/12/2026 · [Cuaderno 04](notebooks/04_temporal_bounds.ipynb) con tiempos racionales, tangencias, pérdida de cobertura y contraste por enumeración. Sin cambios del productor ni de los criterios.
 
+## 19/12/2026 — Perfil Windows del Aorus
+
+- [Resultados y diagnóstico por bloques](docs/DETECTOR_SOAK.md#resultados-del-aorus-1912). Cotejo reproducible de informes breves y ampliados sin nueva inferencia.
+
 ## 19/12/2026 — Medición local de ambos detectores
 
 - [Lanzador O03](docs/DETECTOR_SOAK.md#aorus-y-otros-equipos-con-windows) con preparación opcional, prueba breve, ampliación explícita y resumen por pareja.
