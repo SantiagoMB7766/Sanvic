@@ -12,7 +12,7 @@ comandos de reanudación. [AGENTS.md](AGENTS.md) y las dos
 
 ## Estado actual — 19 de diciembre de 2026
 
-El [cuaderno 04](notebooks/04_temporal_bounds.ipynb) calcula cuándo una coordenada podría tocar cero con una velocidad máxima conocida. Conserva los huecos entre ventanas y distingue una pérdida de cobertura de un contacto imposible. T02 sigue pendiente. [O03](docs/DETECTOR_SOAK.md) ya registra RSS actual en Linux si el sistema lo permite.
+El [cuaderno 04](notebooks/04_temporal_bounds.ipynb) calcula cuándo una coordenada podría tocar cero con una velocidad máxima conocida. Distingue entre alcanzar una recta y atravesar el [tramo finito](docs/SANTIAGO.md#t02--frontera-finita-1912), con abstención ante huecos. T02 sigue pendiente. [O03](docs/DETECTOR_SOAK.md) ya registra RSS actual en Linux si el sistema lo permite.
 
 La [relajación dimensional](docs/OFFLINE_VIRTUAL_LAB.md#incertidumbre-dimensional-y-de-extremos) conserva cotas de toda la base cuando dimensiones y extremos tienen incertidumbre externa. 1200 poses generadas; la abstención aumenta con el margen. Sin activación física ni nuevo criterio.
 

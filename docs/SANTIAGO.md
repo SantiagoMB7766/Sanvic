@@ -1,5 +1,13 @@
 # Santiago · alcance y estado
 
+## T02 · Frontera finita (19/12)
+
+El [cuaderno 04](../notebooks/04_temporal_bounds.ipynb) usa `finite_segment_support` en coordenadas ortogonales fijas. Para el segmento x=0, a≤y≤b, intersecta los tiempos posibles de x=0 con los de y en [a,b]. Para una banda observada [l,h], llegar al tramo exige cubrir al menos max(0,l−b,a−h). Si las observaciones son compatibles, sus intervalos alcanzables en t ya se cortan. Que cada uno toque [a,b] basta para que todos compartan algún valor en el tramo, por intersección de intervalos en una dimensión. Los barridos y la intersección de listas ordenadas mantienen coste O(n). Los instantes son racionales, sin redondear tangencias.
+
+Se obtiene soporte exacto para restricciones independientes por eje. Con restricciones físicas acopladas es una envolvente exterior y puede incluir tiempos inalcanzables. Con signos inicial y final estrictamente opuestos, la continuidad exige al menos un cero. Solo se indica sentido forzado si ningún cero posible coincide con y≤a o y≥b. Un extremo cuenta como contacto posible y retira esa garantía. La condición es suficiente, no necesaria. La ausencia de sentido no es evidencia negativa. No se suponen cruces simultáneos de distintos puntos, transversalidad ni unicidad.
+
+Aplicación condicional a T01: las bandas deben cubrir los mismos puntos persistentes de toda la región acordada y las cotas de velocidad de cada componente deben proceder de evidencia externa. Un error de frontera se debe incluir en las bandas relativas antes del cálculo. Rechazar ejes desalineados, abstenerse ante cobertura incompleta y distinguir incompatibilidad de ausencia de contacto. #387 sigue vigente.
+
 ## T02 · Tiempos compatibles con cero (19/12)
 
 [Cuaderno 04](../notebooks/04_temporal_bounds.ipynb) y [cálculo exacto](../sanvic/offline_temporal_bounds.py). Se supone una misma coordenada material continua, bandas cerradas independientes en µm y cota externa V en µm/s. El resultado solo cubre del primer al último PTS. La envolvente global existente comprueba cobertura y factibilidad antes de buscar ventanas. Una incoherencia o un hueco dejan el diagnóstico sin decidir.

@@ -72,6 +72,86 @@ def test_against_finite_state_reachability():
 def test_lab():
     from test_temporal_notebook import execute_notebook
 
-    lab = execute_notebook("04_temporal_bounds.ipynb", 2)
+    lab = execute_notebook("04_temporal_bounds.ipynb", 3)
     assert lab["lost"].status == "unobserved"
     assert len(lab["support"].windows_ns) == 2
+
+
+def planar(xs, ys, vx=2, vy=2, segment=(-1, 1)):
+    from sanvic.offline_temporal_bounds import finite_segment_support
+
+    def axis(bands):
+        return tuple(MotionSample(i, i * S, band) for i, band in enumerate(bands))
+
+    return finite_segment_support(
+        axis(xs),
+        axis(ys),
+        normal_speed_um_s=vx,
+        tangent_speed_um_s=vy,
+        segment_um=segment,
+        max_gap_ns=S,
+    )
+
+
+def test_same_sign_change_can_miss_touch_or_pass_inside():
+    x = [(-1, -1), (1, 1)]
+    center = ((S // 2, S // 2),)
+    assert planar(x, [(2, 2)] * 2, vy=0).windows_ns == ()
+    edge = planar(x, [(1, 1)] * 2, vy=0)
+    assert edge.windows_ns == center and edge.forced_direction is None
+    # y can reach an endpoint exactly when x reaches zero.
+    assert planar(x, [(0, 0)] * 2).forced_direction is None
+    # y starts and ends outside, but it is forced inside at the sole zero.
+    y = [(-2, -2), (2, 2)]
+    assert planar(x, y, vy=4).forced_direction == 1
+    assert planar(x[::-1], y, vy=4).forced_direction == -1
+    assert planar(x, y, vy=3).status == "inconsistent"
+    assert planar(x, [None, (0, 0)]).status == "unobserved"
+    assert planar([(0, 0)] * 2, y, vx=0, vy=4).windows_ns == ((S // 4, 3 * S // 4),)
+
+
+def test_disjoint_time_support_is_not_joint_contact():
+    # Normal zero at 1/4 s, tangent reaches the segment only at 1/2 s.
+    assert planar([(-1, -1), (3, 3)], [(3, 3), (-1, -1)], 4, 4).windows_ns == ()
+    result = planar([(1, 1)] * 3, [(0, 0)] * 3, vy=0)
+    assert result.windows_ns == ((S // 2, S // 2), (3 * S // 2, 3 * S // 2))
+    assert result.forced_direction is None
+
+
+def test_segment_validation_and_alignment():
+    x = [(0, 0)] * 2
+    for segment in ((1, 1), (False, 2), (2, -1), (0, 10**12 + 1), [1, 2]):
+        with pytest.raises(ValueError):
+            planar(x, x, segment=segment)
+    with pytest.raises(ValueError, match="Unaligned"):
+        planar(x, x + [(0, 0)])
+
+
+def test_product_support_against_enumerated_midpoints():
+    # All relevant window endpoints lie on the half-second grid for V=2.
+    # Enumerate admissible positions independently of interval sweeps.
+    bands = [(-2, -2), (-1, -1), (0, 0), (1, 1), (1, 2)]
+
+    def positions(a, b):
+        triples = [
+            (x, y, z)
+            for x in range(a[0], a[1] + 1)
+            for z in range(b[0], b[1] + 1)
+            for y in range(x - 1, x + 2)
+            if abs(y - z) <= 1
+        ]
+        return [set(row) for row in zip(*triples)]
+
+    for a, b, c, d in product(bands, repeat=4):
+        result = planar([a, b], [c, d])
+        x, y = positions(a, b), positions(c, d)
+        if not x or not y:
+            assert result.status == "inconsistent"
+            continue
+        assert result.status == "bounded"
+        for i in range(3):
+            reachable = 0 in x[i] and bool(y[i] & {-1, 0, 1})
+            assert any(l <= i * S // 2 <= r for l, r in result.windows_ns) == reachable
+        strict = all(0 not in x[i] or y[i] == {0} for i in range(3))
+        direction = 1 if a[1] < 0 < b[0] else -1 if b[1] < 0 < a[0] else None
+        assert result.forced_direction == (direction if strict else None)
