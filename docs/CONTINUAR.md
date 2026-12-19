@@ -1,5 +1,9 @@
 # Continuar Sanvic
 
+**19/12 · CUDA 30 min Aorus cotejado.** [Resultado](DETECTOR_SOAK.md#resultado-cuda-prolongado-aorus-1912), 45000/45000, 180/180 hashes, p95 27,9896 ms, 1505 tardíos, cero pérdidas, 44999 enlaces. Original privado verificado, auditor offline preparado. #417 integrada 49e1c346, 8/8 y 4/4 postmerge, 4457/41 omitidas. No repetir. O03 aún requiere validación integral/portabilidad/física; #416/#412 R3, #387 y C04 pendientes. 8/25, TEST/V4/M2 intactos.
+
+**19/12 · O03, campaña CUDA prolongada optativa.** [Preparación](DETECTOR_SOAK.md#campaña-cuda-prolongada-optativa-1912): hasta 1800 s, mismo estado y reloj, métricas compactas, huellas por bloque y RSS. No ejecutar automáticamente ni repetir el original de 120 s; fijar condiciones y presupuesto, medir solo cuando aporte evidencia nueva. #416 y #412 R3 pendientes, #387 físico separado, 8/25, TEST/V4/M2 intactos.
+
 **19/12 · Composición histórica para cotejo R3.** Sobre main 86066745, incorporar los 16 blobs exactos de #350 `fc33ac09` y #371 `428ae29d` (10 comunes, 3 de cada delta); ambos cotejos focales se conservan. [Guía de admisión](HISTORICAL_DEV_ADMISSION.md) y [límites ACCEL](decisions/ACCEL_280.md). La composición no concede autoridad, no garantiza unicidad durable de intentos tras restaurar la base, no acredita T01/T02. Antes de uso real: cotejo R3 de composición, proveedor efectivo, admisión autenticada, plan adoptado y concesión exacta. No evaluar V4, no abrir TEST ni M2. #415 integrada, 8/25.
 
 
