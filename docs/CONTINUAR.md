@@ -1,5 +1,7 @@
 # Continuar Sanvic
 
+**19/12 · CUDA 30 min Aorus cotejado.** [Resultado](DETECTOR_SOAK.md#resultado-cuda-prolongado-aorus-1912), 45000/45000, 180/180 hashes, p95 27,9896 ms, 1505 tardíos, cero pérdidas, 44999 enlaces. Original privado verificado, auditor offline preparado. #417 integrada 49e1c346, 8/8 y 4/4 postmerge, 4457/41 omitidas. No repetir. O03 aún requiere validación integral/portabilidad/física; #416/#412 R3, #387 y C04 pendientes. 8/25, TEST/V4/M2 intactos.
+
 **19/12 · O03, campaña CUDA prolongada optativa.** [Preparación](DETECTOR_SOAK.md#campaña-cuda-prolongada-optativa-1912): hasta 1800 s, mismo estado y reloj, métricas compactas, huellas por bloque y RSS. No ejecutar automáticamente ni repetir el original de 120 s; fijar condiciones y presupuesto, medir solo cuando aporte evidencia nueva. #416 y #412 R3 pendientes, #387 físico separado, 8/25, TEST/V4/M2 intactos.
 
 **19/12 · #414 integrada en 63bc0f90.** 8/8 CI y Linux 4449/41 omitidas. Original CUDA privado con SHA verificado y 120 muestras recalculadas. [Núcleo compartido T02](SANTIAGO.md#t02--núcleo-temporal-compartido-de-punto-y-región): dos envolventes por consulta, cotejo local exacto y coste aislado, sin nueva acreditación física. Mantener 8/25, #387, #412 pendiente R3, TEST/V4/M2 intactos. No repetir Aorus ni A101/A171.
