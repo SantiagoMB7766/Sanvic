@@ -450,4 +450,52 @@ backend y decodificación con NMS. Excluye huellas, generación de imágenes
 y lectura de memoria. RSS y pico pertenecen al proceso con ambos modelos.
 VRAM sin medir. Perfilado activo, orden fijo y muestra corta. No estimar
 aceleración del producto ni confundir esta prueba con estabilidad integral.
-No hay ejecución Aorus de este protocolo acreditada al incorporarlo.
+## Resultados ORT del Aorus (19/12)
+
+Revisión limpia declarada db4d0c0b. Cuatro originales y auditoría en Drive
+privado, SHA-256 cotejados. Reproducir sin inferencia desde el entorno del proyecto
+con `python -m tools.detector_ort_review DIRECTORIO`. El comando comprueba
+los dos vínculos de status.json, modelo, revisión, entradas, proveedor,
+orden, recuentos, estabilidad por entrada y contabilidad temporal. No autentica
+el host ni reconstruye los tensores originales. Los datos no entran en Git.
+
+| Proceso / adaptador | Media ms | Mediana ms | Desv. poblacional ms | inf/s en serie |
+|---|---:|---:|---:|---:|
+| CPU / OpenCV | 306,960 | 306,904 | 2,699 | 3,26 |
+| CPU / ORT | 234,946 | 234,626 | 3,430 | 4,26 |
+| CUDA / OpenCV | 300,685 | 298,200 | 6,343 | 3,33 |
+| CUDA / ORT | 11,554 | 11,511 | 0,269 | 86,55 |
+
+Nueve mediciones por fila después de tres calentamientos. ORT CUDA tardó
+20,33 veces menos según el cociente de medias CPU/CUDA de ORT. Respecto a
+OpenCV en el mismo proceso, cociente 26,02. Orden fijo, perfilado activo,
+tres imágenes generadas, sin captura, colas ni seguimiento. No extrapolar
+a vídeo, consumo energético, carga sostenida o selección de candidato.
+
+En CUDA, medias en ms de preparación 2,057, enlace y subida 0,816,
+ejecución sincronizada 7,111, vuelta 0,657 y decodificación 0,798.
+La diferencia con el total incluye envoltura del backend. Los nueve
+intervalos de CPU del proceso medidos alrededor de estas inferencias dan
+cero, insuficientes para cuantificar uso de CPU. Picos de conjunto de
+trabajo de proceso 476,84 MiB y 1200,62 MiB respectivamente, ambos con
+OpenCV y ORT cargados. Sin medida de VRAM.
+
+5265 eventos CPU y 3045 CUDA, sin otro proveedor observado en su respectivo
+perfil. ORT GPU 1.22.0, runtime CUDA 12.9.79 y cuDNN 9.29.0.40 registrados.
+La [tabla de compatibilidad](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html)
+sitúa esa compilación en CUDA 12.8 y cuDNN 9. Todas las búsquedas
+históricas de DLL en PATH fueron negativas. No determinan qué bibliotecas
+se precargaron. Ahora se distingue el fichero en PATH de la presencia por
+nombre en el proceso Windows tras inferencia. No se divulgan rutas locales.
+El nuevo diagnóstico de DLL aún requiere validación Windows.
+
+Mismas entradas. Recuentos 0, 1, 1 y clase 11 en ambas detecciones. Sin
+cambios de lado del umbral respecto a OpenCV. Diferencias máximas CPU/CUDA
+ORT de 1,789×10⁻⁷ en score y 0,0000751 píxeles por coordenada. Cada ruta
+mantuvo sus propias huellas en los doce pasos. Entre procesos coinciden
+12/12 tensores OpenCV y 0/12 ORT. El máximo absoluto de tensor comunicado
+frente a OpenCV fue 0,000186 en CPU y 0,000155 en CUDA (redondeo superior).
+No se dispone de las matrices para calcular directamente la norma entre
+ambos ORT. Sin tolerancias de aceptación nuevas ni equivalencia general.
+Siguiente cuestión experimental: estabilidad de un candidato integral con
+presupuesto previo, telemetría de memoria dedicada y tiempos sin perfilado.

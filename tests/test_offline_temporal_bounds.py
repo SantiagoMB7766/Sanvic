@@ -72,7 +72,9 @@ def test_against_finite_state_reachability():
 def test_lab():
     from test_temporal_notebook import execute_notebook
 
-    lab = execute_notebook("04_temporal_bounds.ipynb", 5)
+    lab = execute_notebook("04_temporal_bounds.ipynb", 6)
+    assert lab["rotating"]((3, 5)).forced_direction == 1
+    assert lab["rotating"]((4, 5)).forced_direction is None
     assert lab["edge"].forced_direction is None
     assert lab["edge"].windows_ns == ((S//4, 3*S//4),)
     assert lab["sensitivity"].first_feasible_um_s == 4

@@ -45,3 +45,35 @@ class MaterialTests(TestCase):
         for r in ((True, 1), (-1, 0), (0, 10**12+1), (1,), [1, 2]):
             with self.assertRaises(ValueError):
                 solve((-2, 2), (0, 0), r)
+
+
+class RotatedRadiiTests(TestCase):
+    def test_alignment_and_critical_angle(self):
+        from sanvic.offline_material_support import rotated_radii as radii
+        self.assertEqual(radii((3, 4), sin_cap=(0, 1)), (3, 4))
+        self.assertEqual(radii((30, 40), sin_cap=(3, 5)), (48, 50))
+        self.assertEqual(radii((30, 40), sin_cap=(4, 5)), (50, 50))
+        self.assertEqual(radii((1, 1), sin_cap=(1, 1)), (2, 2))
+        self.assertEqual(radii((0, 0), sin_cap=(1, 2)), (0, 0))
+        self.assertEqual(radii((0, 10**12), sin_cap=(1, 10**12)), (1, 10**12))
+
+    def test_rational_rotations_and_monotonicity(self):
+        from sanvic.offline_material_support import rotated_radii as radii
+        for a, b in product((0, 1, 37, 1000), repeat=2):
+            last = (a, b)
+            for i in range(41):
+                # Rational parametrization of the unit circle.
+                p, c, q = 80*i, 1600-i*i, 1600+i*i
+                x, y = radii((a, b), sin_cap=(p, q))
+                self.assertGreaterEqual(x*q, a*c + b*p)
+                self.assertGreaterEqual(y*q, b*c + a*p)
+                self.assertTrue(x >= last[0] and y >= last[1])
+                last = x, y
+
+    def test_reject_invalid_bounds(self):
+        from sanvic.offline_material_support import rotated_radii as radii
+        for bad in ((1, 0), (False, 1), (2, 1), (-1, 3), (0, 10**12+1)):
+            with self.assertRaises(ValueError):
+                radii((1, 2), sin_cap=bad)
+        with self.assertRaises(ValueError):
+            radii((10**12, 10**12), sin_cap=(1, 1))

@@ -5,6 +5,31 @@ from time import perf_counter_ns, process_time_ns
 import numpy as np
 
 
+DLLS = ("cudart64_12.dll", "cublas64_12.dll", "cublasLt64_12.dll",
+            "cufft64_11.dll", "cudnn64_9.dll", "vcruntime140.dll", "msvcp140.dll")
+
+
+def on_search_path(name, search_path):
+    import os
+    from pathlib import Path
+    # DLLs are not commands. Do not filter by PATHEXT or add the current directory.
+    return any((Path(entry.strip('"')) / name).is_file()
+               for entry in search_path.split(os.pathsep) if entry.strip('"'))
+
+
+def loaded_modules():
+    """Snapshot by basename only. No path disclosure, DLL load or handle release."""
+    import sys
+    if sys.platform != "win32":
+        return None
+    import ctypes
+    from ctypes import wintypes
+    handle = ctypes.WinDLL("kernel32").GetModuleHandleW
+    handle.argtypes = [wintypes.LPCWSTR]
+    handle.restype = wintypes.HMODULE
+    return {name: bool(handle(name)) for name in DLLS}
+
+
 def bound_forward(session, ort, blob, input_name, output_name):
     """Synchronous host brackets, not pure GPU kernel or PCIe timings."""
     start = perf_counter_ns()
@@ -140,8 +165,6 @@ def run_aorus():
             packages[package] = version(package)
         except PackageNotFoundError:
             pass
-    dlls = ("cudart64_12.dll", "cublas64_12.dll", "cublasLt64_12.dll",
-            "cufft64_11.dll", "cudnn64_9.dll", "vcruntime140.dll", "msvcp140.dll")
     smi = shutil.which("nvidia-smi.exe")
     gpu = None
     if smi:
@@ -151,7 +174,8 @@ def run_aorus():
             gpu = proc.stdout.decode(errors="replace").strip()
     save("environment.json", dict(revision=revision, python=platform.python_version(),
                                    packages=packages, gpu=gpu, model_sha256=d.MODEL_SHA256,
-                                   dll_on_path={k: bool(shutil.which(k)) for k in dlls}))
+                                   dll_on_path={k: on_search_path(k, os.environ.get("PATH", ""))
+                                                for k in DLLS}))
     if (packages.get("onnxruntime-gpu") != "1.22.0" or "onnxruntime" in packages
             or "onnxruntime-directml" in packages or packages.get("numpy") != "2.5.5"
             or packages.get("opencv-python") != "4.14.0.94"):
@@ -188,6 +212,8 @@ def run_aorus():
                                 for r in results.values())
             or results["cpu"]["inputs"] != results["cuda"]["inputs"]):
         raise SystemExit("Incomplete or mixed execution. Preserve partial reports.")
+    from tools.detector_ort_review import review
+    save("audit.json", review(folder, d.MODEL_SHA256))
 
 
 if __name__ == "__main__":

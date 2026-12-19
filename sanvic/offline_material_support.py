@@ -62,3 +62,40 @@ def material_support(
     ):
         direction = None
     return SegmentSupport("bounded", windows, direction)
+
+
+def rotated_radii(
+    half_extents_um: tuple[int, int], *, sin_cap: tuple[int, int],
+) -> tuple[int, int]:
+    """Outer radii of a planar box with |sin(angle)| <= p/q in boundary axes.
+
+    The box is about the same reference as material_support. Extents must
+    enclose the entire region and the bound must hold between observations.
+    No tilt, depth or camera uncertainty is inferred from this planar model.
+    """
+    from math import isqrt
+
+    if (type(half_extents_um) is not tuple or len(half_extents_um) != 2
+            or any(type(v) is not int or not 0 <= v <= 10**12 for v in half_extents_um)
+            or type(sin_cap) is not tuple or len(sin_cap) != 2
+            or any(type(v) is not int for v in sin_cap)
+            or not 0 <= sin_cap[0] <= sin_cap[1] <= 10**12 or not sin_cap[1]):
+        raise ValueError("Invalid planar box or sine bound")
+    p, q = sin_cap
+    a, b = half_extents_um
+    diagonal2 = a*a + b*b
+
+    def ceil_root(n):
+        return 0 if n == 0 else isqrt(n-1) + 1
+
+    def extent(u, v):
+        # Maximum of u*sqrt(1-s*s)+v*s occurs at v/hypot(u,v)
+        # or the upper endpoint. Compare squares and round only outwards.
+        if p*p*diagonal2 >= v*v*q*q:
+            return ceil_root(diagonal2)
+        return (ceil_root(u*u*(q*q-p*p)) + v*p + q-1) // q
+
+    result = extent(a, b), extent(b, a)
+    if max(result) > 10**12:
+        raise ValueError("Radius outside material support range")
+    return result
