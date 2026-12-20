@@ -1,5 +1,10 @@
 # Historial
 
+## 20/12/2026 — Exposición y retirada en laboratorio DEV
+
+- [#329](docs/ACTION_DEV_ONE.md): diagnóstico de PTS, ventanas de cinco cuadros, huecos, censura y costuras para una referencia DEV. Sin inferencia.
+- [#343](docs/STUDIO_DEV.md): ensayo de replay con pares fabricados, autenticación del vínculo, permisos por rango, retirada antes del commit y reentrega sobre SQLite. Sin activar entrada DEV en Studio.
+
 ## 20/12/2026 — Referencia individual QA11 y retirada en laboratorio
 
 - [REF20](docs/C04_QUALITY.md#referencia-conciliada-ref20): 89 decisiones de Miguel, 92 cajas, referencia privada sellada y recuperada de Drive. Alineación de preparación y cobertura por fuente. C03 y C04 pendientes.
