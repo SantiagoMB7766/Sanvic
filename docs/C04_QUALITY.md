@@ -50,3 +50,24 @@ y justificar representatividad según el [protocolo](CORPUS_PROTOCOL.md).
 La [recepción de corpus 002](REVIEW_INTAKE.md) y el [auditor v1](CORPUS.md)
 usan otro vocabulario. No convertir índices Y16 en COCO por posición ni
 crear una referencia definitiva a partir de este informe.
+
+## QA11 individual · DEC-M-UNICA20 r1
+
+El custodio autorizado ejecuta desde la raíz con Python 3.12. Mantener todos los archivos privados fuera del repositorio y de carpetas sincronizadas no autorizadas. Verificar de nuevo permisos, retirada, origen, vigencia, plan sellado y titular antes de emitir, al abrir y al recibir. El HTML local no recibe revocaciones en tiempo real. Ante retirada, cerrar el visor y retirar las copias conforme al expediente.
+
+```sh
+python3 -m tools.c04_individual /ruta/privada/registro.json --emit /ruta/privada/QA11.html
+open /ruta/privada/QA11.html
+python3 -m tools.c04_individual /ruta/privada/registro.json --check /ruta/privada/qa11-individual.json
+```
+
+Crear un registro nuevo, privado y autenticado a partir de custodia. El programa comprueba estructura y coherencia. Un JSON escrito a mano no acredita identidad, autorización o autenticidad. No reutilizar concesiones limitadas al modo ciego.
+
+- `mode` vale `individual`, `reviewer` es un alias de sesión único y `verified` solo puede valer true tras el cotejo externo.
+- `images` contiene los 38 objetos con campos de Image indicados arriba. Usar split train15 o validation15 en minúsculas. `classes` es el vocabulario ordenado de 14 clases sin Ignorar.
+- `frozen` son los 11 digest en orden exacto del plan. `grants` es un objeto indexado por esos digest. Cada valor contiene `reviewer`, `mode`, `authorized` booleano, `expires` en segundos UNIX enteros y `exposure` (known, uncertain o none_verified según conste). Se aplica la caducidad más próxima. No ampliar ni inventar plazos.
+- Ejemplo de estructura fabricada en tests/test_c04_individual.py. Nunca trasladar permisos del ejemplo al lote real.
+
+Seleccionar las once copias JPEG a la vez. Arrastrar una caja por instancia, decidir el alcance y guardar cada posición en memoria. Exportar antes de salir o caducar. Sin recuperación automática de la sesión. La exportación es privada y puede contener observaciones. Verificar que se ha descargado y protegerla antes de cerrar.
+
+La comprobación devuelve código 2 para filas ausentes, parciales, rechazadas o con notas por resolver. Código 0 solo indica cobertura estructural. Contrastar las hojas mediante inspect_review y compare con las referencias autorizadas después de guardar. Documentar discrepancias y resolución, conservar estados y sellar aparte. Ninguna exportación acredita independencia, autoría, cierre ni puntuación por sí sola.
