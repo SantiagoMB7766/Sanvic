@@ -330,3 +330,4 @@ Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificaci
 - [Marcas DEV](docs/SANTIAGO.md#error-mínimo-en-las-marcas-de-la-escena) con prueba de incompatibilidad y ajuste racional por vista. [Espera del replay](docs/DETECTOR_SOAK.md#descomposición-opcional-de-espera) separada por origen temporal con `--diagnose-wait`.
 - [Rectitud por fila y ajuste en píxeles](docs/SANTIAGO.md#rectitud-de-las-marcas-y-error-en-imagen) sobre los centros conservados. El auditor de espera coteja rachas, plazos y percentiles cuando hay diagnóstico opcional.
 - [Contraste de círculo o recta](docs/SANTIAGO.md#distorsión-radial-y-filas-de-cuatro-marcas) con cajas cerradas para cuatro marcas. Diagnóstico offline sin cambios de admisión.
+- [Vídeo virtual a paso material](docs/OFFLINE_VIRTUAL_LAB.md#paso-de-la-base-desde-vídeo). Reproducción FFV1 y variante de luminancia para vídeo con pérdidas, con ida y vuelta, omisiones, abstenciones y resultados por grupo.

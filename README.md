@@ -10,7 +10,9 @@ Allí están los entregables acreditados, los 25 criterios, las dependencias y l
 comandos de reanudación. [AGENTS.md](AGENTS.md) y las dos
 [memorias vivas](READMEAI.md) fijan las reglas y reservas actuales.
 
-## Estado actual — 19 de diciembre de 2026
+## Estado actual — 20 de diciembre de 2026
+
+Ejecutar `python -m tools.virtual_passage` para [detectar pasos desde vídeo generado](docs/OFFLINE_VIRTUAL_LAB.md#paso-de-la-base-desde-vídeo). El ensayo devuelve dirección, intervalo temporal y motivo de abstención. Detecta 4 de 7 pasos previstos, incluidos ida y vuelta dentro del mismo clip. La oclusión y el muestreo a 1 FPS dejan tres omisiones. Requiere dimensiones y condiciones de escena conocidas. La [variante con pérdidas](docs/OFFLINE_VIRTUAL_LAB.md#vídeo-con-pérdidas) admite MJPG, mp4v y VP80 si están disponibles.
 
 [Resultados del Aorus](docs/DETECTOR_SOAK.md#resultados-del-aorus-1912) con 3600 inferencias por modelo en CPU. Las salidas coinciden con Linux en estos dibujos. Se detectaron dos periodos lentos de YOLOX-S.
 
