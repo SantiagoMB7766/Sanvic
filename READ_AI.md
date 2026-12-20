@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **RES-S-T02-VIDEO20 · Santiago · 20/12/2026** · [#424](https://github.com/SantiagoMB7766/Sanvic/pull/424) integrada 76b32ea7db2f017c1c665513cfad142d27aadf7b, head 502687c1fbfdbb7143258cd9415516c01741a2ce, CI 8+4, Linux 4502/41 y macOS 4501/42, 40 subpruebas. [Evidencia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7885168397). python -m tools.virtual_passage, 114 cuadros generados, 5/12 clips decididos, 4/7 pasos, 3 omisiones, 0 extra. FFV1, MJPG, mp4v y VP80 conservan decisiones. No repetir sin delta. Priorizar proveedor visual sin color ideal y evaluar contra los mismos grupos, sin pasar referencias al predictor. #387 sigue vigente, sin habilitación física ni C04. Composición local #412+#416 52aa6de37b0a97dc2cb4c9e36f64d2c83cebfac5 sin ejecutar ni publicar, R3 pendiente. 8/25. TEST/V4/M2 intactos.
+
 - **RES-S-T02-VIDEO20 · Santiago · 20/12/2026** · #424 en curso. El color exacto no sobrevive la compresión MJPG/mp4v. Mismo alcance R2, optativo generado, sin transferir tolerancias físicas.
 
 - **RES-S-T02-VIDEO20 · Santiago · 20/12/2026** · #280. Ensayo de vídeo virtual de extremo a extremo con decisiones previas a referencias. Sin datos reales, V4, M2 ni TEST. #387 y R3 pendientes, 8/25.
