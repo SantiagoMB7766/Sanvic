@@ -83,6 +83,11 @@ def _peak(gray: np.ndarray, templates: tuple[np.ndarray, ...]):
     return _corners(x, y, w, h), score, score-competitor
 
 
+def _inside(polygon: np.ndarray, box: tuple[float, float, float, float]) -> bool:
+    x0, y0, x1, y1 = box
+    return bool(np.all(polygon >= (x0, y0)) and np.all(polygon < (x1, y1)))
+
+
 def _rectify(gray: np.ndarray, corners: np.ndarray, shape: tuple[int, int]) -> np.ndarray:
     h, w = shape
     target = _corners(0, 0, w, h)
@@ -132,16 +137,27 @@ class BottleTracker:
         mask = cv2.erode(mask, np.ones((3, 3), np.uint8))
         return cv2.goodFeaturesToTrack(gray, 16, .01, 4, mask=mask, blockSize=3)
 
-    def update(self, ref: ObservationRef, gray: np.ndarray | None) -> VisualTrack:
+    def update(
+        self, ref: ObservationRef, gray: np.ndarray | None, *,
+        support_box: tuple[float, float, float, float] | None = None,
+    ) -> VisualTrack:
+        """Optionally veto a visual anchor outside a same-frame object box.
+
+        This is an appearance check, not a physical or identity certificate.
+        Rejection clears the adjacent state before another frame can link.
+        """
         if self._closed:
             raise RuntimeError('Visual tracker is closed')
         try:
-            return self._update(ref, gray)
+            return self._update(ref, gray, support_box)
         except BaseException:
             self.close()
             raise
 
-    def _update(self, ref: ObservationRef, gray: np.ndarray | None) -> VisualTrack:
+    def _update(
+        self, ref: ObservationRef, gray: np.ndarray | None,
+        support_box: tuple[float, float, float, float] | None,
+    ) -> VisualTrack:
         if type(ref) is not ObservationRef or ref.session_id != self._session:
             raise ValueError('Mixed visual session')
         last = self._last
@@ -154,6 +170,13 @@ class BottleTracker:
             self._lose()
             return VisualTrack(ref, None, None, None, 'missing_frame')
         _gray(gray)
+        if support_box is not None:
+            if (type(support_box) is not tuple or len(support_box) != 4
+                    or any(type(v) not in (int, float) or not isfinite(v) for v in support_box)):
+                raise ValueError('Invalid visual support box')
+            x0, y0, x1, y1 = support_box
+            if not (0 <= x0 < x1 <= gray.shape[1] and 0 <= y0 < y1 <= gray.shape[0]):
+                raise ValueError('Invalid visual support box')
         if self._shape is not None and gray.shape != self._shape:
             raise ValueError('Visual frame shape changed')
         if not self._templates:
@@ -162,6 +185,9 @@ class BottleTracker:
             x0, y0, x1, y1 = self._seed_box
             if x1 >= gray.shape[1]-2 or y1 >= gray.shape[0]-2 or min(x0, y0) < 2:
                 raise ValueError('Visual seed outside interior')
+            polygon = _corners(x0, y0, x1-x0, y1-y0)
+            if support_box is not None and not _inside(polygon, support_box):
+                return VisualTrack(ref, None, None, None, 'detector_disagreement')
             seed = gray[y0:y1, x0:x1].copy()
             if round(seed.shape[1]*1.15) > gray.shape[1] or round(seed.shape[0]*1.15) > gray.shape[0]:
                 raise ValueError('Seed recovery bank exceeds frame')
@@ -170,7 +196,6 @@ class BottleTracker:
             self._templates = tuple(cv2.resize(seed, (round(seed.shape[1]*s), round(seed.shape[0]*s)),
                                                interpolation=cv2.INTER_LINEAR) for s in (.85, 1., 1.15))
             self._shape = gray.shape
-            polygon = _corners(x0, y0, x1-x0, y1-y0)
             reason, score, separation, inliers, residual = 'seed', 1., None, 0, None
         else:
             gap = last is None or ref.frame_index != last.frame_index+1 or ref.timestamp_ns-last.timestamp_ns > self._profile.max_gap_ns
@@ -189,6 +214,9 @@ class BottleTracker:
             else:
                 separation = None
                 reason = 'flow'
+        if support_box is not None and not _inside(polygon, support_box):
+            self._lose()
+            return VisualTrack(ref, None, None, None, 'detector_disagreement', score)
         # A cropped template from this candidate only vetoes a distinct lookalike.
         # Its self-match does not establish appearance; _flow checked the prior patch.
         x, y, w, h = cv2.boundingRect(polygon.astype(np.float32))
