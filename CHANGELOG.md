@@ -70,6 +70,10 @@
 
 - El cuaderno 04 distingue la prolongación de la recta, sus extremos y el interior mediante dos coordenadas sincronizadas y cotas externas.
 
+## 19/12/2026 — C04, cotejo poscierre en laboratorio
+
+- [DEC-M-C04-POS r1](docs/C04_POSTSEAL.md): comprobación de los dos vínculos de cierre y progreso antes de reproducir en memoria los compromisos de distinta selección. Solo vectores fabricados, sin emisión, exportación ni activación.
+
 ## 18/12/2026 — Incertidumbre dimensional de silueta virtual
 
 - Relajación racional de dimensiones y error de extremos, con intersección afín compartida y pruebas de monotonía y paridad. [1200 poses y límites](docs/OFFLINE_VIRTUAL_LAB.md#incertidumbre-dimensional-y-de-extremos). Sin nuevas dependencias, activación física ni cambios de criterio.
