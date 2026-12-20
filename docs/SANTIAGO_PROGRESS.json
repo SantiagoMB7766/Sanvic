@@ -151,8 +151,8 @@
       "id": "I01",
       "criterion": "Salidas IA y ejemplos conformes al contrato compartido aprobado",
       "weight": 4,
-      "status": "pending",
-      "evidence": "Perfil sintético mínimo de #53 aprobado en comentario 7489298062 e integrado por Miguel mediante PR #66; falta conformidad de salidas IA reales al contrato acordado, sin completar I01"
+      "status": "integrated",
+      "evidence": "20/12 · DEC-M-I01-CLOSURE20 r1, #280/7893001148. Además del perfil sintético #66, contrato real visual-observations/v1 (docs/decisions/VISUAL_DELIVERY.md, #280/7892649343 y 7892760142) congelado antes de inferir en 9ba433a1bb1ef9ab02a85baf18121f74802af94c. #446 integrada 15df7d47dd2bd7aa5d2be8e30cb239537c92c7f2, árbol 9295c6b37ee4bed880b0d0c2371ce3f7ab83dc28. Un grupo DEV real, tres originales. 614 PTS y recibos de YOLOX-S, cinco tramos, cambio visual de lado en A, pérdida y abstención en B y C. Cotejo independiente de las salidas nativas, contexto, cierres, entrega y export completos sin diferencias; reapertura y reintentos, negativos en tests/test_visual_delivery.py. #280/7892869325 y docs/OFFLINE_VISUAL_CROSSING_STREAM.md. No se certifica un cruce físico ni eficacia o integración I02."
     },
     {
       "id": "I02",
@@ -185,14 +185,14 @@
   ],
   "last_review": {
     "date": "2026-12-20",
-    "main_checked": "c7cb9107952722c77d527a9b061cf1c1ad2be014",
-    "branch": "feat/santi-t02-close20",
-    "integrated_before": 32,
-    "integrated_after": 36,
+    "main_checked": "15df7d47dd2bd7aa5d2be8e30cb239537c92c7f2",
+    "branch": "docs/280-miguel-i01-20",
+    "integrated_before": 36,
+    "integrated_after": 40,
     "prepared_points": 0,
-    "pending_points": 64,
+    "pending_points": 60,
     "newly_completed": [
-      "T02"
+      "I01"
     ],
     "completed_criteria": [
       "F01",
@@ -203,17 +203,18 @@
       "C01",
       "C02",
       "T01",
-      "T02"
+      "T02",
+      "I01"
     ],
-    "reason": "DEC-M-T02-CLOSURE20 r1. Componente temporal aceptado en su alcance literal. Sin cambio de taxonomía, pesos ni denominador.",
-    "checks": "Miguel: ocho comprobaciones focales, incluidos índices 255/256/257. Santiago: 100 pruebas de pipeline, decisión y ensayo físico. Sin nuevas grabaciones ni consulta de TEST.",
+    "reason": "DEC-M-I01-CLOSURE20 r1. Miguel acepta la conformidad de salidas reales al contrato de observaciones aprobado. Sin cambios de criterios, pesos o denominador.",
+    "checks": "#446: 31 focales, 4847 aprobadas y 45 omitidas, 40 subpruebas, CI 13/13 y 8/8 postmerge. Relectura en main de las tres entregas, 614 registros y cinco tramos. Cero discrepancias.",
     "coordination": {
-      "notes": "RES-S-CLOSE-LIVE20. #280/7888272483 y #280/7888664245."
+      "notes": "RES-M-AVANCE20. DEC-M-UNICA20 r1. #280/7735020443, 7892649343, 7892760142, 7892869325 y 7893001148."
     },
     "remaining_blockers": [
-      "T03 y T04: validación independiente y evaluación predeclarada. #387 mantiene abstención física sin proveedor acreditado.",
-      "C03–C05: corpus, control y auditoría. Custodia DEV sin activar. TEST cerrado, V4 congelado y M2 inactivo.",
-      "I01–I03 y O03/R02: productor, integración y campaña autorizada en host final."
+      "T03, T04 e I02 requieren evidencia física y evaluación independiente. Mantener #387.",
+      "C03–C05 y M01–M03: reserva, referencias, auditoría y evaluación. TEST cerrado, V4 congelado y M2 inactivo.",
+      "O01–O03, R01–R02 e I03: coste, calidad, estabilidad, trazabilidad, retirada en destino y piloto autorizado."
     ]
   },
   "history": [
@@ -2304,6 +2305,40 @@
         "T03 y T04: validación independiente y evaluación predeclarada. #387 mantiene abstención física sin proveedor acreditado.",
         "C03–C05: corpus, control y auditoría. Custodia DEV sin activar. TEST cerrado, V4 congelado y M2 inactivo.",
         "I01–I03 y O03/R02: productor, integración y campaña autorizada en host final."
+      ]
+    },
+    {
+      "date": "2026-12-20",
+      "main_checked": "15df7d47dd2bd7aa5d2be8e30cb239537c92c7f2",
+      "branch": "docs/280-miguel-i01-20",
+      "integrated_before": 36,
+      "integrated_after": 40,
+      "prepared_points": 0,
+      "pending_points": 60,
+      "newly_completed": [
+        "I01"
+      ],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01",
+        "T02",
+        "I01"
+      ],
+      "reason": "DEC-M-I01-CLOSURE20 r1. Miguel acepta la conformidad de salidas reales al contrato de observaciones aprobado. Sin cambios de criterios, pesos o denominador.",
+      "checks": "#446: 31 focales, 4847 aprobadas y 45 omitidas, 40 subpruebas, CI 13/13 y 8/8 postmerge. Relectura en main de las tres entregas, 614 registros y cinco tramos. Cero discrepancias.",
+      "coordination": {
+        "notes": "RES-M-AVANCE20. DEC-M-UNICA20 r1. #280/7735020443, 7892649343, 7892760142, 7892869325 y 7893001148."
+      },
+      "remaining_blockers": [
+        "T03, T04 e I02 requieren evidencia física y evaluación independiente. Mantener #387.",
+        "C03–C05 y M01–M03: reserva, referencias, auditoría y evaluación. TEST cerrado, V4 congelado y M2 inactivo.",
+        "O01–O03, R01–R02 e I03: coste, calidad, estabilidad, trazabilidad, retirada en destino y piloto autorizado."
       ]
     }
   ]

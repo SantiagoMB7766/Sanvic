@@ -1,5 +1,21 @@
 # Santiago · alcance y estado
 
+## I01 integrado el 20/12/2026
+
+[Dictamen de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7893001148)
+aplicando [la evidencia mínima acordada](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7735020443)
+al [contrato compartido de observaciones](decisions/VISUAL_DELIVERY.md).
+El productor de #446 procesó tres originales DEV reales con YOLOX-S,
+preservó los 614 PTS y cerró cinco tramos neuronales. El consumidor registró
+tres entregas y reconoció los tres reintentos sin duplicarlas. El
+[contraste independiente](OFFLINE_VISUAL_CROSSING_STREAM.md#entrega-real-de-observaciones)
+reconstruyó todos los campos y bytes desde los registros de origen. Se
+comprobó la lectura posterior en el árbol integrado `15df7d47`.
+
+La señal visual cambió de lado en A; en B y C el brazo neuronal perdió
+soporte y se abstuvo. Ninguno certifica un cruce físico. I01 acredita la
+conformidad de la salida, no la eficacia, el E2E físico ni un piloto.
+
 ## T02 integrado el 20/12/2026
 
 [Dictamen de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7888272483) y [confirmación de Santiago](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7888664245). En santiago-mvp-v1, el [núcleo temporal](../sanvic/offline_physical_pipeline.py) recibe de un proveedor externo la calibración, el apoyo, la huella y la continuidad. Exige lado inicial, contacto acreditado y lado opuesto en orden. Con las cotas pertinentes devuelve un candidato con dirección e intervalo observado. Ante evidencia insuficiente se abstiene.
@@ -426,8 +442,8 @@ Corte documental del 17/12/2026 sobre main `78aa6b96482a2c29be817dbaa5f2a3085102
 La entrada de trabajo es [CONTINUAR.md](CONTINUAR.md); las reservas y decisiones
 actuales se consultan en [coordination/ai](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
 El registro [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json) conserva
-`santiago-mvp-v1`: F01–F05, C01–C02 y T01–T02 integrados, 9/25 (36 %),
-16 criterios pendientes. TEST cerrado.
+`santiago-mvp-v1`: F01–F05, C01–C02, T01–T02 e I01 integrados, 10/25 (40 %),
+15 criterios pendientes. TEST cerrado.
 
 El [diagnóstico de inclinación](OFFLINE_BASAL_ARC.md#nueva-medición-y-evaluador-de-inclinación-1712)
 reutiliza las marcas DEV: cuerpo ~16,5° a altura nominal 1000 mm,

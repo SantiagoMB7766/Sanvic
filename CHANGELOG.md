@@ -1,5 +1,12 @@
 # Historial
 
+## 20/12/2026 — I01 integrado, 10/25 (40 %)
+
+- [Dictamen I01](docs/SANTIAGO.md#i01-integrado-el-20122026) tras integrar
+  #446 y verificar el contrato de observaciones en `main`. El registro
+  conserva los 25 criterios y su peso. I02 y la validación física siguen
+  pendientes.
+
 ## 20/12/2026 — Entrega visual real
 
 - `tools.visual_delivery`: contrato privado `visual-observations/v1`,

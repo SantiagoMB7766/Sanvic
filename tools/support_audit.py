@@ -53,8 +53,9 @@ ROUTES = {
                  "tools/support_temporal.py tools/support_cost.py"),
     "O03": Route("hardware", "Miguel: supervisar candidato autorizado en cada plataforma objetivo",
                  "tools/support_cost.py sanvic/local_ops/soak.py", (150,)),
-    "I01": Route("integración", "Ambos: autorizar traza real y cotejar v1 con proyección íntegra",
-                 "sanvic/action_events.py tools/support_trace.py", (66, 285, 321)),
+    "I01": Route("", "Preservar la traza real y comprobar compatibilidad de cada nuevo perfil",
+                 "tools/visual_delivery.py tests/test_visual_delivery.py docs/decisions/VISUAL_DELIVERY.md",
+                 (66, 431, 445, 446)),
     "I02": Route("referencias", "Ambos: vincular candidato, fuente y referencia antes del E2E real",
                  "tools/support_provenance.py tools/support_trace.py", (285, 320, 321)),
     "I03": Route("autorización", "Fundadores: definir piloto, permisos, retención y política de agregación",
@@ -62,7 +63,8 @@ ROUTES = {
     "R01": Route("datos", "Custodios: asociar fichas y evaluaciones finales a sellos verificados",
                  "tools/support_provenance.py"),
     "R02": Route("integración", "Ambos: cotejar retirada en curso y restauración en candidato final",
-                 "tools/support_retirement.py tests/test_studio_jobs.py", (321,)),
+                 "tools/support_retirement.py sanvic/detector_lifecycle.py tools/r02_matrix.py",
+                 (321, 412, 416, 445)),
 }
 
 
