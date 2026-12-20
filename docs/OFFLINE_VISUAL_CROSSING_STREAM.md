@@ -222,7 +222,80 @@ presume igualdad de píxeles ni equivalencia con resultados históricos. Los
 dos brazos de este ejecutable reciben los mismos nuevos píxeles; no se
 adopta una modificación de baseline ni se certifica física. El cierre es
 exhaustión de PyAV con agenda completa, no una prueba independiente del
-decodificador. El perfil debe cotejarse en custodia y la ejecución real
-queda pendiente hasta disponer de modelo y entorno admisibles. Las pruebas
+decodificador. El perfil debe cotejarse en custodia. Las pruebas
 con dobles cubren agenda nativa, orientación, hash, fallo de cierre y enlace
 con el comparador. No son una ejecución de PyAV o de ONNX reales.
+
+## Entrega real de observaciones
+
+El [contrato de entrega](decisions/VISUAL_DELIVERY.md) añade al comparador
+un observador opcional y un consumidor local independiente de Studio. La CLI
+anterior sigue devolviendo solo su informe. Ejemplo de la interfaz completa
+con un custodio que serializa retirada y entrega, un archivo previamente
+admitido y una conexión SQLite privada dedicada:
+
+```python
+from tools.visual_delivery import capture, deliver, verify
+
+raw, report = capture(directory, profile, detector, open_video,
+                      attempt=attempt, revision=revision, decoder_version=version,
+                      witness_sink=save_separately, native_sink=retain_native_values)
+witness = load_separately(attempt)
+with inventory_gate():
+    created = deliver(db, raw, profile, witness, permitted=current_permission)
+    received, = db.execute("SELECT payload FROM visual_v1 WHERE attempt=?", (attempt,)).fetchone()
+    closure = verify(received, profile, witness)
+```
+
+`inventory_gate`, los dos canales de custodia y el permiso pertenecen al
+llamante. Antes de abrir y releer se exige autorización vigente. El testigo
+debe proceder del productor, nunca de `received`. Los ejemplos ejecutables
+en `tests/test_visual_delivery.py` incluyen pérdida inicial, reintento,
+revocación tras insertar, conflicto de intento, EOF incompleto y alteración
+de PTS, píxeles, contexto, muestras, cajas, scores, duración y razón.
+
+### Cotejo del 20/12
+
+[Perfil fijado antes de inferir](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7892760142),
+commit `9ba433a1bb1ef9ab02a85baf18121f74802af94c`. Una sesión DEV real de
+Santiago, tres clips correlacionados. Originales cotejados con la recepción
+por tamaño y SHA, geometría ligada a esa recepción y las tres agendas
+nativas completas, incluido el salto de un tick en B. Semilla inicial
+expuesta. Sin referencias como entrada. Mac arm64, Python 3.12.15,
+NumPy 2.5.5, OpenCV 4.14.0, regiones paralelas desactivadas
+(`setNumThreads(0)` en GCD, lectura 1), OpenCL inactivo. PyAV 19.1.0 en
+proceso aparte para aislar las bibliotecas nativas. Un descriptor ya
+verificado; cada BGR nativo cotejado en el transporte antes de rotar.
+YOLOX-S verificado en CPU bajo la autoridad local de #445, umbral 0,4,
+NMS 0,5, top 300 y máximo 50 detecciones.
+
+| Clip | PTS / llamadas | Una botella | Intervalos híbridos | Tramos | Gris / híbrido |
+|---|---:|---:|---:|---:|---|
+| A | 277 / 277 | 277 | 277 | 1 | cruce visual / cruce visual |
+| B | 97 / 97 | 96 | 96 | 2 | lado constante / abstención |
+| C | 240 / 240 | 176 | 120 | 2 | abstención / abstención |
+
+Hubo 17 respuestas vacías y cero llamadas omitidas. En A, las 277
+observaciones enlazadas sostuvieron el cambio visual de lado. En B, la
+pérdida separó dos tramos de 33 y 63 cuadros. En C ambos tramos terminaron
+por pérdida. En total tres interrupciones y dos cierres al final de la
+fuente. La detección única no garantiza una proyección visual válida.
+**Abstención física en los tres clips** por falta de soporte externo.
+
+Contraste independiente de la implementación mediante biblioteca estándar:
+recalcular reloj racional desde recepción, comparar las salidas originales
+del detector con las muestras previas a serialización, reagrupar índices
+de pares enlazados en recorridos máximos, contar cambios de signo entre
+lados definidos y reconstruir cobertura, causas, extremos y decisiones.
+Recrear cabecera, filas y cierre canónicos, confrontarlos byte a byte con
+los tres exports y los BLOB tras cerrar y reabrir SQLite. Recalcular los
+614 recibos de inferencia, su cadena y el ancla externa. Cero diferencias.
+Tres altas y tres reintentos idénticos sin duplicación. Código de contraste,
+plan, registros y testigos permanecen en custodia privada.
+
+Pared del comparador A/B/C: 66,71 / 23,35 / 58,60 s. CPU del padre:
+65,91 / 22,98 / 57,83 s; pico acumulado del padre 495.714.304 B. Incluye
+instrumentación, transporte y el coste de revalidar el export y los recibos
+por llamada. Excluye carga inicial, CPU y memoria del hijo y persistencia
+final. Una sola pasada; no es una comparación de rendimiento, validación
+independiente de eficacia ni aceptación de un host de destino.
