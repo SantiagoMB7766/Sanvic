@@ -1,5 +1,67 @@
 # Santiago · alcance y estado
 
+## Error mínimo en las marcas de la escena
+
+El 20/12 se cotejaron los centros registrados en la recepción DEV, sin
+reabrir vídeos. Se usaron todas las marcas con centro en cada vista, sin
+compartir homografía entre recortes. La tabla da el menor error máximo
+admisible **en la rejilla entera de µm** respecto de las posiciones
+nominales. X e Y por separado permiten denominadores distintos. La última
+columna exige una sola homografía válida en todo el rectángulo de la vista.
+
+| Vista | Centros | Solo X (µm) | Solo Y (µm) | Ambos ejes (µm) |
+| --- | ---: | ---: | ---: | ---: |
+| Foto | 10 | 219 | 1605 | 1633 |
+| A | 10 | 242 | 1629 | 1659 |
+| B | 9 | 222 | 1669 | 1719 |
+| C | 10 | 266 | 1653 | 1682 |
+
+En A, por ejemplo, 1658 µm es imposible y 1659 µm admite una solución.
+La hipótesis de un ajuste conjunto de 1 mm por coordenada queda descartada
+en las cuatro vistas para esos centros y esas marcas nominales. No se
+puede atribuir el desacuerdo solo a la cámara. Intervienen también la
+ubicación de marcas, el redondeo y la extracción de centros. Las marcas
+participan en el ajuste, por lo que no constituyen una validación externa.
+
+### Reproducción en custodia
+
+Usar solo `nominal_geometry` de la recepción DEV del 16/12. Por vista,
+conservar en orden los puntos no nulos, multiplicar `px` y `nominal_mm`
+por 1000 con decimal exacto, exigir enteros y formar (x, y, X, Y).
+Para cada dimensión orientada N, usar 1000·(N−1) como máximo de imagen.
+Con [calibration_witness](../sanvic/offline_calibration_floor.py), ejecutar
+cada columna con `axis="x"`, `axis="y"` o `axis=None`, respectivamente.
+Para el valor d exigir matriz en d y contradicción en d−1. Si faltan
+ambas, el resultado es indeterminado. No tratar un fallo de búsqueda como
+imposibilidad. [Pruebas públicas generadas](../tests/test_offline_calibration_floor.py).
+
+Se fija h33=1, posible porque el denominador D es positivo en el origen.
+Para cada coordenada X, numerador N y tolerancia e, las desigualdades
+son N−(X−e)D ≥ 0 y (X+e)D−N ≥ 0. Se emiten en orden X, Y por punto.
+Un testigo negativo combina las filas con pesos no negativos, cancela
+los ocho coeficientes libres y deja una constante negativa. Un testigo
+positivo se comprueba directamente en las marcas, con denominador positivo
+en las cuatro esquinas y determinante no nulo para la matriz conjunta.
+El método usa como máximo 512 pivotes y 16 marcas. Una solución degenerada
+o con polo no da un dictamen. No usar la matriz en milipíxeles como si
+aceptara píxeles ni como transformación de coordenadas de frontera.
+
+Las 24 comprobaciones de extremos se verificaron con aritmética exacta
+y un segundo cálculo numérico HiGHS (SciPy 1.17.0, solo contraste local).
+En Linux 3.12.16 AMD EPYC 9V45, siete tandas alternas de las ocho consultas
+conjuntas dieron medianas de CPU de 327,85 ms usando fracciones por celda y
+64,62 ms con enteros y denominador por fila. Es coste de ajuste aislado.
+
+### Consecuencia para T02
+
+Estas discrepancias son mínimos en puntos estáticos. No acotan la distorsión
+entre marcas ni la deriva entre fotogramas. No introducirlos como errores de
+coeficientes en #419 ni restarlos del margen de #420. En A falta un certificado
+inicial de paso de la región material con identidad continua y frontera
+finita predeclarada. En B falta una velocidad máxima corroborada que excluya
+excursiones entre muestras. En C la oclusión exige abstención. No se ha
+calculado un margen físico por cuadro ni se han repetido los 614 PTS.
+
 ## Tolerancia por observación
 
 [observation_margins](../sanvic/offline_observation_margins.py) recibe las
