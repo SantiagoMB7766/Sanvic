@@ -23,7 +23,8 @@ comprueba dos exports locales, retirada con trabajo activo, rechazo de
 copias atrasadas y recuperación. `deliver_guarded` vincula la entrega a
 los recibos de inferencia y la confirma en la misma transacción que el
 testigo. Ejecutar `python -m tools.r02_matrix` con ambos archivos aprobados.
-No necesita cámara ni red.
+No necesita cámara ni red. La [verificación por bloques](docs/R02_WINDOWS.md#coste-de-la-verificación-por-bloques)
+reduce las copias temporales sin saltarse la lectura íntegra de los pesos.
 
 Antes de congelar el corpus, [contrastar el manifiesto con sus derivados](docs/CORPUS_PROTOCOL.md#parentesco-antes-de-congelar).
 El control incluye vínculos transitivos a través de registros excluidos y retiene reservas con exposición desconocida.
