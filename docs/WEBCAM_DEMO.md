@@ -232,13 +232,24 @@ la calidad de detección. La demo y la comprobación no descargan nada.
 3. Pasa el recuadro entero al otro lado de la línea azul y regresa sin pulsar
    nada. El contador visual debería pasar de cero a uno y después a dos.
    Tocar la línea o quedarse a un lado no debe sumar pasos.
-4. Si tapas la etiqueta y se pierde, el intento termina. R reinicia, espacio
-   inicia otro intento y Q cierra. Usa `--camera 1` para la segunda cámara.
+4. Tapa la etiqueta un segundo y destápala a un lado de la línea. Espera al
+   contorno verde. El contador debe conservar su valor incluso si has cambiado
+   de lado mientras estaba oculta. Un nuevo paso visible sí suma.
+5. R borra el intento, espacio elige una etiqueta nueva y Q cierra.
+   Usa `--camera 1` para la segunda cámara.
 
 La vista se limita a 640 × 480 y cinco minutos. Cada intento admite 600
-lecturas en total. Una pérdida de seguimiento, recuperación de la plantilla
-o hueco de lectura superior a 80 ms interrumpe el intento. El margen visual
-es de dos píxeles y el intervalo de paso admite hasta dos segundos. Son
+lecturas en total. Una pérdida o un hueco de lectura superior a 80 ms rompe el
+tramo. La vista busca la plantilla inicial durante un máximo de cinco segundos
+desde la última observación válida, dentro del límite del intento. Exige una
+coincidencia diferenciada, tres observaciones consecutivas y el recuadro entero
+a un lado de la línea. La primera posición recuperada inicia un tramo nuevo.
+No se unen extremos de YOLOX-S ni se infieren pasos durante el hueco.
+Si no reaparece, pulsa espacio de nuevo. El parecido no garantiza identidad
+física. Una etiqueta idéntica puede confundirse con la original y un giro o
+un gran cambio de tamaño pueden impedir recuperarla.
+
+El margen visual es de dos píxeles y el intervalo de paso admite hasta dos segundos. Son
 tiempos de lectura del equipo. No se estiman milímetros ni tiempos del sensor.
 
 Con modelo, un trabajador comprueba si una única botella contiene la marca
@@ -250,3 +261,30 @@ El contador es visual, incluso cuando YOLOX-S no confirma la botella.
 No se graba, exporta ni transmite vídeo. La comprobación de dos cuadros no
 demuestra identidad continua, apoyo o cruce físico. Este modo es independiente
 de Studio y de la demo general de contornos.
+
+### Retirada local del detector durante la prueba
+
+Con `--model`, pulsa **D** mientras sigues la etiqueta. Se bloquean las
+comprobaciones nuevas y se descarta cualquier respuesta en curso. El recuadro
+y el contador visual siguen activos. Si una llamada nativa ya está en marcha,
+se espera a que vuelva sin publicar su resultado. No hay terminación forzada.
+El modo «Solo etiqueta» tampoco reutiliza la imagen del tramo anterior.
+
+Pulsa **V** para cargar de nuevo el modelo de la misma ruta. Si aún se está
+retirando, espera y vuelve a pulsar V. Se reinicia el intento porque la carga
+puede introducir un hueco. Se exigen de nuevo tamaño, SHA-256 e inferencia de
+prueba. Si falla, continúa el modo visual. Al volver a «YOLOX-S listo» pulsa
+espacio para iniciar otro intento. Un error de inferencia también desactiva
+el detector.
+
+Para comprobar retirada y recarga con el YOLOX-S local sin abrir la cámara,
+desde la raíz en PowerShell, usa el modelo previamente verificado.
+
+```powershell
+$env:SANVIC_TEST_MODEL = (Resolve-Path .\models\public\yolox_s.onnx -ErrorAction Stop).Path
+.\.venv\Scripts\python.exe -m pytest -q tests/test_visual_live.py
+```
+
+Esto cubre una retirada solicitada dentro de la demo. No revoca permisos de
+otros procesos ni certifica liberación de memoria nativa o actualización del
+servicio de producción. R02 permanece pendiente.

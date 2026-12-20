@@ -194,3 +194,168 @@ def test_missing_model_reports_installer_before_capture(monkeypatch, tmp_path, c
     assert exc.value.code == 2
     assert 'Prepare-Webcam.cmd' in capsys.readouterr().err
     cv2.VideoCapture.assert_not_called()
+
+
+def test_recover_after_occlusion_without_phantom_crossing():
+    attempt = Pass((38, 58, 82, 102), 120, 0)
+    blank = np.zeros_like(frame(60))
+    for i, image in enumerate([frame(60), blank, blank, frame(180), frame(180), frame(180)]):
+        points, message = attempt.step(image, i*33_000_000)
+        if 1 <= i < 5:
+            assert attempt.searching and points is None
+    assert points is not None and 'nuevo tramo' in message
+    assert attempt.count == 0 and len(attempt.samples) == 1
+    for j in range(1, 31):
+        points, _ = attempt.step(frame(180-4*j), (j+5)*33_000_000)
+        assert points is not None
+    assert attempt.count == 1 and 'izquierda' in attempt.last
+
+
+def test_recovery_rejects_duplicate_wrong_and_expired_templates():
+    attempt = Pass((38, 58, 82, 102), 120, 0)
+    attempt.step(frame(60), 0)
+    blank = np.zeros_like(frame(60))
+    wrong = 255-frame(60)
+    both = frame(60) + frame(180)
+    for i, image in enumerate([blank, wrong, both, both, both], start=1):
+        assert attempt.step(image, i*33_000_000)[0] is None
+        assert attempt.searching and not attempt.samples
+    points, message = attempt.step(frame(60), 5_000_000_001)
+    assert points is None and not attempt.searching and 'ESPACIO' in message
+    assert attempt.count == 0
+
+
+def test_gap_and_reappearance_on_line_require_fresh_side():
+    attempt = Pass((38, 58, 82, 102), 120, 0)
+    attempt.step(frame(60), 0)
+    for i in range(5):
+        points, _ = attempt.step(frame(120), GAP+1+i*33_000_000)
+        assert points is None and attempt.searching
+    for i in range(1, 13):
+        attempt.step(frame(120+4*i), GAP+1+(4+i)*33_000_000)
+    assert not attempt.searching and attempt.count == 0
+
+
+def test_camera_check_never_pairs_across_occlusion(monkeypatch):
+    camera = Mock()
+    images = [frame(60), frame(60), np.zeros_like(frame(60))]
+    images += [frame(180)]*3 + [frame(x) for x in range(176, 59, -4)]
+    camera.read.side_effect = [(True, im.copy()) for im in images]
+    detector = Mock()
+    detector.detect.return_value = (Detection(
+        COCO_LABELS.index('bottle'), 'bottle', .9, (1, 1, 239, 159)),)
+    monkeypatch.setattr('tools.visual_live.monotonic_ns',
+                        Mock(side_effect=(i*16_000_000 for i in range(100))))
+    for name in ('namedWindow', 'imshow', 'destroyAllWindows', 'putText'):
+        monkeypatch.setattr(cv2, name, Mock())
+    monkeypatch.setattr(cv2, 'getWindowProperty', Mock(return_value=1))
+    keys = [32] + [-1]*(len(images)-2) + [ord('q')]
+    monkeypatch.setattr(cv2, 'waitKey', Mock(side_effect=keys))
+    preview(camera, detector, mirror=False)
+    assert detector.detect.call_count == 2
+    np.testing.assert_array_equal(detector.detect.call_args_list[0].args[0], frame(180))
+    assert any('nuevo tramo' in c.args[1] for c in cv2.putText.call_args_list)
+
+
+def test_recovery_keeps_prior_count_and_restarts_confirmation():
+    attempt = Pass((38, 58, 82, 102), 120, 0)
+    for i in range(31):
+        attempt.step(frame(60+4*i), i*33_000_000)
+    assert attempt.count == 1
+    blank = np.zeros_like(frame(60))
+    for j, im in enumerate([blank, frame(60), frame(60), blank, frame(60), frame(60)], 31):
+        assert attempt.step(im, j*33_000_000)[0] is None
+        assert attempt.count == 1
+    assert attempt.step(frame(60), 37*33_000_000)[0] is not None
+    assert len(attempt.samples) == 1 and attempt.count == 1
+
+
+def test_retire_during_forward_blocks_second_call_and_late_publication(monkeypatch, tmp_path):
+    started, release = Event(), Event()
+    detector = Mock()
+
+    def blocked(image):
+        started.set()
+        assert release.wait(5)
+        return (Detection(COCO_LABELS.index('bottle'), 'bottle', .9, (1, 1, 239, 159)),)
+
+    detector.detect.side_effect = blocked
+    checks = BottleChecks(detector, tmp_path/'candidate.onnx')
+    endpoint = (frame(60), np.array([[38, 58], [81, 101]]))
+    factory = Mock()
+    monkeypatch.setattr('tools.visual_live.YoloXDetector', factory)
+    try:
+        checks.submit(endpoint, endpoint)
+        assert started.wait(5)
+        checks.retire()
+        checks.submit(endpoint, endpoint)
+        assert not checks.reload()
+        factory.assert_not_called()
+        assert 'solo etiqueta' in checks.status()
+        release.set()
+        checks.pending.result(timeout=5)
+        assert checks.status() == 'Solo etiqueta'
+        detector.detect.assert_called_once()
+        assert checks.reload()
+        factory.return_value.detect.assert_called_once()
+        assert checks.status() == 'YOLOX-S listo'
+    finally:
+        release.set()
+        checks.close()
+
+
+def test_failed_reload_does_not_restore_retired_model(tmp_path):
+    path = tmp_path/'corrupt.onnx'
+    path.write_bytes(b'bad')
+    checks = BottleChecks(Mock(), path)
+    try:
+        checks.retire()
+        assert not checks.reload()
+        assert checks.detector is None and checks.retired.is_set()
+        assert 'rechazado' in checks.status()
+    finally:
+        checks.close()
+
+
+def test_live_retirement_preserves_visual_crossing(monkeypatch):
+    camera = Mock()
+    xs = [60, *range(60, 181, 4)]
+    camera.read.side_effect = [(True, frame(x)) for x in xs]
+    detector = Mock()
+    monkeypatch.setattr('tools.visual_live.monotonic_ns',
+                        Mock(side_effect=(i*16_000_000 for i in range(100))))
+    for name in ('namedWindow', 'imshow', 'destroyAllWindows', 'putText'):
+        monkeypatch.setattr(cv2, name, Mock())
+    monkeypatch.setattr(cv2, 'getWindowProperty', Mock(return_value=1))
+    keys = [32] + [-1]*(len(xs)-2) + [ord('q')]
+    keys[10] = ord('d')
+    monkeypatch.setattr(cv2, 'waitKey', Mock(side_effect=keys))
+    preview(camera, detector, mirror=False)
+    detector.detect.assert_not_called()
+    assert any('Pasos: 1 | Solo etiqueta' in c.args[1] for c in cv2.putText.call_args_list)
+
+
+def test_real_yolox_release_and_restore_if_available():
+    import gc
+    import os
+    from pathlib import Path
+    import weakref
+
+    from sanvic.detection import YoloXDetector
+
+    supplied = os.environ.get('SANVIC_TEST_MODEL')
+    if not supplied:
+        pytest.skip('Requires explicitly supplied local YOLOX-S')
+    path = Path(supplied)
+    checks = BottleChecks(YoloXDetector(path), path)
+    try:
+        image = frame(60)
+        before = checks.detector.detect(image)
+        original = weakref.ref(checks.detector)
+        checks.retire()
+        gc.collect()
+        assert original() is None
+        assert checks.reload()
+        assert checks.detector.detect(image) == before
+    finally:
+        checks.close()
