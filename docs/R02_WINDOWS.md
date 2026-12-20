@@ -171,7 +171,7 @@ Para **otro host autorizado**, desde un checkout limpio con los dos modelos
 ya instalados y salida nueva fuera del repositorio:
 
 ```powershell
-.\.venv\Scripts\python.exe -m tools.r02_matrix --report "$HOME\Sanvic-R02-v2.json"
+.\.venv\Scripts\python.exe -m tools.r02_matrix --report "$HOME\Sanvic-R02-v3.json"
 ```
 
 La opción exige misma revisión limpia al principio y al final, escribe
@@ -235,3 +235,42 @@ testigo. Cotejo adicional de 13 tamaños entre 1 B y 16 MiB, incluida la
 ruta sin `blobopen` por doble de interfaz; 39 alteraciones rechazadas.
 No hay evidencia de una reducción comparable en RSS ni de aceleración
 del cálculo neuronal. No es una evaluación de calidad ni de despliegue.
+
+## Retirada terminal con trabajo activo
+
+Con los mismos argumentos, `offline-opencv-cpu/v3` exige ahora **dos**
+procesos hijos consecutivos. Cada uno termina una inferencia YOLOX-S y
+se detiene antes del commit. En generación 7 el padre ordena sustitución;
+en la 16, tras volver al export original, ordena retirada definitiva.
+Se comprueba que el padre no pueda dar por drenado al trabajador activo.
+El hijo tiene que recibir la señal para continuar: si falla el canal, el
+ensayo falla aunque se haya rechazado la salida. En cada caso se exige el
+rechazo de la publicación y de otra llamada, el cierre del hijo y el cotejo
+del estado persistido y de todas las filas. Tras la retirada se reabre la
+autoridad y deben fallar tanto el reintento de la entrega como una nueva
+concesión para ese export. Siguen siendo nueve recibos; ninguno de los
+dos resultados interrumpidos puede aparecer.
+
+El informe sustituye `samples[].peak_rss_bytes` de v2 por `samples[].memory`
+para el padre y añade `workers[].memory` justo después del forward de cada
+hijo. Incluye método, estado y pico residente de la vida del proceso en bytes,
+y en Windows también el conjunto de trabajo actual mediante la API nativa
+del [preflight](../tools/physical_host_preflight.py). Un valor no disponible
+no es cero. No sumar picos tomados en instantes distintos. Conservar los
+informes v2 en su versión original.
+
+Para comprobar también el camino con detecciones de botella, en un entorno
+autorizado con el export ya disponible, desde la raíz en PowerShell:
+
+```powershell
+$env:SANVIC_TEST_MODEL = "models/public/yolox_s.onnx"
+.\.venv\Scripts\python.exe -m pytest -q tests/test_visual_delivery.py::test_guarded_yolox_tracks_drawn_label_until_removal
+```
+
+La prueba usa un lector de prueba y cuatro cuadros generados. La botella
+dibujada se eligió en desarrollo por activar el detector. En Mac, se comprobó
+una botella en los tres primeros cuadros, un tramo 0–2 cerrado por pérdida
+en el cuarto, abstención física y una entrega idéntica en disco. Una
+generación nueva del mismo modelo no pudo volver a entregar ese resultado.
+El dibujo, el reloj y el lector no son evidencia de calidad ni de captura
+física. No confundir este ensayo con el expediente real de I01.

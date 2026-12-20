@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import sqlite3
 
+import cv2
+import numpy as np
 import pytest
 
 from sanvic import detection, nanodet
@@ -228,3 +230,65 @@ def test_local_exports_bind_visual_calls_through_handoff(tmp_path):
     assert owner.inspect() == state
     with closing(sqlite3.connect(owner.journal)) as db:
         assert db.execute("SELECT payload FROM local_delivery ORDER BY rowid").fetchall() == expected
+
+
+def _drawn_bottle(offset):
+    """A textured label and highlights on a generated bottle. None removes it."""
+    row, col = np.indices((180, 240))
+    wall = 140 + 80 * col / 240 + 22 * row / 180 - 70 * (row >= 131)
+    image = cv2.cvtColor(wall.astype(np.uint8), cv2.COLOR_GRAY2BGR)
+    if offset is not None:
+        x = 115 + offset
+        cv2.ellipse(image, (x, 161), (33, 5), 0, 0, 360, (180, 180, 180), -1)
+        edge = [(-8, 15), (-8, 51), (-12, 57), (-19, 62), (-23, 71),
+                (-23, 156), (-20, 162), (0, 164)]
+        shape = np.array(edge + [(-u, v) for u, v in reversed(edge)]) + (x, 0)
+        cv2.fillPoly(image, [shape.astype(np.int32)], (28, 72, 32))
+        cv2.rectangle(image, (x-10, 10), (x+10, 20), (35, 38, 38), -1)
+        cv2.line(image, (x-17, 74), (x-17, 151), (105, 150, 100), 3)
+        cv2.rectangle(image, (x-21, 86), (x+21, 132), (190, 225, 238), -1)
+        cv2.putText(image, "39", (x-17, 116), cv2.FONT_HERSHEY_SIMPLEX, .85, (30, 30, 50), 2)
+        dx = col - x
+        light = 30 * np.cos(dx / 10) - 15 + 65 * np.exp(-((dx-12)**2) / 5)
+        shine = np.where((np.abs(dx) < 24) & (row > 70), light, 0)
+        image = np.clip(image + shine[:, :, None], 0, 255).astype(np.uint8)
+    return cv2.GaussianBlur(image, (5, 5), .95)
+
+
+def test_guarded_yolox_tracks_drawn_label_until_removal(tmp_path):
+    """Exercise the real detector, tracker and consumer with the generated decoder fixture."""
+    path = os.getenv("SANVIC_TEST_MODEL")
+    if not path:
+        pytest.skip("Explicit approved YOLOX-S export required")
+    _, profile = fixture(tmp_path, n=4)
+    profile = replace(profile, seed_box=(96, 88, 134, 130))
+    frames = []
+    for i, offset in enumerate((0, 4, 8, None)):
+        frame = Frame(0, i * 24)
+        frame.pixels = cv2.rotate(_drawn_bottle(offset), cv2.ROTATE_90_COUNTERCLOCKWISE)
+        frames.append(frame)
+    owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)
+    candidate = Candidate(detection.MODEL_ID)
+    grant = owner.grant(owner.provision(), candidate, expires_ns=100)
+    events, seals = [], []
+    raw, _ = capture_guarded(
+        tmp_path, profile, owner, grant, candidate, Path(path), opener(frames, events),
+        attempt="2" * 64, revision="a" * 40, decoder_version="fixture",
+        witness_sink=seals.append, permitted=lambda: True)
+    seal, = seals
+    result = verify(raw, profile, seal)
+    assert events == ["verified", "opened", "closed"]
+    assert result["physical"] == "abstain" and result["detector_calls"] == 4
+    span, = result["hybrid_support"]
+    assert (span["first"], span["last"], span["closed_at"], span["reason"]) == (0, 2, 3, "lost")
+    rows = json.loads(raw)["frames"]
+    assert [sum(d["class_id"] == 39 for d in r["detections"]) for r in rows] == [1, 1, 1, 0]
+    assert deliver_guarded(owner, grant, candidate, raw, profile, seal, permitted=lambda: True)
+    idle = owner.drained(owner.stop(grant, "replaced"))
+    new = owner.grant(idle, candidate, expires_ns=100)
+    with pytest.raises(PermissionError):
+        deliver_guarded(owner, new, candidate, raw, profile, seal, permitted=lambda: True)
+    owner.drained(owner.stop(new, "retired"))
+    with closing(sqlite3.connect(owner.journal)) as db:
+        assert db.execute("SELECT payload FROM local_delivery").fetchall() == [(raw,)]
+        assert db.execute("SELECT generation FROM receipts").fetchall() == [(1,)] * 5

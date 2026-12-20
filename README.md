@@ -18,8 +18,8 @@ contraste independiente reconstruyó las tres entregas sin diferencias.
 En B se perdió una detección y el brazo híbrido se abstuvo. Para comprobar
 el contrato sin medios: `python -m pytest -q tests/test_visual_delivery.py`.
 
-El [relevo del detector CPU](docs/R02_WINDOWS.md#entrega-protegida-y-matriz-v2)
-comprueba dos exports locales, retirada con trabajo activo, rechazo de
+El [relevo del detector CPU](docs/R02_WINDOWS.md#retirada-terminal-con-trabajo-activo)
+comprueba dos exports locales, sustitución y retirada con trabajo activo, rechazo de
 copias atrasadas y recuperación. `deliver_guarded` vincula la entrega a
 los recibos de inferencia y la confirma en la misma transacción que el
 testigo. Ejecutar `python -m tools.r02_matrix` con ambos archivos aprobados.
