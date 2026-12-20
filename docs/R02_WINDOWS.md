@@ -187,3 +187,51 @@ inicial y final, concesión activa o retirada, reloj vigente o caducado y
 resultado coincidente o alterado. Por lectura SQL de filas, BLOB, cadena
 y ancla: solo la combinación íntegra produjo alta, las otras 31 no dejaron
 entregas ni recibos extra.
+
+## Coste de la verificación por bloques
+
+La carga de OpenCV necesita exactamente los bytes verificados. El control
+posterior a cada inferencia solo necesita comprobar el tamaño y el SHA-256:
+`_recheck_model` vuelve a leer el export completo con un búfer de 256 KiB y
+permite leer un byte extra para detectar crecimiento. Una alteración o
+ausencia antes del control provoca degradación y bloquea el recibo.
+
+Dentro de la transacción, `_verify` comprueba tipo, longitud y presupuesto
+de cada entrega anterior y calcula su SHA-256 con `blobopen` de solo
+lectura en bloques del mismo tamaño. En Python 3.10 se conserva la lectura
+completa de un BLOB cada vez. La entrega nueva se sigue releyendo y
+comparando byte a byte. El coste de recorrer el historial y la posible
+contención con una retirada siguen dependiendo de su tamaño.
+
+**Mac arm64 · 20/12 · [protocolo previo](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7893251229).**
+Comparamos `44999c7c` (A) con el blob Git `a63f713e` de `detector_lifecycle.py`
+(B). Python 3.12.15, OpenCV 4.14.0 sin regiones paralelas ni OpenCL. Por
+export: ocho pares alternados AB/BA, un proceso nuevo y un dominio privado
+por brazo y par. Calentar con negro y STOP generados, confirmar un BLOB
+de 4 MiB ligado a ambas llamadas y medir `infer` sobre negro/STOP dos veces.
+Son 32 llamadas medidas por brazo y export. Después, medir con `tracemalloc`
+en ventanas separadas la comprobación del export y `inspect()` con siete
+recibos y esa entrega. El máximo RSS corresponde al proceso hasta terminar
+las llamadas, antes de trazar asignaciones.
+
+| Máximo observado, bytes | A | B | Cambio |
+|---|---:|---:|---:|
+| Relectura YOLOX-S, Python | 35 864 212 | 264 297 | −99,26 % |
+| Relectura NanoDet, Python | 3 807 168 | 264 301 | −93,06 % |
+| Inspección con entrega previa, Python | 4 202 630 | 270 713 | −93,56 % |
+| RSS YOLOX-S | 481 820 672 | 482 246 656 | +0,09 % |
+| RSS NanoDet | 130 678 784 | 129 204 224 | −1,13 % |
+
+| Export | Pared A → B, mediana ms | CPU A → B, mediana ms | Cambio de pared por par, mín / mediana / máx |
+|---|---:|---:|---:|
+| YOLOX-S | 218,31 → 215,85 | 217,56 → 214,85 | −3,82 / −1,49 / +3,27 % |
+| NanoDet | 38,01 → 37,18 | 37,76 → 36,94 | −2,79 / −1,57 / −0,05 % |
+
+Se superó la reducción prevista del 80 % en asignaciones temporales y
+ninguna mediana de pared aumentó más del 10 %. Los 32 procesos devolvieron
+las mismas salidas por export y agenda. Se contrastaron por SQL el orden,
+los resultados recalculados para cada dominio, el BLOB, la cadena y el
+testigo. Cotejo adicional de 13 tamaños entre 1 B y 16 MiB, incluida la
+ruta sin `blobopen` por doble de interfaz; 39 alteraciones rechazadas.
+No hay evidencia de una reducción comparable en RSS ni de aceleración
+del cálculo neuronal. No es una evaluación de calidad ni de despliegue.

@@ -136,7 +136,7 @@ def test_guarded_archive_commits_only_against_current_inferences(tmp_path, monke
                         settings=asdict(candidate.settings))
 
     monkeypatch.setattr(detection, "YoloXDetector", Local)
-    monkeypatch.setattr(detection, "_verified_model_bytes", lambda *args: b"")
+    monkeypatch.setattr("sanvic.detector_lifecycle._recheck_model", lambda *args: None)
     seals = []
     raw, _ = capture_guarded(
         tmp_path, profile, owner, grant, candidate, tmp_path / "model",
@@ -183,7 +183,7 @@ def test_withdraw_after_failed_seed_stops_even_without_forward(tmp_path, monkeyp
     grant = owner.grant(owner.provision(), candidate, expires_ns=100)
     model = Model([()])
     monkeypatch.setattr(detection, "YoloXDetector", lambda *_: model)
-    monkeypatch.setattr(detection, "_verified_model_bytes", lambda *args: b"")
+    monkeypatch.setattr("sanvic.detector_lifecycle._recheck_model", lambda *args: None)
     events, seals, rows = [], [], []
 
     def withdraw(ref, *args):

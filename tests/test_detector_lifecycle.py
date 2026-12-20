@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import replace
+import hashlib
 import shutil
 import sqlite3
 import threading
@@ -34,7 +35,7 @@ def domain(tmp_path, monkeypatch):
     grant = a.grant(initial, Y, expires_ns=100)
     monkeypatch.setattr(detection, "YoloXDetector", Fake)
     monkeypatch.setattr(nanodet, "NanoDetDetector", Fake)
-    monkeypatch.setattr(detection, "_verified_model_bytes", lambda *args: b"")
+    monkeypatch.setattr("sanvic.detector_lifecycle._recheck_model", lambda *args: None)
     return a, grant, tick
 
 
@@ -301,3 +302,52 @@ def test_stop_serializes_with_publication_in_both_orders(domain):
         a.publish(grant, Y, **dict(bundle, attempt="c" * 64), permitted=lambda: True)
     assert read(a, "SELECT payload FROM local_delivery") == [(b"complete",)]
     assert len(read(a, "SELECT * FROM receipts")) == 3
+
+
+@pytest.mark.parametrize("change", ["truncate", "append", "swap", "remove"])
+def test_model_change_during_forward_degrades_before_receipt(tmp_path, monkeypatch, change):
+    a = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)
+    model = tmp_path / "generated"
+    original = bytes(range(256)) * 2048 + b"\x00"
+    model.write_bytes(original)
+    monkeypatch.setattr(detection, "MODEL_SIZE_BYTES", len(original))
+    monkeypatch.setattr(detection, "MODEL_SHA256", hashlib.sha256(original).hexdigest())
+    monkeypatch.setattr(detection, "YoloXDetector", Fake)
+    grant = a.grant(a.provision(), Y, expires_ns=100)
+
+    def altered(self, frame):
+        if change == "remove":
+            model.unlink()
+        elif change == "truncate":
+            model.write_bytes(original[:-1])
+        elif change == "append":
+            model.write_bytes(original + b"\x00")
+        else:
+            model.write_bytes(original[:-1] + b"\xff")
+        return ()
+
+    with a.load(grant, Y, model) as host:
+        host.infer(None, "0" * 64)
+        monkeypatch.setattr(Fake, "detect", altered)
+        with pytest.raises(ValueError):
+            host.infer(None, "1" * 64)
+    assert a.inspect().reason == "degraded"
+    assert read(a, "SELECT attempt FROM receipts") == [("0" * 64,)]
+
+
+def test_corrupt_delivery_tail_blocks_later_forwards(domain):
+    a, grant, _ = domain
+    bundle = _bundle(a, grant)
+    data = bytes(range(256)) * 4096
+    for i, payload in enumerate((data, data + b"x")):
+        a.publish(grant, Y, **dict(bundle, attempt=f"{i:064x}", payload=payload), permitted=lambda: True)
+    assert a.inspect() == grant
+    with a.load(grant, Y, None) as host:
+        with closing(sqlite3.connect(a.journal, isolation_level=None)) as db:
+            db.execute("UPDATE local_delivery SET payload=? WHERE rowid=2", (data + b"y",))
+        with pytest.raises(PermissionError, match="mismatch"):
+            host.infer(None, "a" * 64)
+    assert len(read(a, "SELECT * FROM receipts")) == 4
+    read(a, "UPDATE local_delivery SET payload='x' WHERE rowid=2")
+    with pytest.raises(PermissionError, match="Invalid local delivery"):
+        a.inspect()

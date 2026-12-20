@@ -1,5 +1,12 @@
 # Historial
 
+## 20/12/2026 — Verificación por bloques en el detector local
+
+- Después de inferir se vuelve a leer el export en bloques de 256 KiB.
+  Con SQLite de Python 3.11+ también se cotejan así las entregas previas.
+  La carga nativa sigue recibiendo los bytes completos verificados.
+  [Comparación con dos exports](docs/R02_WINDOWS.md#coste-de-la-verificación-por-bloques).
+
 ## 20/12/2026 — Entrega local protegida por la autoridad del detector
 
 - `capture_guarded` y `deliver_guarded`: vincular píxeles, PTS y resultados

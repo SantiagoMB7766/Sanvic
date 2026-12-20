@@ -13,6 +13,10 @@ tres de entrega, ninguno tardío. El contraste de 32 combinaciones produjo
 una única alta válida. Reutilizar este ensayo. Antes de cerrar R02, fijar
 la ruta de operación y acreditar el candidato y la autoridad en el host
 representativo; `--report` requiere un checkout limpio.
+La [verificación por bloques](R02_WINDOWS.md#coste-de-la-verificación-por-bloques)
+redujo el pico de asignaciones Python de la relectura de YOLOX-S de
+35,86 MB a 0,26 MB. El pico RSS del proceso apenas varió. Reutilizar la
+comparación AB/BA; las cifras de Mac no dimensionan el Aorus.
 
 **20/12 · [QA11 individual conciliada](C04_QUALITY.md#referencia-conciliada-ref20).**
 Miguel resolvió 89/89 conjuntos. Referencia de 92 cajas sellada y verificada

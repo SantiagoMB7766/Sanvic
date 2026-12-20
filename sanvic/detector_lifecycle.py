@@ -21,12 +21,39 @@ import cv2
 import numpy as np
 
 from . import detection, nanodet
+from .corpus_media import _hash_stream
 from .detection import Detection, DetectionSettings, ObjectDetector
 
 
 _EXPORTS = {detection.MODEL_ID: detection, nanodet.MODEL_ID: nanodet}
 _LIMIT = 4096
 _BUNDLE_LIMIT = 64 * 1024 * 1024
+_VERIFY_CHUNK = 256 * 1024
+
+
+def _recheck_model(path: Path, size: int, expected: str) -> None:
+    """Re-read every byte after inference. Only the native loader needs a full copy."""
+    path = Path(path)
+    if not path.is_file():
+        raise ValueError("Expected an existing local ONNX model file")
+    with path.open("rb", buffering=0) as handle:
+        actual = _hash_stream(handle, size, bytearray(_VERIFY_CHUNK))
+    if actual != (size, expected):
+        raise ValueError("Model size/SHA-256 mismatch; use the documented export")
+
+
+def _stored_digest(db: sqlite3.Connection, rowid: int, size: int) -> str:
+    """Read an existing delivery inside the transaction that checked its size and type."""
+    if not hasattr(db, "blobopen"):  # Python 3.10: retain the original one-BLOB read.
+        raw, = db.execute("SELECT payload FROM local_delivery WHERE rowid=?", (rowid,)).fetchone()
+        return hashlib.sha256(raw).hexdigest()
+    digest = hashlib.sha256()
+    with db.blobopen("local_delivery", "payload", rowid, readonly=True) as blob:
+        if len(blob) != size:
+            raise PermissionError("Invalid local delivery size")
+        for _ in range(0, size, _VERIFY_CHUNK):
+            digest.update(blob.read(_VERIFY_CHUNK))
+    return digest.hexdigest()
 
 
 def _encode(value: object) -> str:
@@ -175,12 +202,14 @@ class Authority:
         # missing deliveries from a receipt, or receipts from the payloads.
         if db.execute("SELECT 1 FROM sqlite_master WHERE name='local_delivery'").fetchone():
             used = 0
-            for key, size in db.execute("SELECT attempt, length(payload) FROM local_delivery"):
-                if key not in bundles or type(size) is not int or not 0 < size <= _BUNDLE_LIMIT - used:
+            for rowid, key, kind, size in db.execute(
+                "SELECT rowid, attempt, typeof(payload), length(payload) FROM local_delivery"
+            ):
+                if (key not in bundles or kind != "blob" or type(size) is not int
+                        or not 0 < size <= _BUNDLE_LIMIT - used):
                     raise PermissionError("Invalid local delivery")
                 used += size
-                raw, = db.execute("SELECT payload FROM local_delivery WHERE attempt=?", (key,)).fetchone()
-                if type(raw) is not bytes or hashlib.sha256(raw).hexdigest() != bundles.pop(key):
+                if _stored_digest(db, rowid, size) != bundles.pop(key):
                     raise PermissionError("Local delivery mismatch")
         if bundles:
             raise PermissionError("Missing local delivery")
@@ -373,7 +402,7 @@ class _GuardedDetector:
                 if elapsed < 0 or (limit is not None and elapsed > limit):
                     raise TimeoutError("Detector exceeded forward budget")
                 export = _EXPORTS[self._candidate.model_id]
-                detection._verified_model_bytes(self._path, export.MODEL_SIZE_BYTES, export.MODEL_SHA256)
+                _recheck_model(self._path, export.MODEL_SIZE_BYTES, export.MODEL_SHA256)
                 if self._resources() is not True:
                     raise PermissionError("Insufficient detector resources")
             except Exception:
