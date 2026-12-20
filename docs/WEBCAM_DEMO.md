@@ -203,3 +203,36 @@ Conciliación: 741 = 119 + 622; 119 = 64 observaciones retenidas + 55 desalojada
 El operador observó tirones al moverse y confusiones puntuales de clases. El bucle CLI síncrono ejecuta inferencia antes de `imshow/waitKey`; 333 ms medios de inferencia y lecturas de hasta 410 ms son candidatos a explicar pausas. No se dispone de tiempos separados de contorno/presentación ni de imágenes/verdad de referencia para asignar la causa exacta o medir precisión/recall. Las cajas retenidas son históricas, no seguimiento continuo. Clases fuera del vocabulario COCO no se corrigen por cambiar el umbral. No ajustar score ni sustituir modelo con esta sesión.
 
 Siguiente comprobación, solo cuando se autorice y haya disponibilidad: repetir el ensayo de duración completa con la misma escena no personal, cámara, versión y pesos; comparar 1 y 2 hilos y, por separado, perfil balanced frente a solo cajas, con orden alternado y repeticiones. Registrar duración alcanzada, terminación, latencia, cadencia, CPU y RSS si se dispone de medición independiente. El experimento 043 ya ofrece evidencia sintética para 2 hilos; no extrapolarla al equipo físico. No cambiar defaults ni activar concurrencia R3. Este retest breve acredita ejecución física y evidencia parcial O03, no estabilidad prolongada, portabilidad de todas las plataformas, evaluación representativa o piloto. 
+
+## Paso visual de una etiqueta
+
+Con la cámara fija en un espacio autorizado, abre PowerShell desde la raíz de
+Sanvic. Para el seguimiento sin detector solo se necesitan Python con NumPy
+y OpenCV de escritorio. Para comprobar también la botella, añade el modelo
+local verificado. Elige un comando.
+
+```powershell
+.\.venv\Scripts\python.exe -m tools.visual_live
+.\.venv\Scripts\python.exe -m tools.visual_live --model .\models\public\yolox_s.onnx
+```
+
+1. Coloca una etiqueta plana con texto contrastado dentro del cuadrado amarillo.
+   Mantén la botella completa a la vista. L cambia el lado de salida.
+2. Pulsa espacio. Cuando veas el contorno verde, mueve la botella con suavidad
+   hasta que toda la etiqueta marcada pase al otro lado de la línea azul.
+3. Lee el sentido y el intervalo desde el inicio del intento. R descarta el
+   intento, espacio inicia otro y Q cierra la ventana. Usa `--camera 1` para
+   la segunda cámara.
+
+La vista se limita a 640 × 480 y cinco minutos. Cada intento admite 600
+lecturas. Una pérdida de seguimiento, recuperación de la plantilla o hueco
+de lectura superior a 80 ms interrumpe el intento. El margen visual es de
+dos píxeles y el intervalo de paso admite hasta dos segundos. Son tiempos de
+lectura del equipo. No se estiman milímetros ni tiempos del sensor.
+
+Con modelo, al completar el paso se comprueba que una única botella contenga
+el recuadro en cada extremo. Se conserva en RAM una copia del primer cuadro
+sin dibujar durante el intento. La inferencia se hace al final, fuera del
+seguimiento. No se graba, exporta ni transmite vídeo. La comprobación de dos
+cuadros no demuestra identidad continua, apoyo o cruce físico. Este modo es
+independiente de Studio y de la demo general de contornos.
