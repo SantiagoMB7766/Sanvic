@@ -169,9 +169,11 @@ class _MeasuredDetector:
     def __init__(self, detector):
         self.detector = detector
         self.timing = _Timing()
+        self.latest = None
 
     def detect(self, frame):
-        return self.timing.measure(lambda: self.detector.detect(frame))
+        self.latest = self.timing.measure(lambda: self.detector.detect(frame))
+        return self.latest
 
 
 def compare_visual_crossing_lab(
@@ -180,6 +182,8 @@ def compare_visual_crossing_lab(
     seed_box: tuple[int, int, int, int], projection: VisualRoiProjection,
     boundary_mm: float, uncertainty_mm: float, max_span_ns: int,
     detector: ObjectDetector, profile: TrackingProfile = TrackingProfile(),
+    observe: Callable[[ObservationRef, np.ndarray | None, tuple[Detection, ...] | None,
+                       VisualSample, VisualSample], None] | None = None,
 ) -> dict:
     """Compare two independent visual states on one authorized BGR stream.
 
@@ -187,6 +191,8 @@ def compare_visual_crossing_lab(
     The same grayscale conversion is shared, but neither arm supplies its
     track to the other. Timings are descriptive, not isolated benchmarks.
     References must be compared separately after this function returns.
+    The optional trusted observer receives provisional rows, never a closure
+    or a publication permit. It must not retain or modify the frame.
     """
     _validate_profile(expected_ns, source_closed, projection)
     if not callable(getattr(detector, 'detect', None)):
@@ -212,8 +218,11 @@ def compare_visual_crossing_lab(
         ):
             gray = None if frame is None else conversion.measure(
                 lambda: cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))
+            measured.latest = None  # None means no call; () is a real empty result.
             rows[0].append(steps[0].measure(lambda: arms[0].observe(index, ref, gray)))
             rows[1].append(steps[1].measure(lambda: arms[1].observe(index, ref, frame, gray=gray)))
+            if observe is not None:
+                observe(ref, frame, measured.latest, rows[0][-1], rows[1][-1])
         closed = source_closed()
         if type(closed) is not bool:
             raise ValueError('Invalid source closure status')

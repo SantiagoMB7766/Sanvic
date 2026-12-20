@@ -190,7 +190,7 @@ def _decoded_frames(path, profile, open_video, status):
     status['closed'] = True
 
 
-def run_archive(directory, profile, detector, open_video):
+def run_archive(directory, profile, detector, open_video, *, observe=None):
     """Caller confirms admission and stability; this is not an access gate."""
     status = {'closed': False}
     result = compare_visual_crossing_lab(
@@ -198,7 +198,7 @@ def run_archive(directory, profile, detector, open_video):
         expected_ns=profile.expected_ns, source_closed=lambda: status['closed'],
         seed_box=profile.seed_box, projection=profile.projection,
         boundary_mm=302.5, uncertainty_mm=0, max_span_ns=2_000_000_000,
-        detector=detector,
+        detector=detector, observe=observe,
     )
     if not status['closed']:
         raise RuntimeError('No complete archive comparison')
