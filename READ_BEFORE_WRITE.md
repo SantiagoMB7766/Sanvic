@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-FLOW20 · ampliación R3 · Santiago · 20/12 #280.** Mismas tres rutas, autorización de Santiago para mejorar webcam y YOLOX-S. Verificación opcional de dos extremos fuera del bucle de vídeo, una sola tarea sin cola de imágenes, invalidar resultados antiguos y cerrar trabajador al salir. Contrastar con detector bloqueado y reinicio, pruebas sin medios privados. Sin cambios de productor ni datos.
+
 - **RES-S-FLOW20 · Santiago · activa R2 · 20/12 15:55 UTC #280.** Base 1d31758d, feat/santi-flow20. Solo tools/visual_live.py, tests/test_visual_live.py, docs/WEBCAM_DEMO.md. Vista espejo conmutada y seguimiento continuo tras el paso, validar ida/vuelta y pérdidas sin unir segmentos, comprobar YOLOX-S local. Sin tocar rutas de Miguel, Studio, productor, permisos, criterios ni TEST/V4/M2. Control en PR.
 
 - **RES-M-INDIV20 · activa · Miguel · #280 · R3 · 20/12.** Aplicar #434 a un visor local separado para QA11 individual y validar exportaciones. Base 1d31758d, rama feat/280-miguel-qa11-individual, tools/c04_individual.py y .html, tests/test_c04_individual.py, docs/C04_QUALITY.md, README.md, CHANGELOG.md. Solo datos fabricados en pruebas. Sin emitir lote real, alterar sellos, vía ciega, TEST/V4/M2 ni registro.
