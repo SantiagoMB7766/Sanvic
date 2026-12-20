@@ -7,7 +7,7 @@ T02 · [Cotejo bilateral #387](SANTIAGO.md#contraste-independiente-de-a101-y-a17
 Corte del 20/12/2026. [CONTINUAR.md](CONTINUAR.md) contiene el estado operativo
 completo y la siguiente acción por frente. Las reservas actuales están en
 [coordination/ai](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
-El [registro santiago-mvp-v1](SANTIAGO_PROGRESS.json) acredita 10/25 (40 %).
+El [registro santiago-mvp-v1](SANTIAGO_PROGRESS.json) acredita 11/25 (44 %).
 
 ## Orden de cierre actual
 
@@ -18,11 +18,11 @@ El [registro santiago-mvp-v1](SANTIAGO_PROGRESS.json) acredita 10/25 (40 %).
 | Temporal / V4 | #365–#367 integradas; 614 PTS y 43 brackets condicionados, sin cruce físico acreditado. Candidato histórico y traza conservados | T02 integrado con entradas externas. T03 y T04 pendientes. #387 exige abstención sin evidencia física. #412 y #416 integradas, custodia efectiva pendiente. |
 | Calidad de objetos | Evaluadores y comparadores disponibles | M01–M03 con corpus final, negativos, condiciones difíciles e incertidumbre agrupada |
 | Integración | [I01: observaciones reales verificadas](SANTIAGO.md#i01-integrado-el-20122026), revisión y persistencia de replays generados | I02 con productor físico y referencias independientes |
-| Recursos | Optimizaciones aisladas y mediciones históricas identificadas | O01–O03 en mismo medio/host, coste integral y estabilidad del motor |
-| Liberación | Laboratorios de retirada y regresiones disponibles | R01–R02 con model cards y matriz de candidato/autoridad/host finales |
+| Recursos | Optimizaciones aisladas y mediciones históricas identificadas | [O01 en Mac CPU](CONTINUAR.md#coste-integral-en-mac), después comparación y estabilidad del motor |
+| Liberación | [R02 integrado para archivo local](R02_WINDOWS.md#cierre-en-mac-cpu) | R01 con fichas de modelos, datos y evaluaciones finales |
 | Piloto | Sin aceptación operativa acreditada | I03 y condiciones de #56 expresamente autorizadas; producción y comercialización después |
 
-Los 15 criterios pendientes aparecen individualmente en
+Los 14 criterios pendientes aparecen individualmente en
 [CONTINUAR.md](CONTINUAR.md#criterios-completos). Los avances no permiten saltar
 la dependencia siguiente ni abrir TEST. No repetir las tres grabaciones,
 preparación r2, transferencias ni validaciones acreditadas por rutina.

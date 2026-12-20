@@ -1,5 +1,14 @@
 # Santiago · alcance y estado
 
+## R02 integrado el 20/12/2026
+
+[Dictamen técnico de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894274173)
+bajo DEC-M-UNICA20 r1. [Matriz v3 y archivo local](R02_WINDOWS.md#cierre-en-mac-cpu)
+en el Mac CPU designado. YOLOX-S retirado, primera entrega pendiente
+bloqueada incluso tras reabrir, integridad de la anterior y recuperación con
+NanoDet FP32. Cero publicaciones indebidas. El alcance termina en el commit
+del custodio SQLite. La validación de calidad y el piloto siguen separados.
+
 ## I01 integrado el 20/12/2026
 
 [Dictamen de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7893001148)
@@ -442,8 +451,8 @@ Corte documental del 17/12/2026 sobre main `78aa6b96482a2c29be817dbaa5f2a3085102
 La entrada de trabajo es [CONTINUAR.md](CONTINUAR.md); las reservas y decisiones
 actuales se consultan en [coordination/ai](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
 El registro [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json) conserva
-`santiago-mvp-v1`: F01–F05, C01–C02, T01–T02 e I01 integrados, 10/25 (40 %),
-15 criterios pendientes. TEST cerrado.
+`santiago-mvp-v1`: F01–F05, C01–C02, T01–T02, I01 y R02 integrados, 11/25 (44 %),
+14 criterios pendientes. TEST cerrado.
 
 El [diagnóstico de inclinación](OFFLINE_BASAL_ARC.md#nueva-medición-y-evaluador-de-inclinación-1712)
 reutiliza las marcas DEV: cuerpo ~16,5° a altura nominal 1000 mm,

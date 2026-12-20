@@ -47,7 +47,7 @@ ROUTES = {
                  "tools/support_temporal.py sanvic/offline_crossing_uncertainty.py", (304, 323)),
     "T04": Route("validación científica", "Santiago: predeclarar y medir abstención con soporte real",
                  "sanvic/offline_action_comparison.py tools/support_temporal.py", (304,)),
-    "O01": Route("hardware", "Ambos: fijar host y datos representativos; medir etapas y proceso",
+    "O01": Route("medición", "Justificar la carga representativa y medir el flujo completo en Mac CPU",
                  "tools/physical_host_preflight.py tools/support_cost.py"),
     "O02": Route("validación científica", "Santiago: predeclarar pérdida admisible por perfil antes del par",
                  "tools/support_temporal.py tools/support_cost.py"),
@@ -62,9 +62,9 @@ ROUTES = {
                  "tools/support_temporal.py"),
     "R01": Route("datos", "Custodios: asociar fichas y evaluaciones finales a sellos verificados",
                  "tools/support_provenance.py"),
-    "R02": Route("integración", "Ambos: cotejar retirada en curso y restauración en candidato final",
-                 "tools/support_retirement.py sanvic/detector_lifecycle.py tools/r02_matrix.py",
-                 (321, 412, 416, 445)),
+    "R02": Route("", "Preservar la retirada y la barrera de publicación del custodio local",
+                 "sanvic/detector_lifecycle.py tools/r02_matrix.py tools/visual_delivery.py tests/test_visual_delivery.py",
+                 (412, 416, 445, 448, 449, 450)),
 }
 
 
