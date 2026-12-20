@@ -1,0 +1,66 @@
+name: O03 CPU
+on:
+  workflow_dispatch:
+    inputs:
+      experiment:
+        description: Generated inputs only; sustained runs on both hosts
+        type: choice
+        options: [probe, archive, sustained]
+        required: true
+permissions:
+  contents: read
+jobs:
+  generated:
+    if: github.repository == 'SantiagoMB7766/Sanvic' && github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 48
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      EXPERIMENT: ${{ inputs.experiment }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Explicit public export and locked wheels
+        run: |
+          python -m venv .venv
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            source .venv/Scripts/activate
+          else
+            source .venv/bin/activate
+          fi
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock -r tools/o03_requirements.txt
+          python -m pip check
+          python -m pip freeze --all > "$RUNNER_TEMP/installed.txt"
+          python -m pip_audit --strict --no-deps --progress-spinner off -r "$RUNNER_TEMP/installed.txt"
+          python -c "import platform,os; assert platform.machine().lower() in ('x86_64','amd64') and os.environ['RUNNER_ARCH']=='X64'"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 2 --max-time 120 --max-filesize 35858002 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox/object_detection_yolox_2022nov.onnx' -o "$RUNNER_TEMP/yolo.onnx"
+          if [[ "$EXPERIMENT" == probe ]]; then
+            python -m tools.o03_probe "$RUNNER_TEMP/yolo.onnx" "$RUNNER_TEMP/o03"
+          elif [[ "$EXPERIMENT" == sustained ]]; then
+            python -c "import subprocess,sys; subprocess.run([sys.executable,'-m','tools.o03_archive',*sys.argv[1:],'--sustained'],timeout=2430,check=True)" "$RUNNER_TEMP/yolo.onnx" "$RUNNER_TEMP/o03"
+          else
+            python -m tools.o03_archive "$RUNNER_TEMP/yolo.onnx" "$RUNNER_TEMP/o03"
+          fi
+          if [[ "$EXPERIMENT" != probe ]]; then
+            python -c "from pathlib import Path; import os; from tools.o03_audit import audit; print(audit(Path(os.environ['RUNNER_TEMP'])/'o03', os.environ['GITHUB_SHA'], sustained=os.environ['EXPERIMENT']=='sustained')[0])"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: o03-${{ runner.os }}
+          path: ${{ runner.temp }}/o03/
+          if-no-files-found: error
+          retention-days: 2

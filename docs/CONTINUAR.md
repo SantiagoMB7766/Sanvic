@@ -18,12 +18,11 @@ sin atribuir la variación global a una etapa pequeña.
 **O03 pendiente.** [Archivo sostenido en el M3](DETECTOR_SOAK.md#archivo-sostenido-en-el-m3):
 1888,425 s dentro del flujo, 39 entregas y 7982 inferencias exactas.
 En el [contraste Mac, Linux y Windows](DETECTOR_SOAK.md#contraste-en-mac-cpu-del-2012)
-coinciden los recuentos, pero no los hashes de salida de YOLOX-S. Para
-localizar la diferencia usar [un ciclo nativo](DETECTOR_SOAK.md#diferencia-entre-plataformas)
-con las tres entradas generadas; no repetir los 60 bloques. Validar el
-flujo completo del candidato en otra plataforma objetivo con su lector
-y persistencia nativos. No trasladar permisos de los archivos ni
-elegir tolerancias a partir de las diferencias ya vistas.
+coinciden los recuentos, pero no los hashes de salida de YOLOX-S. Ya se
+localizó la diferencia en el [forward nativo](O03.md). Usar `tools.o03_audit`
+para contrastar las entregas y la deriva de los dos destinos x64 contra
+el control común Mac. Conservar los [límites previos](decisions/O03_PORTABLE.md).
+No repetir las rondas M3 ni los 60 bloques de adaptador.
 
 ## Evidencia de ciclo
 
