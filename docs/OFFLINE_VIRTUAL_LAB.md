@@ -222,3 +222,119 @@ profundidad; ejemplo (102,40,104,90), profundidad máxima 2339/330 →
 9920/1419 m, estrictamente menor que 7. No seleccionar un perfil por resultado.
 Pruebas de repositorio preparadas, CI pendiente; no suite local integral,
 ni evidencia física nueva. T02 pendiente; no TEST/V4/M2.
+
+## Paso de la base desde vídeo
+
+Desde la raíz, con las dependencias del proyecto y OpenCV con FFmpeg y FFV1:
+
+    python -m tools.virtual_passage
+    python -m pytest -q tests/test_virtual_passage.py
+
+La primera orden genera y decodifica vídeos FFV1 temporales sin descargar datos.
+Imprime JSON y elimina los vídeos al salir. No admite rutas externas. La
+agenda en ns procede del generador. Con FFV1 se comprueba cada BGR contra su huella
+y se exige EOF incluso si el analizador ya se abstuvo. Una alteración de
+transporte invalida el ensayo. La huella de las decisiones se calcula antes
+de asociarlas con las referencias y sirve para comparar ejecuciones locales.
+No es un sello independiente.
+
+### Qué recibe el analizador
+
+Una secuencia de un segundo, cámara virtual fija, una caja vertical alineada,
+dimensiones de diseño externas, profundidad constante, identidad persistente
+y velocidad horizontal máxima común de 4 m/s. La orientación admisible se
+declara desde el diseño del escenario. No se estima de los píxeles. La
+máscara de color exige un componente y la línea de referencia debe coincidir
+con su proyección fija. Estos controles detectan algunos fallos, pero no
+prueban identidad, integridad de la silueta ni estabilidad subpíxel.
+
+Cada caja de imagen se convierte con upright_box_support en intervalos
+del centro basal. Se trasladan al eje de la frontera y se redondean hacia
+fuera a µm. material_support comprueba primero la secuencia completa.
+Solo la ausencia de contacto posible permite no_contact. Un cambio entre
+lados estrictos requiere que toda la región pase por el tramo finito.
+Se evalúan intervalos de interiores disjuntos entre lados confirmados
+para conservar los regresos. Cada salida indica sentido y extremos
+exteriores en ns. No determina un instante único ni descarta más pasos
+entre observaciones. Un fallo de cobertura descarta toda la decisión.
+El recorrido temporal es lineal en cuadros, con memoria lineal de bandas
+y huellas. No conserva el vídeo completo en RAM.
+
+### Resultados del 20 de diciembre
+
+Se añade el regreso lineal a la batería previa. Se agrupa con la traslación,
+sin contarlo como grupo independiente. Comparación de secuencias de sentidos
+en orden dentro de cada clip. La única referencia de dos pasos es (+1,−1).
+Una abstención en un positivo cuenta todos sus pasos como omitidos.
+
+| Grupo | Clips | Con decisión | Pasos previstos | Detectados | Omitidos |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| scale_pair | 3 | 3 | 2 | 2 | 0 |
+| time_pair | 4 | 2 | 4 | 2 | 2 |
+| occlusion | 1 | 0 | 1 | 0 | 1 |
+| tilt, yaw, camera y partial | 4 | 0 | 0 | 0 | 0 |
+| Total | 12 | 5 | 7 | 4 | 3 |
+
+114 cuadros. Ningún paso extra ni decisión incorrecta entre los cinco
+clips decididos. Los dos negativos decididos son reposo a 10 FPS y
+traslación a escala reducida fuera del tramo. La versión a escala tiene
+los mismos píxeles que la positiva y dimensiones distintas. El ensayo
+distingue ambas solo con esa información externa. Los intervalos de los
+cuatro pasos incluyen el recorrido basal completo según las ecuaciones
+independientes de las pruebas. Cobertura por clip 5/12, distinta de la
+cobertura temporal exigida en T01. No hay estimación de rendimiento real.
+
+[Contraste adicional predeclarado](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7884951136).
+Para reproducir en memoria, combinar 10 y 25 FPS, profundidades 6, 7,
+7,5, 8, 8,5, 9 y 10 m y velocidades −1,4, −1, −0,6, 0, 0,6, 1 y 1,4 m/s.
+Usar racionales exactos, dimensiones (1/5, 2, 1/5) m, x inicial 1−v/2
+para movimiento y 3/5 en reposo. Pasar observations en i/FPS desde
+i=0 hasta FPS a decide con ambas condiciones externas verdaderas.
+36 pasos en sentido correcto con intervalos que contienen 1/2 ± 0,1/|v|
+segundos, 38 negativos correctos y 24 abstenciones ante solapamiento
+parcial en profundidad. Son 49 configuraciones con dos cadencias, no
+98 sesiones independientes. Mediana de CPU de proceso de 10,71 ms por
+clip en una pasada de 98 clips precargados individualmente, excluidos
+generación y códec, Linux Python 3.12.16 AMD EPYC 9V45. No es una prueba
+de latencia en el dispositivo ni un criterio de aceptación.
+
+### Vídeo con pérdidas
+
+    python -m tools.virtual_passage --codec MJPG
+    python -m tools.virtual_passage --codec mp4v
+    python -m tools.virtual_passage --codec VP80
+
+Solo para los escenarios anteriores. Requiere el codificador correspondiente
+en FFmpeg de OpenCV. Si falta, el comando falla sin sustituir el códec.
+FFV1 sigue siendo el predeterminado y exige igualdad BGR. Con pérdidas se
+comprueba lectura y EOF, pero la igualdad de píxeles y máscaras se informa
+aparte. Ninguna máscara original pasa al analizador.
+
+En el primer contraste, buscar colores exactos produjo ocho abstenciones por
+registro en ocho clips MJPG/mp4v. [Regla fijada antes de probar VP8](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7885001443).
+La cámara virtual proyecta la caja vertical en y≤90 y la frontera en y>90.
+La variante aplica COLOR_BGR2GRAY y separa cada zona del fondo negro en el
+punto medio de su luminancia nominal. Para la caja Y>64 y para la línea Y>50.
+Solo funciona bajo ese diseño de escena. No demuestra continuidad o identidad
+en imágenes reales ni detecta por sí sola el incumplimiento del diseño.
+
+Linux con OpenCV 4.14.0 y FFmpeg. Conteos por cuadro respecto al original
+antes del códec. La última columna compara decisiones, motivos e intervalos
+por clip respecto a FFV1.
+
+| Códec | BGR idéntico | Línea idéntica | Objeto idéntico | Salidas idénticas |
+| --- | ---: | ---: | ---: | ---: |
+| FFV1 | 114 | 114 | 114 | 12/12 |
+| MJPG | 0 | 106 | 106 | 12/12 |
+| mp4v | 0 | 106 | 106 | 12/12 |
+| VP80 | 0 | 106 | 106 | 12/12 |
+
+Las ocho discrepancias de máscaras de cada variante corresponden a inclinación,
+ya excluida por diseño antes de interpretar el vídeo. Se conservan las tres
+omisiones de la referencia. Huella de las predicciones en los cuatro casos
+`6f572804900ac0882df7ce81d9404bffa197ce75f650b187d7c7dd914360c126`.
+Tiempos de pared de una ejecución instrumentada de los 12 clips por variante
+en el mismo equipo, 111 ms MJPG, 90 ms mp4v y 116 ms VP80. Incluyen generación
+y archivos temporales. No comparar velocidades entre códecs con una sola pasada.
+El codificador VP8 emitió un aviso de etiqueta WebM, con lectura completa
+verificada. No se presupone que otras compilaciones incluyan estos códecs.

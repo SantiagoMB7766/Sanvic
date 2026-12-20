@@ -1,5 +1,7 @@
 # Continuar Sanvic
 
+**20/12 · Proveedor visual temporal y transporte.** #426 integrada en ab2e0912, 16/28 pasos virtuales, 12 omisiones y cero extras; CI 12/12 y postmerge 7/7. [Relevo](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7886024230). Nuevo [laboratorio de máscaras por códec](OFFLINE_VIRTUAL_CODEC.md) con registro local y asociación temporal optativa. Sin cota física de extremos, sin cierre T02 ni cambio de criterios. Mantener #387 y R3, 8/25, TEST/V4/M2 intactos.
+
 **19/12 · CUDA 30 min Aorus cotejado.** [Resultado](DETECTOR_SOAK.md#resultado-cuda-prolongado-aorus-1912), 45000/45000, 180/180 hashes, p95 27,9896 ms, 1505 tardíos, cero pérdidas, 44999 enlaces. Original privado verificado, auditor offline preparado. #417 integrada 49e1c346, 8/8 y 4/4 postmerge, 4457/41 omitidas. No repetir. O03 aún requiere validación integral/portabilidad/física; #416/#412 R3, #387 y C04 pendientes. 8/25, TEST/V4/M2 intactos.
 
 **19/12 · O03, campaña CUDA prolongada optativa.** [Preparación](DETECTOR_SOAK.md#campaña-cuda-prolongada-optativa-1912): hasta 1800 s, mismo estado y reloj, métricas compactas, huellas por bloque y RSS. No ejecutar automáticamente ni repetir el original de 120 s; fijar condiciones y presupuesto, medir solo cuando aporte evidencia nueva. #416 y #412 R3 pendientes, #387 físico separado, 8/25, TEST/V4/M2 intactos.
