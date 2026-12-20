@@ -54,7 +54,7 @@ El [contraste independiente de T02](docs/SANTIAGO.md#contraste-independiente-de-
 | Frente | Acreditado | Próxima puerta |
 | --- | --- | --- |
 | Núcleo y evaluación | Detectores verificados, lectores acotados, evaluación espacial/temporal e informes con omisiones | Calidad y coste representativos; sin cambiar defaults por dibujos |
-| Corpus Y16 | MAN37 r2 vincula 38 respuestas y 323 cajas a sus imágenes. [QA11 individual recibida y contrastada](docs/C04_QUALITY.md#recepción-individual-del-20122026), 11/11 hojas | Resolver discrepancias y justificar la representatividad por grupos y condiciones antes de congelar referencias |
+| Corpus Y16 | MAN37 r2 vincula 38 respuestas y 323 cajas a sus imágenes. [QA11 individual recibida y contrastada](docs/C04_QUALITY.md#recepción-individual-del-20122026), 11/11 hojas. [Cotejo poscierre sintético](docs/C04_POSTSEAL.md) separado | Resolver discrepancias y justificar la representatividad por grupos y condiciones antes de congelar referencias |
 | V4 histórico / T02 | Original y derivado recuperados; cabeza, fuentes y correspondencia temporal de la traza cotejables | Diseño histórico #348 integrado; composición #416 integrada. Faltan custodia efectiva, plan adoptado y concesión exacta; cruce T01 por separado |
 | Studio | [Cotejo #340](docs/STUDIO_ONE.md) independiente 1/1: cuadro 75 contra AVI y misma revisión tras reinicio y reentrega | DEV #343 separado: acreditar salida autorizada del productor vinculada al clip |
 | Aorus Windows | Preflight, transporte NTFS y replay generado acreditados en sus expedientes | Proveedor físico, escena acordada y medición integral; reutilizar pruebas anteriores |
