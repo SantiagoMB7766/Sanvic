@@ -1,5 +1,40 @@
 # Santiago · alcance y estado
 
+## Bandas métricas con altura incierta
+
+[metric_bands](../sanvic/offline_metric_bands.py) devuelve dos intervalos
+cerrados en µm para una misma referencia. Usar cada uno como `bounds_um`
+de un `MotionSample` con el mismo índice y PTS en ambos ejes. La homografía
+lleva píxeles sin distorsión al plano de la frontera en coordenadas normal
+y tangencial. Acotar de forma externa el dominio, las nueve incertidumbres
+absolutas en una escala común y el error de localización, incluida la
+distorsión residual. La caja de píxel debe quedar dentro del dominio.
+
+En cada esquina, para x,y no negativos, sumar y restar los errores de fila
+da sus extremos exactos. El signo del numerador determina qué extremo del
+denominador usar. Si este último puede anularse o ser negativo en la caja,
+se rechaza la consulta. Fijados los coeficientes, el cociente en cualquier
+punto es una media de los cocientes de las esquinas con pesos proporcionales
+a sus denominadores y sus pesos baricéntricos. Bastan cuatro esquinas por
+observación. No se combinan extremos de píxeles distintos en un cociente.
+
+Para el corte del rayo con el suelo G, pie de cámara C, altura de cámara H
+y altura de referencia z, la posición horizontal es G + (z/H)(C−G).
+Con 0 ≤ z < H, usar los extremos de z/H y redondear hacia fuera solo al
+final. El cálculo racional es exacto para los números de entrada. Las
+cajas independientes pueden incluir combinaciones físicamente imposibles.
+
+[Prueba reproducible](../tests/test_offline_metric_bands.py) con
+`python -m pytest -q tests/test_offline_metric_bands.py`. En el ejemplo
+generado, la referencia pasa de −2 a +2 µm con radio 1 µm. Una frontera
+[−1,1] permite contacto en los extremos y exige abstención. Con [−2,2]
+y altura cero se certifica el sentido. Permitir alturas de 0 a 5 µm para
+una cámara a 10–12 µm elimina esa certeza. Son magnitudes de prueba.
+
+La cámara y la frontera deben compartir un marco fijo. Una marca elevada
+no acredita apoyo, identidad continua ni extensión material entre muestras.
+Sin cotas externas, mantener la abstención. #387 y T02 siguen vigentes.
+
 ## T02 · Núcleo temporal compartido de punto y región
 
 `finite_segment_support` y `material_support` reutilizan el mismo cálculo

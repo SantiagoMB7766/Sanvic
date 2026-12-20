@@ -218,6 +218,8 @@ Leer [CONTINUAR.md](docs/CONTINUAR.md), el
 [reparto vigente](docs/TEAM.md) deja el entrenamiento experimental en Miguel;
 Santiago conserva geometría, continuidad, incertidumbre y evaluación.
 
+El laboratorio T02 calcula [bandas métricas con altura incierta](docs/SANTIAGO.md#bandas-métricas-con-altura-incierta) bajo calibración externa. Sigue pendiente acreditar las cotas físicas en DEV.
+
 ## Siguiente paso y autoinstrucciones de continuidad
 
 Consultar ambas memorias desde un mismo SHA remoto y comprobar las reservas.

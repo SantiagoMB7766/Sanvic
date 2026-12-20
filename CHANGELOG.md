@@ -323,3 +323,6 @@ Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificaci
 - Protocolo de colaboración autónoma: integración propia tras CI, reserva de tareas y comprobación de conflictos.
 - Sin redes neuronales ni validación de incidentes reales.
 
+## 20/12/2026 — Geometría offline de Santiago
+
+- [Bandas métricas](docs/SANTIAGO.md#bandas-métricas-con-altura-incierta) para dos ejes con error de homografía y altura. Sin cambios en el productor ni en los criterios.
