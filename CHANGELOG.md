@@ -1,5 +1,9 @@
 # Historial
 
+## 20/12/2026 — Ejecución local de la comparación visual
+
+- Lanzador optativo sobre expediente Bottle DEV existente, identidad de bytes, agenda nativa y cierre de PyAV, modelos locales existentes y métricas pareadas. [Uso y límites](docs/OFFLINE_VISUAL_CROSSING_STREAM.md). Sin nuevos permisos, equivalencia histórica ni certificación física.
+
 ## 20/12/2026 — Comparación pareada del flujo visual
 
 - Dos estados de seguimiento independientes sobre una pasada BGR, informes temporales, cobertura y costes por brazo; mismas validaciones y consumidor, sin retener imágenes históricas. [Uso y límites](docs/OFFLINE_VISUAL_CROSSING_STREAM.md). Sin nuevos datos ni criterios.

@@ -175,3 +175,54 @@ Las pruebas comprueban paridad exacta con las ejecuciones separadas, pérdida
 selectiva sin alterar el otro brazo, falta de semilla neuronal, EOF falso,
 PTS incorrecto y caja inválida. Usan dobles, no inferencia neuronal ni
 medios privados. No cambia el modo original, T01/T02, TEST/V4/M2 o permisos.
+
+## Ejecutable local sobre el expediente existente (20/12)
+
+`python -m tools.visual_crossing_execute` conecta el comparador con los
+originales ya custodiados y los adaptadores YOLOX-S/NanoDet existentes. No
+concede admisión ni acceso: ejecutar únicamente tras confirmar la finalidad
+DEV y los permisos efectivos del archivo y del modelo. Requiere PyAV local
+opcional, instalado previamente en el entorno autorizado; no cambia el lock
+ni descarga dependencias, pesos o archivos. El directorio indicado debe
+contener el MOV seleccionado y estos tres archivos existentes:
+
+- `T02_RECEPCION_20261216.json`
+- `T02_TRACKING_COMPARISON_20261216.json`
+- `T02_MULTIPOINT_GEOMETRY_RESULT_20261217.json`
+
+Solo se extraen la identidad de bytes, agenda, forma, rotación, semilla y
+familia nominal de cámara ya fijadas. Los resultados históricos y las
+referencias no se entregan al predictor. El lector comprueba tamaño/SHA-256
+sobre el descriptor local abierto y controla su identidad/estado antes y
+después de decodificar. Esto presupone un archivo estable en custodia, no
+constituye un mecanismo de autorización ni una protección ante un adversario
+que escriba concurrentemente. El perfil exige los ticks nativos y la base
+1/600 completos, el redondeo racional a ns, una única pista de vídeo,
+dimensiones nativas, orientación horaria declarada y dos escalas. Rechaza
+truncamiento, cuadros extra o PTS discrepantes; solo emite un informe tras
+exhaustión correcta y cierre del decodificador y archivo.
+
+Ejemplo desde la raíz de un checkout verificado, con PyAV ya disponible:
+
+```powershell
+.\.venv\Scripts\python.exe -m tools.visual_crossing_execute --directory "C:\ruta\privada\T02" --clip A --detector yolox-s --model models/public/yolox_s.onnx --report "C:\ruta\privada\T02\hybrid-A-yolox.json"
+```
+
+Usar un nombre de informe nuevo; cambiar `--clip B` o `--clip C` únicamente
+si procede el contraste adicional. Para NanoDet usar `--detector nanodet`
+y su export local verificado. El informe queda local: incluye SHA del vídeo
+y de los tres metadatos, revisión Git, entorno/decoder, modelo, conteos y
+métricas pareadas, memoria antes/después de carga y tras ejecución. No
+retiene ni exporta fotogramas, detecciones por cuadro o referencias.
+Comparar resultados con referencias por separado tras fijar el informe.
+
+**Límite importante:** PyAV convierte BGR en rejilla codificada y OpenCV
+rota/reescala; FFmpeg histórico escalaba antes de convertir BGR. No se
+presume igualdad de píxeles ni equivalencia con resultados históricos. Los
+dos brazos de este ejecutable reciben los mismos nuevos píxeles; no se
+adopta una modificación de baseline ni se certifica física. El cierre es
+exhaustión de PyAV con agenda completa, no una prueba independiente del
+decodificador. El perfil debe cotejarse en custodia y la ejecución real
+queda pendiente hasta disponer de modelo y entorno admisibles. Las pruebas
+con dobles cubren agenda nativa, orientación, hash, fallo de cierre y enlace
+con el comparador. No son una ejecución de PyAV o de ONNX reales.

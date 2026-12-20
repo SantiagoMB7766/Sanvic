@@ -1,5 +1,7 @@
 # Continuar Sanvic
 
+**20/12 · Ejecutable del comparador visual.** `python -m tools.visual_crossing_execute` reutiliza los tres JSON privados del perfil y el MOV seleccionado, con modelo local verificado y PyAV opcional. [Uso](OFFLINE_VISUAL_CROSSING_STREAM.md). Comparación real pendiente de modelo/entorno y admisión efectiva; no asumir equivalencia BGR histórica. TEST/V4/M2 intactos.
+
 **20/12 · Comparador visual pareado.** `compare_visual_crossing_lab` usa una decodificación BGR, dos trackers independientes y el mismo consumidor; mide cobertura, desacuerdo, llamadas y costes. [Uso](OFFLINE_VISUAL_CROSSING_STREAM.md). Comparación real pendiente con export autorizado e input DEV admisible; sin nuevo criterio ni certificación física. Mantener #387, TEST/V4/M2.
 
 **20/12 · Flujo visual híbrido.** [Composición optativa](OFFLINE_VISUAL_CROSSING_STREAM.md) BGR + detector local + BottleTracker + decisión visual por clip; se mantiene el modo gris. Pruebas con detecciones fabricadas, sin calidad neuronal medida ni acreditación física. Próximo: validar la composición con export autorizado y entrada DEV admitida, medir coste integral y comparar sin referencias como entrada. #387 y R3 pendientes, TEST/V4/M2 intactos.
