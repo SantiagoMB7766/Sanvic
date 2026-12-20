@@ -18,6 +18,15 @@ llamada con entradas mínimas, nunca evidencia de eficacia.
 
 ## I01/I02: qué se conserva
 
+El [perfil real de observaciones](decisions/VISUAL_DELIVERY.md) dispone
+de un [contraste completo](OFFLINE_VISUAL_CROSSING_STREAM.md#entrega-real-de-observaciones)
+de productor, consumidor y export en #446. Los 614 recibos y los cinco
+tramos pertenecen a una sesión DEV, sin referencias como entradas. Para
+verificar compatibilidad sin medios: `python -m pytest -q tests/test_visual_delivery.py`.
+El contrato de acciones de la tabla siguiente es otra vía. No proyectar una
+observación visual a una acción ni usar el control de formato para inferir
+eficacia o aceptación de extremo a extremo.
+
 | Frontera | Conservado / cotejo | Límite |
 |---|---|---|
 | Admisión → lector | `OriginalTimeline`, `SegmentMap`, orientación r2, índice original y PTS enteros; `check_dev_clock` coteja propiedad, reloj, mapa, exposición y acciones | La autorización, la matriz de orientación y los bytes se verifican en custodia. Ni FPS ni ns reconstruyen ticks nativos. |
@@ -29,11 +38,11 @@ llamada con entradas mínimas, nunca evidencia de eficacia.
 | Exportación | JSONL de objetos conserva claves, cajas y scores; `support_objects` exige además recibos nativos | El DTO de acciones no lleva job/intento, sesión/fuente originales, resolución, caja, seguimiento, incertidumbre ni evidencia de omisiones. Los resúmenes no son export íntegro. |
 
 No usar `synthetic-mvp/v1` (#53/#66, ADR 0033–34) para etiquetar reales.
-No hay aquí una traza neuronal real previamente autorizada con todos los
-testigos. No reconstruir `result`/`eof` desde el resumen. En #285 el adaptador
+En la vía de acciones no hay una traza neuronal real previamente autorizada
+con todos los testigos. No reconstruir `result`/`eof` desde el resumen. En #285 el adaptador
 generado omite calentamiento y reduce los scores antes de `deliver`; conservar
 las filas nativas separadas. [r1](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7660303035)
-se limita a acciones experimentales; la admisibilidad para I01 sigue pendiente.
+se limita a acciones experimentales y no interviene en la entrega de #446.
 
 ## Secuencia de custodia y reproducibilidad
 

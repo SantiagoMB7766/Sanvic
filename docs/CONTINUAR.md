@@ -1,6 +1,11 @@
 # Continuar Sanvic
 
-**20/12 · 9 de 25 criterios integrados (36 %).** T02 cerrado por DEC-M-T02-CLOSURE20 r1. [Dictamen de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7888272483) y [confirmación de Santiago](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7888664245). [Alcance](SANTIAGO.md#t02-integrado-el-20122026). Se mantienen 64 puntos pendientes. Priorizar el proveedor real, la validación independiente T03 y la evaluación predeclarada T04. #412 y #416 integran herramientas aisladas. DEC-S-DEV-CUSTODIAN20 r1 autoriza el diseño, sin permisos efectivos. TEST cerrado, V4 congelado, M2 inactivo.
+**20/12 · 10 de 25 criterios integrados (40 %).** [I01](SANTIAGO.md#i01-integrado-el-20122026)
+cerrado tras #446. [T02](SANTIAGO.md#t02-integrado-el-20122026) conserva
+su alcance de componente temporal. Quedan 60 puntos. Priorizar proveedor
+físico, validación independiente T03, evaluación predeclarada T04 y retirada
+R02 en destino. DEC-S-DEV-CUSTODIAN20 r1 autoriza el diseño histórico, sin
+permisos efectivos. TEST cerrado, V4 congelado y M2 inactivo.
 
 **20/12 · [Matriz de relevo CPU](R02_WINDOWS.md#matriz-de-relevo-cpu)**.
 macOS arm64, dos ONNX reales, generaciones 0–12, 6 recibos esperados y
@@ -366,7 +371,7 @@ condiciones de [T01](SANTIAGO.md#acuerdo-t01--dec-m-event-acceptance-r1-9-de-dic
 | O01 | Referencia de coste sobre datos/hardware representativos | Pendiente | Medición integral representativa en Aorus Windows, incluido proveedor y cierre. |
 | O02 | Optimización neuronal comparada sin pérdida inaceptable de calidad | Pendiente | Comparación reproducible en igual entrada/host; calidad y coste antes/después. |
 | O03 | Estabilidad prolongada y portabilidad del motor IA validadas | Pendiente | Estabilidad y portabilidad del motor completo; pruebas nativas donde corresponda. |
-| I01 | Salidas IA y ejemplos conformes al contrato compartido aprobado | Pendiente | Vincular salida real admisible, contrato, entrega y revisión de la misma versión. |
+| I01 | Salidas IA y ejemplos conformes al contrato compartido aprobado | Integrado | [#446: entrega visual real](OFFLINE_VISUAL_CROSSING_STREAM.md#entrega-real-de-observaciones) y contraste íntegro; preservar ejemplos y abstenciones. |
 | I02 | Contribución IA a integración extremo a extremo comprobada | Pendiente | Recorrido físico completo con evidencia independiente; replay generado no lo sustituye. |
 | I03 | Aceptación de IA en piloto autorizado y límites documentados | Pendiente | Piloto expresamente autorizado con límites de uso y aceptación documentados. |
 | R01 | Model cards y trazabilidad de modelos/datos/evaluaciones finales | Pendiente | Model cards finales ligadas a datos, versión, evaluación y límites. |
