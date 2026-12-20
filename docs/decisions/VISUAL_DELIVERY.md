@@ -1,0 +1,62 @@
+# DEC-M-VISUAL-DELIVERY20 r1 · observaciones de una fuente real
+
+Aceptación de Miguel por el mandato de DEC-M-UNICA20 r1, 20/12/2026.
+[Decisión previa](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7892649343).
+Este perfil compartido de productor y consumidor se limita a desarrollo
+offline privado sobre la sesión ya entregada. No otorga permisos sobre un
+medio, evaluación de calidad ni publicación remota. Mantiene independientes
+`synthetic-mvp/v1`, `ActionEvent` y la evidencia física de T01.
+
+## Contrato `visual-observations/v1`
+
+1. Entrada: archivo regular estable de custodia, lector y geometría de
+   [#431](https://github.com/SantiagoMB7766/Sanvic/pull/431). Identificar
+   intento (64 hex minúsculas), commit limpio, modelo y ajustes, entorno,
+   orientaciones, tamaños, semilla expuesta, fuente y tres metadatos exactos
+   en `header`. Para la comprobación real: YOLOX-S verificado, CPU OpenCV
+   un hilo sin OpenCL, perfil de tracking por defecto, sin referencias.
+2. `frames`: de 2 a 4096 filas ordenadas sin huecos ni duplicados. Índice
+   base cero, PTS nativos 1/600 y ns relativos al primer tick, redondeo
+   racional al par. Huella SHA-256 de BGR de trabajo final, cajas xyxy en
+   esa rejilla y scores originales sin redondear. `[]` es una llamada sin
+   resultados; `null` es omisión del detector tras fallar el inicio. En
+   cada brazo se conserva índice, ns, segmento e intervalo proyectado
+   nominal; los dos últimos son nulos conjuntamente si falta observación.
+3. `closure` requiere agotar el decodificador y cerrar el medio íntegro.
+   Contiene recuento de llamadas y ambas decisiones visuales de #431:
+   resultado, causa, recuentos, cobertura, extensión y bracket si existe.
+   `hybrid_support` cierra cada tramo máximo con al menos dos observaciones
+   consecutivas enlazadas del mismo segmento y una botella detectada por
+   cuadro. Conservar primer y último índice y ns observados. Confirmar al
+   perder soporte, exceder 80 ms o cambiar segmento, con el índice de
+   confirmación; al agotar el medio `closed_at=null`, razón `eof`. Nunca
+   extender el tramo hasta el cuadro de pérdida. Un EOF sin soporte no
+   genera un cierre de tramo. No equivale a presencia continua entre PTS.
+4. Para esta sesión, `physical=abstain`, causa `missing_external_evidence`
+   en los tres clips. Un tramo o un cambio visual de lado no identifican la
+   huella, la frontera finita, el contacto ni la continuidad física.
+5. JSON canónico de Python (claves ordenadas, separadores compactos,
+   ASCII, sin NaN), máximo 16 MiB. El productor entrega por otro canal el
+   `Witness` del intento: cabecera y cierre sellados y huella incremental
+   de valores nativos **antes** de formar las filas del export. El custodio
+   liga intento, revisión y originales por separado; un digest aportado por
+   el receptor o recalculado del export no acredita origen. `native_sink`
+   recibe datos provisionales de confianza, no debe mutarlos ni conservar
+   imágenes. Un fallo impide entregar un prefijo.
+6. El consumidor `verify` coteja tipos, agenda, huellas, perfil, soporte
+   neuronal y decisiones temporales. `deliver` relee bytes exactos antes del
+   commit local. Reintento idéntico: sin segunda alta. Mismo intento y otros
+   bytes: conflicto. La conexión dedicada no debe tener otras transacciones
+   ni escritores no confiables. El custodio debe serializar retirada y commit;
+   las dos consultas de permiso por sí solas no impiden una carrera externa.
+
+## Aceptación técnica
+
+Para verificar la conformidad real se exige al menos un cierre de soporte
+neuronal real y un caso observado de ausencia, interrupción o abstención,
+además de contrastar todas las filas y cierres con el original de productor
+en custodia, sin diferencias tras reabrir. Comprobar los rechazos mediante
+vectores negativos. Un error o solo EOF no satisface la prueba. Se aplica
+[DEC-S-I01-R02-EVIDENCE r1](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7735020443).
+Esta prueba no mide eficacia, no sustituye referencias independientes para
+I02/T03 ni acepta una alerta de cruce.

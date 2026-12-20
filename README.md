@@ -12,6 +12,12 @@ comandos de reanudación. [AGENTS.md](AGENTS.md) y las dos
 
 ## Estado actual — 20 de diciembre de 2026
 
+La [entrega visual de desarrollo](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#entrega-real-de-observaciones)
+conservó los 614 cuadros y resultados de YOLOX-S de una sesión real. Un
+contraste independiente reconstruyó las tres entregas sin diferencias.
+En B se perdió una detección y el brazo híbrido se abstuvo. Para comprobar
+el contrato sin medios: `python -m pytest -q tests/test_visual_delivery.py`.
+
 El [relevo del detector CPU](docs/R02_WINDOWS.md#matriz-de-relevo-cpu) ya
 comprueba dos exports locales, retirada con trabajo activo, rechazo de una
 copia atrasada y recuperación. Ejecutar `python -m tools.r02_matrix` con

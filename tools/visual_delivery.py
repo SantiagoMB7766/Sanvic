@@ -1,0 +1,246 @@
+"""Private, offline delivery of #431 observations. Never emits a physical event."""
+
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
+from fractions import Fraction
+import hashlib
+import json
+from pathlib import Path
+import platform
+import re
+import sqlite3
+from typing import Callable, Iterator, Sequence
+
+import cv2
+import numpy as np
+
+from sanvic.detection import Detection, ObjectDetector
+from sanvic.offline_bottle_tracking import TrackingProfile
+from sanvic.offline_visual_crossing_trial import VisualSample, visual_crossing_trial
+from tools.visual_crossing_execute import ArchiveProfile, run_archive
+from tools.visual_crossing_lab import _bottle_box
+
+
+_FORMAT = "visual-observations/v1"
+_MAX_BYTES = 16 * 1024 * 1024
+_ARMS = ("baseline", "hybrid")
+
+
+def _encode(data: object) -> bytes:
+    return json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+
+def _digest(data: object) -> str:
+    return hashlib.sha256(_encode(data)).hexdigest()
+
+
+def _require(ok: bool) -> None:
+    if not ok:
+        raise ValueError("Invalid visual delivery")
+
+
+def _sha(value: str) -> bool:
+    return type(value) is str and re.fullmatch("[0-9a-f]{64}", value) is not None
+
+
+@dataclass(frozen=True, slots=True)
+class Witness:
+    """Keep separately under custody; never derive from the received export."""
+    attempt: str
+    header: str
+    native: str
+    closure: str
+
+
+def _native(index, tick, ns, pixels, detections, baseline, hybrid):
+    # Ordered native values, not the serialized delivery object. Preserve both
+    # empty detector results and omissions, including after a missed seed.
+    return [index, tick, ns, pixels,
+            None if detections is None else [
+                [d.class_id, d.label, d.score, *d.box_xyxy] for d in detections],
+            [baseline.segment, baseline.coordinate_mm], [hybrid.segment, hybrid.coordinate_mm]]
+
+
+def _support(samples: Sequence[VisualSample]) -> list[dict]:
+    """Close maximal supported spans, never infer through loss or beyond EOF."""
+    spans = []
+    start = None
+    for i in range(len(samples) + 1):
+        current = samples[i] if i < len(samples) else None
+        if start is not None:
+            last = samples[i - 1]
+            if current is None:
+                reason = "eof"
+            elif current.segment is None:
+                reason = "lost"
+            elif current.timestamp_ns - last.timestamp_ns > TrackingProfile().max_gap_ns:
+                reason = "gap"
+            elif current.segment != last.segment:
+                reason = "new_segment"
+            else:
+                continue
+            # A singleton stays in frames, but is not an interval.
+            if last.index > start.index:
+                spans.append(dict(segment=start.segment, first=start.index, last=last.index,
+                                  first_ns=start.timestamp_ns, last_ns=last.timestamp_ns,
+                                  closed_at=None if current is None else i, reason=reason))
+            start = None
+        if current is not None and current.segment is not None:
+            start = current
+    return spans
+
+
+def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
+            open_video: Callable, *, attempt: str, revision: str, decoder_version: str,
+            witness_sink: Callable[[Witness], None],
+            native_sink: Callable | None = None) -> tuple[bytes, dict]:
+    """One decode. The trusted caller supplies the code identity and a separate sink."""
+    _require(_sha(attempt) and type(revision) is str and re.fullmatch("[a-f0-9]{40}", revision)
+             and type(decoder_version) is str and 0 < len(decoder_version) <= 64
+             and profile.time_base == Fraction(1, 600))
+    model = detector.metadata()
+    _require(_sha(model["model_sha256"]) and model["backend"] == "opencv_cpu")
+    header = dict(kind=_FORMAT, attempt=attempt, clip=profile.clip, revision=revision,
+                  media=profile.sha256, archives=profile.archive_hashes, ticks_per_second=600,
+                  coded=profile.coded_size, working=profile.working_size, rotation=profile.rotation,
+                  decoder="pyav_native_pts_bgr24_clockwise_opencv_resize",
+                  grid=profile.projection.grid_size, seed=profile.seed_box, model=model,
+                  tracking=asdict(TrackingProfile()), boundary_mm=302.5, max_span_ns=2_000_000_000,
+                  uncertainty_mm=0, python=platform.python_version(), system=platform.system(),
+                  machine=platform.machine(), numpy=np.__version__, opencv=cv2.__version__,
+                  threads=cv2.getNumThreads(), opencl=cv2.ocl.useOpenCL(), pyav=decoder_version)
+    header_seal = _digest(header)
+    native = hashlib.sha256()
+    frames = []
+    supported = []
+    size = 0
+
+    def observe(ref, frame, detections, baseline, hybrid):
+        nonlocal size
+        i = ref.frame_index
+        _require(frame is not None and i == len(frames))
+        if native_sink is not None:
+            native_sink(ref, frame, detections, baseline, hybrid)
+        supported.append(hybrid)
+        pixels = hashlib.sha256(memoryview(frame)).hexdigest()
+        tick = profile.native_pts[i]
+        native.update(_encode(_native(i, tick, ref.timestamp_ns, pixels, detections, baseline, hybrid)))
+        row = dict(index=i, pts=tick, ns=ref.timestamp_ns, pixels=pixels,
+                   detections=None if detections is None else [asdict(d) for d in detections],
+                   baseline=asdict(baseline), hybrid=asdict(hybrid))
+        size += len(_encode(row))
+        _require(size <= _MAX_BYTES)
+        frames.append(row)
+
+    report = run_archive(directory, profile, detector, open_video, observe=observe)
+    _require(report["source_closed"] is True and report["native_pts_verified"] is True
+             and len(frames) == len(profile.native_pts) and report["physical_event_emitted"] is False)
+    closure = dict(eof=True, physical="abstain", physical_reason="missing_external_evidence",
+                   hybrid_support=_support(supported),
+                   detector_calls=report["timing"]["detector"]["calls"],
+                   **{name: report[name] for name in _ARMS})
+    witness = Witness(attempt, header_seal, native.hexdigest(), _digest(closure))
+    payload = _encode(dict(header=header, frames=frames, closure=closure))
+    verify(payload, profile, witness)
+    witness_sink(witness)
+    return payload, report
+
+
+def _sample(item: dict, index: int, ns: int) -> VisualSample:
+    _require(item.keys() == {"index", "timestamp_ns", "segment", "coordinate_mm"})
+    _require(type(item["index"]) is int and type(item["timestamp_ns"]) is int
+             and item["index"] == index and item["timestamp_ns"] == ns)
+    coord = item["coordinate_mm"]
+    _require(coord is None or type(coord) is list)
+    return VisualSample(index, ns, item["segment"], None if coord is None else tuple(coord))
+
+
+def verify(payload: bytes, profile: ArchiveProfile, witness: Witness) -> dict:
+    """Strict canonical replay of both temporal decisions, without running a detector."""
+    _require(type(payload) is bytes and 0 < len(payload) <= _MAX_BYTES)
+    try:
+        data = json.loads(payload)
+        _require(_encode(data) == payload and data.keys() == {"header", "frames", "closure"})
+        header, frames, closure = data["header"], data["frames"], data["closure"]
+        _require(_sha(witness.attempt) and header["kind"] == _FORMAT
+                 and header["attempt"] == witness.attempt and _digest(header) == witness.header
+                 and header["media"] == profile.sha256 and header["clip"] == profile.clip
+                 and header["archives"] == list(profile.archive_hashes)
+                 and header["coded"] == list(profile.coded_size)
+                 and header["working"] == list(profile.working_size)
+                 and header["rotation"] == profile.rotation == -90
+                 and header["grid"] == list(profile.projection.grid_size)
+                 and header["seed"] == list(profile.seed_box) and profile.time_base == Fraction(1, 600)
+                 and len(frames) == len(profile.native_pts) == len(profile.expected_ns)
+                 and 2 <= len(frames) <= 4096 and type(frames) is list)
+        native = hashlib.sha256()
+        arms = {name: [] for name in _ARMS}
+        calls = 0
+        for i, row in enumerate(frames):
+            _require(row.keys() == {"index", "pts", "ns", "pixels", "detections", *_ARMS})
+            pts, ns = row["pts"], row["ns"]
+            _require(type(row["index"]) is int and row["index"] == i and _sha(row["pixels"])
+                     and type(pts) is int and pts == profile.native_pts[i]
+                     and type(ns) is int and ns == profile.expected_ns[i]
+                     and ns == round((pts - profile.native_pts[0]) * Fraction(10**9, 600)))
+            for name in _ARMS:
+                arms[name].append(_sample(row[name], i, ns))
+            found = row["detections"]
+            detections = None
+            if found is not None:
+                _require(type(found) is list and len(found) <= 1000)
+                _require(all(type(d) is dict and type(d["box_xyxy"]) is list for d in found))
+                detections = tuple(Detection(**{**d, "box_xyxy": tuple(d["box_xyxy"])}) for d in found)
+                box = _bottle_box(detections, profile.projection.grid_size[::-1])
+                _require(calls == i and (box is not None or arms["hybrid"][-1].segment is None))
+                calls += 1
+            else:
+                _require(i > 0 and arms["hybrid"][0].segment is None
+                         and arms["hybrid"][-1].segment is None)
+            native.update(_encode(_native(i, pts, ns, row["pixels"], detections,
+                                          arms["baseline"][-1], arms["hybrid"][-1])))
+        _require(native.hexdigest() == witness.native and _digest(closure) == witness.closure)
+        rebuilt = dict(eof=True, physical="abstain", physical_reason="missing_external_evidence",
+                       hybrid_support=_support(arms["hybrid"]),
+                       detector_calls=calls)
+        for name, samples in arms.items():
+            rebuilt[name] = asdict(visual_crossing_trial(
+                samples, boundary_mm=302.5, uncertainty_mm=0, max_span_ns=2_000_000_000,
+                max_gap_ns=TrackingProfile().max_gap_ns, expected_samples=len(frames),
+                source_closed=True))
+        _require(_encode(rebuilt) == _encode(closure))
+        return rebuilt
+    except (AttributeError, KeyError, TypeError, RecursionError, OverflowError) as error:
+        raise ValueError("Malformed visual delivery") from error
+
+
+@contextmanager
+def _transaction(db: sqlite3.Connection) -> Iterator[None]:
+    if db.in_transaction or getattr(db, "autocommit", None) is True:
+        raise ValueError("Use a dedicated local connection")
+    db.execute("BEGIN IMMEDIATE")
+    with db:
+        yield
+
+
+def deliver(db: sqlite3.Connection, payload: bytes, profile: ArchiveProfile, witness: Witness,
+            *, permitted: Callable[[], bool]) -> bool:
+    """Dedicated private SQLite only. Caller serializes revocation with commit.
+
+    Returns True for a new delivery and False for an identical retry. Never
+    replace a conflicting attempt. No Studio schema or remote transmission.
+    """
+    if permitted() is not True:
+        raise PermissionError("Visual delivery unavailable")
+    verify(payload, profile, witness)
+    with _transaction(db):
+        db.execute("CREATE TABLE IF NOT EXISTS visual_v1 "
+                   "(attempt TEXT PRIMARY KEY NOT NULL, payload BLOB NOT NULL)")
+        added = db.execute("INSERT INTO visual_v1 VALUES(?,?) ON CONFLICT(attempt) DO NOTHING",
+                           (witness.attempt, payload)).rowcount
+        row = db.execute("SELECT payload FROM visual_v1 WHERE attempt=?", (witness.attempt,)).fetchone()
+        if row != (payload,):
+            raise ValueError("Conflicting visual attempt")
+        if permitted() is not True:
+            raise PermissionError("Visual delivery withdrawn")
+    return added == 1

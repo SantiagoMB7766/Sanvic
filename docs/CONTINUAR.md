@@ -58,7 +58,13 @@ herramientas emite permisos, activa un lector real ni modifica el productor.
 
 ## Cortes anteriores y procedimientos
 
-**20/12 · Ejecutable del comparador visual.** `python -m tools.visual_crossing_execute` reutiliza los tres JSON privados del perfil y el MOV seleccionado, con modelo local verificado y PyAV opcional. [Uso](OFFLINE_VISUAL_CROSSING_STREAM.md). Comparación real pendiente de modelo/entorno y admisión efectiva; no asumir equivalencia BGR histórica. TEST/V4/M2 intactos.
+**20/12 · [Entrega visual real](OFFLINE_VISUAL_CROSSING_STREAM.md#entrega-real-de-observaciones).**
+Pasada única de #431 con YOLOX-S, custodia privada y contrato
+`visual-observations/v1` congelado en `9ba433a1`. 614/614 PTS y recibos,
+cinco tramos y tres pérdidas de soporte; 3/3 entregas reconstruidas sin
+diferencias. Reutilizar los originales y el cotejo, sin repetir inferencia.
+Mantener la abstención física de #387. I02 requiere el productor físico
+y referencias independientes. No asumir equivalencia BGR histórica.
 
 **20/12 · Comparador visual pareado.** `compare_visual_crossing_lab` usa una decodificación BGR, dos trackers independientes y el mismo consumidor; mide cobertura, desacuerdo, llamadas y costes. [Uso](OFFLINE_VISUAL_CROSSING_STREAM.md). Comparación real pendiente con export autorizado e input DEV admisible; sin nuevo criterio ni certificación física. Mantener #387, TEST/V4/M2.
 

@@ -1,5 +1,13 @@
 # Historial
 
+## 20/12/2026 — Entrega visual real
+
+- `tools.visual_delivery`: contrato privado `visual-observations/v1`,
+  captura de filas nativas, cierres de soporte neuronal y lectura de
+  retorno idempotente en SQLite. El observador del comparador es opcional.
+- Cotejo sobre tres clips DEV de un grupo: 614 resultados, cinco tramos
+  con soporte y tres cierres por pérdida. Abstención física en los tres.
+
 ## 20/12/2026 — Ciclo del detector CPU
 
 - `sanvic.detector_lifecycle`: adaptador `ObjectDetector` opcional con concesión
