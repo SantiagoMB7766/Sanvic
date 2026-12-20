@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Sanvic · QA11 individual</title>
+<style>
+body{font:16px system-ui;max-width:68rem;margin:2rem auto;background:#10202c;color:#edf6ff;padding:0 1rem}
+header,section{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+h1{font-size:1.55rem;margin-right:auto}strong,output{color:#7be8cd}
+button,select,input{font:inherit;border:0;border-radius:.4rem;padding:.55rem}
+button{background:#84e8cf;color:#10202c;cursor:pointer}button:disabled{opacity:.5}
+canvas{display:block;max-width:100%;max-height:53vh;margin:1rem auto;cursor:crosshair;touch-action:none}
+section{padding:1rem;background:#1a3344;border-radius:.7rem;margin:.8rem 0}
+</style>
+<header><h1>Sanvic · Revisión individual</h1><strong id="counter"></strong></header>
+<p id="info"></p>
+<p>Selecciona las 11 copias JPEG autorizadas a la vez. Se ordenan por huella y se procesan solo en memoria.
+Dibuja una caja por objeto visible. Si tienes dudas, marca «Parcial» y explica el motivo.</p>
+<section><input type="file" id="files" multiple accept="image/jpeg"><output id="status"></output></section>
+<fieldset id="work" disabled style="border:0;padding:0">
+<header><button id="prev">Anterior</button><strong id="position"></strong><button id="next">Siguiente</button>
+<label>Clase <select id="label"></select></label><button id="undo">Deshacer caja</button></header>
+<canvas id="pic" width="0" height="0"></canvas>
+<section><select id="decision"><option value="">Pendiente</option><option>Exhaustiva</option>
+<option>Sin objetos de las 14 clases</option><option>Parcial</option><option>Rechazada</option></select>
+<input id="note" maxlength="250" placeholder="Dudas o discrepancias">
+<button id="save">Guardar en memoria</button><button id="download">Exportar JSON</button></section>
+</fieldset>
+<p>Exporta antes de cerrar. Solo se incluyen posiciones guardadas. Las parciales y las dudas quedan pendientes.
+El resultado requiere conciliación y no acredita revisión ciega.</p>
+<script>
+'use strict'
+const cfg=__CONFIG__, el=id=>document.getElementById(id)
+const canvas=el('pic'), ctx=canvas.getContext('2d'), rows=Array(11).fill(null), copies=new Map()
+const active=()=>Date.now()<cfg.expires*1000
+let pos=0, image=null, boxes=[], start=null, dirty=false, exported=true
+const statusText=s=>el('status').textContent=s
+el('info').textContent=cfg.reviewer+' · Uso privado · Caduca '+new Date(cfg.expires*1000).toLocaleString()
+for(const label of [...cfg.classes,'Ignorar'])el('label').add(new Option(label,label))
+function clearImage(){
+  image?.close();image=null;start=null;canvas.width=0;el('work').disabled=true
+}
+function draw(){
+  if(!image)return
+  ctx.drawImage(image,0,0);ctx.lineWidth=2;ctx.font='bold 14px system-ui'
+  for(const [name,x,y,r,b] of boxes){
+    ctx.strokeStyle='#ffcb23';ctx.strokeRect(x,y,r-x,b-y)
+    ctx.fillStyle='#10202c';ctx.fillRect(x,y,ctx.measureText(name).width+8,19)
+    ctx.fillStyle='white';ctx.fillText(name,x+4,y+15)
+  }
+}
+function count(){el('counter').textContent=rows.filter(Boolean).length+' / 11 guardadas'}
+count()
+async function show(n){
+  if(!active()||dirty||n<0||n>10)return
+  clearImage();pos=n
+  const item=cfg.items[pos], row=rows[pos]
+  try{
+    const bmp=await createImageBitmap(copies.get(item.digest))
+    if(!active()||bmp.width!==item.width||bmp.height!==item.height){
+      bmp.close();throw Error()
+    }
+    image=bmp;canvas.width=bmp.width;canvas.height=bmp.height
+    boxes=row?row.boxes.slice():[]
+    el('decision').value=row?.decision||'';el('note').value=row?.note||''
+    el('position').textContent='Foto '+(pos+1)+' de 11'
+    el('work').disabled=false;el('prev').disabled=!pos;el('next').disabled=pos===10
+    draw();statusText('Copia verificada')
+  }catch{statusText('No se pudo verificar la imagen o sus dimensiones')}
+}
+el('files').onchange=async e=>{
+  const files=Array.from(e.target.files)
+  e.target.disabled=true;copies.clear()
+  try{
+    if(files.length!==11||!active())throw Error()
+    for(const f of files){
+      if(f.size>16000000)throw Error()
+      const bytes=await f.arrayBuffer()
+      const hash=await crypto.subtle.digest('SHA-256',bytes)
+      const id=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
+      if(!cfg.items.some(i=>i.digest===id)||copies.has(id)||!active())throw Error()
+      copies.set(id,new Blob([bytes],{type:'image/jpeg'}))
+    }
+    await show(0)
+  }catch{
+    copies.clear();e.target.value='';e.target.disabled=!active()
+    statusText('Comprueba las once copias, su vigencia y el navegador.')
+  }
+}
+function point(e){
+  const r=canvas.getBoundingClientRect()
+  return [[e.clientX-r.left,r.width,canvas.width],[e.clientY-r.top,r.height,canvas.height]]
+    .map(([n,s,m])=>Math.max(0,Math.min(m,Math.round(n*m/s))))
+}
+function edit(){dirty=true;statusText('Guarda antes de continuar')}
+canvas.onpointerdown=e=>{if(image&&active()){canvas.setPointerCapture(e.pointerId);start=point(e)}}
+canvas.onpointercancel=()=>{start=null}
+canvas.onpointerup=e=>{
+  if(!start||!image||!active())return
+  const [x,y]=start,[r,b]=point(e);start=null
+  if(x===r||y===b)return
+  boxes.push([el('label').value,Math.min(x,r),Math.min(y,b),Math.max(x,r),Math.max(y,b)])
+  edit();draw()
+}
+el('undo').onclick=()=>{if(boxes.length){boxes.pop();edit();draw()}}
+el('decision').onchange=el('note').oninput=edit
+el('save').onclick=()=>{
+  const decision=el('decision').value,note=el('note').value
+  if(!image||!active()||!decision||(decision.startsWith('Sin')&&boxes.length)||
+    (decision==='Exhaustiva'&&(!boxes.length||boxes.some(b=>b[0]==='Ignorar')))||
+    boxes.length>2000||new Set(boxes.map(b=>JSON.stringify(b))).size!==boxes.length){
+    statusText('Revisa la decisión, las cajas y los duplicados.');return
+  }
+  rows[pos]={digest:cfg.items[pos].digest,decision,note,boxes:boxes.slice()}
+  dirty=false;exported=false;count();statusText('Guardada en memoria')
+}
+el('prev').onclick=()=>show(pos-1);el('next').onclick=()=>show(pos+1)
+el('download').onclick=()=>{
+  if(dirty||!active()||!rows.some(Boolean)){statusText('Guarda primero');return}
+  const a=document.createElement('a');a.download='qa11-individual.json'
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({config:cfg,rows})],{type:'application/json'}))
+  a.click();exported=true;setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+window.onbeforeunload=e=>{if(dirty||!exported){e.preventDefault();e.returnValue=''}}
+setInterval(()=>{if(!active()){
+  clearImage();copies.clear();rows.fill(null);boxes=[];el('files').disabled=true;el('files').value=''
+  el('note').value='';dirty=false;exported=true;count();statusText('Autorización caducada')
+}},500)
+</script></html>
