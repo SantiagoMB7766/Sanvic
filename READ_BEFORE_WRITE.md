@@ -1,6 +1,6 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
-- **RES-M-UNICA20 · Miguel · #280 · 20/12 · activa.** Mandato directo de un fundador para autorización humana única, incluida alternativa individual C04/QA11. R3 documental sobre 1160b144, rama docs/280-miguel-autorizacion-unica, AGENTS.md y docs/decisions/SHARED_OPS.md. Sin atribuir acuerdo a Santiago, modificar planes sellados, permisos efectivos, CI ni puntuación.
+- **RES-M-UNICA20 · Miguel · #280 · 20/12 · activa.** Mandato directo de un fundador para autorización humana única, incluida alternativa individual C04/QA11. R3 documental sobre 1160b144, rama docs/280-miguel-autorizacion-unica, AGENTS.md, docs/decisions/SHARED_OPS.md y docs/CORPUS_PROTOCOL.md. Sin atribuir acuerdo a Santiago, modificar planes sellados, permisos efectivos, CI ni puntuación.
 
 - **Santiago · RES-S-CLOSE-LIVE20 y RES-S-COMP-CLOSE20 liberadas · 20/12/2026 15:08 UTC.** [Acuerdo y evidencias](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7888904674). #412 34c67320, #416 c7cb9107, #432 c4f23722 y [#433](https://github.com/SantiagoMB7766/Sanvic/pull/433) 1160b144dbc9a8e04b90c0aca8ec43641c3c6d95 integradas en orden. Árboles exactos, CI push y PR y postmerge verdes. DEC-M-T02-CLOSURE20 r1 bilateral. T02 integrado por componente temporal offline, 9/25 (36 %), #387 vigente, sin cruce físico certificado. T03 y T04 pendientes, sin solicitar nuevas grabaciones. Custodio DEV aprobado como diseño, sin activar. TEST cerrado, V4 congelado, M2 inactivo.
 
