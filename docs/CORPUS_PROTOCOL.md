@@ -56,6 +56,41 @@ La auditoría retiene una referencia a la vez y hasta 10.000 grupos/huellas de s
 
 El [informe de soporte por grupo y clase](CORPUS_GROUP_SUPPORT.md) permite comprobar si el soporte procede de grupos distintos y separar negativos completos de referencias faltantes. No sustituye la revisión de independencia ni los criterios del preflight.
 
+## Parentesco antes de congelar
+
+En custodia, con el inventario v1 y un índice completo de la misma versión,
+ejecutar antes de `check_corpus`:
+
+```python
+from tools.corpus_lineage import Origin, audit_lineage
+
+# Adaptar registros de custodia, nunca inferir permisos a partir de los bytes.
+index = tuple(Origin(**entry) for entry in private_records)
+with manifest_path.open("rb") as stream:
+    report = audit_lineage(stream, index)
+report.require_isolated()
+```
+
+`key` es el ID de sesión en las filas `selected=True`; `group` y `sha256`
+deben corresponder al grupo y al medio de esa sesión. Incluir también los
+antecedentes no seleccionados con claves únicas. `related_sha256` enlaza
+originales y derivados conocidos, `scene` reúne un mismo montaje acreditado.
+Cada familia se construye transitivamente. Separar una familia entre grupos
+seleccionados o particiones, o duplicar un medio, bloquea el paso.
+`possible_groups` y distancia Hamming ≤3 sobre `dhash` opcional (16 dígitos
+hexadecimales, mismo método de 64 bits en todo el índice) retienen la familia
+para revisión; no demuestran identidad. Una pista a un grupo ausente también
+retiene. No calcular huellas abriendo una reserva.
+
+`exposed` indica exposición incompatible con reserva (`True`), ausencia
+acreditada (`False`) o desconocida (`None`). Heredar el peor caso en toda
+la familia. Una reserva con exposición o historial desconocido no pasa.
+El límite de 10.000 registros incluye históricos; hasta 64 vínculos de cada
+tipo por fila. El cotejo perceptual es por pares, solo sobre firmas aportadas.
+Los miembros de `families` son privados. Comprobar `manifest_sha256` contra
+la auditoría posterior y conservar el sello del índice aparte. No detecta
+relaciones omitidas ni valida permisos, vigencia o referencias.
+
 ## Cierre de #50 y dependencia de #51
 
 Para cerrar #50 se necesitan el corpus real autorizado, revisión de procedencia/grupos y anotaciones, auditoría aplicada y expediente de soporte/condiciones. Un protocolo o un preflight que pasa con fixtures no completa la issue. Sin esos datos pueden desarrollarse pruebas y controles independientes, pero no publicarse métricas representativas ni decidir el modelo final.

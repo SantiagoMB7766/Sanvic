@@ -1,5 +1,10 @@
 # Historial
 
+## 20/12/2026 — Parentesco material del corpus
+
+- `tools.corpus_lineage`: comprobar el inventario v1 completo contra los originales, escenas, copias, variantes y antecedentes sin abrir medios. Señalar posibles coincidencias perceptuales sin convertirlas en identidades.
+- [Aplicación C03–C05](docs/C04_QUALITY.md#alcance-y-soporte-por-origen-r1): enlazar las 38 sesiones con el histórico y separar el soporte de Bottle 39 en 002 del vocabulario Y16.
+
 ## 20/12/2026 — Exposición y retirada en laboratorio DEV
 
 - [#329](docs/ACTION_DEV_ONE.md): diagnóstico de PTS, ventanas de cinco cuadros, huecos, censura y costuras para una referencia DEV. Sin inferencia.

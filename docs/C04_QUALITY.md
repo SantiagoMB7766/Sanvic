@@ -182,3 +182,36 @@ no hay reserva inédita acreditada ni revisión suficiente de relaciones
 materiales entre grupos. Los 581 registros pendientes de Y14 y el plan
 prospectivo sin admisiones no cubren esa necesidad. Mantener el índice de
 acceso y apertura y validar la alineación del manifiesto final antes de C05.
+
+## Alcance y soporte por origen r1
+
+Para el [evento T01](SANTIAGO.md#Acuerdo-T01--DEC-M-EVENT-ACCEPTANCE-r1-9-de-diciembre-de-2026)
+el objeto es Bottle (COCO 39). Un distractor ayuda a observar confusiones;
+una escena sin botella no prueba ausencia de todos los objetos ni un
+negativo temporal. Las 14 categorías rigen la exhaustividad de cada hoja
+Y16, sin una cuota acordada de positivos por categoría para T01. Un estudio
+generalista necesitaría soporte propio por clase. Las pistas de recortes
+experimentales no amplían la referencia del evento.
+
+El [control transitivo](CORPUS_PROTOCOL.md#parentesco-antes-de-congelar)
+aplicado al candidato de preparación une 224 registros de selección y 1.116
+antecedentes (48 grupos comunes). Dos métodos, unión por raíces y recorrido
+de adyacencias, devuelven las mismas 1.292 familias. Siete conservan indicios
+pendientes fuera de la selección. Los 38 enlaces seleccionados permanecen en
+38 familias sin cruce detectado **en ese índice**; no se certifica independencia
+material. No hay constancia de reserva inédita.
+
+Se reutilizó la vista parcial 002, con los tres vacíos coincidentes, una fila
+con gato y dos desconocidas. `audit_group_support` para la clase 39 da dos
+grupos TRAIN completos sin esa clase y dos desconocidos. Es soporte negativo
+específico de la vista COCO, no una nueva adjudicación, ni validación, ni
+evidencia de montaje. No importar las filas a Y16.
+
+Entre las 161 fichas que pasan el filtro documental, cuatro señales prioritarias
+son disjuntas: botella en validación, mesa y botella, una botella de fuente sin
+marca de oclusión o truncamiento, y negación de botella con lata. Se identificó
+una ficha sin alertas de cribado por señal. Cuatro es el mínimo **documental**
+para ese subconjunto, no un número de fotos que baste para cerrar C04. Ni
+siquiera las 64 fichas sin señal directa garantizan un vacío. No hay permisos
+individuales acreditados para incorporar esas cuatro. Mantener el índice y la
+selección en custodia, sin emitir sesiones de revisión.

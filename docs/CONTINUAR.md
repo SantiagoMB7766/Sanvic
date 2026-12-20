@@ -8,6 +8,12 @@ en Drive. No repetir QA11 ni 002. Para C04 revisar la cobertura por origen,
 negativos y condiciones y mantener separadas las alertas externas. Para C03
 falta la reserva final por grupos con exposición y acceso acreditados.
 
+[Parentesco y alcance r1](C04_QUALITY.md#alcance-y-soporte-por-origen-r1):
+el manifiesto de preparación pasa el cotejo transitivo con los antecedentes
+aportados. Reutilizar la selección documental privada y los dos grupos de
+soporte negativo COCO 39 de la vista parcial TRAIN. Para congelar hacen falta
+condiciones acreditadas, derechos por copia y reserva verificable.
+
 ## Retirada con dos diarios
 
 El ensayo POSIX conecta `Fixture.guard` de [#416](https://github.com/SantiagoMB7766/Sanvic/pull/416)
