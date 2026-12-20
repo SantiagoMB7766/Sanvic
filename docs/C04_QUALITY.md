@@ -103,8 +103,82 @@ ausencia global de B está fuera del plan y requiere resolución. En validación
 una imagen concentra 35 de las 39 cajas B. Los grupos declarados no acreditan
 independencia física ni cobertura de condiciones del contexto objetivo.
 
-**C04 pendiente.** Preservar ambas hojas, resolver presencia, identidad y
-contornos por caso con motivo trazable, mantener como desconocido lo que no
-se resuelva y conciliar también las alertas históricas. Antes de congelar
-referencias, justificar cobertura por origen, condiciones, negativos y
-distractores. No repetir QA11 ni sumar el autocontrol como otra muestra.
+El informe de recepción anterior a la adjudicación se conserva como evidencia.
+No sumar el autocontrol como otra muestra ni repetir la selección.
+
+## Referencia conciliada REF20
+
+El 20/12 Miguel confirmó la entrega final. En **C04-REF20-QA11-r1** se
+verificaron los 101 estados consecutivos, sus vínculos al expediente de
+recepción y a la revisión inicial, la secuencia temporal y los motivos por
+conjunto. Las nueve entregas concuerdan. Se aplicó la última una sola vez:
+**89/89 conjuntos, cero dudas**. Control individual completo según
+[DEC-M-UNICA20 r1](decisions/SHARED_OPS.md#control-individual-del-corpus),
+con exposición previa. No acredita revisión ciega. La vía de laboratorio
+de [#378, integrada mediante #441](https://github.com/SantiagoMB7766/Sanvic/pull/441)
+no interviene en esta conciliación.
+
+Se cotejaron de nuevo los permisos, orden, huellas de copia y píxeles
+decodificados, geometría, exposición y cierre original. La referencia vincula
+cada decisión con los índices de B y de la revisión de Miguel. Se preservan
+ambas hojas. Dos reconstrucciones, una por solape directo con áreas enteras
+y otra por enumeración de asignaciones, dieron las mismas cajas por foto
+con la misma multiplicidad.
+
+| Conjuntos | Decisión aplicada | Cajas conservadas |
+| --- | --- | ---: |
+| 34 parejas fijas | 33 originales y una de revisión | 34 |
+| 51 sin pareja en todas las soluciones | 51 originales | 51 |
+| 4 grupos de dos originales por una de revisión | En tres mantener ambas originales; en uno solo la de revisión | 7 |
+
+Resultado: **90 cajas de B y dos de revisión**. Hay 39 en las cuatro hojas
+VALIDATION15 y 53 en las siete TRAIN15. Se revisaron las 14 clases:
+60 botellas, 19 latas, nueve cuencos, una taza, un plato, un teléfono y un
+teclado. No quedan filas parciales, decisiones sin aplicar, cajas fuera de
+límites, duplicados ni solapes internos ≥ 0,90. Esto no detectaría por sí
+solo un objeto que ambas anotaciones hubieran omitido. El expediente
+privado se selló y se verificó la copia de Drive por descarga, igualdad
+de bytes y SHA-256. No repetir la entrega ni el depósito.
+
+## Cobertura y límites de C03 y C04
+
+La selección predeclarada acredita el control de QA11. No representa por
+sí sola las condiciones del [protocolo del corpus](CORPUS_PROTOCOL.md).
+
+- Se vincularon las 38 filas de preparación a original, copia, píxeles,
+  dimensiones, grupo, partición y respuesta B. Once tienen además referencia
+  conciliada. En las otras 27 se contrastaron registros de custodia. De ellas,
+  16 solo tienen primaria sin alerta identificada y 11 se retienen por
+  diferencias o consultas históricas. De 58 diferencias del autocontrol,
+  23 enlazan con 22 conjuntos adjudicados; 35 quedan fuera del plan, como
+  cinco consultas prioritarias que se solapan parcialmente con ellas. La
+  única ausencia global declarada sigue impugnada y excluida.
+- Al combinar **solo para descripción** las once conciliadas con las otras
+  primarias resultan 322 cajas y 11 clases en 38 imágenes, 239 de botella.
+  En QA11 hay seis imágenes con botella (dos con otras clases) y cinco sin
+  botella con distractores. Ningún vacío de las 14 clases. Una sola imagen
+  sostiene las 18 botellas de validación. La fuente señala oclusión en siete
+  fotos y truncamiento en cuatro. Tamaño aparente, gris y contraste de bordes
+  medidos no acreditan distancia, iluminación de captura, ángulo, desenfoque
+  ni montaje de cámara fija.
+- En el inventario de 224 grupos quedan 184 sin admitir y dos rechazados.
+  Entre los 184 se recuperaron indicios de libro en siete, ratón de ordenador
+  en uno y cuatro negaciones de botella. Entre 13 fichas Commons DEV hay
+  cuatro de libro y tres de calculadora. Son pistas de fuente o de recorte:
+  no hay hojas exhaustivas habilitadas para trasladarlas a Y16. La ausencia
+  de esas tres clases describe una limitación; no fija una cuota nueva.
+- Se recuperaron los dos controles humanos del [lote 002](REVIEW_INTAKE.md)
+  con sus recibos. Coinciden en tres vacíos de dos grupos train. Se cotejaron
+  los píxeles de los seis preparados frente a los originales públicos y se
+  reprodujeron los cinco incumplimientos estructurales de la vista parcial
+  con el inventario de originales: dos filas ausentes y soporte insuficiente
+  en cuatro clases. Se conserva el alcance COCO; no convertir vacíos de otro
+  vocabulario en negativos de Y16. [001](PUBLIC_CORPUS_001.md) tiene 16 huecos.
+
+**C04 pendiente** de soporte representativo por origen, condiciones y
+negativos fiables, con resolución o exclusión trazable de las alertas
+externas. **C03 pendiente**: las 38 imágenes han estado expuestas en DEV;
+no hay reserva inédita acreditada ni revisión suficiente de relaciones
+materiales entre grupos. Los 581 registros pendientes de Y14 y el plan
+prospectivo sin admisiones no cubren esa necesidad. Mantener el índice de
+acceso y apertura y validar la alineación del manifiesto final antes de C05.
