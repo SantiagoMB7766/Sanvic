@@ -36,6 +36,10 @@
   SQLite, vínculo por intento y revisión, control de receta al reabrir y
   al conceder el primer trabajo del host aislado.
 
+## 19/12/2026 — Composición de admisión histórica DEV (R3)
+
+- Se reúnen los blobs de #350 y el delta de #371 sobre el main vigente, preservando los módulos comunes de #330. Adaptadores de laboratorio, no productor ni permisos efectivos. La unicidad de recibos solo corresponde a la base vigente, no a restauraciones dentro de una generación. Cotejos focales previos conservados; revisión independiente de la composición y CI requeridas. Sin inferencia, datos, TEST/V4/M2 ni cierre T02.
+
 19/12/2026 · [Cuaderno 04](notebooks/04_temporal_bounds.ipynb) con tiempos racionales, tangencias, pérdida de cobertura y contraste por enumeración. Sin cambios del productor ni de los criterios.
 
 ## 19/12/2026 — Perfil Windows del Aorus
