@@ -142,6 +142,48 @@ Las 16 restantes son primarias sin contraste. Las once conciliadas de REF20
 se conservan aparte. El resumen conjunto de 27 grupos tiene 17 con botella
 y diez con distractores sin botella. No hay un vacío global acreditado.
 
+### Permisos revocables y retenciones DEV
+
+Para un expediente con autoridad revocable usar el adaptador de custodia
+en lugar de invocar directamente la auditoría anterior. Un permiso de
+anotación no acredita el propósito `dev_reference_audit`.
+
+```python
+from tools.corpus_authority import audit_authorized_dev
+
+report = audit_authorized_dev(
+    manifest_bytes, reference_stream, recipient=authenticated_operator,
+    resolve=resolve_current_record, current=is_revision_active, clock=utc_seconds,
+)
+```
+
+El custodio proporciona tres funciones de confianza. Nunca cargarlas del lote.
+
+- `resolve()` devuelve un `DevAuthority` autenticado fuera del proceso de
+  selección. El sello de la revisión debe vincular destinatario, finalidad,
+  intervalo UTC, manifiesto, referencias, clases, índice completo con
+  históricos y las listas de permisos y exclusiones. Incluir **exactamente**
+  las huellas de las copias seleccionadas en `permitted_copies`. Una licencia
+  de otra versión no las cubre. Incluir todas las retenciones vigentes en
+  `withheld_copies` y los enlaces original–derivado en `related_sha256`.
+  Una huella retenida sin anclar o una familia seleccionada que la contenga
+  bloquea la lectura, incluso por intermediarios descartados.
+- `current(record_sha256)` solo devuelve True si sigue activa esa revisión
+  íntegra para el operador actual. Sustitución o retirada invalida la revisión.
+  Usar una consulta local de coste constante, sin reconstruir el índice.
+- `clock()` entrega segundos UTC enteros. El inicio es inclusivo y el fin
+  exclusivo. Se rechazan retrocesos. Se comprueba antes y después de cada
+  lectura lógica y antes de devolver el resultado. Una lectura ya iniciada
+  puede terminar. El adaptador no interrumpe el sistema operativo ni controla
+  la precarga del flujo.
+
+Este módulo no emite permisos ni autentica por sí mismo el expediente.
+Requiere autorización previa para abrir el flujo. En la comprobación de
+EXC21 se usaron solo metadatos de las 27 filas externas a QA11 y flujos
+ficticios. Tanto por original como por copia se rechazaron la falta de
+permiso y el conflicto simulado con una exclusión antes de leer un byte.
+No se crea una concesión real ni se valida el corpus definitivo.
+
 ## Cierre de #50 y dependencia de #51
 
 Para cerrar #50 se necesitan el corpus real autorizado, revisión de procedencia/grupos y anotaciones, auditoría aplicada y expediente de soporte/condiciones. Un protocolo o un preflight que pasa con fixtures no completa la issue. Sin esos datos pueden desarrollarse pruebas y controles independientes, pero no publicarse métricas representativas ni decidir el modelo final.
