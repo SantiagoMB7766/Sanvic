@@ -326,3 +326,4 @@ Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificaci
 ## 20/12/2026 — Geometría offline de Santiago
 
 - [Bandas métricas](docs/SANTIAGO.md#bandas-métricas-con-altura-incierta) para dos ejes con error de homografía y altura. Sin cambios en el productor ni en los criterios.
+- [Sensibilidad por observación](docs/SANTIAGO.md#tolerancia-por-observación) del certificado de paso material, con umbral conjunto separado y contraste por enumeración.

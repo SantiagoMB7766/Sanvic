@@ -1,5 +1,50 @@
 # Santiago · alcance y estado
 
+## Tolerancia por observación
+
+[observation_margins](../sanvic/offline_observation_margins.py) recibe las
+mismas bandas y límites de `material_support` y un tope entero `limit_um`.
+Solo si ya hay sentido certificado devuelve el primer incremento entero
+que lo pierde, entre 1 y el tope incluido. `individual_loss_um[i]` amplía
+ambos ejes de la fila i en ±δ y mantiene las demás filas intactas.
+`joint_loss_um` amplía todas las filas a la vez. Cada valor d permite
+como máximo d−1 µm adicionales en esa prueba. Con sentido certificado,
+`None` indica que no se alcanzó la pérdida dentro del rango, sin extrapolar.
+Sin sentido se conserva el estado inicial y no se calculan márgenes.
+
+Ejemplo generado de dos instantes separados por un segundo. Las normales
+son −5 y +5 µm, las tangentes cero, los radios (1,1) µm, el segmento
+[−6,6] µm y las velocidades máximas (10,4) µm/s. El primer fallo individual
+aparece a 4 µm en cada extremo. Si se amplían las dos filas bastan 3 µm,
+pues a medio segundo la tangente puede alcanzar 5 µm y el borde material
+tocar el extremo. No sumar los márgenes individuales.
+
+### Cálculo y límites
+
+La ampliación conserva todas las trayectorias inicialmente factibles.
+El certificado se pierde al dejar de ser estricto un extremo normal o al
+admitir contacto con un exterior tangencial cerrado mientras la normal
+está en [−rx,rx]. Para cada exterior, la distancia d de una banda al objetivo
+impone d ≤ δ + v |t−ti|. En cada hueco, las filas anteriores dan límites
+inferiores y las posteriores superiores. Se incluyen los bordes fijos
+del hueco. Con velocidad tangencial cero todas las filas deben admitir el
+mismo exterior y basta comprobar qué filas lo impiden.
+
+Para velocidades positivas se escala el tiempo en ns por vx·vy. Si un
+límite inferior supera a uno superior por E, las ampliaciones simultáneas
+necesitan al menos ⌈E/(s1+s2)⌉, con s = 10⁹ por la velocidad del otro eje
+y s = 0 para un borde fijo. Una sola fila debe resolver todos los pares
+incompatibles del hueco. Basta conservar los dos límites más restrictivos
+por eje y lado, porque al relajar uno el segundo sigue fijo. El mínimo
+entre huecos, exteriores y pérdida de signo da el primer fallo. Tiempo
+y memoria O(n) sin recorrer la cuadrícula de ampliaciones.
+
+[Pruebas](../tests/test_offline_observation_margins.py) por enumeración
+directa, reloj irregular, intervalo de 1 ns y composición con #419.
+Los incrementos son sensibilidad del certificado. No miden la cámara ni
+justifican elegir errores, identidad, velocidad o frontera a posteriori.
+La pérdida de certeza tampoco excluye el cruce físico. T02 sigue pendiente.
+
 ## Bandas métricas con altura incierta
 
 [metric_bands](../sanvic/offline_metric_bands.py) devuelve dos intervalos
