@@ -1,7 +1,7 @@
 """Generated video clips only. No private inputs, detector, wire events or training."""
 
 import argparse
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
 from fractions import Fraction as Q
 from hashlib import sha256
@@ -50,13 +50,16 @@ def _masks(image, luma):
 
 
 def decide(frames: Iterable[tuple[int, np.ndarray]], *, dimensions: Point,
-           aligned: bool, persistent: bool, luma: bool = False) -> Decision:
+           aligned: bool, persistent: bool, luma: bool = False,
+           provider: Callable[[np.ndarray], tuple[str, np.ndarray | None]] | None = None) -> Decision:
     """One second in the fixed fixture camera, with external design assumptions.
 
     No scene name, trajectory, truth or outcome is supplied. The caller must
     guarantee a complete upright axis-aligned box and continuous identity,
     constant depth and |vx| <= 4 m/s, including between frames.
     """
+    if provider is not None and luma:
+        raise ValueError("Select one visual provider")
     if aligned is not True or persistent is not True:
         return Decision("unsupported")
     normal, tangent = [], []
@@ -72,9 +75,17 @@ def decide(frames: Iterable[tuple[int, np.ndarray]], *, dimensions: Point,
         previous = pts
         if not isinstance(image, np.ndarray) or image.shape != (128, 160, 3) or image.dtype != np.uint8:
             return Decision("format")
-        line, mask = _masks(image, luma)
-        if not np.array_equal(line, gate):
-            return Decision("registration")
+        if provider is None:
+            line, mask = _masks(image, luma)
+            if not np.array_equal(line, gate):
+                return Decision("registration")
+        else:
+            status, mask = provider(image)
+            if status != "ok":
+                return Decision(status)
+            if (not isinstance(mask, np.ndarray) or mask.shape != (128, 160)
+                    or mask.dtype != np.uint8):
+                return Decision("format")
         count, _ = cv2.connectedComponents(mask)
         if count != 2:
             return Decision("missing" if count == 1 else "association")
