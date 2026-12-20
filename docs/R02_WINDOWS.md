@@ -1,4 +1,69 @@
-# R02 · Regresiones del equipo Windows
+# R02 · Ciclo del detector y regresiones
+
+## Cierre en Mac CPU
+
+[Destino de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894102223),
+[prueba fijada](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894180779)
+y [dictamen DEC-M-R02-DESTINO20 r1](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894274173).
+R02 se acredita para el **consumidor local de archivo**. Su frontera es el
+commit de `local_delivery`, no el retorno del detector, un fichero provisional
+ni el informe de `tools.visual_crossing_execute`. El [custodio](decisions/VISUAL_DELIVERY.md#custodio-del-mvp-local)
+usa `run_local_archive` en un proceso dedicado. No intervienen Jobs, Studio,
+una cámara ni un servicio remoto.
+
+**Equivalencia.** El informe original de #450 (`de67e1da`, mismo árbol que
+`e822e78d`) se cotejó por SHA-256, ocho archivos fuente, dos exports, recetas
+y agenda. El candidato `f133b8db` añade la composición de archivo y su prueba;
+conserva los ocho archivos. Misma instalación local arm64, mismo arranque
+del Mac según custodia y cronología local, Python 3.12.15, OpenCV 4.14.0
+CPU sin regiones paralelas ni OpenCL, NumPy 2.5.5 y 51 distribuciones
+coincidentes. El informe v3 por sí solo no identifica un equipo. El nuevo
+expediente registra sistema, binarios, acceso, permiso de uso y plazo propios.
+Mismos SHA de YOLOX-S y NanoDet FP32 y `Candidate` sin límite de forward,
+score 0,4, IoU 0,5, top 300 y máximo 50. El presupuesto de 1 ns es solo
+un control negativo. Cada ensayo tiene su propio dominio.
+
+| Comprobación | Evidencia y resultado |
+|---|---|
+| Regresión al arrancar y desactivación explícita | [#58](https://github.com/SantiagoMB7766/Sanvic/issues/58#issuecomment-7567537581): 249 focales y 12 casos en cada plataforma Linux/Windows. En Mac, fuera de una concesión activa no se admite trabajo. |
+| Ausencia, corrupción de igual tamaño, receta incompatible | V3: dos cargas fallidas pasan a `degraded`, la receta ajena se rechaza antes de cargar. Ninguna produce recibos. |
+| Actualización, sustitución y retirada en vuelo | V3: dos hijos pausados tras el forward, antes del commit. Relevo en generación 7 y retirada terminal en 16. Denegados ambos resultados y la siguiente llamada; acuse, salida 0 y drenaje comprobados. |
+| Degradación, recuperación y rollback | V3: se rechaza el diario atrasado incluso en la misma generación. El exceso de presupuesto degrada. Solo vuelve el export elegible con concesión nueva y paridad de resultados. El SHA retirado sigue vetado con otra receta. |
+| Primera entrega pendiente y cancelaciones | Archivo real: tras retirar, dos órdenes repetidas con estado antiguo se rechazan. El bloqueo del trabajador impide drenar antes de salir; se deniega otra inferencia en una instancia cargada. |
+| Persistencia, reinicio e integridad | Ni la primera entrega ni sus reintentos tras reapertura y drenaje crean fila o recibo. Se conserva la entrega anterior byte a byte; se rechazan la concesión antigua y la reactivación. Nueva concesión para NanoDet y segunda entrega válida. Al final ambos SHA quedan retirados. |
+
+**Prueba de archivo.** Un solo original B de DEV, PyAV 19.1.0 aislado y
+97 PTS por intento. Dos intentos YOLOX-S distintos en generación 1, con
+las mismas 97 filas y el mismo cierre que el registro previo. El primero
+se confirmó. En el segundo, una barrera síncrona después del EOF, del
+cierre del lector y del guardado privado ordenó la retirada **antes de la
+primera entrega**. Los tres rechazos fueron `Unavailable or obsolete detector`
+con la misma carga y testigo, permiso válido y plazo sin agotar. La sustituta
+en generación 4 efectuó una llamada y conservó 96 omisiones tras perder la
+semilla. No se trató una omisión como detección negativa.
+
+El contraste separado, sin importar Sanvic, reconstruyó las claves y huellas
+de inferencia, los testigos de origen, la cadena y el ancla. Cotejó 23 cortes
+(generaciones 0–6), `integrity_check`, `authority`, `receipts`, `local_delivery`
+y `anchor` con SQLite de solo lectura. **195 recibos de inferencia, dos de
+entrega y cero publicaciones indebidas**. Detectadas 19/19 alteraciones de
+copias, además de las 19 de v3. Los nueve recibos de v3 son de otro dominio
+y sus tres entregas son lotes de detecciones. Los ensayos IPC #321, #325,
+#412 y #416 no se cuentan como entregas del MVP.
+
+Regresión sin medios privados, con el export aprobado ya presente:
+
+```sh
+SANVIC_TEST_MODEL=/ruta/local/yolox_s.onnx python -m pytest -q \
+  tests/test_visual_delivery.py -k first_pending_archive
+```
+
+Ese caso usa lector de prueba. Para revisar el ensayo de destino sin volver
+a inferir, usar `contraste.py` y el compromiso del manifiesto del expediente
+privado. Revalidar el alcance afectado si cambia el destino, export, receta,
+autoridad o frontera de publicación. No acredita eficacia, O01 ni piloto.
+
+## Regresiones del equipo Windows
 
 La suite general se ejecuta en PowerShell desde la raíz con Python 3.12 y las
 dependencias de desarrollo instaladas según [la guía](WEBCAM_DEMO.md).
@@ -81,8 +146,8 @@ Solo el custodio inicializa (`provision`, una sola vez) y concede
 (`grant` con estado esperado, perfil y caducidad absoluta en ns).
 `infer` conserva un recibo por intento; `detect` crea un intento distinto
 por llamada. Para reintentos usar siempre la misma clave con `infer`.
-La inferencia sola no almacena imágenes ni cajas en el diario. Confirmar un recibo es la
-publicación **local**, no permiso para retransmitirlo. El consumidor externo
+La inferencia sola no almacena imágenes ni cajas en el diario. Su recibo
+no confirma la publicación de observaciones visuales. El consumidor externo
 necesita su propia barrera atómica. No conectar esta vía a Jobs ni habilitar
 el servicio por el mero resultado de la matriz.
 
@@ -165,7 +230,7 @@ antes de confirmar y reintento tras reabrir. Nueve recibos exactos y cero
 inesperados por SQL. El ensayo optativo `test_local_exports_bind_visual_calls_through_handoff`
 con los dos ONNX conectó también el lector generado, pérdida de semilla,
 omisiones y retirada antes de reentregar. No se repitió la sesión DEV.
-Para la aceptación R02 falta verificar el flujo final en su host de destino.
+El [cotejo en destino](#cierre-en-mac-cpu) cubre el flujo de archivo posterior.
 
 Para **otro host autorizado**, desde un checkout limpio con los dos modelos
 ya instalados y salida nueva fuera del repositorio:

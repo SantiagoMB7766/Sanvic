@@ -81,3 +81,33 @@ una autorización externa debe seguir coordinándose con el custodio. El
 modelo es de procesos locales confiables: un callback no debe hacer E/S de
 red, bloquearse ni reclamar el mismo diario. El retorno de `capture_guarded`
 es provisional. No publicarlo, ni retransmitir el contenido del diario.
+
+## Custodio del MVP local
+
+Para el [destino elegido por Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894102223)
+usar el siguiente punto de entrada en un proceso dedicado. El custodio
+aporta el perfil cotejado con el archivo autorizado, la revisión limpia,
+un intento nuevo, el lector PyAV y una concesión vigente de `Authority`.
+Conservar los avisos de [ambos exports](../../THIRD_PARTY_NOTICES.md).
+
+```python
+from tools.visual_delivery import run_local_archive
+
+created = run_local_archive(
+    directory, profile, authority, grant, candidate, model_path, open_video,
+    attempt=attempt, revision=revision, decoder_version=decoder_version,
+    permitted=current_scope, witness_sink=save_separately,
+    stage_private=retain_for_retry,
+)
+```
+
+La función fija `setNumThreads(0)` y desactiva OpenCL antes de cargar.
+Solo admite los ajustes de `Candidate` por defecto. Los dos destinos de
+custodia son privados y de confianza. `stage_private` es opcional; recibe
+los bytes provisionales después de salir de `capture_guarded`. Para
+reintentar, recuperar el testigo por separado y usar `deliver_guarded`
+con los mismos bytes, perfil y concesión. `True` indica un alta, `False`
+una confirmación idéntica ya existente. Ante una excepción comprobar el
+diario, nunca dar por hecha la entrega. Solo el commit de `Authority.publish`
+autoriza al consumidor local. El comparador directo de #431 y `deliver`
+sin autoridad quedan fuera de esta ruta. [Evidencia R02](../R02_WINDOWS.md#cierre-en-mac-cpu).

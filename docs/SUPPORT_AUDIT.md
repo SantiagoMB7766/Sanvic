@@ -132,6 +132,10 @@ se limita a acciones experimentales y no interviene en la entrega de #446.
 
 ## R02, O01/O03 e I03
 
+Para el [cierre R02](R02_WINDOWS.md#cierre-en-mac-cpu) rige la entrega de
+archivo con `Authority` y `run_local_archive`. Las pruebas de Jobs e IPC
+de esta tabla son antecedentes de otros consumidores.
+
 | Caso | Cobertura y límite |
 |---|---|
 | Inicio, corrupción, rollback, incompatibilidad | #58, Linux/Windows 48417106094/48417288633: dos exports al inicio, no cambio en caliente. |
@@ -166,7 +170,8 @@ calientes, 35,50/49,13 FPS sin HTTP/JPEG), [MVP16](MVP16.md) M3 (3×96,
 solo extractor, máximo 1,07e-6; diario 600/1500 con carga concurrente) y
 [Aorus](AORUS_STAGE_COMPARE.md) Windows 11/Python 3.12.10 (120 cuadros,
 57,296 s pared, 56,203 s CPU, 312500224 B pico). No comparar esos alcances
-entre sí ni sumar máximos RSS. Falta host/material representativo.
+entre sí ni sumar máximos RSS. Para O01 falta justificar la carga y medir
+el flujo completo en el Mac CPU designado.
 
 `aggregate_crossings` solo exporta conteos y exposición de cohorte completa
 con permiso y mínimo de grupos explícitos. No garantiza anonimato de grupos

@@ -18,11 +18,12 @@ contraste independiente reconstruyó las tres entregas sin diferencias.
 En B se perdió una detección y el brazo híbrido se abstuvo. Para comprobar
 el contrato sin medios: `python -m pytest -q tests/test_visual_delivery.py`.
 
-El [relevo del detector CPU](docs/R02_WINDOWS.md#retirada-terminal-con-trabajo-activo)
-comprueba dos exports locales, sustitución y retirada con trabajo activo, rechazo de
-copias atrasadas y recuperación. `deliver_guarded` vincula la entrega a
-los recibos de inferencia y la confirma en la misma transacción que el
-testigo. Ejecutar `python -m tools.r02_matrix` con ambos archivos aprobados.
+El [MVP local en Mac CPU](docs/R02_WINDOWS.md#cierre-en-mac-cpu) usa
+[`run_local_archive`](docs/decisions/VISUAL_DELIVERY.md#custodio-del-mvp-local)
+con YOLOX-S y relevo autorizado NanoDet FP32. Tras retirar el titular,
+la primera entrega pendiente se rechazó incluso al reabrir el diario.
+Dos entregas válidas y ninguna indebida. Para la matriz de ciclo del
+detector, ejecutar `python -m tools.r02_matrix` con ambos archivos aprobados.
 No necesita cámara ni red. La [verificación por bloques](docs/R02_WINDOWS.md#coste-de-la-verificación-por-bloques)
 reduce las copias temporales sin saltarse la lectura íntegra de los pesos.
 
@@ -57,7 +58,8 @@ El [replay virtual DEV](docs/OFFLINE_VIRTUAL_LAB.md#replay-ffv1-mediante-el-impo
 El [laboratorio virtual cinemático](docs/OFFLINE_VIRTUAL_LAB.md) (#389) separa verdad geométrica racional de BGR/PTS en nueve escenas y siete grupos. Reproduce una ambigüedad espacial (101 imágenes idénticas por par) y una temporal (extremos iguales, trayectoria diferente). No es inferencia neuronal ni validación física; TEST cerrado.
 
 El registro [santiago-mvp-v1](docs/SANTIAGO_PROGRESS.json) de main acredita
-**10/25 criterios, 40 %**. I01 acredita la conformidad de las salidas reales
+**11/25 criterios, 44 %**. R02 acredita el ciclo del detector y la entrega
+local protegida. I01 acredita la conformidad de las salidas reales
 al [contrato de observaciones](docs/decisions/VISUAL_DELIVERY.md).
 Ese porcentaje mide criterios integrados, no precisión,
 plazo ni preparación comercial. TEST permanece cerrado.
@@ -74,7 +76,7 @@ El [contraste independiente de T02](docs/SANTIAGO.md#contraste-independiente-de-
 | --- | --- | --- |
 | Núcleo y evaluación | Detectores verificados, lectores acotados, evaluación espacial/temporal e informes con omisiones | Calidad y coste representativos; sin cambiar defaults por dibujos |
 | Corpus Y16 | MAN37 r2 conserva 38 respuestas y 323 cajas originales. [QA11 individual conciliada](docs/C04_QUALITY.md#referencia-conciliada-ref20): 11 hojas, 89 decisiones y 92 cajas. [Cotejo poscierre sintético](docs/C04_POSTSEAL.md) separado | Justificar negativos, condiciones y grupos del ámbito objetivo. Conservar las alertas externas a QA11 y las reservas por separado |
-| Retirada R02 | [Ensayo conjunto](docs/CONTINUAR.md#retirada-con-dos-diarios) de autoridad SQLite y proceso de laboratorio con relevo de candidato | Validar actualización, degradación y retirada con el candidato, autoridad y host finales |
+| Retirada R02 | [Ciclo y publicación en destino](docs/R02_WINDOWS.md#cierre-en-mac-cpu) | Mantener las regresiones y [preparar O01](docs/CONTINUAR.md#coste-integral-en-mac) |
 | V4 histórico / T02 | Original y derivado recuperados; cabeza, fuentes y correspondencia temporal de la traza cotejables | Diseño histórico #348 integrado; composición #416 integrada. Faltan custodia efectiva, plan adoptado y concesión exacta; cruce T01 por separado |
 | Studio | [Cotejo #340](docs/STUDIO_ONE.md) independiente 1/1: cuadro 75 contra AVI y misma revisión tras reinicio y reentrega | Acreditar salida autorizada del productor vinculada al clip y custodia efectiva por rango |
 | Laboratorio DEV | [Soporte temporal y exposición](docs/ACTION_DEV_ONE.md) de una referencia; [replay fabricado](docs/STUDIO_DEV.md) con retirada antes del commit SQLite | Cotejar procedencia, cobertura y concesión vigente antes de cualquier uso real. Ambos ensayos están aislados de Studio |

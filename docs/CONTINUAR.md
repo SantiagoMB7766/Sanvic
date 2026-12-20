@@ -1,19 +1,31 @@
 # Continuar Sanvic
 
-**20/12 · 10 de 25 criterios integrados (40 %).** [I01](SANTIAGO.md#i01-integrado-el-20122026)
+**20/12 · 11 de 25 criterios integrados (44 %).** [R02 en Mac CPU](R02_WINDOWS.md#cierre-en-mac-cpu)
+verificado con archivo, SQLite y testigo. [I01](SANTIAGO.md#i01-integrado-el-20122026)
 cerrado tras #446. [T02](SANTIAGO.md#t02-integrado-el-20122026) conserva
-su alcance de componente temporal. Quedan 60 puntos. Priorizar proveedor
-físico, validación independiente T03, evaluación predeclarada T04 y retirada
-R02 en destino. DEC-S-DEV-CUSTODIAN20 r1 autoriza el diseño histórico, sin
+su alcance de componente temporal. Quedan 56 puntos. DEC-S-DEV-CUSTODIAN20 r1 autoriza el diseño histórico, sin
 permisos efectivos. TEST cerrado, V4 congelado y M2 inactivo.
+
+## Coste integral en Mac
+
+Siguiente candidato: **O01**. Primero cotejar la carga autorizada y su
+representatividad para el perfil local. Fijar agenda, presupuesto y
+repeticiones en frío y caliente antes de medir. Usar el mismo archivo y
+`run_local_archive` desde apertura hasta commit; desglosar lectura, modelo,
+seguimiento, verificación y entrega, con pared, CPU, RSS, cadencia, percentiles
+y omisiones. Incluir el proceso del lector y distinguir picos de proceso de
+memoria simultánea. Reutilizar [las mediciones parciales](SUPPORT_AUDIT.md#r02-o01o03-e-i03)
+sin sumar dos veces el detector. Los tiempos de R02 incluyen barreras de
+prueba y no acreditan esta referencia.
+
+## Evidencia de ciclo
 
 **20/12 · [Matriz de relevo CPU v3](R02_WINDOWS.md#retirada-terminal-con-trabajo-activo).**
 V3 distingue sustitución y retirada terminal con un resultado pendiente.
 Conserva el control de v2: dos ONNX reales, generaciones 0–18, seis recibos de inferencia y
 tres de entrega, ninguno tardío. El contraste de 32 combinaciones produjo
-una única alta válida. Reutilizar este ensayo. Antes de cerrar R02, fijar
-la ruta de operación y acreditar el candidato y la autoridad en el host
-representativo; `--report` requiere un checkout limpio.
+una única alta válida. Reutilizar este ensayo junto al cotejo de archivo;
+`--report` requiere un checkout limpio.
 La [verificación por bloques](R02_WINDOWS.md#coste-de-la-verificación-por-bloques)
 redujo el pico de asignaciones Python de la relectura de YOLOX-S de
 35,86 MB a 0,26 MB. El pico RSS del proceso apenas varió. Reutilizar la
@@ -48,8 +60,7 @@ python -m pytest -q tests/test_accel_retirement.py::test_authority_commit_stops_
 
 Son identidades de laboratorio con un trabajador generado. El [ensayo
 YOLOX-S](R02_WINDOWS.md#ensayo-local-con-yolox-s) requiere un export legible
-y autorizado. R02 necesita la matriz de actualización, retirada y degradación
-del candidato, autoridad y host finales.
+y autorizado. Para el MVP de archivo usar el [custodio local](decisions/VISUAL_DELIVERY.md#custodio-del-mvp-local).
 
 ## Diagnósticos DEV sin activación
 
@@ -192,9 +203,9 @@ No considerar vigente una reserva histórica si hay un cierre posterior trazable
 | Studio | [#340](https://github.com/SantiagoMB7766/Sanvic/pull/340) integrada por [#349](https://github.com/SantiagoMB7766/Sanvic/pull/349) en `7ed745c8`, CI 12/12 y cotejo independiente 1/1 | Cuadro 75/AVI y misma fila/revisión tras reinicio/reentrega acreditados; no repetir sin delta; DEV #343 separado |
 | Admisión DEV | [#343](https://github.com/SantiagoMB7766/Sanvic/pull/343) `d087deb6`, [laboratorio SQLite](STUDIO_DEV.md) | Cotejar adaptador de custodia y concesión real por par y rango |
 | Exposición DEV | [#329](https://github.com/SantiagoMB7766/Sanvic/pull/329) `09e1df69`, [diagnóstico del soporte](ACTION_DEV_ONE.md) | Exigir agenda, índices de filas y ámbito autenticados para aplicar a una toma |
-| Entrega/retirada | [Ensayo conjunto de #412 y #416](#retirada-con-dos-diarios); #330 con corrección #371 incorporada en #416 | Cotejar candidato, autoridad y host finales, incluida degradación |
+| Entrega/retirada | [R02 en destino](R02_WINDOWS.md#cierre-en-mac-cpu) y [antecedente de #412 y #416](#retirada-con-dos-diarios) | Revalidar ante cambios de perfil o publicación |
 | Otros laboratorios | [#327](https://github.com/SantiagoMB7766/Sanvic/pull/327) y [#328](https://github.com/SantiagoMB7766/Sanvic/pull/328), borradores | Reloj I01 y mesa progresiva; no confundir con integración ni promover automáticamente |
-| Aorus / O01 | [validaciones anteriores](AORUS_PHYSICAL_VALIDATION.md) reutilizables | Proveedor físico y escena acordados, luego medición integral; no repetir preflight |
+| Mac / O01 | [Aorus](AORUS_PHYSICAL_VALIDATION.md) como antecedente de otro equipo | [Coste integral en Mac](#coste-integral-en-mac); no repetir preflight |
 
 Los SHA de esta tabla son un corte, no una instrucción para ejecutar un HEAD
 antiguo. Confirmar los actuales por GitHub antes de reservar o publicar.
@@ -383,14 +394,14 @@ condiciones de [T01](SANTIAGO.md#acuerdo-t01--dec-m-event-acceptance-r1-9-de-dic
 | T02 | Componente temporal del evento con errores e incertidumbre | Integrado | Núcleo temporal con entradas externas. Conservar abstención y regresiones. Validación independiente en T03 y T04. |
 | T03 | Validación temporal independiente con omisiones y falsos avisos | Pendiente | Referencias independientes y exposición suficiente; contar omisiones, FP y retardo. |
 | T04 | Abstención o calibración evaluadas con criterios predeclarados | Pendiente | Evaluar abstención/calibración con protocolo predeclarado y sin ajuste TEST. |
-| O01 | Referencia de coste sobre datos/hardware representativos | Pendiente | Medición integral representativa en Aorus Windows, incluido proveedor y cierre. |
+| O01 | Referencia de coste sobre datos/hardware representativos | Pendiente | Medición integral representativa en el Mac CPU elegido, incluido proveedor y cierre. |
 | O02 | Optimización neuronal comparada sin pérdida inaceptable de calidad | Pendiente | Comparación reproducible en igual entrada/host; calidad y coste antes/después. |
 | O03 | Estabilidad prolongada y portabilidad del motor IA validadas | Pendiente | Estabilidad y portabilidad del motor completo; pruebas nativas donde corresponda. |
 | I01 | Salidas IA y ejemplos conformes al contrato compartido aprobado | Integrado | [#446: entrega visual real](OFFLINE_VISUAL_CROSSING_STREAM.md#entrega-real-de-observaciones) y contraste íntegro; preservar ejemplos y abstenciones. |
 | I02 | Contribución IA a integración extremo a extremo comprobada | Pendiente | Recorrido físico completo con evidencia independiente; replay generado no lo sustituye. |
 | I03 | Aceptación de IA en piloto autorizado y límites documentados | Pendiente | Piloto expresamente autorizado con límites de uso y aceptación documentados. |
 | R01 | Model cards y trazabilidad de modelos/datos/evaluaciones finales | Pendiente | Model cards finales ligadas a datos, versión, evaluación y límites. |
-| R02 | Regresiones, actualización, retirada y degradación verificadas | Pendiente | Cotejo independiente de actualización/retirada/degradación; matriz en candidato/host finales. |
+| R02 | Regresiones, actualización, retirada y degradación verificadas | Integrado | [Matriz v3 y primera entrega de archivo en destino](R02_WINDOWS.md#cierre-en-mac-cpu). |
 
 ## Custodia y cierre de un lote
 

@@ -1,5 +1,12 @@
 # Historial
 
+## 20/12/2026 — R02 en el Mac CPU del MVP local
+
+- `run_local_archive` conecta la captura protegida y el commit de observaciones
+  bajo `Authority`. Regresión de la primera entrega tras retirada y reapertura.
+- [R02](docs/R02_WINDOWS.md#cierre-en-mac-cpu): evidencia de archivo con los
+  dos exports y contraste independiente. 11/25 criterios integrados (44 %).
+
 ## 20/12/2026 — Retirada terminal con una inferencia pendiente
 
 - [Matriz CPU v3](docs/R02_WINDOWS.md#retirada-terminal-con-trabajo-activo):
