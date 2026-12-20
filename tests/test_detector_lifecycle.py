@@ -198,3 +198,106 @@ def test_wal_rejected(domain):
     read(a, "PRAGMA journal_mode=WAL")
     with pytest.raises(PermissionError):
         a.inspect()
+
+
+def _bundle(a, grant):
+    with a.load(grant, Y, None) as host:
+        for token in ("0" * 64, "1" * 64):
+            host.infer(None, token)
+    receipts = read(a, "SELECT attempt,result FROM receipts ORDER BY rowid")
+    return dict(attempt="b" * 64, payload=b"complete", inputs=tuple(receipts))
+
+
+def test_load_failure_disables_before_retry(domain, monkeypatch):
+    a, grant, _ = domain
+
+    def fail(*args):
+        raise ValueError("bad model")
+
+    with monkeypatch.context() as m:
+        m.setattr(detection, "YoloXDetector", fail)
+        with pytest.raises(ValueError, match="bad model"), a.load(grant, Y, None):
+            pytest.fail()
+    assert a.inspect().reason == "degraded"
+    with pytest.raises(PermissionError), a.load(grant, Y, None):
+        pytest.fail()
+
+
+def test_bundle_rollback_on_clock_or_witness_failure(domain):
+    a, grant, tick = domain
+    bundle = _bundle(a, grant)
+    decisions = iter((1, 100))
+
+    def clock():
+        tick[0] = next(decisions)
+        return True
+
+    with pytest.raises(PermissionError):
+        a.publish(grant, Y, **bundle, permitted=clock)
+    tick[0] = 2
+    with closing(sqlite3.connect(a.witness, isolation_level=None)) as db:
+        db.execute("CREATE TRIGGER broken BEFORE UPDATE ON anchor "
+                   "BEGIN SELECT RAISE(ABORT,'no space'); END")
+        with pytest.raises(sqlite3.IntegrityError):
+            a.publish(grant, Y, **bundle, permitted=lambda: True)
+        db.execute("DROP TRIGGER broken")
+    assert not read(a, "SELECT name FROM sqlite_master WHERE name='local_delivery'")
+    assert len(read(a, "SELECT * FROM receipts")) == 2
+    assert a.inspect() == grant
+
+
+def test_bound_receipts_and_prior_bytes_must_match(domain):
+    a, grant, _ = domain
+    bundle = _bundle(a, grant)
+    first, second = bundle["inputs"]
+    for bad in ((second, first), (first, first), (("2" * 64, first[1]),), ((first[0], "bad"),)):
+        with pytest.raises(PermissionError):
+            a.publish(grant, Y, **dict(bundle, inputs=bad), permitted=lambda: True)
+    assert a.publish(grant, Y, **bundle, permitted=lambda: True)
+    with pytest.raises(ValueError, match="Conflicting"):
+        a.publish(grant, Y, **dict(bundle, payload=b"edited"), permitted=lambda: True)
+    assert read(a, "SELECT payload FROM local_delivery") == [(b"complete",)]
+    read(a, "DELETE FROM local_delivery")
+    with pytest.raises(PermissionError, match="Missing"):
+        a.inspect()
+    with pytest.raises(PermissionError):
+        a.publish(grant, Y, **bundle, permitted=lambda: True)
+
+
+def test_last_slot_can_acknowledge_retry_but_never_insert(domain, monkeypatch):
+    a, grant, _ = domain
+    bundle = _bundle(a, grant)
+    monkeypatch.setattr("sanvic.detector_lifecycle._LIMIT", 3)
+    assert a.publish(grant, Y, **bundle, permitted=lambda: True)
+    assert not a.publish(grant, Y, **bundle, permitted=lambda: True)
+    with pytest.raises(PermissionError):
+        a.publish(grant, Y, **dict(bundle, attempt="9" * 64), permitted=lambda: True)
+    assert a.inspect() == grant
+    assert len(read(a, "SELECT payload FROM local_delivery")) == 1
+
+
+def test_stop_serializes_with_publication_in_both_orders(domain):
+    a, grant, tick = domain
+    bundle = _bundle(a, grant)
+    other = Authority(a.journal, a.witness, now=lambda: tick[0])
+    start = threading.Event()
+    observed = threading.Event()
+
+    def stop():
+        assert start.wait(5)
+        observed.set()
+        return other.stop(grant, "retired")
+
+    def permit():
+        start.set()
+        assert observed.wait(5)
+        return True
+
+    with ThreadPoolExecutor(1) as pool:
+        future = pool.submit(stop)
+        assert a.publish(grant, Y, **bundle, permitted=permit)
+        assert future.result(5).phase == "draining"
+    with pytest.raises(PermissionError):
+        a.publish(grant, Y, **dict(bundle, attempt="c" * 64), permitted=lambda: True)
+    assert read(a, "SELECT payload FROM local_delivery") == [(b"complete",)]
+    assert len(read(a, "SELECT * FROM receipts")) == 3

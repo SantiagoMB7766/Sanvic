@@ -60,3 +60,24 @@ vectores negativos. Un error o solo EOF no satisface la prueba. Se aplica
 [DEC-S-I01-R02-EVIDENCE r1](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7735020443).
 Esta prueba no mide eficacia, no sustituye referencias independientes para
 I02/T03 ni acepta una alerta de cruce.
+
+## Extensión opcional de custodia local · 20/12
+
+Decisión de Miguel bajo DEC-M-UNICA20, reserva `RES-M-AVANCE20`. Para
+evitar que un recibo de inferencia aislado autorice una entrega posterior,
+`capture_guarded` liga cada llamada al dominio, generación, intento, medio,
+índice, tick y SHA de los píxeles antes del detector. Solo hay omisiones
+después de una pérdida inicial. `deliver_guarded` exige ese dominio y los
+recibos correspondientes en orden y reconstruye su huella de resultados.
+Se conserva el formato de observaciones; el campo de metadatos de modelo
+incorpora `domain`. Las entregas anteriores sin este vínculo siguen en su
+custodia original y no pueden importarse por esta vía.
+
+`Authority.publish` verifica concesión, permiso y cadena, inserta y relee
+los bytes, comprueba de nuevo permiso y reloj y confirma el resultado con
+el testigo en la transacción que excluye `stop`. Una retirada anterior
+impide el commit; una posterior conserva la evidencia. La revocación de
+una autorización externa debe seguir coordinándose con el custodio. El
+modelo es de procesos locales confiables: un callback no debe hacer E/S de
+red, bloquearse ni reclamar el mismo diario. El retorno de `capture_guarded`
+es provisional. No publicarlo, ni retransmitir el contenido del diario.

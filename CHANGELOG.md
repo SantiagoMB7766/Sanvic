@@ -1,5 +1,13 @@
 # Historial
 
+## 20/12/2026 — Entrega local protegida por la autoridad del detector
+
+- `capture_guarded` y `deliver_guarded`: vincular píxeles, PTS y resultados
+  al intento y a la generación. Publicar entrega, recibo y testigo juntos.
+- `tools.r02_matrix --report`: informe exclusivo desde revisión limpia.
+  La matriz v2 incluye degradación persistente al fallar la carga y control
+  de entregas contra retirada, caducidad y restauración.
+
 ## 20/12/2026 — I01 integrado, 10/25 (40 %)
 
 - [Dictamen I01](docs/SANTIAGO.md#i01-integrado-el-20122026) tras integrar

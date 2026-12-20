@@ -81,7 +81,7 @@ Solo el custodio inicializa (`provision`, una sola vez) y concede
 (`grant` con estado esperado, perfil y caducidad absoluta en ns).
 `infer` conserva un recibo por intento; `detect` crea un intento distinto
 por llamada. Para reintentos usar siempre la misma clave con `infer`.
-No se almacenan imágenes ni cajas en el diario. Confirmar un recibo es la
+La inferencia sola no almacena imágenes ni cajas en el diario. Confirmar un recibo es la
 publicación **local**, no permiso para retransmitirlo. El consumidor externo
 necesita su propia barrera atómica. No conectar esta vía a Jobs ni habilitar
 el servicio por el mero resultado de la matriz.
@@ -109,7 +109,8 @@ el servicio por el mero resultado de la matriz.
   modelo y se coteja la cadena completa de recibos. Al agotarse, denegar.
   No es un perfil de latencia de cámara ni hay rotación automática.
 
-**Mac arm64 · 20/12.** Python 3.12.15, OpenCV 4.14.0, un hilo, OpenCL
+**Matriz v1 · Mac arm64 · 20/12.** Python 3.12.15, OpenCV 4.14.0, un hilo
+solicitado (GCD no lo acredita como número efectivo), OpenCL
 desactivado. Modelo ausente, corrupción de igual tamaño, receta incorrecta,
 restauración atrasada con y sin cambio de generación: rechazados. El hijo
 terminó un forward YOLOX-S antes de la barrera y no pudo publicar después
@@ -121,3 +122,68 @@ inesperados por lectura SQL independiente. La corrida duró 2,07 s, pico del
 padre 752.058.368 B, sin sumar el hijo. Son controles negro y STOP generados;
 no miden calidad o estabilidad prolongada. El resultado acredita esta ruta
 local, no que la autoridad del consumidor final ya la utilice.
+
+## Entrega protegida y matriz v2
+
+La matriz actual se ejecuta con el mismo comando. Desactiva las regiones
+paralelas y registra la lectura de OpenCV. Ante un fallo al abrir el modelo
+ya no basta restaurar los bytes: se registra `degraded` antes de abandonar
+la carga. Para reintentar, comprobar la barrera, drenar y obtener otra
+concesión. Una receta incompatible se rechaza antes de abrir el modelo.
+
+El consumidor de [observaciones visuales](decisions/VISUAL_DELIVERY.md#extensión-opcional-de-custodia-local--2012)
+puede entregar un resultado en la misma transacción de la autoridad:
+
+```python
+from tools.visual_delivery import capture_guarded, deliver_guarded
+
+payload, report = capture_guarded(
+    directory, profile, authority, grant, candidate, model_path, open_video,
+    attempt=attempt, revision=revision, decoder_version=decoder_version,
+    permitted=current_scope, witness_sink=save_separately,
+)
+created = deliver_guarded(authority, grant, candidate, payload, profile,
+                          load_separately(attempt), permitted=current_scope)
+```
+
+Solo con permiso para **conservar** entregas en el diario privado: contienen
+cajas, tiempos y huellas, sin imágenes. Máximo 16 MiB por entrega, 64 MiB
+totales, 4096 recibos compartidos con las inferencias. `capture_guarded`
+comprueba antes de cargar o decodificar que quepan todas las llamadas
+previstas y un recibo de cierre (hasta 4095 cuadros en un diario vacío).
+Es una comprobación conservadora, no una reserva frente a otras entregas;
+cada commit vuelve a exigir capacidad. No cortar una trayectoria para
+sortear el límite. Los reintentos idénticos no ocupan otro. Se cotejan todos
+los bytes conservados al revisar la cadena; presupuestar esa lectura.
+No hay migración de otras bases ni recuperación automática. La retirada
+impide trabajo nuevo, no borra el historial del custodio.
+
+En Mac arm64 la matriz v2 con ambos modelos verificó 19 estados (0–18),
+incluidas dos degradaciones al cargar y otra al exceder presupuesto. Seis
+inferencias publicadas y tres entregas, cada una con denegación inyectada
+antes de confirmar y reintento tras reabrir. Nueve recibos exactos y cero
+inesperados por SQL. El ensayo optativo `test_local_exports_bind_visual_calls_through_handoff`
+con los dos ONNX conectó también el lector generado, pérdida de semilla,
+omisiones y retirada antes de reentregar. No se repitió la sesión DEV.
+Para la aceptación R02 falta verificar el flujo final en su host de destino.
+
+Para **otro host autorizado**, desde un checkout limpio con los dos modelos
+ya instalados y salida nueva fuera del repositorio:
+
+```powershell
+.\.venv\Scripts\python.exe -m tools.r02_matrix --report "$HOME\Sanvic-R02-v2.json"
+```
+
+La opción exige misma revisión limpia al principio y al final, escribe
+sin sobrescribir, relee los bytes y muestra revisión y SHA-256. Conservar
+la huella por separado en custodia. El JSON contiene versiones, modelos,
+recetas, huellas de código, secuencia de estados y costes, no identifica
+por sí solo al equipo ni autoriza su uso. Como en la v1, no se conecta a
+la cámara ni al servicio.
+
+Como contraste independiente de la transacción se partió de un único
+recibo YOLOX-S de control. En 32 copias de laboratorio se cruzaron permiso
+inicial y final, concesión activa o retirada, reloj vigente o caducado y
+resultado coincidente o alterado. Por lectura SQL de filas, BLOB, cadena
+y ancla: solo la combinación íntegra produjo alta, las otras 31 no dejaron
+entregas ni recibos extra.

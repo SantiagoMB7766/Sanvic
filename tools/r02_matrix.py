@@ -19,8 +19,10 @@ import numpy as np
 
 from sanvic import detection, nanodet
 from sanvic.detector_lifecycle import Authority, Candidate, State
+from sanvic.object_dataset import new_output
 from sanvic.resources import peak_rss_bytes
 from sanvic.synthetic import stop_sign_frame
+from tools.physical_host_preflight import checkout_revision
 
 
 def _require(condition: bool, stage: str) -> None:
@@ -38,7 +40,7 @@ def _reject(error: type[Exception], stage: str) -> Iterator[None]:
 
 
 def _cpu() -> None:
-    cv2.setNumThreads(1)
+    cv2.setNumThreads(0)  # Disable parallel regions, including on GCD.
     cv2.ocl.setUseOpenCL(False)
 
 
@@ -123,6 +125,25 @@ def exercise(yolox: Path, nano: Path) -> dict:
         expected.append((attempt, grant.generation, digest))
         return output
 
+    def publish(grant, profile, outputs):
+        body = json.dumps([[asdict(d) for d in row] for row in outputs], sort_keys=True,
+                          allow_nan=False).encode()
+        token = f"{grant.generation:064x}"
+        inputs = tuple((k, v) for k, g, v in expected if g == grant.generation)
+        bundle = dict(attempt=token, payload=body, inputs=inputs)
+        decisions = iter((True, False))
+        with _reject(PermissionError, "withdrawn before bundle commit"):
+            owner.publish(grant, profile, **bundle, permitted=lambda: next(decisions))
+        _check_receipts(journal, expected)
+        _require(owner.publish(grant, profile, **bundle, permitted=lambda: True), "bundle")
+        _require(not Authority(journal, witness).publish(grant, profile, **bundle, permitted=lambda: True),
+                 "bundle retry")
+        expected.append(("delivery:" + token, grant.generation, hashlib.sha256(body).hexdigest()))
+        with closing(sqlite3.connect(journal)) as db:
+            row = db.execute("SELECT payload FROM local_delivery WHERE attempt=?", ("delivery:" + token,))
+            _require(row.fetchall() == [(body,)], "bundle readback")
+        return bundle
+
     with tempfile.TemporaryDirectory(prefix="sanvic-detector-") as directory:
         root = Path(directory)
         journal, witness = root / "authority.db", root / "witness.db"
@@ -131,20 +152,27 @@ def exercise(yolox: Path, nano: Path) -> dict:
         initial = keep(owner.provision())
         grant = keep(owner.grant(initial, first, expires_ns=expires))
         backup = root / "backup"
-        shutil.copyfile(journal, backup)
         with _reject(ValueError, "missing"), owner.load(grant, first, root / "absent"):
             pass
+        missing = keep(owner.inspect())
+        _require(missing.reason == "degraded", "missing resource degradation")
+        grant = keep(owner.grant(keep(owner.drained(missing)), first, expires_ns=expires))
         corrupt = root / "corrupt"
         with corrupt.open("xb") as stream:
             stream.truncate(detection.MODEL_SIZE_BYTES)
         with _reject(ValueError, "same size corruption"), owner.load(grant, first, corrupt):
             pass
+        damaged = keep(owner.inspect())
+        _require(damaged.reason == "degraded", "corruption degradation")
+        grant = keep(owner.grant(keep(owner.drained(damaged)), first, expires_ns=expires))
+        shutil.copyfile(journal, backup)
         with _reject(PermissionError, "recipe"), owner.load(grant, slow, yolox):
             pass
         with owner.load(grant, first, yolox) as host:
             _require(not observe(host, grant, black), "baseline black")
             baseline = observe(host, grant, picture)
             _require(any(d.class_id == 11 for d in baseline), "baseline STOP")
+        original = publish(grant, first, [(), baseline])
         # Restore an older backup from the same generation, then the correct one.
         current = root / "current"
         shutil.copyfile(journal, current)
@@ -159,11 +187,14 @@ def exercise(yolox: Path, nano: Path) -> dict:
 
         owner = Authority(journal, witness)
         new = keep(owner.grant(idle, update, expires_ns=expires))
+        with _reject(PermissionError, "late bundle"):
+            owner.publish(grant, first, **original, permitted=lambda: True)
         with _reject(PermissionError, "old generation"), owner.load(grant, first, yolox):
             pass
         with owner.load(new, update, nano) as host:
             _require(not observe(host, new, black), "update black")
-            observe(host, new, picture)  # No positive requirement for NanoDet.
+            second = observe(host, new, picture)  # No positive requirement for NanoDet.
+        publish(new, update, [(), second])
         shutil.copyfile(journal, backup)
         barrier = keep(owner.stop(new, "retired"))
         owner = Authority(journal, witness)
@@ -188,13 +219,16 @@ def exercise(yolox: Path, nano: Path) -> dict:
         with owner.load(restored, first, yolox) as host:
             _require(observe(host, restored, picture) == baseline, "rollback parity")
             _require(not observe(host, restored, black), "rollback black")
+        publish(restored, first, [baseline, ()])
         end = keep(owner.drained(keep(owner.stop(restored, "retired"))))
         _require(owner.inspect() == end and set(end.retired) == {first.model, update.model},
                  "terminal restart")
         _check_receipts(journal, expected)
     sources = (Path(__file__), Path(detection.__file__), Path(nanodet.__file__),
                Path(detection.__file__).with_name("detector_lifecycle.py"))
-    return dict(matrix="offline-opencv-cpu/v1", system=platform.system(), machine=platform.machine(),
+    return dict(matrix="offline-opencv-cpu/v2", system=platform.system(), machine=platform.machine(),
+                opencv_threads=cv2.getNumThreads(), opencl=cv2.ocl.useOpenCL(),
+                bundles=sum(key.startswith("delivery:") for key, _, _ in expected),
                 source_sha256={p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sources},
                 python=platform.python_version(), opencv=cv2.__version__, numpy=np.__version__,
                 profiles=[dict(**asdict(c), sha256=c.model, recipe=c.recipe) for c in (first, update, slow)],
@@ -202,12 +236,27 @@ def exercise(yolox: Path, nano: Path) -> dict:
                 child="spawn", inputs="generated black+STOP", elapsed_ns=time.monotonic_ns() - start)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--yolox", type=Path, default=Path("models/public/yolox_s.onnx"))
     parser.add_argument("--nanodet", type=Path, default=Path("models/public/nanodet_m.onnx"))
-    args = parser.parse_args()
-    print(json.dumps(exercise(args.yolox, args.nanodet), sort_keys=True, allow_nan=False))
+    parser.add_argument("--report", type=Path, help="New private JSON, requires a clean checkout")
+    args = parser.parse_args(argv)
+    if args.report is None:
+        print(json.dumps(exercise(args.yolox, args.nanodet), sort_keys=True, allow_nan=False))
+        return
+    revision = checkout_revision()
+    _require(revision["sha"] is not None and revision["tracked_changes"] is False
+             and revision["untracked_files"] is False, "clean checkout")
+    if args.report.exists() or args.report.is_symlink():
+        parser.error("Choose a new report path")
+    report = exercise(args.yolox, args.nanodet)
+    _require(checkout_revision() == revision, "checkout changed")
+    payload = json.dumps(dict(report, revision=revision), sort_keys=True, allow_nan=False) + "\n"
+    with new_output(args.report) as destination:
+        destination.write(payload)
+    _require(args.report.read_bytes() == payload.encode(), "report readback")
+    print(json.dumps(dict(revision=revision["sha"], sha256=hashlib.sha256(payload.encode()).hexdigest())))
 
 
 if __name__ == "__main__":
