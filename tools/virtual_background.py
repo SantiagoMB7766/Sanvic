@@ -97,12 +97,14 @@ def _summarize(rows, elapsed, reference_bytes):
                 process_cpu_ns=elapsed, reference_bytes=reference_bytes, rows=rows)
 
 
-def experiment():
-    """Compare exact colors, luma and background on identical generated BGR."""
+def experiment(*, temporal_provider=None):
+    """Compare exact colors, luma, background and an opt-in temporal provider."""
     cases = _cases()
     frozen = {}
     for profile in PROFILES:
         predictions = {name: [] for name in ("exact", "luma", "background")}
+        if temporal_provider is not None:
+            predictions["temporal"] = []
         elapsed = dict.fromkeys(predictions, 0)
         reference_bytes = 0
         for seed, (scene, fps) in enumerate(cases):
@@ -110,6 +112,8 @@ def experiment():
             for name in predictions:
                 start = process_time_ns()
                 provider = BackgroundMask(reference) if name == "background" else None
+                if name == "temporal" and temporal_provider is not None:
+                    provider = temporal_provider(reference)
                 if provider is not None:
                     reference_bytes = max(reference_bytes, provider.reference_bytes)
                 result = decide(frames, dimensions=(scene.scale/5, 2*scene.scale, scene.scale/5),
@@ -143,7 +147,7 @@ def experiment():
                                  wrong=decided and actual != truth,
                                  missed=len(truth)-matched, extra=len(actual)-matched))
             report[profile][name] = _summarize(
-                rows, elapsed[name], reference_bytes if name == "background" else 0)
+                rows, elapsed[name], reference_bytes if name in ("background", "temporal") else 0)
     return report
 
 

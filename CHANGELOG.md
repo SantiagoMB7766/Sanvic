@@ -1,4 +1,9 @@
 # Historial
+
+## 20/12/2026 — Segmentación y asociación temporal virtual
+
+- #425: proveedor de fondo fijo con referencia vacía, compensación aditiva de luz y control de registro; 12/28 pasos y 0 extras en los perfiles generados correlacionados. [Documentación](docs/OFFLINE_VIRTUAL_BACKGROUND.md).
+- Proveedor temporal optativo con selección de componentes, flujo LK y rechazo terminal; [comparación común](docs/OFFLINE_VIRTUAL_TRACKING.md). Sin promoción física, nueva autoridad o cierre de T02.
 19/12/2026 · [Cuaderno 04](notebooks/04_temporal_bounds.ipynb) con tiempos racionales, tangencias, pérdida de cobertura y contraste por enumeración. Sin cambios del productor ni de los criterios.
 
 ## 19/12/2026 — Perfil Windows del Aorus
