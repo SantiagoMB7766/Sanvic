@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **RES-S-T02-VIDEO20 · Santiago · 20/12/2026** · #280. Ensayo de vídeo virtual de extremo a extremo con decisiones previas a referencias. Sin datos reales, V4, M2 ni TEST. #387 y R3 pendientes, 8/25.
+
 - **RES-S-T02-CIRCLE20 · Santiago · 20/12/2026** · [#423](https://github.com/SantiagoMB7766/Sanvic/pull/423) integrada 30fbab3bc9315485720354ce97cf2b4cbe7a51bb, head f1c7ce35099573b784b0e737e3412b4ba5bdf111, CI 8+4, Linux 4492/41 y macOS 4491/42, 40 subpruebas. [Ocho filas](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7884680861) rechazan división radial simple con ±0,5 px y [giros opuestos](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7884744407) en orden nominal. Sin calibración externa. [O03](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7884731296) espera arrastrada ≥7,7908307 s y adicional ≥8,3734616 s. [R02](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7884734871) 16/16 escenarios generados con tools de #412+#416, árbol local fe5d148e8d60414a74e1d33e9ce7a3a4611122eb, sin suite conjunta, publicación ni autoridad. R3 pendiente. 8/25. TEST/V4/M2 intactos.
 
 - **RES-S-T02-CIRCLE20 · Santiago · 20/12/2026** · #423 en CI. [Resultados y alcance O03](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7884680861). R02 solo ensayo sintético de las interfaces existentes y diarios desechables independientes. No conectar Studio ni activar candidato.
