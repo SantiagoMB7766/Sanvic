@@ -132,6 +132,16 @@ evaluación y la referencia final de las 38 en esta versión. No convertir
 las 581 pendientes en reserva ni extrapolar el resultado a escenas o
 similitudes perceptuales no incluidas. C03–C05 siguen abiertos.
 
+El [registro de exclusiones EXC21](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7896791063)
+complementa ese cruce. En custodia, recuperar `Sanvic_C04-EXC21-r1.json`
+junto a REF20 y M17. Fuera de QA11, comparar por huella de copia, original
+y grupo. Para las diferencias D usar el alias de B cotejado con r2, nunca
+el identificador de tarea. Nueve filas reúnen 35 diferencias y otras dos
+se retienen sin fila D. Excluir las once del resumen y las 27 de evaluación.
+Las 16 restantes son primarias sin contraste. Las once conciliadas de REF20
+se conservan aparte. El resumen conjunto de 27 grupos tiene 17 con botella
+y diez con distractores sin botella. No hay un vacío global acreditado.
+
 ## Cierre de #50 y dependencia de #51
 
 Para cerrar #50 se necesitan el corpus real autorizado, revisión de procedencia/grupos y anotaciones, auditoría aplicada y expediente de soporte/condiciones. Un protocolo o un preflight que pasa con fixtures no completa la issue. Sin esos datos pueden desarrollarse pruebas y controles independientes, pero no publicarse métricas representativas ni decidir el modelo final.
