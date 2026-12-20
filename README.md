@@ -12,6 +12,8 @@ comandos de reanudación. [AGENTS.md](AGENTS.md) y las dos
 
 ## Estado actual — 20 de diciembre de 2026
 
+El [ejecutable local del comparador](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#ejecutable-local-sobre-el-expediente-existente-2012), `python -m tools.visual_crossing_execute`, reutiliza el perfil archivado y el modelo local verificado sin abrir datos no autorizados.
+
 El comparador pareado `compare_visual_crossing_lab` mide el seguimiento gris y el híbrido sobre una única decodificación, con decisiones y costes separados ([uso](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#comparación-pareada-sobre-la-misma-decodificación-2012)).
 
 El [flujo híbrido visual offline](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#composición-optativa-con-detector-de-objetos-2012) conecta detecciones Bottle del modelo local con el ancla visual y el consumidor temporal, sin rellenar pérdidas ni certificar física.
