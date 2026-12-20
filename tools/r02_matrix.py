@@ -20,9 +20,8 @@ import numpy as np
 from sanvic import detection, nanodet
 from sanvic.detector_lifecycle import Authority, Candidate, State
 from sanvic.object_dataset import new_output
-from sanvic.resources import peak_rss_bytes
 from sanvic.synthetic import stop_sign_frame
-from tools.physical_host_preflight import checkout_revision
+from tools.physical_host_preflight import checkout_revision, process_memory
 
 
 def _require(condition: bool, stage: str) -> None:
@@ -48,21 +47,26 @@ def _pending(pipe, journal: Path, witness: Path, grant: State, model: Path) -> N
     """Run a real forward, then hold the result before the publication transaction."""
     _cpu()
     owner = Authority(journal, witness)
+    resumed = False
 
     def available() -> bool:
-        pipe.send("forward_complete")
-        return pipe.poll(30) and pipe.recv() == "continue"
+        nonlocal resumed
+        pipe.send(("forward_complete", process_memory()))
+        resumed = pipe.poll(30) and pipe.recv() == "continue"
+        return resumed
 
     with owner.load(grant, Candidate(detection.MODEL_ID), model, resources=available) as host:
         with _reject(PermissionError, "late publication"):
-            host.infer(stop_sign_frame(), "f" * 64)
+            host.infer(stop_sign_frame(), f"f{grant.generation:063x}")
+        # A denial caused by failed IPC is not evidence that the stop worked.
+        _require(resumed, "barrier acknowledgement")
         with _reject(PermissionError, "next admission"):
             host.detect(stop_sign_frame())
     pipe.send("denied_and_closed")
     pipe.close()
 
 
-def _replace_in_flight(owner: Authority, grant: State, model: Path) -> State:
+def _stop_in_flight(owner: Authority, grant: State, model: Path, reason: str) -> tuple[State, dict]:
     ctx = multiprocessing.get_context("spawn")
     parent, child = ctx.Pipe()
     proc = ctx.Process(target=_pending, args=(child, owner.journal, owner.witness, grant, model))
@@ -70,8 +74,10 @@ def _replace_in_flight(owner: Authority, grant: State, model: Path) -> State:
         proc.start()
         try:
             child.close()
-            _require(parent.poll(60) and parent.recv() == "forward_complete", "real forward")
-            barrier = owner.stop(grant, "replaced")
+            _require(parent.poll(60), "forward timeout")
+            status, memory = parent.recv()
+            _require(status == "forward_complete", "real forward")
+            barrier = owner.stop(grant, reason)
             with _reject(sqlite3.OperationalError, "early drain"):
                 owner.drained(barrier)
             parent.send("continue")
@@ -83,7 +89,7 @@ def _replace_in_flight(owner: Authority, grant: State, model: Path) -> State:
                 proc.kill()
                 proc.join(10)
             proc.close()
-    return barrier
+    return barrier, memory
 
 
 def _check_receipts(file: Path, expected: list[tuple[str, int, str]]) -> None:
@@ -107,10 +113,18 @@ def exercise(yolox: Path, nano: Path) -> dict:
     expected = []
     samples = []
     changes = []
+    workers = []
 
     def keep(state: State) -> State:
         changes.append((state.generation, state.phase, state.reason))
         return state
+
+    def interrupt(grant: State, reason: str) -> State:
+        barrier, memory = _stop_in_flight(owner, grant, yolox, reason)
+        _require(owner.inspect() == barrier, "durable barrier")
+        _check_receipts(journal, expected)
+        workers.append(dict(generation=grant.generation, reason=reason, memory=memory))
+        return keep(barrier)
 
     def observe(host, grant, frame):
         attempt = f"{len(expected):064x}"
@@ -118,7 +132,7 @@ def exercise(yolox: Path, nano: Path) -> dict:
         output = host.infer(frame, attempt)
         elapsed, cpu = time.perf_counter_ns() - t0, time.process_time_ns() - c0
         samples.append(dict(generation=grant.generation, wall_ns=elapsed, cpu_ns=cpu,
-                            peak_rss_bytes=peak_rss_bytes()))
+                            memory=process_memory()))
         payload = [grant.domain, grant.recipe, [asdict(x) for x in output]]
         digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
                                            allow_nan=False).encode()).hexdigest()
@@ -181,9 +195,8 @@ def exercise(yolox: Path, nano: Path) -> dict:
             owner.inspect()
         shutil.copyfile(current, journal)
         _require(owner.inspect() == grant, "verified recovery")
-        barrier = keep(_replace_in_flight(owner, grant, yolox))
+        barrier = interrupt(grant, "replaced")
         idle = keep(owner.drained(barrier))
-        _check_receipts(journal, expected)
 
         owner = Authority(journal, witness)
         new = keep(owner.grant(idle, update, expires_ns=expires))
@@ -219,21 +232,32 @@ def exercise(yolox: Path, nano: Path) -> dict:
         with owner.load(restored, first, yolox) as host:
             _require(observe(host, restored, picture) == baseline, "rollback parity")
             _require(not observe(host, restored, black), "rollback black")
-        publish(restored, first, [baseline, ()])
-        end = keep(owner.drained(keep(owner.stop(restored, "retired"))))
+        last = publish(restored, first, [baseline, ()])
+        barrier = interrupt(restored, "retired")
+        owner = Authority(journal, witness)
+        end = keep(owner.drained(barrier))
+        with _reject(PermissionError, "retry after terminal retirement"):
+            owner.publish(restored, first, **last, permitted=lambda: True)
+        with _reject(PermissionError, "reactivation after terminal retirement"):
+            owner.grant(end, first, expires_ns=expires)
+        # A timed-out domain would also reject the final replay and grant.
+        _require(time.time_ns() < expires, "expiry could mask retirement")
         _require(owner.inspect() == end and set(end.retired) == {first.model, update.model},
                  "terminal restart")
         _check_receipts(journal, expected)
-    sources = (Path(__file__), Path(detection.__file__), Path(nanodet.__file__),
-               Path(detection.__file__).with_name("detector_lifecycle.py"))
-    return dict(matrix="offline-opencv-cpu/v2", system=platform.system(), machine=platform.machine(),
+    package = Path(detection.__file__).parent
+    sources = (Path(__file__), Path(__file__).with_name("physical_host_preflight.py"),
+               *(package / name for name in ("detection.py", "nanodet.py", "detector_lifecycle.py",
+                                              "corpus_media.py", "synthetic.py", "resources.py")))
+    return dict(matrix="offline-opencv-cpu/v3", system=platform.system(), machine=platform.machine(),
                 opencv_threads=cv2.getNumThreads(), opencl=cv2.ocl.useOpenCL(),
                 bundles=sum(key.startswith("delivery:") for key, _, _ in expected),
                 source_sha256={p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sources},
                 python=platform.python_version(), opencv=cv2.__version__, numpy=np.__version__,
                 profiles=[dict(**asdict(c), sha256=c.model, recipe=c.recipe) for c in (first, update, slow)],
                 transitions=changes, committed=len(expected), unexpected=0, samples=samples,
-                child="spawn", inputs="generated black+STOP", elapsed_ns=time.monotonic_ns() - start)
+                child="spawn", workers=workers, inputs="generated black+STOP",
+                elapsed_ns=time.monotonic_ns() - start)
 
 
 def main(argv: list[str] | None = None) -> None:

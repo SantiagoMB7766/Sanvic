@@ -1,5 +1,13 @@
 # Historial
 
+## 20/12/2026 — Retirada terminal con una inferencia pendiente
+
+- [Matriz CPU v3](docs/R02_WINDOWS.md#retirada-terminal-con-trabajo-activo):
+  interrumpir también al modelo recuperado antes del commit, comprobar el
+  veto tras reabrir y registrar memoria del padre y de cada hijo por separado.
+- Regresión optativa con YOLOX-S y una botella dibujada: seguimiento, pérdida,
+  cierre, entrega y denegación de reenvío en otra generación.
+
 ## 20/12/2026 — Verificación por bloques en el detector local
 
 - Después de inferir se vuelve a leer el export en bloques de 256 KiB.

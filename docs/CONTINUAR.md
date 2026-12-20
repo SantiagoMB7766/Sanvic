@@ -7,8 +7,9 @@ físico, validación independiente T03, evaluación predeclarada T04 y retirada
 R02 en destino. DEC-S-DEV-CUSTODIAN20 r1 autoriza el diseño histórico, sin
 permisos efectivos. TEST cerrado, V4 congelado y M2 inactivo.
 
-**20/12 · [Matriz de relevo CPU v2](R02_WINDOWS.md#entrega-protegida-y-matriz-v2).**
-Mac arm64, dos ONNX reales, generaciones 0–18. Seis recibos de inferencia y
+**20/12 · [Matriz de relevo CPU v3](R02_WINDOWS.md#retirada-terminal-con-trabajo-activo).**
+V3 distingue sustitución y retirada terminal con un resultado pendiente.
+Conserva el control de v2: dos ONNX reales, generaciones 0–18, seis recibos de inferencia y
 tres de entrega, ninguno tardío. El contraste de 32 combinaciones produjo
 una única alta válida. Reutilizar este ensayo. Antes de cerrar R02, fijar
 la ruta de operación y acreditar el candidato y la autoridad en el host
