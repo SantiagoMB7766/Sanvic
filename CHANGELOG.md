@@ -1,4 +1,9 @@
 # Historial
+
+## 20/12/2026 — Distorsión radial en DEV
+
+- [Contraste de círculo o recta](docs/SANTIAGO.md#distorsión-radial-y-filas-de-cuatro-marcas) con cajas cerradas para cuatro marcas. Diagnóstico offline sin cambios de admisión.
+
 19/12/2026 · [Cuaderno 04](notebooks/04_temporal_bounds.ipynb) con tiempos racionales, tangencias, pérdida de cobertura y contraste por enumeración. Sin cambios del productor ni de los criterios.
 
 ## 19/12/2026 — Perfil Windows del Aorus

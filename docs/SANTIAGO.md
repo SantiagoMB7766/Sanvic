@@ -1,5 +1,58 @@
 # Santiago · alcance y estado
 
+## Distorsión radial y filas de cuatro marcas
+
+El 20/12 se contrastó si bastaban el redondeo de medio píxel por eje
+y una distorsión radial de división de un parámetro para explicar la
+desviación de cada fila nominalmente recta. **Las ocho filas lo descartan**
+bajo las hipótesis siguientes. Se conserva cada centro de recepción DEV,
+sin usar los vídeos ni estimar coeficientes con las mismas marcas.
+
+Para un punto observado `p`, centro óptico `c` y `q = p − c`, el modelo
+corrige a `q / (1 + k ‖q‖²)` con denominador no nulo, en coordenadas
+isótropas. Una recta del plano sin distorsión exige entonces
+`a·q + b (1 + k ‖q‖²) = 0`. Esto obliga a que los cuatro centros
+corregidos por el error de localización, antes de deshacer la distorsión,
+pertenezcan a un círculo o recta. Admitir cualquier círculo por fila
+relaja incluso la exigencia de compartir cámara, centro y coeficiente.
+
+Menor radio **en milipíxeles enteros por eje** para que las cuatro cajas
+admitan un círculo o recta, sin imponer separación, orden ni cámara común.
+
+| Vista | Superior | Inferior |
+| --- | ---: | ---: |
+| Foto | 1189 | 3483 |
+| A | 1964 | 3839 |
+| B | 1843 | 4284 |
+| C | 1704 | 3868 |
+
+### Comprobación reproducible
+
+Usar la misma recepción y conversión exacta descritas más abajo. Agrupar
+por Y nominal 0 y 400 mm y ordenar por X ascendente. Para cada valor R
+de la tabla, [excludes_circle_or_line](../sanvic/offline_calibration_floor.py)
+devuelve verdadero a 500 y R−1. Elevar cada centro a (x,y,x²+y²)
+convierte la condición en coplanaridad. El determinante de los cuatro
+puntos con una columna de unos es una combinación convexa de sus
+3⁸ coeficientes de Bernstein en la caja. Un signo estricto común
+excluye la coplanaridad. El cálculo usa enteros y separa los dos ejes
+del último punto. Un resultado falso por sí solo deja la cuestión abierta.
+
+Para verificar la otra dirección a R, enumerar las 256 esquinas de
+la caja de ocho coordenadas, sumando o restando R en cada una. En cada
+fila el mínimo y el máximo del determinante en esas esquinas encierran
+cero. Por continuidad se alcanza cero dentro de la caja. Como contraste
+independiente se evaluó el determinante trasladado al cuarto punto en la
+rejilla de extremos y centros de cada intervalo. Para cada eje sustituir
+la sección central por dos veces su valor menos la semisuma de los
+extremos. Los signos de control coinciden en los 32 casos (0, 500, R−1, R).
+
+Estos mínimos solo miden incompatibilidad con la familia ensayada.
+Una desviación de colocación, la extracción del centro de la marca o
+una óptica más compleja pueden contribuir. Falta una referencia externa
+para separar esas causas. No se asigna a la botella el error de la fila
+ni se acredita una escala, altura o trayectoria.
+
 ## Rectitud de las marcas y error en imagen
 
 Las cuatro vistas de recepción DEV requieren más de 5 píxeles de

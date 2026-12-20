@@ -175,3 +175,52 @@ def image_calibration_witness(
         tuple((X, Y, x, y) for x, y, X, Y in anchors),
         image_max_mpx=plane_max_um, error_um=error_mpx,
     )
+
+
+def excludes_circle_or_line(
+    centres: tuple[tuple[int, int], ...], *, error_mpx: int,
+) -> bool:
+    """Prove four closed pixel boxes cannot meet a common circle or line.
+
+    Centres and per-axis radius are integer millipixels. False is inconclusive.
+    This necessary condition for a straight row under one-parameter division
+    distortion assumes isotropic pixel coordinates. It does not fit a lens.
+    """
+    if (type(centres) is not tuple or len(centres) != 4
+            or any(type(p) is not tuple or len(p) != 2
+                   or any(type(v) is not int or not 0 <= v <= 10**8 for v in p)
+                   for p in centres)
+            or type(error_mpx) is not int or not 0 <= error_mpx <= 10**8):
+        raise ValueError("Invalid circle diagnostic")
+
+    def controls(x):
+        # Quadratic Bernstein controls of (t, t²) for x-r <= t <= x+r.
+        lo, hi = x-error_mpx, x+error_mpx
+        return ((lo, lo*lo), (x, lo*hi), (hi, hi*hi))
+
+    def lifted(point):
+        return tuple((x, y, xx+yy) for x, xx in controls(point[0])
+                     for y, yy in controls(point[1]))
+
+    # A circle or line lifts to a plane in (x,y,x²+y²). The oriented
+    # volume is affine in each lifted point, so one strict sign on the
+    # control net rules out zero everywhere, including the box edges.
+    first, second, third = map(lifted, centres[:3])
+    xs, ys = map(controls, centres[3])
+    positive = None
+    for x, y, z in first:
+        for u, v, w in second:
+            a, b, c = u-x, v-y, w-z
+            for i, j, k in third:
+                d, e, f = i-x, j-y, k-z
+                nx, ny, nz = b*f-c*e, c*d-a*f, a*e-b*d
+                origin = nx*x+ny*y+nz*z
+                # Extremize the fourth dot product separately on each axis.
+                vx = [nx*t+nz*q for t, q in xs]
+                vy = [ny*t+nz*q for t, q in ys]
+                low = min(vx)+min(vy)-origin
+                high = max(vx)+max(vy)-origin
+                if low <= 0 <= high or (positive is not None and positive != (low > 0)):
+                    return False
+                positive = low > 0
+    return True
