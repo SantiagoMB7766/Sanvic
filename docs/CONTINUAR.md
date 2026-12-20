@@ -1,22 +1,20 @@
 # Continuar Sanvic
 
-**20/12 · 11 de 25 criterios integrados (44 %).** [R02 en Mac CPU](R02_WINDOWS.md#cierre-en-mac-cpu)
+**20/12 · 12 de 25 criterios integrados (48 %).** [O01](ARCHIVE_COST.md) y [R02 en Mac CPU](R02_WINDOWS.md#cierre-en-mac-cpu)
 verificado con archivo, SQLite y testigo. [I01](SANTIAGO.md#i01-integrado-el-20122026)
 cerrado tras #446. [T02](SANTIAGO.md#t02-integrado-el-20122026) conserva
-su alcance de componente temporal. Quedan 56 puntos. DEC-S-DEV-CUSTODIAN20 r1 autoriza el diseño histórico, sin
+su alcance de componente temporal. Quedan 52 puntos. DEC-S-DEV-CUSTODIAN20 r1 autoriza el diseño histórico, sin
 permisos efectivos. TEST cerrado, V4 congelado y M2 inactivo.
 
 ## Coste integral en Mac
 
-Siguiente candidato: **O01**. Primero cotejar la carga autorizada y su
-representatividad para el perfil local. Fijar agenda, presupuesto y
-repeticiones en frío y caliente antes de medir. Usar el mismo archivo y
-`run_local_archive` desde apertura hasta commit; desglosar lectura, modelo,
-seguimiento, verificación y entrega, con pared, CPU, RSS, cadencia, percentiles
-y omisiones. Incluir el proceso del lector y distinguir picos de proceso de
-memoria simultánea. Reutilizar [las mediciones parciales](SUPPORT_AUDIT.md#r02-o01o03-e-i03)
-sin sumar dos veces el detector. Los tiempos de R02 incluyen barreras de
-prueba y no acreditan esta referencia.
+**O01 integrado.** [Referencia de archivo en Mac](ARCHIVE_COST.md):
+YOLOX-S 4,014 FPS, 81,10 % de pared en forward. NanoDet pierde la semilla;
+sus 1833 omisiones excluyen promoverlo por FPS. Preservar la referencia
+y los controles de R02. O02: comparar en el mismo host una intervención
+exacta con pérdida admisible cero y mejora repetible predeclarada. O03:
+comprobar el perfil efectivo de GCD antes de contrastar estabilidad con
+Linux/Windows. No repetir la referencia por rutina.
 
 ## Evidencia de ciclo
 
@@ -394,7 +392,7 @@ condiciones de [T01](SANTIAGO.md#acuerdo-t01--dec-m-event-acceptance-r1-9-de-dic
 | T02 | Componente temporal del evento con errores e incertidumbre | Integrado | Núcleo temporal con entradas externas. Conservar abstención y regresiones. Validación independiente en T03 y T04. |
 | T03 | Validación temporal independiente con omisiones y falsos avisos | Pendiente | Referencias independientes y exposición suficiente; contar omisiones, FP y retardo. |
 | T04 | Abstención o calibración evaluadas con criterios predeclarados | Pendiente | Evaluar abstención/calibración con protocolo predeclarado y sin ajuste TEST. |
-| O01 | Referencia de coste sobre datos/hardware representativos | Pendiente | Medición integral representativa en el Mac CPU elegido, incluido proveedor y cierre. |
+| O01 | Referencia de coste sobre datos/hardware representativos | Integrado | [Archivo Mac CPU, lector y commit](ARCHIVE_COST.md). |
 | O02 | Optimización neuronal comparada sin pérdida inaceptable de calidad | Pendiente | Comparación reproducible en igual entrada/host; calidad y coste antes/después. |
 | O03 | Estabilidad prolongada y portabilidad del motor IA validadas | Pendiente | Estabilidad y portabilidad del motor completo; pruebas nativas donde corresponda. |
 | I01 | Salidas IA y ejemplos conformes al contrato compartido aprobado | Integrado | [#446: entrega visual real](OFFLINE_VISUAL_CROSSING_STREAM.md#entrega-real-de-observaciones) y contraste íntegro; preservar ejemplos y abstenciones. |

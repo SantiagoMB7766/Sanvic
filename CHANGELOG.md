@@ -1,5 +1,11 @@
 # Historial
 
+## 20/12/2026 — Referencia O01 de archivo local
+
+- [Sondas optativas](docs/ARCHIVE_COST.md) de tiempos exclusivos y memoria
+  simultánea. M3 CPU, YOLOX-S: 4,014 FPS y 601,86 MiB de RSS simultáneo
+  máximo observado. NanoDet pierde la semilla. O01 integrado, 12/25 (48 %).
+
 ## 20/12/2026 — R02 en el Mac CPU del MVP local
 
 - `run_local_archive` conecta la captura protegida y el commit de observaciones

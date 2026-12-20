@@ -170,8 +170,9 @@ calientes, 35,50/49,13 FPS sin HTTP/JPEG), [MVP16](MVP16.md) M3 (3×96,
 solo extractor, máximo 1,07e-6; diario 600/1500 con carga concurrente) y
 [Aorus](AORUS_STAGE_COMPARE.md) Windows 11/Python 3.12.10 (120 cuadros,
 57,296 s pared, 56,203 s CPU, 312500224 B pico). No comparar esos alcances
-entre sí ni sumar máximos RSS. Para O01 falta justificar la carga y medir
-el flujo completo en el Mac CPU designado.
+entre sí ni sumar máximos RSS. [O01 en Mac CPU](ARCHIVE_COST.md) usa
+`tools.archive_cost` sobre el custodio #452 y contabilidad separada
+del lector. Conservar la referencia para comparar sobre la misma agenda.
 
 `aggregate_crossings` solo exporta conteos y exposición de cohorte completa
 con permiso y mínimo de grupos explícitos. No garantiza anonimato de grupos

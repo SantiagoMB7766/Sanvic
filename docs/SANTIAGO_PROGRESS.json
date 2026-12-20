@@ -130,8 +130,8 @@
       "id": "O01",
       "criterion": "Referencia de coste sobre datos/hardware representativos",
       "weight": 4,
-      "status": "pending",
-      "evidence": "Miguel, 16/12: reanálisis de registros ya medidos de seis perfiles CPU OpenCV 640, tres rondas por serie, 738 tiempos de pared sobre fotos tras calentamiento. YOLOX-S de referencia, lectura a NMS, p50/p95: 201,96/225,15 ms en Y15 (24 fotos, 72 observaciones), 195,95/206,00 ms en Y16 (8 de las mismas, 24), 204,66/212,61 ms en Y17 (9 fotos de control, 27, incluye verificación de bytes; ilustración separada). Y17 documenta M3 y 16 GiB. Las primeras 24 tienen referencias provisionales. Sin extrapolar a cámara ni equiparar tiempo de pared con CPU; falta demostrar representatividad de carga y hardware de destino y presupuesto de flujo. Histórico anterior (#345): Contribución IA a #57; los dibujos son solo base experimental"
+      "status": "integrated",
+      "evidence": "DEC-M-O01-MAC r1 #280/7894647104 y 7894886014; docs/ARCHIVE_COST.md, tools/archive_cost.py, f32f5995 sobre #452. M3 CPU, archivo DEV hasta commit con lector aislado. Tres rondas YOLOX-S: 1842/1842, 4,014 FPS, 106,22 % CPU, 601,86 MiB RSS simultáneo observado máximo. NanoDet FP32: 9 llamadas y 1833 omisiones. 21 entregas incluidos tres controles, originales privados y contraste SQL, relojes y testigo. Sin acreditar tiempo real ni calidad."
     },
     {
       "id": "O02",
@@ -185,14 +185,14 @@
   ],
   "last_review": {
     "date": "2026-12-20",
-    "main_checked": "e822e78da8c7a9f48e529c3eebbe283099bdc36f",
-    "branch": "test/280-miguel-r02-mac20",
-    "integrated_before": 40,
-    "integrated_after": 44,
+    "main_checked": "d9338e922880a6d96037d8329dfb7d056bb9a5a9",
+    "branch": "perf/280-miguel-o01",
+    "integrated_before": 44,
+    "integrated_after": 48,
     "prepared_points": 0,
-    "pending_points": 56,
+    "pending_points": 52,
     "newly_completed": [
-      "R02"
+      "O01"
     ],
     "completed_criteria": [
       "F01",
@@ -204,18 +204,19 @@
       "C02",
       "T01",
       "T02",
+      "O01",
       "I01",
       "R02"
     ],
-    "reason": "DEC-M-R02-DESTINO20 r1. Ciclo del detector y publicación protegida verificados en el Mac CPU elegido por Miguel. Solo R02 cambia de estado.",
-    "checks": "V3 de #450 y prueba focal de archivo f133b8db: dos entregas válidas, cero indebidas. Contraste independiente y 19 alteraciones detectadas. Mac 4867 aprobadas, 48 omitidas y 40 subpruebas; regresión ONNX aparte.",
+    "reason": "DEC-M-O01-MAC r1. Referencia integral sobre archivo representativo del MVP en Mac, diario vacío hasta commit. Solo O01 cambia de estado.",
+    "checks": "Originales de f32f5995 cotejados con 20 alteraciones rechazadas, paridad de filas y cierres. Mac: 4871 aprobadas, 49 omitidas y 40 subpruebas; cinco focales con ONNX aparte.",
     "coordination": {
-      "notes": "RES-M-R02-DESTINO20. DEC-M-UNICA20 r1. #280/7735020443, 7894102223, 7894180779 y 7894274173."
+      "notes": "RES-M-O01-MAC. Miguel, DEC-M-UNICA20 r1. #280/7894647104 y 7894886014."
     },
     "remaining_blockers": [
       "T03, T04 e I02 requieren evidencia física y evaluación independiente. Mantener #387.",
       "C03–C05 y M01–M03: reserva, referencias, auditoría y evaluación. TEST cerrado, V4 congelado y M2 inactivo.",
-      "O01–O03, R01 e I03: coste integral representativo, calidad, estabilidad, trazabilidad y piloto autorizado."
+      "O02–O03, R01 e I03: optimización con calidad preservada, estabilidad y portabilidad, trazabilidad y piloto autorizado."
     ]
   },
   "history": [
@@ -2375,6 +2376,42 @@
         "T03, T04 e I02 requieren evidencia física y evaluación independiente. Mantener #387.",
         "C03–C05 y M01–M03: reserva, referencias, auditoría y evaluación. TEST cerrado, V4 congelado y M2 inactivo.",
         "O01–O03, R01 e I03: coste integral representativo, calidad, estabilidad, trazabilidad y piloto autorizado."
+      ]
+    },
+    {
+      "date": "2026-12-20",
+      "main_checked": "d9338e922880a6d96037d8329dfb7d056bb9a5a9",
+      "branch": "perf/280-miguel-o01",
+      "integrated_before": 44,
+      "integrated_after": 48,
+      "prepared_points": 0,
+      "pending_points": 52,
+      "newly_completed": [
+        "O01"
+      ],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01",
+        "T02",
+        "O01",
+        "I01",
+        "R02"
+      ],
+      "reason": "DEC-M-O01-MAC r1. Referencia integral sobre archivo representativo del MVP en Mac, diario vacío hasta commit. Solo O01 cambia de estado.",
+      "checks": "Originales de f32f5995 cotejados con 20 alteraciones rechazadas, paridad de filas y cierres. Mac: 4871 aprobadas, 49 omitidas y 40 subpruebas; cinco focales con ONNX aparte.",
+      "coordination": {
+        "notes": "RES-M-O01-MAC. Miguel, DEC-M-UNICA20 r1. #280/7894647104 y 7894886014."
+      },
+      "remaining_blockers": [
+        "T03, T04 e I02 requieren evidencia física y evaluación independiente. Mantener #387.",
+        "C03–C05 y M01–M03: reserva, referencias, auditoría y evaluación. TEST cerrado, V4 congelado y M2 inactivo.",
+        "O02–O03, R01 e I03: optimización con calidad preservada, estabilidad y portabilidad, trazabilidad y piloto autorizado."
       ]
     }
   ]

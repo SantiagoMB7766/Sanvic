@@ -58,7 +58,8 @@ El [replay virtual DEV](docs/OFFLINE_VIRTUAL_LAB.md#replay-ffv1-mediante-el-impo
 El [laboratorio virtual cinemático](docs/OFFLINE_VIRTUAL_LAB.md) (#389) separa verdad geométrica racional de BGR/PTS en nueve escenas y siete grupos. Reproduce una ambigüedad espacial (101 imágenes idénticas por par) y una temporal (extremos iguales, trayectoria diferente). No es inferencia neuronal ni validación física; TEST cerrado.
 
 El registro [santiago-mvp-v1](docs/SANTIAGO_PROGRESS.json) de main acredita
-**11/25 criterios, 44 %**. R02 acredita el ciclo del detector y la entrega
+**12/25 criterios, 48 %**. [O01](docs/ARCHIVE_COST.md) mide 4,01 FPS de
+archivo con YOLOX-S en el Mac CPU. R02 acredita el ciclo del detector y la entrega
 local protegida. I01 acredita la conformidad de las salidas reales
 al [contrato de observaciones](docs/decisions/VISUAL_DELIVERY.md).
 Ese porcentaje mide criterios integrados, no precisión,
@@ -76,7 +77,7 @@ El [contraste independiente de T02](docs/SANTIAGO.md#contraste-independiente-de-
 | --- | --- | --- |
 | Núcleo y evaluación | Detectores verificados, lectores acotados, evaluación espacial/temporal e informes con omisiones | Calidad y coste representativos; sin cambiar defaults por dibujos |
 | Corpus Y16 | MAN37 r2 conserva 38 respuestas y 323 cajas originales. [QA11 individual conciliada](docs/C04_QUALITY.md#referencia-conciliada-ref20): 11 hojas, 89 decisiones y 92 cajas. [Cotejo poscierre sintético](docs/C04_POSTSEAL.md) separado | Justificar negativos, condiciones y grupos del ámbito objetivo. Conservar las alertas externas a QA11 y las reservas por separado |
-| Retirada R02 | [Ciclo y publicación en destino](docs/R02_WINDOWS.md#cierre-en-mac-cpu) | Mantener las regresiones y [preparar O01](docs/CONTINUAR.md#coste-integral-en-mac) |
+| Retirada R02 y coste O01 | [Ciclo y publicación en destino](docs/R02_WINDOWS.md#cierre-en-mac-cpu) y [referencia integral](docs/ARCHIVE_COST.md) | Comparar optimizaciones con la misma cobertura y validar estabilidad y portabilidad |
 | V4 histórico / T02 | Original y derivado recuperados; cabeza, fuentes y correspondencia temporal de la traza cotejables | Diseño histórico #348 integrado; composición #416 integrada. Faltan custodia efectiva, plan adoptado y concesión exacta; cruce T01 por separado |
 | Studio | [Cotejo #340](docs/STUDIO_ONE.md) independiente 1/1: cuadro 75 contra AVI y misma revisión tras reinicio y reentrega | Acreditar salida autorizada del productor vinculada al clip y custodia efectiva por rango |
 | Laboratorio DEV | [Soporte temporal y exposición](docs/ACTION_DEV_ONE.md) de una referencia; [replay fabricado](docs/STUDIO_DEV.md) con retirada antes del commit SQLite | Cotejar procedencia, cobertura y concesión vigente antes de cualquier uso real. Ambos ensayos están aislados de Studio |
