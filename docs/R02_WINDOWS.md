@@ -25,3 +25,29 @@ R02 sigue abierto. La regresión de archivos no demuestra la transición del
 servicio en ejecución ni su retirada efectiva. Falta acreditar la matriz de
 candidato final, autorización, host y degradación con la evidencia de retirada
 de #412. No repetir por rutina las mediciones del Aorus ni abrir TEST.
+
+## Ensayo local con YOLOX-S
+
+Desde la raíz, con el modelo aprobado ya instalado, se puede comprobar el
+ciclo completo de la demo sin abrir la cámara ni ejecutar toda la suite.
+
+```powershell
+.\.venv\Scripts\python.exe -m tools.r02_probe
+```
+
+En macOS o Linux usa el Python de tu entorno con `-m tools.r02_probe`.
+El archivo por defecto es `models/public/yolox_s.onnx`. Para otra ubicación
+local indica `--model`. No se descarga nada ni se cambia el archivo aprobado.
+
+El ensayo exige ausencia de detecciones en negro y detección de STOP en el
+dibujo de control. Retira el adaptador y comprueba su liberación en Python y
+el bloqueo de nuevos envíos. Intenta cargar una copia temporal de ceros del
+mismo tamaño, exige su rechazo y restaura el modelo aprobado. Vuelve a probar
+ambos controles y compara las detecciones con las iniciales. Solo emite el
+JSON de éxito si se cumplen todos los pasos. Un fallo sale con código distinto
+de cero. No hay vídeo, rutas locales ni detecciones individuales en el JSON.
+
+El informe es un diagnóstico local de esa ejecución. No acredita liberación
+de toda la memoria nativa, retirada remota de un proceso, calidad con objetos
+reales ni reversión de la base de datos. Para la retirada durante inferencia
+hay pruebas con un detector bloqueado en `tests/test_visual_live.py`.
