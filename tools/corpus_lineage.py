@@ -5,11 +5,14 @@ is neither a permission nor proof of independence or of an unseen reserve.
 """
 
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
+from io import BytesIO
 import re
 from typing import BinaryIO
 
-from sanvic.corpus_audit import MAX_SESSIONS, CorpusManifest
+from sanvic.corpus_audit import MAX_SESSIONS, CorpusManifest, _audit_corpus
+from sanvic.corpus_group_support import GroupSupport
 from sanvic.object_dataset import validate_session
 
 
@@ -94,7 +97,9 @@ def audit_lineage(manifest: BinaryIO, origins: tuple[Origin, ...]) -> Lineage:
         other = owners.setdefault((kind, value), key)
         parents[root(key)] = root(other)
 
-    hashes: list[tuple[str, int]] = []
+    # At most three changed bits leave at least one of four words intact.
+    buckets: dict[tuple[int, int], list[int]] = defaultdict(list)
+    representatives: dict[int, str] = {}
     for row in origins:
         join(row.key, "group", row.group)
         for sha in (row.sha256, *row.related_sha256):
@@ -106,11 +111,20 @@ def audit_lineage(manifest: BinaryIO, origins: tuple[Origin, ...]) -> Lineage:
             signals[row.key].add("possible_group")
         if row.dhash is not None:
             value = int(row.dhash, 16)
-            for other, prior in hashes:
+            if value in representatives:
+                parents[root(row.key)] = root(representatives[value])
+                signals[row.key].add("perceptual_match")
+                continue
+            candidates: set[int] = set()
+            for shift in (0, 16, 32, 48):
+                bucket = buckets[shift, (value >> shift) & 0xffff]
+                candidates.update(bucket)
+                bucket.append(value)
+            for prior in candidates:
                 if (prior ^ value).bit_count() <= 3:
-                    parents[root(row.key)] = root(other)
+                    parents[root(row.key)] = root(representatives[prior])
                     signals[row.key].add("perceptual_match")
-            hashes.append((row.key, value))
+            representatives[value] = row.key
 
     components: dict[str, list[str]] = defaultdict(list)
     for key in sorted(index):
@@ -133,3 +147,37 @@ def audit_lineage(manifest: BinaryIO, origins: tuple[Origin, ...]) -> Lineage:
         families.append(Family(tuple(keys), tuple(sorted(parts)), exposed, tuple(sorted(flags))))
     assert reader.sha256 is not None  # CorpusManifest consumed the strict footer.
     return Lineage(reader.sha256, tuple(families))
+
+
+def audit_development(
+    manifest: bytes, annotations: BinaryIO, origins: tuple[Origin, ...], *,
+    annotation_sha256: str, targets: tuple[int, ...],
+    authorize: Callable[[Origin, str, str], bool],
+) -> dict:
+    """Check an immutable DEV manifest and externally sealed references in custody.
+
+    The trusted resolver must check current authority for this copy, purpose
+    and pair of seals. Never supply it from the candidate inventory itself.
+    """
+    if type(annotation_sha256) is not str or not re.fullmatch("[a-f0-9]{64}", annotation_sha256):
+        raise ValueError("Invalid reference seal")
+    support = GroupSupport(targets)
+    lineage = audit_lineage(BytesIO(manifest), origins)
+    lineage.require_isolated()
+    if any("test" in family.partitions for family in lineage.families):
+        raise ValueError("Development only")
+
+    def require_access() -> None:
+        for row in origins:
+            if row.selected and authorize(row, lineage.manifest_sha256, annotation_sha256) is not True:
+                raise PermissionError("Effective permission required for every selected copy")
+
+    require_access()
+    audit = _audit_corpus(BytesIO(manifest), annotations, on_session=support.observe)
+    if (audit["manifest_sha256"] != lineage.manifest_sha256
+            or audit["annotation_sha256"] != annotation_sha256):
+        raise ValueError("Corpus seals disagree")
+    if any(part["missing_annotation_frames"] for part in audit["partitions"].values()):
+        raise ValueError("Incomplete references")
+    require_access()
+    return {"audit": audit, "targets": support.targets, "groups": support.summary()}

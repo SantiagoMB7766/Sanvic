@@ -86,10 +86,51 @@ retiene. No calcular huellas abriendo una reserva.
 acreditada (`False`) o desconocida (`None`). Heredar el peor caso en toda
 la familia. Una reserva con exposición o historial desconocido no pasa.
 El límite de 10.000 registros incluye históricos; hasta 64 vínculos de cada
-tipo por fila. El cotejo perceptual es por pares, solo sobre firmas aportadas.
+tipo por fila. Para distancia Hamming ≤3, al menos uno de cuatro bloques de 16 bits
+coincide. El índice busca por esos bloques y verifica la distancia completa.
+Agrupa firmas idénticas antes de comparar. En el peor caso, muchas firmas
+distintas con un bloque común aún requieren trabajo cuadrático.
 Los miembros de `families` son privados. Comprobar `manifest_sha256` contra
 la auditoría posterior y conservar el sello del índice aparte. No detecta
 relaciones omitidas ni valida permisos, vigencia o referencias.
+
+### Auditoría de desarrollo en custodia
+
+Con manifiesto v1 acotado e inmutable, referencias selladas y autorización
+externa, ejecutar en el entorno privado:
+
+```python
+from tools.corpus_lineage import audit_development
+
+result = audit_development(
+    manifest_bytes, reference_stream, index, targets=(39,),
+    annotation_sha256=sealed_reference_sha256, authorize=resolve_permission,
+)
+```
+
+El operador debe tener permiso previo para abrir los flujos. El resolutor
+de confianza recibe el origen seleccionado y las huellas del manifiesto y
+referencias, en ese orden. Comprueba sobre el expediente autenticado el
+índice, la copia, destinatario, finalidad, vigencia y revocación. Solo acepta
+`True` explícito antes de leer referencias y al devolver los agregados.
+Usar un flujo desde el byte cero. Se excluye toda partición test.
+
+`audit` contiene la auditoría v1 y `groups` el soporte de las clases
+`targets`, acumulado durante la misma lectura de referencias. Una omisión
+bloquea el resultado. Una lista vacía solo cuenta como negativo estructural.
+La calidad de la revisión, distractores, condiciones físicas, independencia
+y correspondencia con los medios requieren evidencia aparte.
+
+**Corte de preparación del 21/12, #280.** Sobre MAN37-G, sin abrir medios,
+se cruzaron 224 entradas con 1.078 registros de spatial_pool por grupo,
+original, variante, copia de anotación y posibles enlaces declarados.
+Se obtuvieron 1.254 familias. Los 48 pares de huellas compartidas afectan
+solo a inventario fuera de selección. Una alerta externa por crédito con
+cuatro destinos sigue retenida. Las 34 candidatas train y cuatro validation
+quedan separadas en este cruce parcial. Falta documentar el permiso de
+evaluación y la referencia final de las 38 en esta versión. No convertir
+las 581 pendientes en reserva ni extrapolar el resultado a escenas o
+similitudes perceptuales no incluidas. C03–C05 siguen abiertos.
 
 ## Cierre de #50 y dependencia de #51
 
