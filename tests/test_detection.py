@@ -196,6 +196,23 @@ def test_nonfinite_or_invalid_scores_fail_loudly(column, value):
         decode(output)
 
 
+@pytest.mark.parametrize("dtype", [np.float16, np.float32, np.float64])
+def test_score_range_includes_last_unranked_cell_and_strided_views(dtype):
+    output = np.zeros((1, 8400, 170), dtype=dtype)[:, ::-1, ::2]
+    output[0, :, :4] = -2  # Geometry is not a probability.
+    output[0, -1, -1] = 1
+    assert decode(output) == ()
+    for column, value in ((4, np.nextafter(dtype(0), dtype(-1))),
+                          (-1, np.nextafter(dtype(1), dtype(2)))):
+        output[0, -1, column] = value
+        with pytest.raises(ValueError, match="objectness"):
+            decode(output)
+        output[0, -1, column] = 0
+    output[0, -1, -1] = np.nan
+    with pytest.raises(ValueError, match="finite"):
+        decode(output)
+
+
 def test_unbounded_geometry_is_rejected_before_exponentiation():
     output = prediction_output()
     add_box(output, 0, (10, 10, 20, 20))

@@ -1,5 +1,13 @@
 # Historial
 
+## 20/12/2026 — O02 · Postproceso neuronal exacto
+
+- [YOLOX-S](docs/DETECTORES.md): validar el intervalo de scores por
+  extremos. CPU de postproceso −38,49 %, 1842 filas y nueve cierres
+  idénticos. O02 integrado, 13/25 (52 %).
+- El [arnés de estabilidad](docs/DETECTOR_SOAK.md) comprueba el perfil
+  serial efectivo también con GCD. Portabilidad integral pendiente.
+
 ## 20/12/2026 — Referencia O01 de archivo local
 
 - [Sondas optativas](docs/ARCHIVE_COST.md) de tiempos exclusivos y memoria

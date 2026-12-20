@@ -10,6 +10,14 @@ sesión es generado; no equivale a duración de pared ni tiempo real.
 
 ## Ejecución reproducible
 
+Usar un proceso dedicado. En el M3 con GCD de OpenCV 4.14.0, pedir un
+hilo con `setNumThreads(1)` devolvía ocho, incompatible con el lector
+de informes. El arnés usa ahora `setNumThreads(0)` como el custodio
+de [archivo](ARCHIVE_COST.md) y comprueba la lectura efectiva de uno y
+OpenCL inactivo antes de cargar. Si el perfil no es efectivo no publica
+informe. El cambio no modifica los adaptadores ni valida por sí mismo
+otra plataforma. [Plan Mac](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894941682).
+
 Desde checkout limpio con los pesos locales ya verificados según
 [DETECTORES](DETECTORES.md) y [NANODET](NANODET.md), una ruta de informe
 nueva fuera de Git y el entorno de dependencias bloqueado:

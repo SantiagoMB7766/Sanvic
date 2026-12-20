@@ -77,6 +77,22 @@ def test_soak_forward_failure_and_mutation_are_visible():
         run_soak(FakeDetector(mutate=True), memory)
 
 
+@pytest.mark.parametrize("threads,opencl", [(8, False), (1, True)])
+def test_soak_rejects_ineffective_profile_before_loading(tmp_path, monkeypatch, threads, opencl):
+    from tools import detector_soak
+
+    def unexpected(path):
+        pytest.fail("Loaded a model under a different profile")
+
+    monkeypatch.setattr(detector_soak, "YoloXDetector", unexpected)
+    monkeypatch.setattr(detector_soak.cv2, "getNumThreads", lambda: threads)
+    monkeypatch.setattr(detector_soak.cv2.ocl, "useOpenCL", lambda: opencl)
+    with pytest.raises(SystemExit) as exc:
+        main(["--detector", "yolox-s", "--model", "unused.onnx",
+              "--report", str(tmp_path / "report.json")])
+    assert exc.value.code == 2 and not list(tmp_path.iterdir())
+
+
 def test_soak_cli_does_not_replace_or_publish_failed_load(tmp_path):
     report = tmp_path / "report.json"
     args = ["--detector", "yolox-s", "--model", str(tmp_path / "missing.onnx"),

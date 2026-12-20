@@ -1,5 +1,68 @@
 # Detección local de objetos
 
+## O02 · Postproceso exacto de YOLOX-S en Mac
+
+[Plan previo](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894941682),
+[intervención](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894962283)
+y [dictamen de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7895115426).
+Base [O01](ARCHIVE_COST.md) `f32f5995`, candidato `e785ebfd`. Una sola
+diferencia en la ruta de inferencia: `decode_output` valida las 81 columnas
+de probabilidades mediante sus extremos. La forma exigida garantiza un
+dominio no vacío y la finitud se comprueba previamente. Hay alguna entrada
+fuera de [0,1] si y solo si el mínimo es negativo o el máximo supera uno.
+Se evitan dos máscaras, sin omitir celdas que después descarte el ranking.
+No se cambia el forward, el umbral, la aritmética de scores ni el NMS.
+
+**Confirmación aislada.** Mismo M3 y lock, OpenCV CPU serial sin OpenCL.
+Generar `stop_sign_frame()`, negro del mismo tamaño y señal desplazada
+`np.roll(sign, 64, axis=1)` como en [el arnés](DETECTOR_SOAK.md). Obtener
+un tensor real inmutable por entrada con el export aprobado. Importar las
+dos revisiones de `decode_output` en el mismo intérprete. Por tensor, 12
+pares alternando AB/BA; por brazo 10 llamadas de calentamiento y 100
+medidas con `process_time_ns` y `perf_counter_ns`. Cotejar SHA del tensor
+y detecciones sin redondeo después de cada tanda. Puerta: al menos 10/12
+mejoras y mediana de la razón de CPU ≤0,90 por tensor, pared ≤1,05.
+
+| Tensor | Mediana de CPU antes → después (µs/llamada) | Reducción mediana pareada |
+|---|---:|---:|
+| Negro | 447,825 → 195,850 | 56,33 % |
+| Señal | 490,955 → 238,525 | 51,68 % |
+| Señal desplazada | 491,780 → 238,335 | 51,66 % |
+
+36/36 mejoras de CPU y pared, sin diferencias de resultados. La criba
+previa descartó convertir directamente a planos RGB por resultados
+inconsistentes. Las pruebas en `tests/test_detection.py` incluyen extremos
+adyacentes a 0 y 1, NaN y vistas con saltos. El ahorro de máscaras no
+demuestra ahorro de memoria residente.
+
+**Flujo real.** Se preservó el brazo original y se midió solo el nuevo,
+misma batería, máquina, proveedor y orden ABC/BCA/CAB, tres dominios
+nuevos por ronda con diario vacío. Comparación de CPU media por cuadro
+de postproceso en cada archivo; mediana de esos tres valores por ronda:
+667,12→409,52; 665,81→409,83; 659,24→411,39 µs. Mejoró en las tres,
+como se exigía. Mediana de los nueve: 665,81→409,57 µs (−38,49 %).
+
+| Contención de regresión | Antes | Después | Cambio de mediana, límite +5 % |
+|---|---:|---:|---:|
+| Pared por archivo (s) | 59,688 | 59,513 | −0,29 % |
+| CPU conjunta por archivo (s) | 63,538 | 63,833 | +0,46 % |
+| Pico RSS simultáneo por archivo (MiB) | 579,02 | 588,63 | +1,66 % |
+
+Pérdida admisible y observada **cero**. Cotejo separado de agenda,
+origen, píxeles, recibos SQL y testigos. 1842 llamadas sin omisiones,
+1842 filas idénticas incluidas cajas, scores, seguimiento, abstenciones
+y nueve cierres exactos. Por tanto cualquier evaluación determinista
+con las mismas referencias dará el mismo resultado. No hay estimación
+de calidad absoluta, ni extensión a otros modelos.
+
+En total 450,620 s de pared, 484,478 s de CPU (43,438 s del lector),
+107,51 % de un núcleo y 607,25 MiB de RSS simultáneo observado máximo.
+Cuadro p50/p90/p95/p99/máximo 237,66/254,86/267,48/370,38/509,21 ms.
+De 4,014 a 4,088 FPS observados. El postproceso era solo el 0,272 %
+de la pared y las series completas no se intercalaron: la mejora acreditada
+es de esa etapa, no se puede atribuir a ella toda la variación de FPS.
+Sigue siendo procesamiento de archivo a 5,900 veces la duración del vídeo.
+
 YOLOX-S sigue siendo el contrato por defecto al proporcionar un modelo. Hay un segundo adaptador opt-in, `--detector nanodet`, con otro archivo verificado, normalización y seis tensores DFL; su procedencia y uso están en [NANODET.md](NANODET.md). Ambos reutilizan los presupuestos, metadatos y exports descritos aquí. El [Experimento 009](EXPERIMENTO_009.md) compara coste/recall a configuración fija; no selecciona el modelo por defecto a partir de dibujos.
 
 ## Modelo admitido y procedencia
