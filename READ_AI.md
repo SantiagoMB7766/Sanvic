@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **RES-S-T02-CIRCLE20 · Santiago · 20/12/2026** · #423 en CI. [Resultados y alcance O03](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7884680861). R02 solo ensayo sintético de las interfaces existentes y diarios desechables independientes. No conectar Studio ni activar candidato.
+
 - **RES-S-T02-CIRCLE20 · Santiago · 20/12/2026** · #280. Usar solo geometría estática de recepción, sin PTS ni medios. Contraste necesario independiente de centro y coeficiente, sin inferir tolerancia, admisión o movimiento. 8/25.
 
 - **RES-S-T02-GRID20 · Santiago · 20/12/2026** · [#422](https://github.com/SantiagoMB7766/Sanvic/pull/422) integrada 76e68b4fb5e29a140e38d727a441704d5aca1c27, head b2d3c715c74386a33f384f503ab501bbe9a2fe0d, CI 8/8 + 4/4. Linux 4487/41 y macOS 4486/42, 40 subpruebas. [Resultados DEV](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7883574515) fila inferior >5 px en las cuatro vistas. 12 ajustes relativos <1 px, 47/114 predicciones por omisión >1 px, sin cota de movimiento. Auditor optativo de espera y 108 informes de reloj generado. [Ensayo documental #412+#416](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7883721862) árbol 042edb6a02949fdea34585ea88f3951ab72c3d5f sin ejecución ni publicación conjunta. R3 pendiente, sin autoridad efectiva, #387, C04 y candidato final pendientes. 8/25. TEST/V4/M2 intactos.
