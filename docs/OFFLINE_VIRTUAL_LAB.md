@@ -230,9 +230,9 @@ Desde la raíz, con las dependencias del proyecto y OpenCV con FFmpeg y FFV1:
     python -m tools.virtual_passage
     python -m pytest -q tests/test_virtual_passage.py
 
-La primera orden genera y decodifica vídeos temporales sin descargar datos.
+La primera orden genera y decodifica vídeos FFV1 temporales sin descargar datos.
 Imprime JSON y elimina los vídeos al salir. No admite rutas externas. La
-agenda en ns procede del generador. Se comprueba cada BGR contra su huella
+agenda en ns procede del generador. Con FFV1 se comprueba cada BGR contra su huella
 y se exige EOF incluso si el analizador ya se abstuvo. Una alteración de
 transporte invalida el ensayo. La huella de las decisiones se calcula antes
 de asociarlas con las referencias y sirve para comparar ejecuciones locales.
@@ -297,3 +297,44 @@ parcial en profundidad. Son 49 configuraciones con dos cadencias, no
 clip en una pasada de 98 clips precargados individualmente, excluidos
 generación y códec, Linux Python 3.12.16 AMD EPYC 9V45. No es una prueba
 de latencia en el dispositivo ni un criterio de aceptación.
+
+### Vídeo con pérdidas
+
+    python -m tools.virtual_passage --codec MJPG
+    python -m tools.virtual_passage --codec mp4v
+    python -m tools.virtual_passage --codec VP80
+
+Solo para los escenarios anteriores. Requiere el codificador correspondiente
+en FFmpeg de OpenCV. Si falta, el comando falla sin sustituir el códec.
+FFV1 sigue siendo el predeterminado y exige igualdad BGR. Con pérdidas se
+comprueba lectura y EOF, pero la igualdad de píxeles y máscaras se informa
+aparte. Ninguna máscara original pasa al analizador.
+
+En el primer contraste, buscar colores exactos produjo ocho abstenciones por
+registro en ocho clips MJPG/mp4v. [Regla fijada antes de probar VP8](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7885001443).
+La cámara virtual proyecta la caja vertical en y≤90 y la frontera en y>90.
+La variante aplica COLOR_BGR2GRAY y separa cada zona del fondo negro en el
+punto medio de su luminancia nominal. Para la caja Y>64 y para la línea Y>50.
+Solo funciona bajo ese diseño de escena. No demuestra continuidad o identidad
+en imágenes reales ni detecta por sí sola el incumplimiento del diseño.
+
+Linux con OpenCV 4.14.0 y FFmpeg. Conteos por cuadro respecto al original
+antes del códec. La última columna compara decisiones, motivos e intervalos
+por clip respecto a FFV1.
+
+| Códec | BGR idéntico | Línea idéntica | Objeto idéntico | Salidas idénticas |
+| --- | ---: | ---: | ---: | ---: |
+| FFV1 | 114 | 114 | 114 | 12/12 |
+| MJPG | 0 | 106 | 106 | 12/12 |
+| mp4v | 0 | 106 | 106 | 12/12 |
+| VP80 | 0 | 106 | 106 | 12/12 |
+
+Las ocho discrepancias de máscaras de cada variante corresponden a inclinación,
+ya excluida por diseño antes de interpretar el vídeo. Se conservan las tres
+omisiones de la referencia. Huella de las predicciones en los cuatro casos
+`6f572804900ac0882df7ce81d9404bffa197ce75f650b187d7c7dd914360c126`.
+Tiempos de pared de una ejecución instrumentada de los 12 clips por variante
+en el mismo equipo, 111 ms MJPG, 90 ms mp4v y 116 ms VP80. Incluyen generación
+y archivos temporales. No comparar velocidades entre códecs con una sola pasada.
+El codificador VP8 emitió un aviso de etiqueta WebM, con lectura completa
+verificada. No se presupone que otras compilaciones incluyan estos códecs.

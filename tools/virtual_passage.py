@@ -1,5 +1,6 @@
-"""Generated FFV1 clips only. No private inputs, detector, wire events or training."""
+"""Generated video clips only. No private inputs, detector, wire events or training."""
 
+import argparse
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from fractions import Fraction as Q
@@ -34,8 +35,22 @@ def _sample(i, pts, bounds, offset=0):
     return MotionSample(i, pts, (floor((lo-offset)*UM), ceil((hi-offset)*UM)))
 
 
+def _masks(image, luma):
+    if not luma:
+        return (cv2.inRange(image, (100,)*3, (100,)*3),
+                cv2.inRange(image, (0, 220, 0), (0, 220, 0)))
+    # In this renderer the complete upright object is at y <= 90 and
+    # the gate lies below it. Midpoints to black for Y=100 and Y=129.
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    line = cv2.threshold(gray, 50, 255, cv2.THRESH_BINARY)[1]
+    line[:91] = 0
+    mask = cv2.threshold(gray, 64, 255, cv2.THRESH_BINARY)[1]
+    mask[91:] = 0
+    return line, mask
+
+
 def decide(frames: Iterable[tuple[int, np.ndarray]], *, dimensions: Point,
-           aligned: bool, persistent: bool) -> Decision:
+           aligned: bool, persistent: bool, luma: bool = False) -> Decision:
     """One second in the fixed fixture camera, with external design assumptions.
 
     No scene name, trajectory, truth or outcome is supplied. The caller must
@@ -57,10 +72,9 @@ def decide(frames: Iterable[tuple[int, np.ndarray]], *, dimensions: Point,
         previous = pts
         if not isinstance(image, np.ndarray) or image.shape != (128, 160, 3) or image.dtype != np.uint8:
             return Decision("format")
-        line = cv2.inRange(image, (100,)*3, (100,)*3)
+        line, mask = _masks(image, luma)
         if not np.array_equal(line, gate):
             return Decision("registration")
-        mask = cv2.inRange(image, (0, 220, 0), (0, 220, 0))
         count, _ = cv2.connectedComponents(mask)
         if count != 2:
             return Decision("missing" if count == 1 else "association")
@@ -105,25 +119,31 @@ def decide(frames: Iterable[tuple[int, np.ndarray]], *, dimensions: Point,
     return Decision("passage", tuple(events)) if events else Decision("ambiguous")
 
 
-def _replay(path, scene, fps):
+def _replay(path, scene, fps, codec, stats):
     times = tuple(Q(i, fps) for i in range(fps+1))
-    writer = cv2.VideoWriter(str(path), cv2.CAP_FFMPEG, cv2.VideoWriter_fourcc(*"FFV1"),
+    writer = cv2.VideoWriter(str(path), cv2.CAP_FFMPEG, cv2.VideoWriter_fourcc(*codec),
                              fps, (160, 128))
     checks = []
     try:
         if not writer.isOpened():
-            raise RuntimeError("FFV1 encoder unavailable")
+            raise RuntimeError(f"{codec} encoder unavailable")
         for pts, pixels in observations(scene, times):
-            checks.append((pts, sha256(pixels).digest()))
+            line, mask = _masks(pixels, False)
+            checks.append((pts, sha256(pixels).digest(), sha256(line).digest(), sha256(mask).digest()))
             writer.write(pixels)
     finally:
         writer.release()
     reader = cv2.VideoCapture(str(path), cv2.CAP_FFMPEG)
     try:
-        for pts, digest in checks:
+        for pts, digest, gate_digest, mask_digest in checks:
             ok, pixels = reader.read()
-            if not ok or sha256(pixels).digest() != digest:
+            if not ok or (codec == "FFV1" and sha256(pixels).digest() != digest):
                 raise RuntimeError("Missing or altered frame")
+            # Diagnostics only. No original masks or comparisons enter decide.
+            line, mask = _masks(pixels, codec != "FFV1")
+            stats["identical_bgr"] += sha256(pixels).digest() == digest
+            stats["identical_gate"] += sha256(line).digest() == gate_digest
+            stats["identical_object"] += sha256(mask).digest() == mask_digest
             yield pts, pixels
         if reader.read()[0]:
             raise RuntimeError("Unexpected frame")
@@ -131,17 +151,22 @@ def _replay(path, scene, fps):
         reader.release()
 
 
-def experiment() -> dict:
+def experiment(codec: str = "FFV1") -> dict:
     """Compare frozen clip predictions against analytic fixture outcomes."""
+    extensions = {"FFV1": "avi", "MJPG": "avi", "mp4v": "mp4", "VP80": "webm"}
+    if codec not in extensions:
+        raise ValueError("Unsupported fixture codec")
+    stats = dict(identical_bgr=0, identical_gate=0, identical_object=0)
     scenes = fixtures()
     cases = [(s, 10) for s in scenes] + [(s, 1) for s in scenes if s.group == "time_pair"]
     cases.append((Scene("reverse", "scale_pair", x=Q(7, 5), vx=Q(-4, 5)), 10))
     predictions = []
     with TemporaryDirectory() as root:
         for i, (s, fps) in enumerate(cases):
-            frames = _replay(Path(root)/f"{i}.avi", s, fps)
+            path = Path(root)/f"{i}.{extensions[codec]}"
+            frames = _replay(path, s, fps, codec, stats)
             result = decide(frames, dimensions=(s.scale/5, 2*s.scale, s.scale/5),
-                            aligned=not (s.tilt_rate or s.yaw_rate), persistent=True)
+                            aligned=not (s.tilt_rate or s.yaw_rate), persistent=True, luma=codec != "FFV1")
             # Finish byte/EOF checks even after early abstention.
             for _ in frames:
                 pass
@@ -176,7 +201,8 @@ def experiment() -> dict:
         counts["clips"] += 1
         for key in ("decided", "wrong", "missed", "extra"):
             counts[key] += row[key]
-    return dict(predictions_sha256=digest, clips=len(rows), groups=len({r["group"] for r in rows}),
+    return dict(codec=codec, **stats, predictions_sha256=digest,
+                clips=len(rows), groups=len({r["group"] for r in rows}),
                 frames=sum(fps+1 for _, fps in cases),
                 decided=sum(r["decided"] for r in rows), wrong=sum(r["wrong"] for r in rows),
                 expected=sum(len(r["expected"]) for r in rows),
@@ -185,4 +211,6 @@ def experiment() -> dict:
 
 
 if __name__ == "__main__":
-    print(json.dumps(experiment(), indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--codec", choices=("FFV1", "MJPG", "mp4v", "VP80"), default="FFV1")
+    print(json.dumps(experiment(parser.parse_args().codec), indent=2))

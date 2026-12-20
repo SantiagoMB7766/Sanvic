@@ -75,3 +75,43 @@ def test_excess_speed_is_not_a_negative():
     frames = list(observations(a, TIMES))
     frames[-1] = next(observations(b, (Q(1),)))
     assert run(frames).status == "inconsistent"
+
+
+def test_luma_retains_return_without_exact_colors():
+    frames = list(observations(fixtures()[5], TIMES))
+    baseline = run(frames)
+    assert len(baseline.passages) == 2
+    for _, pixels in frames:
+        pixels[pixels[:, :, 1] == 220] = (20, 198, 24)
+        pixels[pixels[:, :, 1] == 100] = (94, 95, 98)
+    assert run(frames).status == "registration"
+    options = dict(dimensions=DIMS, aligned=True, persistent=True, luma=True)
+    assert decide(frames, **options) == baseline
+    frames[-1][1][94:, :] = 0
+    assert decide(frames, **options).status == "registration"
+
+
+def test_midpoints_and_unavailable_transport(monkeypatch):
+    from tools import virtual_passage as lab
+
+    image = np.zeros((128, 160, 3), np.uint8)
+    image[90, :2] = [[64]*3, [65]*3]
+    image[91, :2] = [[50]*3, [51]*3]
+    line, mask = lab._masks(image, True)
+    assert np.argwhere(line).tolist() == [[91, 1]]
+    assert np.argwhere(mask).tolist() == [[90, 1]]
+    with pytest.raises(ValueError):
+        lab.experiment("unknown")
+
+    class Closed:
+        def isOpened(self):
+            return False
+
+        def release(self):
+            self.closed = True
+
+    writer = Closed()
+    monkeypatch.setattr(lab.cv2, "VideoWriter", lambda *args: writer)
+    with pytest.raises(RuntimeError, match="encoder unavailable"):
+        lab.experiment("MJPG")
+    assert writer.closed
