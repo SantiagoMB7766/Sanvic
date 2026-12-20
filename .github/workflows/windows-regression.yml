@@ -31,7 +31,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m venv .venv
-      - run: .\.venv\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+      - run: |
+          .\.venv\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
       - run: .\.venv\Scripts\python.exe -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
       - run: .\.venv\Scripts\python.exe -m pip check
       - run: .\.venv\Scripts\python.exe -m pytest -q
