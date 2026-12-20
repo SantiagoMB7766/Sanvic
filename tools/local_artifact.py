@@ -216,16 +216,26 @@ def build(repo: Path, ref: str, output: Path) -> str:
             os.link(staging, output)
             return result
         finally:
+            handle.close()  # Windows cannot unlink a live NamedTemporaryFile.
             staging.unlink(missing_ok=True)
 
 
 def _verified_archive(artifact: Path, expected: str) -> tuple[bytes, dict]:
     if not _HEX.fullmatch(expected):
         raise ValueError("Formato de huella inválido.")
-    with os.fdopen(os.open(artifact, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
-        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-            raise ValueError("El artefacto debe ser un archivo regular.")
-        data = stream.read(_LIMIT + 1)
+    if os.name == "nt":
+        if __package__ or __name__ != "__main__":
+            from tools.private_transfer_windows import locked_reader
+        else:
+            from private_transfer_windows import locked_reader
+        with locked_reader(artifact.absolute(), artifact.lstat()) as (stream, check):
+            data = stream.read(_LIMIT + 1)
+            check()
+    else:
+        with os.fdopen(os.open(artifact, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ValueError("El artefacto debe ser un archivo regular.")
+            data = stream.read(_LIMIT + 1)
     if len(data) > _LIMIT or _hash(data) != expected:
         raise ValueError("La huella aprobada no coincide.")
     with zipfile.ZipFile(io.BytesIO(data)) as archive:

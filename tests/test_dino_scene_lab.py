@@ -2,6 +2,8 @@ import json
 
 import cv2
 import numpy as np
+import os
+
 import pytest
 
 from sanvic.object_dataset import PredictionWriter
@@ -23,6 +25,8 @@ def _write_export(path, detections):
 
 @pytest.fixture
 def scene(tmp_path):
+    if os.name != "posix":
+        pytest.skip("Persistent catalog requires POSIX")
     frame = np.ones((100, 200, 3), dtype=np.uint8)
     frame[:, :100] = 4
     image = tmp_path / "scene.png"

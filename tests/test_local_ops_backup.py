@@ -7,6 +7,8 @@ import pytest
 
 pytest.importorskip("fastapi")
 
+pytestmark = pytest.mark.skipif(os.name != "posix", reason="POSIX supervisor: uid, permissions and locks")
+
 from sanvic.alerts import ReviewRequest, decode_event
 from sanvic.backend.config import Settings
 from sanvic.backend.storage import Repository

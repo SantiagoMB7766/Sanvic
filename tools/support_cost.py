@@ -6,7 +6,7 @@ import multiprocessing
 from pathlib import Path
 import platform
 import shutil
-from time import monotonic_ns, process_time_ns
+from time import monotonic_ns, perf_counter_ns, process_time_ns
 from typing import Callable, ContextManager
 
 from tools.aorus_stage_lab import Timing
@@ -41,8 +41,8 @@ def _measure(pipe, run: Run, factory: Factory, budget: Budget) -> None:
     """Worker reports timings only. Adapter must be serial and own no children."""
     try:
         stages = {k: Timing() for k in _STAGES}
-        start, cpu = monotonic_ns(), process_time_ns()
-        last = start
+        start, cpu = perf_counter_ns(), process_time_ns()
+        last = monotonic_ns()
         samples = overhead = 0
 
         def checkpoint() -> None:
@@ -73,7 +73,9 @@ def _measure(pipe, run: Run, factory: Factory, budget: Budget) -> None:
         finally:
             stages["close"].run(stack.close)
         checkpoint()
-        elapsed = monotonic_ns()-start
+        elapsed = perf_counter_ns()-start
+        if elapsed <= 0:
+            raise RuntimeError("Timer resolution insufficient")
         measured_cpu = process_time_ns()-cpu
         report = {k: timing.report() if timing.wall else None for k, timing in stages.items()}
         pipe.send(("complete", dict(

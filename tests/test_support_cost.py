@@ -39,3 +39,16 @@ def test_resource_gate_shutdown_and_no_stale_report(tmp_path):
     with pytest.raises(TimeoutError):
         call(blocked, replace(budget, stall_ms=400))
     assert set(active_children()) <= before
+
+
+def test_fast_worker_on_coarse_system_clock(monkeypatch):
+    from unittest.mock import Mock
+    from tools import support_cost
+
+    run, _ = plan()
+    pipe = Mock()
+    monkeypatch.setattr(support_cost, "monotonic_ns", lambda: 10**9)
+    support_cost._measure(pipe, run, empty, Budget(15, 5, 2**30, 1, 25, 10000, 1))
+    state, report = pipe.send.call_args.args[0]
+    assert state == "complete"
+    assert report["wall_ns"] > 0 and report["fps_including_load_close"] > 0
