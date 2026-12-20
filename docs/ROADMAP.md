@@ -4,25 +4,25 @@
 
 T02 · [Cotejo bilateral #387](SANTIAGO.md#contraste-independiente-de-a101-y-a171): una marca no sustituye al objeto; faltan cotas externas e identidad continua. Laboratorio DEV [notebook 02](../notebooks/02_paired_temporal.ipynb) y [cotas virtuales](OFFLINE_VIRTUAL_LAB.md) ya integrados, no validación física. [Arnés de estabilidad](DETECTOR_SOAK.md) #393 integrado, prueba física integral pendiente.
 
-Corte del 18/12/2026. [CONTINUAR.md](CONTINUAR.md) contiene el estado operativo
+Corte del 20/12/2026. [CONTINUAR.md](CONTINUAR.md) contiene el estado operativo
 completo y la siguiente acción por frente. Las reservas actuales están en
 [coordination/ai](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
-El [registro santiago-mvp-v1](SANTIAGO_PROGRESS.json) acredita 8/25 (32 %).
+El [registro santiago-mvp-v1](SANTIAGO_PROGRESS.json) acredita 9/25 (36 %).
 
 ## Orden de cierre actual
 
 | Bloque | Acreditado | Condición siguiente |
 | --- | --- | --- |
-| Base matemática y herramientas | F01–F05, C01–C02 y T01 integrados | Mantener regresiones y contratos; no contar mantenimiento como criterio nuevo |
-| Corpus | MAN37 r2: 38 respuestas / 323 cajas enlazadas a medios | Miguel C03–C05: reserva final, representatividad, QA y auditoría; #372/#378 preparación sin integración ni adjudicación |
-| Temporal / V4 | #365–#367 integradas; 614 PTS y 43 brackets condicionados, sin cruce físico acreditado. Candidato histórico y traza conservados | T02: evidencia física admisible bajo T01 tras dictamen #387; sin medidas nuevas ni ajuste por resultado. #350 recotejo focal aprobado, composición #330/#371, sincronización y custodia efectiva pendientes. T03–T04 después |
+| Base matemática y herramientas | F01–F05, C01–C02 y T01–T02 integrados | Mantener regresiones y contratos; no contar mantenimiento como criterio nuevo |
+| Corpus | MAN37 r2: 38 respuestas / 323 cajas enlazadas a medios | Miguel C03–C05: reserva final, representatividad, QA y auditoría; #372 incorporada mediante #428, sin adjudicación |
+| Temporal / V4 | #365–#367 integradas; 614 PTS y 43 brackets condicionados, sin cruce físico acreditado. Candidato histórico y traza conservados | T02 integrado con entradas externas. T03 y T04 pendientes. #387 exige abstención sin evidencia física. #412 y #416 integradas, custodia efectiva pendiente. |
 | Calidad de objetos | Evaluadores y comparadores disponibles | M01–M03 con corpus final, negativos, condiciones difíciles e incertidumbre agrupada |
 | Integración | Replays generados, revisión/persistencia y recuperación probados | I01–I02 sobre salida y productor físicos admisibles; cotejos R3 pendientes por PR |
 | Recursos | Optimizaciones aisladas y mediciones históricas identificadas | O01–O03 en mismo medio/host, coste integral y estabilidad del motor |
 | Liberación | Laboratorios de retirada y regresiones disponibles | R01–R02 con model cards y matriz de candidato/autoridad/host finales |
 | Piloto | Sin aceptación operativa acreditada | I03 y condiciones de #56 expresamente autorizadas; producción y comercialización después |
 
-Los 17 criterios pendientes aparecen individualmente en
+Los 16 criterios pendientes aparecen individualmente en
 [CONTINUAR.md](CONTINUAR.md#criterios-completos). Los avances no permiten saltar
 la dependencia siguiente ni abrir TEST. No repetir las tres grabaciones,
 preparación r2, transferencias ni validaciones acreditadas por rutina.
@@ -32,7 +32,7 @@ preparación r2, transferencias ni validaciones acreditadas por rutina.
 | Fase | Entregable | Dependencias |
 | --- | --- | --- |
 | Núcleo local | Motor, fuentes, JPEG/colas acotados, objetos y evaluación | Implementado con límites documentados; mantener compatibilidad |
-| Evento acotado | Un contexto, un evento observable, una cámara, revisión humana | T01 aprobado; validar T02–T04 e integración física sin atribuir conducta |
+| Evento acotado | Un contexto, un evento observable, una cámara, revisión humana | T01 y T02 integrados. Validar T03–T04 e integración física sin atribuir conducta |
 | Calidad y coste | Comparación de candidatos congelados con protocolo fijo | Corpus y referencias finales; autorización específica por finalidad |
 | Operación local | Recuperación, retirada, seguridad y rendimiento en destino | Cotejos R3, hardware y controles efectivos |
 | Piloto | Aceptación y seguimiento de fallos bajo condiciones acordadas | #49, #52 y #55, además de autorización y privacidad aplicables |

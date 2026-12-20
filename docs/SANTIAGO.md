@@ -1,5 +1,11 @@
 # Santiago · alcance y estado
 
+## T02 integrado el 20/12/2026
+
+[Dictamen de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7888272483) y [confirmación de Santiago](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7888664245). En santiago-mvp-v1, el [núcleo temporal](../sanvic/offline_physical_pipeline.py) recibe de un proveedor externo la calibración, el apoyo, la huella y la continuidad. Exige lado inicial, contacto acreditado y lado opuesto en orden. Con las cotas pertinentes devuelve un candidato con dirección e intervalo observado. Ante evidencia insuficiente se abstiene.
+
+Las pruebas de lógica incluyen ambos sentidos, permanencia, incertidumbre, discontinuidad, cancelación y paso entre bloques. #387 sigue vigente. En DEV, A es positivo visual, B negativo visual sin garantía entre muestras y C abstención. Ninguno acredita un cruce físico. T03 exige validación independiente con omisiones y falsos avisos. T04 exige evaluar abstención o calibración con reglas previas. Los cortes anteriores conservan el estado de su fecha.
+
 ## Distorsión radial y filas de cuatro marcas
 
 El 20/12 se contrastó si bastaban el redondeo de medio píxel por eje
@@ -209,7 +215,7 @@ y memoria O(n) sin recorrer la cuadrícula de ampliaciones.
 directa, reloj irregular, intervalo de 1 ns y composición con #419.
 Los incrementos son sensibilidad del certificado. No miden la cámara ni
 justifican elegir errores, identidad, velocidad o frontera a posteriori.
-La pérdida de certeza tampoco excluye el cruce físico. T02 sigue pendiente.
+La pérdida de certeza tampoco excluye el cruce físico. El proveedor físico sigue pendiente.
 
 ## Bandas métricas con altura incierta
 
@@ -244,7 +250,7 @@ una cámara a 10–12 µm elimina esa certeza. Son magnitudes de prueba.
 
 La cámara y la frontera deben compartir un marco fijo. Una marca elevada
 no acredita apoyo, identidad continua ni extensión material entre muestras.
-Sin cotas externas, mantener la abstención. #387 y T02 siguen vigentes.
+Sin cotas externas, mantener la abstención. #387 sigue vigente.
 
 ## T02 · Núcleo temporal compartido de punto y región
 
@@ -263,7 +269,7 @@ Siete tandas alternas de ocho consultas de 4.096 muestras, medianas CPU
 205,061 → 108,992 ms (−46,85%); solo cálculo offline, sin inferencia,
 RSS, energía ni medición integral. Los tests del repositorio mantienen
 los oráculos anteriores y comprueban dos llamadas a la envolvente.
-No hay nueva observación física ni cierre #387/T02.
+Este ensayo no aporta observación física. #387 sigue vigente.
 
 
 ## T02 · Perspectiva con profundidad externa
@@ -420,13 +426,13 @@ Corte documental del 17/12/2026 sobre main `78aa6b96482a2c29be817dbaa5f2a3085102
 La entrada de trabajo es [CONTINUAR.md](CONTINUAR.md); las reservas y decisiones
 actuales se consultan en [coordination/ai](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
 El registro [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json) conserva
-`santiago-mvp-v1`: F01–F05, C01–C02 y T01 integrados, 8/25 (32 %),
-17 criterios pendientes. TEST cerrado.
+`santiago-mvp-v1`: F01–F05, C01–C02 y T01–T02 integrados, 9/25 (36 %),
+16 criterios pendientes. TEST cerrado.
 
 El [diagnóstico de inclinación](OFFLINE_BASAL_ARC.md#nueva-medición-y-evaluador-de-inclinación-1712)
 reutiliza las marcas DEV: cuerpo ~16,5° a altura nominal 1000 mm,
 sensibilidad descriptiva ~15,8–17,9°. Evaluador offline sin activación;
-no acredita huella, apoyo, continuidad ni cota física. T02 pendiente.
+no acredita huella, apoyo, continuidad ni cota física. Proveedor físico pendiente.
 #364 integrada 12/12; el fundador corrobora 16,5–17° con transportador.
 Transferencia tapa-base analítica, extrema por coordenada en hasta cuatro
 consultas, solo modelo ideal. #365–#367 integradas: ocho ajustes de tapa
@@ -435,7 +441,7 @@ brackets visuales condicionados (1399 cadenas, no eventos). Véase
 [CONTINUAR.md](CONTINUAR.md#t02-físico-siguiente-trabajo-propio) y
 [solicitud R3](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7817168920).
 No hay evidencia admisible de apoyo/continuidad/cota física; no pedir
-medidas ni cámaras adicionales. T02 pendiente; ninguna acción fundador.
+medidas ni cámaras adicionales. Sin nuevas medidas del fundador.
 
 El [flujo visual directo](OFFLINE_VISUAL_CROSSING_STREAM.md) obtiene las
 tres decisiones DEV esperadas sobre 614 PTS originales con EOF verificado,
@@ -495,7 +501,7 @@ Continuar el [proveedor físico offline](OFFLINE_BOTTLE_TRACKING.md):
 tracker visual con flujo bidireccional, consenso, apariencia y recuperación
 explícita, comparado en los 614 cuadros existentes (324→496 hipótesis).
 No convertir sus salidas de etiqueta en huellas. Faltan base, apoyo,
-continuidad y cota física corroboradas; T02 sigue pendiente.
+continuidad y cota física corroboradas; El proveedor físico sigue pendiente.
 
 #340 está integrada y cotejada; no repetirla sin delta. C03–C05 quedan en
 Miguel. #350 y la admisión V4 histórica conservan sus cotejos, custodia y

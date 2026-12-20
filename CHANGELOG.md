@@ -1,5 +1,9 @@
 # Historial
 
+## 20/12/2026 — T02 integrado
+
+- DEC-M-T02-CLOSURE20 r1. El componente temporal suma cuatro puntos en santiago-mvp-v1 (9/25). T03, T04 y la acreditación física siguen pendientes.
+
 ## 20/12/2026 — Ejecución local de la comparación visual
 
 - Lanzador optativo sobre expediente Bottle DEV existente, identidad de bytes, agenda nativa y cierre de PyAV, modelos locales existentes y métricas pareadas. [Uso y límites](docs/OFFLINE_VISUAL_CROSSING_STREAM.md). Sin nuevos permisos, equivalencia histórica ni certificación física.
