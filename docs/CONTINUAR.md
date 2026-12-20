@@ -28,6 +28,23 @@ YOLOX-S](R02_WINDOWS.md#ensayo-local-con-yolox-s) requiere un export legible
 y autorizado. R02 necesita la matriz de actualización, retirada y degradación
 del candidato, autoridad y host finales.
 
+## Diagnósticos DEV sin activación
+
+El [diagnóstico de exposición](ACTION_DEV_ONE.md) comprueba tiempos,
+huellas disponibles y filas de cinco cuadros. Una fila puede existir sin
+que sus cuatro transiciones estén revisadas. El [ensayo de replay](STUDIO_DEV.md)
+comprueba la identidad de la evidencia y la retirada del permiso hasta el
+commit local de SQLite. Reproducir ambos con los datos fabricados de las
+pruebas y el entorno de desarrollo con backend:
+
+```sh
+python -m pytest -q tests/test_action_dev_one.py tests/test_studio_dev.py
+```
+
+La admisión de una referencia, el permiso de mostrar vídeo o predicción y la
+autorización de una evaluación son decisiones distintas. Ninguna de las dos
+herramientas emite permisos, activa un lector real ni modifica el productor.
+
 ## Cortes anteriores y procedimientos
 
 **20/12 · Ejecutable del comparador visual.** `python -m tools.visual_crossing_execute` reutiliza los tres JSON privados del perfil y el MOV seleccionado, con modelo local verificado y PyAV opcional. [Uso](OFFLINE_VISUAL_CROSSING_STREAM.md). Comparación real pendiente de modelo/entorno y admisión efectiva; no asumir equivalencia BGR histórica. TEST/V4/M2 intactos.
@@ -136,8 +153,8 @@ No considerar vigente una reserva histórica si hay un cierre posterior trazable
 | C03–C05 / MAN37 | [MAN37 r2](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7768257550) cierra el enlace B. QA11 individual 11/11 conciliadas | [Cobertura pendiente](C04_QUALITY.md#cobertura-y-límites-de-c03-y-c04), reserva final por grupos y auditoría por separado |
 | T02 / V4 | [#330](https://github.com/SantiagoMB7766/Sanvic/pull/330) `572bc63d`: cotejo independiente 34 + 14 guardias. Diseño histórico #348 bilateral; [#350](https://github.com/SantiagoMB7766/Sanvic/pull/350) `6baf8da1`, 39/39 propias, sin evaluación real | Cotejo R3 de implementación, proveedor efectivo, admisión autenticada y plan/concesión exactos; cruce T01 separado |
 | Studio | [#340](https://github.com/SantiagoMB7766/Sanvic/pull/340) integrada por [#349](https://github.com/SantiagoMB7766/Sanvic/pull/349) en `7ed745c8`, CI 12/12 y cotejo independiente 1/1 | Cuadro 75/AVI y misma fila/revisión tras reinicio/reentrega acreditados; no repetir sin delta; DEV #343 separado |
-| Admisión DEV | [#343](https://github.com/SantiagoMB7766/Sanvic/pull/343) `d087deb6`, borrador R3 | Cotejo SQLite/retirada y adaptador de custodia real; no activar por el pase generado |
-| Exposición DEV | [#329](https://github.com/SantiagoMB7766/Sanvic/pull/329) `09e1df69`, borrador; conformidad focal previa | Comprobar delta, composición y CI actuales; sin nueva inferencia |
+| Admisión DEV | [#343](https://github.com/SantiagoMB7766/Sanvic/pull/343) `d087deb6`, [laboratorio SQLite](STUDIO_DEV.md) | Cotejar adaptador de custodia y concesión real por par y rango |
+| Exposición DEV | [#329](https://github.com/SantiagoMB7766/Sanvic/pull/329) `09e1df69`, [diagnóstico del soporte](ACTION_DEV_ONE.md) | Exigir agenda, índices de filas y ámbito autenticados para aplicar a una toma |
 | Entrega/retirada | [Ensayo conjunto de #412 y #416](#retirada-con-dos-diarios); #330 con corrección #371 incorporada en #416 | Cotejar candidato, autoridad y host finales, incluida degradación |
 | Otros laboratorios | [#327](https://github.com/SantiagoMB7766/Sanvic/pull/327) y [#328](https://github.com/SantiagoMB7766/Sanvic/pull/328), borradores | Reloj I01 y mesa progresiva; no confundir con integración ni promover automáticamente |
 | Aorus / O01 | [validaciones anteriores](AORUS_PHYSICAL_VALIDATION.md) reutilizables | Proveedor físico y escena acordados, luego medición integral; no repetir preflight |
