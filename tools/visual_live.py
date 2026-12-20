@@ -1,6 +1,7 @@
 """Local visual demo. Coordinates are pixels, times are host read times."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from time import monotonic_ns
 
@@ -18,12 +19,59 @@ GAP = TrackingProfile().max_gap_ns
 LIMIT = 600
 
 
+def check_bottle(detector, first, last):
+    for image, polygon in (first, last):
+        box = _bottle_box(detector.detect(image), image.shape[:2])
+        if box is None or not _inside(polygon, box):
+            return False
+    return True
+
+
+class BottleChecks:
+    """One inference pair at a time. Never queue frames or reuse stale results."""
+
+    def __init__(self, detector):
+        self.detector = detector
+        self.pool = ThreadPoolExecutor(max_workers=1)
+        self.pending = None
+        self.reset()
+
+    def reset(self):
+        self.current = False
+        self.label = 'YOLOX-S listo'
+
+    def submit(self, first, last):
+        if self.pending is not None and not self.pending.done():
+            self.current = False
+            self.label = 'YOLOX ocupado: paso sin verificar'
+            return
+        self.pending = self.pool.submit(check_bottle, self.detector, first, last)
+        self.current = True
+        self.label = 'Verificando botella...'
+
+    def status(self):
+        if self.pending is not None and self.pending.done():
+            future, self.pending = self.pending, None
+            if self.current:
+                try:
+                    valid = future.result()
+                except Exception:
+                    self.label = 'Error de inferencia YOLOX'
+                else:
+                    self.label = 'Botella en ambos extremos' if valid else 'Botella sin confirmar'
+        return self.label
+
+    def close(self):
+        self.pool.shutdown(wait=True, cancel_futures=True)
+
+
 class Pass:
     """One bounded attempt. Never link across a loss or a restart."""
 
-    def __init__(self, seed, line, start, detector=None):
-        self.detector = detector
-        self.first = None
+    def __init__(self, seed, line, start):
+        self.count = 0
+        self.frames = 0
+        self.last = None
         self.tracker = BottleTracker('preview', seed)
         self.start = start
         self.line = line
@@ -31,10 +79,11 @@ class Pass:
 
     def step(self, frame, now):
         elapsed = now - self.start
-        index = len(self.samples)
+        index = self.frames
         if index and not 0 < elapsed - self.samples[-1].timestamp_ns <= GAP:
             return None, 'Pausa entre imagenes'
         ref = ObservationRef('preview', timestamp_ns=elapsed, frame_index=index)
+        self.frames += 1
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         track = self.tracker.update(ref, gray)
         if track.corners is None or track.reason not in ('seed', 'flow'):
@@ -42,37 +91,39 @@ class Pass:
         points = np.array(track.corners)
         xs = points[:, 0]
         interval = float(xs.min()), float(xs.max())
-        self.samples.append(VisualSample(index, elapsed, track.segment, interval))
-        if index == 0 and self.detector is not None:
-            # Defer both checks until completion. DNN latency must not break flow.
-            self.first = frame.copy(), points
+        row = VisualSample(len(self.samples), elapsed, track.segment, interval)
+        self.samples.append(row)
         initial = self.samples[0].coordinate_mm
         opposite = (initial[1] < self.line - 2 and interval[0] > self.line + 2 or
                     initial[0] > self.line + 2 and interval[1] < self.line - 2)
-        if not opposite and index + 1 < LIMIT:
+        if not opposite:
+            if self.frames >= LIMIT and not self.count:
+                return points, 'Sin paso confirmado'
             return points, None
         # The trial only compares ordered endpoints in the same units.
         # All coordinates including the margin here are pixels.
         result = visual_crossing_trial(
             self.samples, boundary_mm=self.line, uncertainty_mm=2,
             max_gap_ns=GAP, max_span_ns=2_000_000_000,
-            expected_samples=index + 1, source_closed=True)
-        if result.bracket:
-            if self.detector is not None:
-                for image, polygon in (self.first, (frame, points)):
-                    box = _bottle_box(self.detector.detect(image), image.shape[:2])
-                    if box is None or not _inside(polygon, box):
-                        return None, 'Botella sin confirmar en ambos extremos'
-            b = result.bracket
-            direction = 'derecha' if b.direction == 1 else 'izquierda'
-            return points, (f'Paso visual hacia la {direction} '
-                            f'[{b.first_ns/1e9:.2f}, {b.last_ns/1e9:.2f}] s')
-        return points, 'Sin paso confirmado'
+            expected_samples=len(self.samples), source_closed=True)
+        # Share just the boundary observation. Tracker time and index never restart.
+        self.samples = [VisualSample(0, elapsed, track.segment, interval)]
+        if not result.bracket:
+            self.last = 'Sin paso confirmado'
+            return points, self.last
+        self.count += 1
+        b = result.bracket
+        direction = 'derecha' if b.direction == 1 else 'izquierda'
+        self.last = (f'Paso visual hacia la {direction} '
+                     f'[{b.first_ns/1e9:.2f}, {b.last_ns/1e9:.2f}] s')
+        return points, self.last
 
 
-def preview(camera, detector=None):
-    attempt = None
+def preview(camera, detector=None, *, mirror=True):
+    attempt = first = None
+    checks = BottleChecks(detector) if detector is not None else None
     status = 'Centra una etiqueta con texto en el recuadro'
+    count = 0
     right = False
     arm = False
     end = monotonic_ns() + 300_000_000_000
@@ -95,37 +146,65 @@ def preview(camera, detector=None):
             h, w = frame.shape[:2]
             if min(w, h) < 120:
                 raise RuntimeError('Imagen demasiado estrecha')
+            if mirror:
+                frame = cv2.flip(frame, 1)
             x, y = (3 if right else 1)*w//4, h//2
             seed = x-22, y-22, x+22, y+22
             points = None
             if arm:
                 arm = False
-                attempt = Pass(seed, w//2, now, detector)
+                attempt = Pass(seed, w//2, now)
             if attempt is not None:
                 try:
                     points, message = attempt.step(frame, now)
                 except ValueError:
                     points, message = None, 'Revisa la textura y la resolucion'
-                status = message or 'Seguimiento visual'
-                if message:
+                if points is None:
+                    status = message
+                    if checks:
+                        checks.reset()
+                else:
+                    status = message or attempt.last or 'Seguimiento visual'
+                    if checks and (first is None or message):
+                        endpoint = frame.copy(), points
+                        if attempt.count > count:
+                            checks.submit(first, endpoint)
+                        elif message:
+                            checks.reset()
+                        first = endpoint
+                        del endpoint
+                    count = attempt.count
+                if points is None or attempt.frames >= LIMIT:
+                    if points is not None:
+                        status = message or 'Fin de intento: pulsa ESPACIO'
                     attempt.tracker.close()
-                    attempt = None
+                    attempt = first = None
 
             cv2.line(frame, (w//2, 0), (w//2, h-1), (255, 190, 50), 2)
             if points is not None:
                 cv2.polylines(frame, [np.rint(points).astype(np.int32)], True, (70, 235, 90), 2)
             elif attempt is None:
                 cv2.rectangle(frame, seed[:2], seed[2:], (20, 215, 255), 2)
-            for row, label in enumerate((status, 'ESPACIO iniciar | L lado | R reiniciar | Q salir')):
+            mode = 'Espejo' if mirror else 'Directa'
+            model = checks.status() if checks else 'Solo etiqueta'
+            labels = (status, f'{mode} | Pasos: {count} | {model}',
+                      'ESPACIO iniciar | M espejo | L lado | R reiniciar | Q salir')
+            for row, label in enumerate(labels):
                 pos = (8, 24 + row*23)
                 for color, thickness in [((0, 0, 0), 3), ((255, 255, 255), 1)]:
                     cv2.putText(frame, label, pos, cv2.FONT_HERSHEY_SIMPLEX,
-                                min(.55, w/1050), color, thickness, cv2.LINE_AA)
+                                min(.55, w/1180), color, thickness, cv2.LINE_AA)
             cv2.imshow(WINDOW, frame)
             key = cv2.waitKey(1) & 255
             if key in (27, ord('q')) or cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1:
                 break
-            if key in (32, ord('l'), ord('r')):
+            if key in (32, ord('l'), ord('r'), ord('m')):
+                if key == ord('m'):
+                    mirror = not mirror
+                if checks:
+                    checks.reset()
+                first = None
+                count = 0
                 if attempt:
                     attempt.tracker.close()
                     attempt = None
@@ -136,18 +215,35 @@ def preview(camera, detector=None):
     finally:
         if attempt:
             attempt.tracker.close()
-        camera.release()
-        cv2.destroyAllWindows()
+        try:
+            camera.release()
+            cv2.destroyAllWindows()
+        finally:
+            if checks:
+                checks.close()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--camera', type=int, default=0)
     parser.add_argument('--model', type=Path, help='YOLOX-S local para comprobar la botella en ambos extremos')
+    parser.add_argument('--no-mirror', action='store_true', help='Vista directa sin reflejo horizontal')
+    parser.add_argument('--check-model', action='store_true', help='Probar YOLOX-S sin abrir la camara')
     args = parser.parse_args()
+    if args.check_model and not args.model:
+        parser.error('--check-model requiere --model')
     cv2.setNumThreads(1)
-    detector = YoloXDetector(args.model) if args.model else None
-    preview(cv2.VideoCapture(args.camera), detector)
+    try:
+        detector = YoloXDetector(args.model) if args.model else None
+        if args.check_model:
+            detector.detect(np.zeros((480, 640, 3), np.uint8))
+            print('YOLOX-S verificado. Inferencia de prueba correcta.')
+            return
+    except (OSError, ValueError, cv2.error) as error:
+        if args.model and not args.model.is_file():
+            parser.error('Falta el modelo. En Windows ejecuta tools/webcam/Prepare-Webcam.cmd')
+        parser.error(f'No se pudo verificar YOLOX-S: {error}')
+    preview(cv2.VideoCapture(args.camera), detector, mirror=not args.no_mirror)
 
 
 if __name__ == '__main__':

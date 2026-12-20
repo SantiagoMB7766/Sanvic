@@ -207,32 +207,46 @@ Siguiente comprobación, solo cuando se autorice y haya disponibilidad: repetir 
 ## Paso visual de una etiqueta
 
 Con la cámara fija en un espacio autorizado, abre PowerShell desde la raíz de
-Sanvic. Para el seguimiento sin detector solo se necesitan Python con NumPy
-y OpenCV de escritorio. Para comprobar también la botella, añade el modelo
-local verificado. Elige un comando.
+Sanvic. El seguimiento de la etiqueta requiere NumPy y OpenCV de escritorio.
+Puedes probarlo sin modelo con `python -m tools.visual_live` en el entorno
+activado. Para comprobar también la botella, usa el modelo local aprobado.
 
 ```powershell
-.\.venv\Scripts\python.exe -m tools.visual_live
+.\tools\webcam\Prepare-Webcam.cmd --no-pause
+if ($LASTEXITCODE -ne 0) { throw "Preparación incompleta" }
+.\.venv\Scripts\python.exe -m tools.visual_live --model .\models\public\yolox_s.onnx --check-model
+if ($LASTEXITCODE -ne 0) { throw "YOLOX-S no verificado" }
 .\.venv\Scripts\python.exe -m tools.visual_live --model .\models\public\yolox_s.onnx
 ```
 
-1. Coloca una etiqueta plana con texto contrastado dentro del cuadrado amarillo.
-   Mantén la botella completa a la vista. L cambia el lado de salida.
-2. Pulsa espacio. Cuando veas el contorno verde, mueve la botella con suavidad
-   hasta que toda la etiqueta marcada pase al otro lado de la línea azul.
-3. Lee el sentido y el intervalo desde el inicio del intento. R descarta el
-   intento, espacio inicia otro y Q cierra la ventana. Usa `--camera 1` para
-   la segunda cámara.
+El preparador requiere Python 3.12 y red. Comprueba el modelo existente o
+descarga el ONNX fijado si falta. El segundo comando valida tamaño y SHA-256
+y ejecuta una inferencia con una imagen negra, sin abrir la cámara. No mide
+la calidad de detección. La demo y la comprobación no descargan nada.
+
+1. Elige la vista antes de empezar. La imagen se muestra en espejo. M alterna
+   con la vista directa, también disponible con `--no-mirror`. La dirección se
+   expresa según la pantalla. L cambia el lado inicial. M y L reinician el intento.
+2. Centra texto contrastado dentro del cuadrado amarillo. Mantén una única
+   botella completa en la imagen. Pulsa espacio y espera el contorno verde.
+3. Pasa el recuadro entero al otro lado de la línea azul y regresa sin pulsar
+   nada. El contador visual debería pasar de cero a uno y después a dos.
+   Tocar la línea o quedarse a un lado no debe sumar pasos.
+4. Si tapas la etiqueta y se pierde, el intento termina. R reinicia, espacio
+   inicia otro intento y Q cierra. Usa `--camera 1` para la segunda cámara.
 
 La vista se limita a 640 × 480 y cinco minutos. Cada intento admite 600
-lecturas. Una pérdida de seguimiento, recuperación de la plantilla o hueco
-de lectura superior a 80 ms interrumpe el intento. El margen visual es de
-dos píxeles y el intervalo de paso admite hasta dos segundos. Son tiempos de
-lectura del equipo. No se estiman milímetros ni tiempos del sensor.
+lecturas en total. Una pérdida de seguimiento, recuperación de la plantilla
+o hueco de lectura superior a 80 ms interrumpe el intento. El margen visual
+es de dos píxeles y el intervalo de paso admite hasta dos segundos. Son
+tiempos de lectura del equipo. No se estiman milímetros ni tiempos del sensor.
 
-Con modelo, al completar el paso se comprueba que una única botella contenga
-el recuadro en cada extremo. Se conserva en RAM una copia del primer cuadro
-sin dibujar durante el intento. La inferencia se hace al final, fuera del
-seguimiento. No se graba, exporta ni transmite vídeo. La comprobación de dos
-cuadros no demuestra identidad continua, apoyo o cruce físico. Este modo es
-independiente de Studio y de la demo general de contornos.
+Con modelo, un trabajador comprueba si una única botella contiene la marca
+al inicio del tramo y al completarlo. El último extremo inicia el siguiente
+tramo. Solo se mantienen en RAM los extremos necesarios para la comprobación
+y el seguimiento. Si llega otro paso durante la inferencia, se indica que ha
+quedado sin verificar. La salida espera a que termine el trabajo en curso.
+El contador es visual, incluso cuando YOLOX-S no confirma la botella.
+No se graba, exporta ni transmite vídeo. La comprobación de dos cuadros no
+demuestra identidad continua, apoyo o cruce físico. Este modo es independiente
+de Studio y de la demo general de contornos.
