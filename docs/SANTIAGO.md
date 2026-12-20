@@ -472,6 +472,17 @@ no se necesita aprobación personal cruzada para una operación ya autorizada.
 | #340 `2f94a883`: 1/1 independiente con Node 26.14, PyAV 19.1.0 y Chromium 159; cuadro 75/AVI y revisión exacta tras reinicio/reentrega | Integrada por #349 en 7ed745c8, CI12/12; solo fixture generado, no admisión DEV |
 | Preflight Aorus, códec y comprobaciones NTFS anteriores | No repetir por rutina; faltan proveedor físico y medición integral de calidad/recursos |
 
+## Paso virtual de extremo a extremo (20/12)
+
+[Experimento reproducible](OFFLINE_VIRTUAL_LAB.md#paso-de-la-base-desde-vídeo).
+Se conectaron decodificación FFV1, soporte de la silueta y región material con
+una frontera finita. El informe separa predicciones y referencias por grupo.
+La versión a 10 FPS recupera los dos pasos del movimiento de ida y vuelta.
+A 1 FPS, tanto el reposo como esa excursión se quedan sin decisión.
+No extrapolar esos resultados a Bottle. La siguiente comparación útil es
+sustituir la máscara ideal por observaciones imperfectas con hipótesis declaradas
+y comprobar cuándo deja de ser defendible la decisión, sin cambiar referencias.
+
 ## Próxima ejecución
 
 Disponible [ajuste local de borde basal](OFFLINE_BASE_RIM.md): 27 pruebas y
