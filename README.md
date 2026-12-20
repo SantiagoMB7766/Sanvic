@@ -163,6 +163,8 @@ uv pip compile pyproject.toml --python-version 3.10 --extra test --extra quality
 
 Actualizar versiones de forma deliberada, revisar cambios de marcadores y repetir instalación/auditoría en la matriz. uv solo se necesita para regenerar el lock. La instalación requiere wheels compatibles con la plataforma.
 
+[Paso visual con webcam](docs/WEBCAM_DEMO.md#paso-visual-de-una-etiqueta) · `python -m tools.visual_live` sigue una etiqueta desde el recuadro inicial y muestra el sentido y el intervalo de paso. YOLOX-S local optativo en los dos extremos. Sin grabación ni decisión física.
+
 [Demo webcam con contornos en Windows y Ubuntu/WSL](docs/WEBCAM_DEMO.md): lanzadores CMD, PowerShell y Bash para el checkout actual; `Prepare-Webcam.cmd` prepara Windows y `Run-Webcam.cmd` abre la cámara. Perfil visual equilibrado por defecto (hasta dos contornos, personas prioritarias a 96 px y otros objetos a 64 px); `--fast` recupera el rápido, `--detail` el estándar y `--boxes` solo cajas. Modelo local explícito y sin descargas al ejecutar. En WSL sin cámara Linux se puede invocar el Python de un checkout Windows.
 
 Webcam, solo en un espacio autorizado:
