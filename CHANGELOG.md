@@ -1,5 +1,14 @@
 # Historial
 
+## 20/12/2026 — Propuestas visuales ante compresión
+
+- Registro de marca por correlación local de luminancia, control robusto del fondo, máscara optativa y comparación temporal por códec. [Método y límites](docs/OFFLINE_VIRTUAL_CODEC.md). Sin promoción física.
+
+## 20/12/2026 — Segmentación y asociación temporal virtual
+
+- #425: proveedor de fondo fijo con referencia vacía, compensación aditiva de luz y control de registro; 12/28 pasos y 0 extras en los perfiles generados correlacionados. [Documentación](docs/OFFLINE_VIRTUAL_BACKGROUND.md).
+- Proveedor temporal optativo con selección de componentes, flujo LK y rechazo terminal; [comparación común](docs/OFFLINE_VIRTUAL_TRACKING.md). Sin promoción física, nueva autoridad o cierre de T02.
+
 ## 19/12/2026 — Composición de admisión histórica DEV (R3)
 
 - Se reúnen los blobs de #350 y el delta de #371 sobre el main vigente, preservando los módulos comunes de #330. Adaptadores de laboratorio, no productor ni permisos efectivos. La unicidad de recibos solo corresponde a la base vigente, no a restauraciones dentro de una generación. Cotejos focales previos conservados; revisión independiente de la composición y CI requeridas. Sin inferencia, datos, TEST/V4/M2 ni cierre T02.
@@ -37,6 +46,10 @@
 ## 18/12/2026 — Laboratorio virtual DEV
 
 - Generador cinemático racional 3D con BGR/PTS separados de la verdad, nueve escenarios, siete grupos, 11 focales; dos contraejemplos de observabilidad. [Método, coste y límites](docs/OFFLINE_VIRTUAL_LAB.md). Sin cambios de productor, criterio ni TEST/V4/M2.
+
+## 17/12/2026 — Diagnóstico C04
+
+- [Cotejo local Y16](docs/C04_QUALITY.md) de selección, hojas, cajas y soporte por grupo. Separa cambios literales de emparejamientos geométricos. El autocontrol conserva su procedencia DEV; C04 sigue pendiente.
 
 ## 17/12/2026 — Geometría de pose offline
 
@@ -328,3 +341,11 @@ Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificaci
 - Protocolo de colaboración autónoma: integración propia tras CI, reserva de tareas y comprobación de conflictos.
 - Sin redes neuronales ni validación de incidentes reales.
 
+## 20/12/2026 — Geometría offline de Santiago
+
+- [Bandas métricas](docs/SANTIAGO.md#bandas-métricas-con-altura-incierta) para dos ejes con error de homografía y altura. Sin cambios en el productor ni en los criterios.
+- [Sensibilidad por observación](docs/SANTIAGO.md#tolerancia-por-observación) del certificado de paso material, con umbral conjunto separado y contraste por enumeración.
+- [Marcas DEV](docs/SANTIAGO.md#error-mínimo-en-las-marcas-de-la-escena) con prueba de incompatibilidad y ajuste racional por vista. [Espera del replay](docs/DETECTOR_SOAK.md#descomposición-opcional-de-espera) separada por origen temporal con `--diagnose-wait`.
+- [Rectitud por fila y ajuste en píxeles](docs/SANTIAGO.md#rectitud-de-las-marcas-y-error-en-imagen) sobre los centros conservados. El auditor de espera coteja rachas, plazos y percentiles cuando hay diagnóstico opcional.
+- [Contraste de círculo o recta](docs/SANTIAGO.md#distorsión-radial-y-filas-de-cuatro-marcas) con cajas cerradas para cuatro marcas. Diagnóstico offline sin cambios de admisión.
+- [Vídeo virtual a paso material](docs/OFFLINE_VIRTUAL_LAB.md#paso-de-la-base-desde-vídeo). Reproducción FFV1 y variante de luminancia para vídeo con pérdidas, con ida y vuelta, omisiones, abstenciones y resultados por grupo.

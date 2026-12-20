@@ -69,3 +69,76 @@ class AuditTests(TestCase):
     def test_duplicate_keys(self):
         with self.assertRaises(ValueError):
             unique_object([("x", 1), ("x", 2)])
+
+
+def timed_fixture(seconds):
+    from tools.detector_cuda_flow import PERIOD, _WaitLedger, describe
+
+    flow = fixture()["flow"]
+    n = 25*seconds
+    flow["seconds"] = seconds
+    flow["wall_ns"] = (n+10)*PERIOD
+    flow["timing_payload_bytes"] = 88*n
+    flow["engine"].update(input_frames=n, sampled_frames=n)
+    flow["session"].update(frames_inferred=n, evicted_frames=n-16)
+    flow["evaluation"]["frames_evaluated"] = n
+    flow["blocks"] = flow["blocks"][:(n+249)//250]
+    for b in flow["blocks"]:
+        b["frames"] = min(250, n-b["first_frame"])
+        b["elapsed_ns"] = (b["first_frame"]+b["frames"])*PERIOD
+    flow["deterministic_full_blocks"] = True if n >= 500 else None
+    clock = _WaitLedger()
+    end = 0
+    times = dict(service=[], queue_wait=[], response=[])
+    for i in range(n):
+        due = i*PERIOD
+        begin = max(end, due) + (PERIOD if i % 97 == 13 else 0)
+        service = 3*PERIOD+1 if i % 83 == 7 else PERIOD//2
+        end = begin+service
+        clock.observe(due, begin, end)
+        times["queue_wait"].append(begin-due)
+        times["service"].append(service)
+        times["response"].append(end-due)
+    flow["stage_ns"] = {k: describe(v) for k, v in times.items()}
+    for key in ("service", "response"):
+        flow[key+"_blocks_ns"] = [describe(times[key][i:i+250]) for i in range(0, n, 250)]
+    flow["late_frames"] = sum(x > PERIOD for x in times["response"])
+    flow["wait_diagnostic"] = clock.report(times, flow["late_frames"])
+    return dict(flow=flow)
+
+
+class WaitAuditTests(TestCase):
+    def test_paced_reports_and_legacy_shape(self):
+        for seconds in (1, 10, 11, 20, 21, 120):
+            report = timed_fixture(seconds)
+            result = audit(report)
+            del report["flow"]["wait_diagnostic"]
+            self.assertEqual(audit(report), result)
+
+    def test_incompatible_wait_summaries(self):
+        report = timed_fixture(21)
+        for key, value in (("carried_ns", 0), ("additional_ns", 0),
+                           ("longest_streak", 0), ("longest_streak", 525),
+                           ("service_late", 0), ("carried_late", True),
+                           ("early_starts", -1), ("response_p99_ns", 0),
+                           ("over_two_periods", 0), ("over_three_periods", 0)):
+            data = deepcopy(report)
+            data["flow"]["wait_diagnostic"][key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                audit(data)
+        report["flow"]["paced"] = False
+        with self.assertRaises(ValueError):
+            audit(report)
+
+    def test_threshold_equality_and_isolated_rank_collision(self):
+        from tools.detector_cuda_audit import _above_bounds
+
+        row = dict(n=250, maximum=120_000_000, p95=80_000_000)
+        self.assertEqual(_above_bounds(row, 80_000_000), (1, 12))
+        self.assertEqual(_above_bounds(row, 120_000_000), (0, 0))
+
+    def test_short_report_tail_must_equal_maximum(self):
+        report = timed_fixture(1)
+        report["flow"]["wait_diagnostic"]["response_p99_ns"] -= 1
+        with self.assertRaises(ValueError):
+            audit(report)

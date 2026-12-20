@@ -10,10 +10,16 @@ Allí están los entregables acreditados, los 25 criterios, las dependencias y l
 comandos de reanudación. [AGENTS.md](AGENTS.md) y las dos
 [memorias vivas](READMEAI.md) fijan las reglas y reservas actuales.
 
-## Estado actual — 19 de diciembre de 2026
+## Estado actual — 20 de diciembre de 2026
+
+El [laboratorio de transporte visual](docs/OFFLINE_VIRTUAL_CODEC.md), `python -m tools.virtual_codec --codec MJPG`, compara propuestas de máscara y asociación sobre vídeo comprimido; no acredita el paso físico ni cambia defaults.
+
+El [proveedor de fondo fijo](docs/OFFLINE_VIRTUAL_BACKGROUND.md) de #425 es optativo. `python -m tools.virtual_background` compara segmentación por color, luminancia y referencia vacía; no acredita identidad ni cruce físico. `python -m tools.virtual_tracking` añade [asociación temporal con LK](docs/OFFLINE_VIRTUAL_TRACKING.md) al mismo comparador generado, sin cambiar el productor ni los criterios.
 
 [Admisión histórica DEV](docs/HISTORICAL_DEV_ADMISSION.md) y [laboratorio ACCEL](docs/decisions/ACCEL_280.md): composición de #330/#350/#371 para revisión R3, sin proveedor de autoridad efectivo ni habilitación. La admisión de puntuaciones archivadas no equivale a Run nativo; no acredita el evento físico ni abre TEST. Mantener el criterio T02 pendiente.
 
+
+Ejecutar `python -m tools.virtual_passage` para [detectar pasos desde vídeo generado](docs/OFFLINE_VIRTUAL_LAB.md#paso-de-la-base-desde-vídeo). El ensayo devuelve dirección, intervalo temporal y motivo de abstención. Detecta 4 de 7 pasos previstos, incluidos ida y vuelta dentro del mismo clip. La oclusión y el muestreo a 1 FPS dejan tres omisiones. Requiere dimensiones y condiciones de escena conocidas. La [variante con pérdidas](docs/OFFLINE_VIRTUAL_LAB.md#vídeo-con-pérdidas) admite MJPG, mp4v y VP80 si están disponibles.
 
 [Resultados del Aorus](docs/DETECTOR_SOAK.md#resultados-del-aorus-1912) con 3600 inferencias por modelo en CPU. Las salidas coinciden con Linux en estos dibujos. Se detectaron dos periodos lentos de YOLOX-S.
 
@@ -42,7 +48,7 @@ El [contraste independiente de T02](docs/SANTIAGO.md#contraste-independiente-de-
 | Frente | Acreditado | Próxima puerta |
 | --- | --- | --- |
 | Núcleo y evaluación | Detectores verificados, lectores acotados, evaluación espacial/temporal e informes con omisiones | Calidad y coste representativos; sin cambiar defaults por dibujos |
-| Corpus Y16 | MAN37 r2 vincula 38 respuestas y 323 cajas a sus imágenes | Miguel continúa C03–C05: selección y reserva final, calidad y auditoría |
+| Corpus Y16 | MAN37 r2 vincula 38 respuestas y 323 cajas a sus imágenes. [Diagnóstico C04](docs/C04_QUALITY.md) | Miguel: control independiente del plan sellado, conciliación y cobertura por grupos antes de congelar referencias |
 | V4 histórico / T02 | Original y derivado recuperados; cabeza, fuentes y correspondencia temporal de la traza cotejables | Diseño histórico #348 integrado; #350 tiene recotejo focal aprobado y conserva dependencias de #330 por acreditar. Faltan custodia efectiva, plan adoptado y concesión exacta; cruce T01 por separado |
 | Studio | [Cotejo #340](docs/STUDIO_ONE.md) independiente 1/1: cuadro 75 contra AVI y misma revisión tras reinicio y reentrega | DEV #343 separado: acreditar salida autorizada del productor vinculada al clip |
 | Aorus Windows | Preflight, transporte NTFS y replay generado acreditados en sus expedientes | Proveedor físico, escena acordada y medición integral; reutilizar pruebas anteriores |
@@ -220,6 +226,8 @@ Leer [CONTINUAR.md](docs/CONTINUAR.md), el
 [registro de progreso](docs/SANTIAGO_PROGRESS.json). El
 [reparto vigente](docs/TEAM.md) deja el entrenamiento experimental en Miguel;
 Santiago conserva geometría, continuidad, incertidumbre y evaluación.
+
+El laboratorio T02 calcula [bandas métricas con altura incierta](docs/SANTIAGO.md#bandas-métricas-con-altura-incierta) bajo calibración externa. También calcula la [tolerancia por observación y conjunta](docs/SANTIAGO.md#tolerancia-por-observación). El [ajuste de las marcas DEV](docs/SANTIAGO.md#error-mínimo-en-las-marcas-de-la-escena) descarta 1 mm por eje en las cuatro vistas. El [contraste de rectitud](docs/SANTIAGO.md#rectitud-de-las-marcas-y-error-en-imagen) localiza la mayor discrepancia en la fila inferior. Las ocho filas descartan que baste una [distorsión de división de un parámetro](docs/SANTIAGO.md#distorsión-radial-y-filas-de-cuatro-marcas) con medio píxel de error por eje. Sigue pendiente acreditar las cotas físicas en movimiento. El [diagnóstico de espera](docs/DETECTOR_SOAK.md#descomposición-opcional-de-espera) es optativo.
 
 ## Siguiente paso y autoinstrucciones de continuidad
 

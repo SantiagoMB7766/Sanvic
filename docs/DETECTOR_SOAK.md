@@ -637,3 +637,38 @@ Auditor de solo lectura (no acredita procedencia ni modifica el informe):
     python -m tools.detector_cuda_audit INFORME_PRIVADO
 
 Comprueba contabilidad, continuidad de rangos, reloj, hashes declarados, resumen ponderado/máximo y cotas de tardíos deducibles de p95/máximo. No reconstruye la traza, no estima p99 ni concede aceptación. No repetir el ensayo de 30 min ni el original. O03 gana evidencia de estabilidad sintética Windows CUDA, pero siguen pendientes producto/candidato final, portabilidad objetivo y validación física. T02/R02 no se cierran. TEST/V4/M2 intactos.
+
+## Descomposición opcional de espera
+
+El informe Aorus del 19/12 acota el p99 en (40, 98,9864] ms y el p99,9 en
+[92,7437, 126,7201] ms. Entre 58 y 696 respuestas superaron 80 ms, y entre
+13 y 156 superaron 120 ms. En 44 bloques el máximo de respuesta superó
+80 ms sin que el máximo de servicio lo hiciera. [Cálculo por rangos](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7877671633).
+Los resúmenes no recuperan el orden de los retrasos. No repetir la campaña.
+
+En un futuro ensayo autorizado, la opción `--diagnose-wait` de
+`tools.detector_cuda_flow` añade `flow.wait_diagnostic` a la ejecución
+con cadencia. Por defecto el informe conserva su estructura. En cada cuadro
+se separa la espera W=max(0,inicio−plazo de inicio) en la parte arrastrada
+C=max(0,fin anterior−plazo de inicio), cero al empezar, y la adicional W−C.
+La adicional incluye instrumentación, pausas, planificación y tiempo entre
+iteraciones. No se atribuye a un proceso o dispositivo. Los inicios antes
+del plazo se cuentan y no compensan los tardíos.
+
+Cada respuesta >40 ms se cuenta una vez según la primera suma que supera
+el plazo, en orden servicio, servicio+C y servicio+W. Se comprueban tanto
+la suma de los tiempos de espera como la de los tres recuentos. Se conserva
+la racha máxima a través de cambios de bloque, los recuentos >80 y >120 ms
+y los rangos superiores p99 y p99,9 por techo sobre las respuestas completas.
+Los contadores ocupan espacio constante. Una ordenación temporal adicional
+tras el cronometraje usa O(n) memoria sin añadir vectores por cuadro al
+informe. La instrumentación puede alterar la espera del cuadro siguiente.
+Pruebas con reloj simulado, sin validación nativa del modo nuevo. Cuando aparece
+`wait_diagnostic`, el [auditor](../tools/detector_cuda_audit.py) coteja
+los totales de espera, el reparto de retrasos, la racha máxima posible y
+los recuentos por encima de uno, dos y tres periodos con los bloques y
+rangos. Para N muestras, el valor de orden k supera el umbral si hay más
+de N−k valores que lo superan. Rangos iguales deben tener el mismo valor.
+Los resúmenes no permiten reconstruir la secuencia ni autenticarla.
+La ausencia del campo mantiene el tratamiento histórico y no acredita
+que la espera se haya descompuesto. [Pruebas](../tests/test_detector_cuda_audit.py).

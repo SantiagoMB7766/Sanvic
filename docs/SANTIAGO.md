@@ -1,5 +1,251 @@
 # Santiago · alcance y estado
 
+## Distorsión radial y filas de cuatro marcas
+
+El 20/12 se contrastó si bastaban el redondeo de medio píxel por eje
+y una distorsión radial de división de un parámetro para explicar la
+desviación de cada fila nominalmente recta. **Las ocho filas lo descartan**
+bajo las hipótesis siguientes. Se conserva cada centro de recepción DEV,
+sin usar los vídeos ni estimar coeficientes con las mismas marcas.
+
+Para un punto observado `p`, centro óptico `c` y `q = p − c`, el modelo
+corrige a `q / (1 + k ‖q‖²)` con denominador no nulo, en coordenadas
+isótropas. Una recta del plano sin distorsión exige entonces
+`a·q + b (1 + k ‖q‖²) = 0`. Esto obliga a que los cuatro centros
+corregidos por el error de localización, antes de deshacer la distorsión,
+pertenezcan a un círculo o recta. Admitir cualquier círculo por fila
+relaja incluso la exigencia de compartir cámara, centro y coeficiente.
+
+Menor radio **en milipíxeles enteros por eje** para que las cuatro cajas
+admitan un círculo o recta, sin imponer separación, orden ni cámara común.
+
+| Vista | Superior | Inferior |
+| --- | ---: | ---: |
+| Foto | 1189 | 3483 |
+| A | 1964 | 3839 |
+| B | 1843 | 4284 |
+| C | 1704 | 3868 |
+
+### Comprobación reproducible
+
+Usar la misma recepción y conversión exacta descritas más abajo. Agrupar
+por Y nominal 0 y 400 mm y ordenar por X ascendente. Para cada valor R
+de la tabla, [excludes_circle_or_line](../sanvic/offline_calibration_floor.py)
+devuelve verdadero a 500 y R−1. Elevar cada centro a (x,y,x²+y²)
+convierte la condición en coplanaridad. El determinante de los cuatro
+puntos con una columna de unos es una combinación convexa de sus
+3⁸ coeficientes de Bernstein en la caja. Un signo estricto común
+excluye la coplanaridad. El cálculo usa enteros y separa los dos ejes
+del último punto. Un resultado falso por sí solo deja la cuestión abierta.
+
+Para verificar la otra dirección a R, enumerar las 256 esquinas de
+la caja de ocho coordenadas, sumando o restando R en cada una. En cada
+fila el mínimo y el máximo del determinante en esas esquinas encierran
+cero. Por continuidad se alcanza cero dentro de la caja. Como contraste
+independiente se evaluó el determinante trasladado al cuarto punto en la
+rejilla de extremos y centros de cada intervalo. Para cada eje sustituir
+la sección central por dos veces su valor menos la semisuma de los
+extremos. Los signos de control coinciden en los 32 casos (0, 500, R−1, R).
+
+Estos mínimos solo miden incompatibilidad con la familia ensayada.
+Una desviación de colocación, la extracción del centro de la marca o
+una óptica más compleja pueden contribuir. Falta una referencia externa
+para separar esas causas. No se asigna a la botella el error de la fila
+ni se acredita una escala, altura o trayectoria.
+
+## Rectitud de las marcas y error en imagen
+
+Las cuatro vistas de recepción DEV requieren más de 5 píxeles de
+corrección por coordenada para que los cuatro centros de la fila inferior
+puedan pertenecer a una recta. Esto descarta el redondeo de medio píxel
+como explicación suficiente si las marcas nominales están alineadas y la
+cámara sigue un modelo proyectivo ideal. La tabla usa píxeles de cada
+imagen orientada a resolución original. Las tres primeras columnas de
+errores se muestran redondeadas a 0,001 px. La última es el menor radio
+en la rejilla de milésimas de píxel con una homografía plano → imagen.
+
+| Vista | Fila superior | Fila inferior | Inferior sin la marca de 200 mm | Ajuste completo |
+| --- | ---: | ---: | ---: | ---: |
+| Foto | 1,582 | 5,019 | 0,396 | 5,024 |
+| A | 2,137 | 5,348 | 0,243 | 5,353 |
+| B | 1,998 | 5,529 | 0,357 | 5,564 |
+| C | 1,852 | 5,410 | 0,257 | 5,443 |
+
+La marca inferior de 200 mm es la que más influye en la rectitud de su
+fila en las cuatro vistas. Es una observación de sensibilidad, sin excluir
+esa marca del ajuste. En la cuadrícula completa ninguna de las 39 omisiones
+individuales ni de las 171 omisiones por parejas admite un error de 1 px
+por coordenada. Cada omisión se hizo dentro de una sola vista. No se asigna
+el desacuerdo a una causa única entre colocación, extracción, distorsión o
+falta de planitud. Las vistas de la misma escena no son grupos independientes.
+
+### Reproducción en custodia y límites
+
+Usar los mismos centros enteros de recepción descritos en el apartado
+siguiente. Para cada fila de Y nominal 0 o 400 mm y columna de X nominal
+0 o 600 mm con tres centros o más, aplicar [line_correction_mpx](../sanvic/offline_calibration_floor.py)
+a las posiciones de imagen. Para una normal (a,b), el radio mínimo de
+las cajas cuadradas que toca una recta común es el rango de ax+by dividido
+por 2(|a|+|b|). Con |a|+|b|=1 el rango es afín a trozos en cada lado del
+rombo. Basta comprobar los ejes y normales de pares distintos. Repetir
+dejando fuera cada marca de las dos filas para medir influencia.
+
+Usar `image_calibration_witness` con los cuatro campos originales y
+`plane_max_um=(600000,400000)`. Para cada vista, exigir matriz en el
+valor de la última columna multiplicado por 1000 y contradicción una
+unidad por debajo. Mantener el plano nominal fijo. Eliminar de uno en
+uno y de dos en dos solo en el diagnóstico de 1000 milipíxeles. HiGHS
+corroboró los 15 mínimos de rectitud y los ocho extremos del ajuste completo.
+[Pruebas públicas](../tests/test_offline_calibration_floor.py).
+
+Estos radios no se convierten en tolerancias métricas invirtiendo la
+homografía. En particular #420 requiere una trayectoria inicial certificada.
+Los centros de la cuadrícula no acreditan el movimiento de la botella.
+Para separar cámara y colocación haría falta una referencia geométrica
+independiente o una calibración externa ya documentada.
+
+## Error mínimo en las marcas de la escena
+
+El 20/12 se cotejaron los centros registrados en la recepción DEV, sin
+reabrir vídeos. Se usaron todas las marcas con centro en cada vista, sin
+compartir homografía entre recortes. La tabla da el menor error máximo
+admisible **en la rejilla entera de µm** respecto de las posiciones
+nominales. X e Y por separado permiten denominadores distintos. La última
+columna exige una sola homografía válida en todo el rectángulo de la vista.
+
+| Vista | Centros | Solo X (µm) | Solo Y (µm) | Ambos ejes (µm) |
+| --- | ---: | ---: | ---: | ---: |
+| Foto | 10 | 219 | 1605 | 1633 |
+| A | 10 | 242 | 1629 | 1659 |
+| B | 9 | 222 | 1669 | 1719 |
+| C | 10 | 266 | 1653 | 1682 |
+
+En A, por ejemplo, 1658 µm es imposible y 1659 µm admite una solución.
+La hipótesis de un ajuste conjunto de 1 mm por coordenada queda descartada
+en las cuatro vistas para esos centros y esas marcas nominales. No se
+puede atribuir el desacuerdo solo a la cámara. Intervienen también la
+ubicación de marcas, el redondeo y la extracción de centros. Las marcas
+participan en el ajuste, por lo que no constituyen una validación externa.
+
+### Reproducción en custodia
+
+Usar solo `nominal_geometry` de la recepción DEV del 16/12. Por vista,
+conservar en orden los puntos no nulos, multiplicar `px` y `nominal_mm`
+por 1000 con decimal exacto, exigir enteros y formar (x, y, X, Y).
+Para cada dimensión orientada N, usar 1000·(N−1) como máximo de imagen.
+Con [calibration_witness](../sanvic/offline_calibration_floor.py), ejecutar
+cada columna con `axis="x"`, `axis="y"` o `axis=None`, respectivamente.
+Para el valor d exigir matriz en d y contradicción en d−1. Si faltan
+ambas, el resultado es indeterminado. No tratar un fallo de búsqueda como
+imposibilidad. [Pruebas públicas generadas](../tests/test_offline_calibration_floor.py).
+
+Se fija h33=1, posible porque el denominador D es positivo en el origen.
+Para cada coordenada X, numerador N y tolerancia e, las desigualdades
+son N−(X−e)D ≥ 0 y (X+e)D−N ≥ 0. Se emiten en orden X, Y por punto.
+Un testigo negativo combina las filas con pesos no negativos, cancela
+los ocho coeficientes libres y deja una constante negativa. Un testigo
+positivo se comprueba directamente en las marcas, con denominador positivo
+en las cuatro esquinas y determinante no nulo para la matriz conjunta.
+El método usa como máximo 512 pivotes y 16 marcas. Una solución degenerada
+o con polo no da un dictamen. No usar la matriz en milipíxeles como si
+aceptara píxeles ni como transformación de coordenadas de frontera.
+
+Las 24 comprobaciones de extremos se verificaron con aritmética exacta
+y un segundo cálculo numérico HiGHS (SciPy 1.17.0, solo contraste local).
+En Linux 3.12.16 AMD EPYC 9V45, siete tandas alternas de las ocho consultas
+conjuntas dieron medianas de CPU de 327,85 ms usando fracciones por celda y
+64,62 ms con enteros y denominador por fila. Es coste de ajuste aislado.
+
+### Consecuencia para T02
+
+Estas discrepancias son mínimos en puntos estáticos. No acotan la distorsión
+entre marcas ni la deriva entre fotogramas. No introducirlos como errores de
+coeficientes en #419 ni restarlos del margen de #420. En A falta un certificado
+inicial de paso de la región material con identidad continua y frontera
+finita predeclarada. En B falta una velocidad máxima corroborada que excluya
+excursiones entre muestras. En C la oclusión exige abstención. No se ha
+calculado un margen físico por cuadro ni se han repetido los 614 PTS.
+
+## Tolerancia por observación
+
+[observation_margins](../sanvic/offline_observation_margins.py) recibe las
+mismas bandas y límites de `material_support` y un tope entero `limit_um`.
+Solo si ya hay sentido certificado devuelve el primer incremento entero
+que lo pierde, entre 1 y el tope incluido. `individual_loss_um[i]` amplía
+ambos ejes de la fila i en ±δ y mantiene las demás filas intactas.
+`joint_loss_um` amplía todas las filas a la vez. Cada valor d permite
+como máximo d−1 µm adicionales en esa prueba. Con sentido certificado,
+`None` indica que no se alcanzó la pérdida dentro del rango, sin extrapolar.
+Sin sentido se conserva el estado inicial y no se calculan márgenes.
+
+Ejemplo generado de dos instantes separados por un segundo. Las normales
+son −5 y +5 µm, las tangentes cero, los radios (1,1) µm, el segmento
+[−6,6] µm y las velocidades máximas (10,4) µm/s. El primer fallo individual
+aparece a 4 µm en cada extremo. Si se amplían las dos filas bastan 3 µm,
+pues a medio segundo la tangente puede alcanzar 5 µm y el borde material
+tocar el extremo. No sumar los márgenes individuales.
+
+### Cálculo y límites
+
+La ampliación conserva todas las trayectorias inicialmente factibles.
+El certificado se pierde al dejar de ser estricto un extremo normal o al
+admitir contacto con un exterior tangencial cerrado mientras la normal
+está en [−rx,rx]. Para cada exterior, la distancia d de una banda al objetivo
+impone d ≤ δ + v |t−ti|. En cada hueco, las filas anteriores dan límites
+inferiores y las posteriores superiores. Se incluyen los bordes fijos
+del hueco. Con velocidad tangencial cero todas las filas deben admitir el
+mismo exterior y basta comprobar qué filas lo impiden.
+
+Para velocidades positivas se escala el tiempo en ns por vx·vy. Si un
+límite inferior supera a uno superior por E, las ampliaciones simultáneas
+necesitan al menos ⌈E/(s1+s2)⌉, con s = 10⁹ por la velocidad del otro eje
+y s = 0 para un borde fijo. Una sola fila debe resolver todos los pares
+incompatibles del hueco. Basta conservar los dos límites más restrictivos
+por eje y lado, porque al relajar uno el segundo sigue fijo. El mínimo
+entre huecos, exteriores y pérdida de signo da el primer fallo. Tiempo
+y memoria O(n) sin recorrer la cuadrícula de ampliaciones.
+
+[Pruebas](../tests/test_offline_observation_margins.py) por enumeración
+directa, reloj irregular, intervalo de 1 ns y composición con #419.
+Los incrementos son sensibilidad del certificado. No miden la cámara ni
+justifican elegir errores, identidad, velocidad o frontera a posteriori.
+La pérdida de certeza tampoco excluye el cruce físico. T02 sigue pendiente.
+
+## Bandas métricas con altura incierta
+
+[metric_bands](../sanvic/offline_metric_bands.py) devuelve dos intervalos
+cerrados en µm para una misma referencia. Usar cada uno como `bounds_um`
+de un `MotionSample` con el mismo índice y PTS en ambos ejes. La homografía
+lleva píxeles sin distorsión al plano de la frontera en coordenadas normal
+y tangencial. Acotar de forma externa el dominio, las nueve incertidumbres
+absolutas en una escala común y el error de localización, incluida la
+distorsión residual. La caja de píxel debe quedar dentro del dominio.
+
+En cada esquina, para x,y no negativos, sumar y restar los errores de fila
+da sus extremos exactos. El signo del numerador determina qué extremo del
+denominador usar. Si este último puede anularse o ser negativo en la caja,
+se rechaza la consulta. Fijados los coeficientes, el cociente en cualquier
+punto es una media de los cocientes de las esquinas con pesos proporcionales
+a sus denominadores y sus pesos baricéntricos. Bastan cuatro esquinas por
+observación. No se combinan extremos de píxeles distintos en un cociente.
+
+Para el corte del rayo con el suelo G, pie de cámara C, altura de cámara H
+y altura de referencia z, la posición horizontal es G + (z/H)(C−G).
+Con 0 ≤ z < H, usar los extremos de z/H y redondear hacia fuera solo al
+final. El cálculo racional es exacto para los números de entrada. Las
+cajas independientes pueden incluir combinaciones físicamente imposibles.
+
+[Prueba reproducible](../tests/test_offline_metric_bands.py) con
+`python -m pytest -q tests/test_offline_metric_bands.py`. En el ejemplo
+generado, la referencia pasa de −2 a +2 µm con radio 1 µm. Una frontera
+[−1,1] permite contacto en los extremos y exige abstención. Con [−2,2]
+y altura cero se certifica el sentido. Permitir alturas de 0 a 5 µm para
+una cámara a 10–12 µm elimina esa certeza. Son magnitudes de prueba.
+
+La cámara y la frontera deben compartir un marco fijo. Una marca elevada
+no acredita apoyo, identidad continua ni extensión material entre muestras.
+Sin cotas externas, mantener la abstención. #387 y T02 siguen vigentes.
+
 ## T02 · Núcleo temporal compartido de punto y región
 
 `finite_segment_support` y `material_support` reutilizan el mismo cálculo
@@ -225,6 +471,17 @@ no se necesita aprobación personal cruzada para una operación ya autorizada.
 | V4 original, derivado y traza conservados; correspondencia de 10 segmentos / 2416 cuadros | Diseño #348 bilateral; #350 6baf8da1 implementa admisión nueva, delta fc33ac09 corrige confirmación de publicación, pendiente recotejo/CI/proveedor/concesión; sin evaluación real |
 | #340 `2f94a883`: 1/1 independiente con Node 26.14, PyAV 19.1.0 y Chromium 159; cuadro 75/AVI y revisión exacta tras reinicio/reentrega | Integrada por #349 en 7ed745c8, CI12/12; solo fixture generado, no admisión DEV |
 | Preflight Aorus, códec y comprobaciones NTFS anteriores | No repetir por rutina; faltan proveedor físico y medición integral de calidad/recursos |
+
+## Paso virtual de extremo a extremo (20/12)
+
+[Experimento reproducible](OFFLINE_VIRTUAL_LAB.md#paso-de-la-base-desde-vídeo).
+Se conectaron decodificación FFV1, soporte de la silueta y región material con
+una frontera finita. El informe separa predicciones y referencias por grupo.
+La versión a 10 FPS recupera los dos pasos del movimiento de ida y vuelta.
+A 1 FPS, tanto el reposo como esa excursión se quedan sin decisión.
+No extrapolar esos resultados a Bottle. La siguiente comparación útil es
+sustituir la máscara ideal por observaciones imperfectas con hipótesis declaradas
+y comprobar cuándo deja de ser defendible la decisión, sin cambiar referencias.
 
 ## Próxima ejecución
 
