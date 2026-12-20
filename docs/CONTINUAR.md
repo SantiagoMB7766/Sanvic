@@ -1,5 +1,9 @@
 # Continuar Sanvic
 
+**20/12 · 9 de 25 criterios integrados (36 %).** T02 cerrado por DEC-M-T02-CLOSURE20 r1. [Dictamen de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7888272483) y [confirmación de Santiago](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7888664245). [Alcance](SANTIAGO.md#t02-integrado-el-20122026). Se mantienen 64 puntos pendientes. Priorizar el proveedor real, la validación independiente T03 y la evaluación predeclarada T04. #412 y #416 integran herramientas aisladas. DEC-S-DEV-CUSTODIAN20 r1 autoriza el diseño, sin permisos efectivos. TEST cerrado, V4 congelado, M2 inactivo.
+
+## Cortes anteriores y procedimientos
+
 **20/12 · Ejecutable del comparador visual.** `python -m tools.visual_crossing_execute` reutiliza los tres JSON privados del perfil y el MOV seleccionado, con modelo local verificado y PyAV opcional. [Uso](OFFLINE_VISUAL_CROSSING_STREAM.md). Comparación real pendiente de modelo/entorno y admisión efectiva; no asumir equivalencia BGR histórica. TEST/V4/M2 intactos.
 
 **20/12 · Comparador visual pareado.** `compare_visual_crossing_lab` usa una decodificación BGR, dos trackers independientes y el mismo consumidor; mide cobertura, desacuerdo, llamadas y costes. [Uso](OFFLINE_VISUAL_CROSSING_STREAM.md). Comparación real pendiente con export autorizado e input DEV admisible; sin nuevo criterio ni certificación física. Mantener #387, TEST/V4/M2.
@@ -218,7 +222,7 @@ SHA-256 y 614/614 PTS/EOF coincidentes: A crossing, B no_crossing, C abstain
 ni certificación física. El fundador reafirma el cruce positivo, referencia
 DEV declarada; no pedir nuevas pruebas, medidas, grabaciones ni cámara.
 Próxima puerta: cotejo de admisibilidad T01 en REQ-S-T02-OBSERVABLE-INTERVAL-r1,
-no repetir experimentos sin delta. Conservar T02 pendiente y TEST/V4/M2.
+no repetir experimentos sin delta. Corte anterior al acuerdo de T02. Mantener TEST/V4/M2.
 
 ## T02: vínculo y permiso son comprobaciones separadas
 
@@ -267,7 +271,7 @@ implementación/reanudación. Reutilizar esos cotejos; repetir solo ante un delt
 pertinente. Las instrucciones y el código están en GitHub; localizadores,
 documentos y recibos privados, en Drive común. TEST permanece cerrado.
 
-**T02 sigue exigiendo el evento T01.** Levantar/depositar V4 no equivale a cruce.
+**El evento sigue definido por T01.** Levantar/depositar V4 no equivale a cruce.
 El vídeo de la botella necesita cota/calibración, huella de apoyo y continuidad
 corroboradas independientemente. Las 33 abstenciones con calibración no
 verificada no son negativos ni evidencia de que no hubo cruce. Buscar medidas
@@ -296,7 +300,7 @@ condiciones de [T01](SANTIAGO.md#acuerdo-t01--dec-m-event-acceptance-r1-9-de-dic
 | M02 | Negativos y condiciones difíciles con incertidumbre agrupada | Pendiente | Negativos y condiciones difíciles con soporte y análisis por grupos. |
 | M03 | Modelo y punto operativo justificados en test reservado | Pendiente | Congelar candidato/punto operativo; autorización TEST separada antes de consultar scores. |
 | T01 | Evento, taxonomía y criterios medibles acordados | Integrado | Evidencia en el registro; conservar regresiones. |
-| T02 | Componente temporal del evento con errores e incertidumbre | Pendiente | Santiago · componente de cruce T01 con cota, apoyo y continuidad corroboradas; diagnóstico V4 separado, sin equivalencia automática. |
+| T02 | Componente temporal del evento con errores e incertidumbre | Integrado | Núcleo temporal con entradas externas. Conservar abstención y regresiones. Validación independiente en T03 y T04. |
 | T03 | Validación temporal independiente con omisiones y falsos avisos | Pendiente | Referencias independientes y exposición suficiente; contar omisiones, FP y retardo. |
 | T04 | Abstención o calibración evaluadas con criterios predeclarados | Pendiente | Evaluar abstención/calibración con protocolo predeclarado y sin ajuste TEST. |
 | O01 | Referencia de coste sobre datos/hardware representativos | Pendiente | Medición integral representativa en Aorus Windows, incluido proveedor y cierre. |

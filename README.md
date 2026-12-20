@@ -22,7 +22,7 @@ El [laboratorio de transporte visual](docs/OFFLINE_VIRTUAL_CODEC.md), `python -m
 
 El [proveedor de fondo fijo](docs/OFFLINE_VIRTUAL_BACKGROUND.md) de #425 es optativo. `python -m tools.virtual_background` compara segmentación por color, luminancia y referencia vacía; no acredita identidad ni cruce físico. `python -m tools.virtual_tracking` añade [asociación temporal con LK](docs/OFFLINE_VIRTUAL_TRACKING.md) al mismo comparador generado, sin cambiar el productor ni los criterios.
 
-[Admisión histórica DEV](docs/HISTORICAL_DEV_ADMISSION.md) y [laboratorio ACCEL](docs/decisions/ACCEL_280.md): composición de #330/#350/#371 para revisión R3, sin proveedor de autoridad efectivo ni habilitación. La admisión de puntuaciones archivadas no equivale a Run nativo; no acredita el evento físico ni abre TEST. Mantener el criterio T02 pendiente.
+[Admisión histórica DEV](docs/HISTORICAL_DEV_ADMISSION.md) y [laboratorio ACCEL](docs/decisions/ACCEL_280.md): composición de #330/#350/#371 para revisión R3, sin proveedor de autoridad efectivo ni habilitación. La admisión de puntuaciones archivadas no equivale a Run nativo; no acredita el evento físico ni abre TEST.
 
 
 Ejecutar `python -m tools.virtual_passage` para [detectar pasos desde vídeo generado](docs/OFFLINE_VIRTUAL_LAB.md#paso-de-la-base-desde-vídeo). El ensayo devuelve dirección, intervalo temporal y motivo de abstención. Detecta 4 de 7 pasos previstos, incluidos ida y vuelta dentro del mismo clip. La oclusión y el muestreo a 1 FPS dejan tres omisiones. Requiere dimensiones y condiciones de escena conocidas. La [variante con pérdidas](docs/OFFLINE_VIRTUAL_LAB.md#vídeo-con-pérdidas) admite MJPG, mp4v y VP80 si están disponibles.
@@ -40,7 +40,7 @@ El [replay virtual DEV](docs/OFFLINE_VIRTUAL_LAB.md#replay-ffv1-mediante-el-impo
 El [laboratorio virtual cinemático](docs/OFFLINE_VIRTUAL_LAB.md) (#389) separa verdad geométrica racional de BGR/PTS en nueve escenas y siete grupos. Reproduce una ambigüedad espacial (101 imágenes idénticas por par) y una temporal (extremos iguales, trayectoria diferente). No es inferencia neuronal ni validación física; TEST cerrado.
 
 El registro [santiago-mvp-v1](docs/SANTIAGO_PROGRESS.json) de main acredita
-**8/25 criterios, 32 %**. Ese porcentaje mide criterios integrados, no precisión,
+**9/25 criterios, 36 %**. Ese porcentaje mide criterios integrados, no precisión,
 plazo ni preparación comercial. TEST permanece cerrado.
 
 El [laboratorio temporal 02](notebooks/02_paired_temporal.ipynb) compara siete variantes de tres métodos sobre seis secuencias generadas. Para comparar resultados DEV, el [cotejo de manifiestos](docs/SANTIAGO.md#procedencia-y-reloj-de-dev) comprueba las fuentes declaradas y los tiempos antes de agrupar sesiones. El [replay de DEV](docs/SANTIAGO.md#reproducción-causal-en-dev) reconstruye las decisiones a partir de las puntuaciones antes de cargar las referencias. El modo opcional con cabeza y pesos locales también recalcula las puntuaciones desde los fotogramas BGR. Las pruebas usan datos generados y un extractor de diagnóstico.
@@ -55,14 +55,15 @@ El [contraste independiente de T02](docs/SANTIAGO.md#contraste-independiente-de-
 | --- | --- | --- |
 | Núcleo y evaluación | Detectores verificados, lectores acotados, evaluación espacial/temporal e informes con omisiones | Calidad y coste representativos; sin cambiar defaults por dibujos |
 | Corpus Y16 | MAN37 r2 vincula 38 respuestas y 323 cajas a sus imágenes. [Diagnóstico C04](docs/C04_QUALITY.md) | Miguel: control independiente del plan sellado, conciliación y cobertura por grupos antes de congelar referencias |
-| V4 histórico / T02 | Original y derivado recuperados; cabeza, fuentes y correspondencia temporal de la traza cotejables | Diseño histórico #348 integrado; #350 tiene recotejo focal aprobado y conserva dependencias de #330 por acreditar. Faltan custodia efectiva, plan adoptado y concesión exacta; cruce T01 por separado |
+| V4 histórico / T02 | Original y derivado recuperados; cabeza, fuentes y correspondencia temporal de la traza cotejables | Diseño histórico #348 integrado; composición #416 integrada. Faltan custodia efectiva, plan adoptado y concesión exacta; cruce T01 por separado |
 | Studio | [Cotejo #340](docs/STUDIO_ONE.md) independiente 1/1: cuadro 75 contra AVI y misma revisión tras reinicio y reentrega | DEV #343 separado: acreditar salida autorizada del productor vinculada al clip |
 | Aorus Windows | Preflight, transporte NTFS y replay generado acreditados en sus expedientes | Proveedor físico, escena acordada y medición integral; reutilizar pruebas anteriores |
 
 El [seguimiento visual offline](docs/OFFLINE_BOTTLE_TRACKING.md) mejora el
 diagnóstico DEV de 324 a 496 hipótesis en 614 cuadros y conserva 118
 desconocidos de la oclusión. Las 614 observaciones físicas se abstienen:
-T02 sigue pendiente por huella, apoyo, continuidad y cota corroboradas.
+faltan evidencias externas de huella, apoyo, continuidad y cota.
+[T02 integrado](docs/SANTIAGO.md#t02-integrado-el-20122026) cubre el componente temporal con esas entradas.
 
 El [cálculo de intervalos de cadenas visuales](docs/OFFLINE_CHAIN_BRACKETS.md)
 contrasta sensibilidad temporal frente a incertidumbre adicional sobre 1399
@@ -245,7 +246,7 @@ El laboratorio T02 calcula [bandas métricas con altura incierta](docs/SANTIAGO.
 ## Siguiente paso y autoinstrucciones de continuidad
 
 Consultar ambas memorias desde un mismo SHA remoto y comprobar las reservas.
-T02 continúa con el proveedor físico offline y las referencias existentes; el
+T03 y T04 requieren validación independiente y reglas predeclaradas; el
 seguimiento visual ya tiene comparación reproducible. V4 histórico conserva
 sus permisos y su vía separada. Reutilizar originales, cierres,
 sellos y validaciones acreditadas. Cada cierre enlaza código, resultado y
