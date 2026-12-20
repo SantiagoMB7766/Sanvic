@@ -289,7 +289,10 @@ def decode_output(
     ):
         raise ValueError("Invalid image dimensions or resize scales")
     raw = output[0]
-    if np.any(raw[:, 4:] < 0) or np.any(raw[:, 4:] > 1):
+    # Finiteness and a non-empty fixed shape were checked above. Reductions
+    # cover even rows discarded by ranking, without two 8400×81 masks.
+    probabilities = raw[:, 4:]
+    if np.min(probabilities) < 0 or np.max(probabilities) > 1:
         raise ValueError("Expected objectness and class scores in [0,1]")
     candidates, chosen_classes, chosen_scores = _rank_candidates(
         raw, settings.score_threshold, settings.pre_nms_top_k

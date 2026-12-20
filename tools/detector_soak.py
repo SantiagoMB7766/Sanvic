@@ -128,8 +128,12 @@ def main(
     try:
         _validate(args.blocks, args.cycles, args.retention)
         with new_output(args.report) as destination:
-            cv2.setNumThreads(1)
+            # With Apple's GCD a positive request can still leave all CPUs
+            # enabled. Match the local archive worker's serial profile.
+            cv2.setNumThreads(0)
             cv2.ocl.setUseOpenCL(False)
+            if cv2.getNumThreads() != 1 or cv2.ocl.useOpenCL():
+                raise RuntimeError("Serial OpenCV CPU profile unavailable")
             before = sample_memory()
             factory = YoloXDetector if args.detector == "yolox-s" else NanoDetDetector
             detector = factory(args.model)
