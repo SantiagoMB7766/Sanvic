@@ -1,9 +1,15 @@
 name: O03 CPU
 on:
   workflow_dispatch:
+    inputs:
+      experiment:
+        description: Generated inputs only; sustained runs on Linux
+        type: choice
+        options: [probe, archive, sustained]
+        required: true
   push:
     branches: [test/280-miguel-o03-portable]
-    paths: ['tools/o03_probe.py']
+    paths: ['tools/o03_archive.py']
 permissions:
   contents: read
 jobs:
@@ -14,10 +20,11 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 48
     env:
       OMP_NUM_THREADS: '1'
       OPENBLAS_NUM_THREADS: '1'
+      EXPERIMENT: ${{ inputs.experiment || 'sustained' }}
     defaults:
       run:
         shell: bash
@@ -41,8 +48,15 @@ jobs:
           python -m pip check
           python -c "import platform,os; assert platform.machine().lower() in ('x86_64','amd64') and os.environ['RUNNER_ARCH']=='X64'"
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 2 --max-time 120 --max-filesize 35858002 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox/object_detection_yolox_2022nov.onnx' -o "$RUNNER_TEMP/yolo.onnx"
-          python -m tools.o03_probe "$RUNNER_TEMP/yolo.onnx" "$RUNNER_TEMP/o03"
+          if [[ "$EXPERIMENT" == probe ]]; then
+            python -m tools.o03_probe "$RUNNER_TEMP/yolo.onnx" "$RUNNER_TEMP/o03"
+          elif [[ "$EXPERIMENT" == sustained && "$RUNNER_OS" == Linux ]]; then
+            timeout 2430 python -m tools.o03_archive "$RUNNER_TEMP/yolo.onnx" "$RUNNER_TEMP/o03" --sustained
+          else
+            python -m tools.o03_archive "$RUNNER_TEMP/yolo.onnx" "$RUNNER_TEMP/o03"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
         with:
           name: o03-${{ runner.os }}
           path: ${{ runner.temp }}/o03/
