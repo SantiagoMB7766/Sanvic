@@ -12,6 +12,8 @@ comandos de reanudación. [AGENTS.md](AGENTS.md) y las dos
 
 ## Estado actual — 20 de diciembre de 2026
 
+El comparador pareado `compare_visual_crossing_lab` mide el seguimiento gris y el híbrido sobre una única decodificación, con decisiones y costes separados ([uso](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#comparación-pareada-sobre-la-misma-decodificación-2012)).
+
 El [flujo híbrido visual offline](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#composición-optativa-con-detector-de-objetos-2012) conecta detecciones Bottle del modelo local con el ancla visual y el consumidor temporal, sin rellenar pérdidas ni certificar física.
 
 El [laboratorio de transporte visual](docs/OFFLINE_VIRTUAL_CODEC.md), `python -m tools.virtual_codec --codec MJPG`, compara propuestas de máscara y asociación sobre vídeo comprimido; no acredita el paso físico ni cambia defaults.

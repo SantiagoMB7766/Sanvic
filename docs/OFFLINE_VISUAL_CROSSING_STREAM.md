@@ -131,3 +131,47 @@ una pérdida ni resembrado tardío. No son resultados de inferencia neuronal ni
 comparación de calidad o coste sobre DEV. El detector se invoca por fotograma
 hasta perder la semilla inicial; el coste adicional requiere medición real.
 No cambiar TEST, V4, M2, T02 ni atribuir física por apariencia.
+
+## Comparación pareada sobre la misma decodificación (20/12)
+
+`compare_visual_crossing_lab` recibe exactamente el perfil anterior, un
+`ObjectDetector` explícito y un único iterable BGR. Los dos BottleTracker
+son independientes; comparten únicamente los píxeles grises recién
+convertidos, la proyección fija y el código de observación. Conserva hasta
+4096 muestras temporales por brazo (no imágenes ni detecciones históricas).
+Consume y valida todos los PTS, verifica el cierre del llamante una vez y usa el
+mismo consumidor de decisión para cada brazo. Sin cierre, ambos se abstienen.
+Un error de formato, agenda o detector impide publicar un informe parcial.
+
+```python
+from sanvic.detection import YoloXDetector
+from tools.visual_crossing_lab import compare_visual_crossing_lab
+
+# Usar únicamente el export local autorizado y el lector BGR nativo del
+# perfil ya admitido, sin referencias de resultados como entradas.
+detector = YoloXDetector(model_path)
+report = compare_visual_crossing_lab(
+    key, bgr_frames(), expected_ns=tuple(meta["pts_ns_nearest_even"]),
+    source_closed=lambda: status["eof"], seed_box=seed, projection=projection,
+    boundary_mm=302.5, uncertainty_mm=0, max_span_ns=2_000_000_000,
+    detector=detector,
+)
+# Conservar metadata del modelo junto al informe en custodia privada.
+# Comparar con referencias de desarrollo solo después del informe.
+```
+
+El informe incluye ambas decisiones, cobertura y omisiones, cuatro conteos
+pareados de presencia de intervalo, coincidencia de resultado, llamadas al
+detector y pared/CPU de conversión, pasos por brazo e inferencia. El tiempo
+híbrido incluye detector (no sumar dos veces); el total incluye lectura,
+evaluación y liberación del flujo, no carga de modelo ni construcción del
+perfil. p95 solo con al menos 20 llamadas, rango más próximo superior. RSS
+es pico de proceso acumulado, no memoria incremental ni separada por brazo.
+No se mide GPU ni latencia de alertas. Orden gris/híbrido fijo, no ensayo
+aislado ni ABBA; no inferir ahorros absolutos. Guardar informe con perfil y
+metadatos del detector en custodia, comparar referencias por separado.
+
+Las pruebas comprueban paridad exacta con las ejecuciones separadas, pérdida
+selectiva sin alterar el otro brazo, falta de semilla neuronal, EOF falso,
+PTS incorrecto y caja inválida. Usan dobles, no inferencia neuronal ni
+medios privados. No cambia el modo original, T01/T02, TEST/V4/M2 o permisos.
