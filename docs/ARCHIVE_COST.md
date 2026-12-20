@@ -1,0 +1,192 @@
+# Coste por archivo en el Mac CPU
+
+[Plan previo PRE-M-O01-MAC r1](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894647104)
+de Miguel, DEC-M-UNICA20 r1. Criterio O01 de `santiago-mvp-v1`:
+«Referencia de coste sobre datos/hardware representativos». El destino y la
+frontera de publicación son los de [R02](R02_WINDOWS.md#cierre-en-mac-cpu).
+
+## Referencia del 20/12/2026
+
+[Dictamen](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894886014).
+Base `d9338e92`, candidato `f32f5995`. El principal procesa **4,014 FPS**
+incluyendo carga y entrega. Para 24 Hz haría falta aproximadamente seis veces
+esa capacidad, además de un modo de entrega distinto: solo hay acuse tras
+agotar el archivo. El trabajo no demuestra operación en tiempo real.
+
+| 9 archivos por perfil | YOLOX-S | NanoDet FP32 |
+|---|---:|---:|
+| Leídos y procesados | 1842 | 1842 |
+| Llamadas / omisiones | 1842 / 0 | 9 / 1833 |
+| Entregas / errores | 9 / 0 | 9 / 0 |
+| Pared total / fuente (s) | 458,879 / 76,380 | 37,616 / 76,380 |
+| FPS de archivo / inferencias por s | 4,014 / 4,014 | 48,969 / 0,239 |
+| Factor pared/duración | 6,008 | 0,492 |
+| CPU principal + lector (s) | 444,035 + 43,398 | 34,465 + 43,781 |
+| Utilización conjunta, 100 % por núcleo | 106,22 % | 208,01 % |
+| Máximo observado principal / lector (MiB) | 477,72 / 124,39 | 157,09 / 125,78 |
+| RSS simultáneo observado máximo (MiB) | 601,86 | 282,16 |
+| RSS principal inicial / final, medianas (MiB) | 314,05 / 319,73 | 110,66 / 123,11 |
+| Rondas (s), CV muestral | 153,76 / 151,72 / 153,40; 0,71 % | 12,52 / 12,56 / 12,53; 0,19 % |
+
+NanoDet perdió la semilla al inicio de cada archivo. El custodio siguió
+verificando los cuadros y las omisiones quedaron explícitas. Incumple la
+previsión media de dos núcleos y no ofrece cobertura equivalente. Mantener
+YOLOX-S. El principal cubrió el presupuesto por archivo. El RSS inicial
+en frío fue 65,7–65,9 MiB frente a 313,2–325,7 MiB al reutilizar el
+proceso YOLOX-S: no atribuir la diferencia a una fuga sin una serie larga.
+
+| Latencia en ms | n | p50 | p90 | p95 | p99 | máx |
+|---|---:|---:|---:|---:|---:|---:|
+| Cuadro YOLOX-S | 1842 | 239,07 | 262,71 | 292,92 | 424,99 | 640,76 |
+| Forward YOLOX-S | 1842 | 194,47 | 213,21 | 234,32 | 341,85 | 587,00 |
+| Cuadro NanoDet | 1842 | 17,97 | 24,26 | 24,73 | 36,80 | 170,76 |
+| Forward NanoDet | 9 | 30,50 | 31,58 | 31,58 | 31,58 | 31,58 |
+
+En YOLOX-S, 81,10 % de la pared exclusiva en forward, 6,34 % al
+revalidar el modelo, 5,23 % en ambos seguimientos, 4,83 % en lectura y
+transformación y 1,33 % en transacciones. El resto incluye preparación,
+postproceso, construcción, verificación y serialización. CPU del
+supervisor externo: 7,985 s en las tres rondas, fuera del flujo.
+
+| Etapa YOLOX-S (ms, inclusiva) | n | p50 | p95 |
+|---|---:|---:|---:|
+| Carga del modelo | 9 | 50,36 | 59,91 |
+| Apertura del lector desde inicio de script | 9 | 77,56 | 81,93 |
+| Decodificación en lector | 1842 | 3,27 | 6,58 |
+| BGR y huella en lector | 1842 | 4,20 | 5,52 |
+| Lectura y transformación en principal | 1842 | 10,72 | 13,42 |
+| Preparación / setInput | 1842 | 0,54 / 0,16 | 0,74 / 0,21 |
+| Primer forward / siguientes | 9 / 1833 | 245,14 / 194,45 | 275,25 / 229,97 |
+| Postproceso | 1842 | 0,65 | 0,77 |
+| Relectura verificada del export | 1842 | 14,93 | 19,44 |
+| Detector protegido completo | 1842 | 215,08 | 258,84 |
+| Observación | 1842 | 0,38 | 0,50 |
+| Verificación de entrega | 18 | 4,78 | 12,76 |
+| Publicación / última transacción incluida | 9 | 2,52 / 2,47 | 3,04 / 2,98 |
+| Desde fin de fuente al acuse | 9 | 18,44 | 29,96 |
+
+Primera inferencia terminada y primer recibo protegido desde entrada:
+medianas 456,59 y 473,81 ms. Entrega por archivo A/B/C: medianas
+69,89/23,58/59,69 s, tres valores por archivo, intervalo global
+23,47–70,71 s. Todos los intentos se cerraron y se retiraron. En el
+control B sin sondas internas, 23,76 s de mediana; con sondas −0,78 %.
+El primer control pasó de red a batería; los restantes y todas las rondas
+detalladas fueron en batería, sin avisos térmicos, presión libre 35–45 %
+y sin anomalía por archivo según el protocolo. No hay medición directa
+de temperatura. Los máximos de separación entre muestras y de intervalo
+para consultar ambos PID fueron 160,78 y 10,83 ms en 37 797 muestras de
+YOLOX-S. Las ráfagas submuestreadas pueden elevar el pico real.
+
+Contraste independiente sin importar Sanvic: reconstrucción por diferencia
+de intervalos hijos, tiempos de sistema y usuario frente al reloj de
+proceso, RSS por pareja, agenda y BGR frente a I01, testigo nativo,
+recibos de inferencia, cadena y BLOB frente a SQLite y ancla tras reapertura.
+Igualdad exacta de filas y cierres con I01 para YOLOX-S, con B de R02
+para NanoDet y entre repeticiones por perfil. 21 entregas incluidos tres
+controles; 20 alteraciones rechazadas. Ninguna repetición de eficacia.
+
+## Alcance y presupuesto
+
+Un custodio local dedicado y un lector aislado. Un archivo HEVC corto de
+desarrollo por turno, diario inicialmente vacío, dominio y concesión nuevos,
+sin cola. Se usaron todos los perfiles disponibles de la sesión neutral DEV
+del fundador, con permiso específico de medición local, sin reutilizar las
+concesiones retiradas de I01 o R02. Los tres archivos cubren la misma ruta
+que se quiere dimensionar: lector real, giro horario y dos reducciones,
+detector y comparación con plantilla, pérdida y recuperación, observaciones,
+abstención física, testigo externo, historial creciente y una publicación
+completa. Son tres cargas, **un solo grupo**. No son una muestra de usuarios,
+un test de precisión ni una prueba de cámara, diario poblado o multicámara.
+
+| Archivo | Codificado → trabajo → rejilla | Duración MOV | PTS | Soporte en ambos brazos YOLOX-S |
+|---|---|---:|---:|---:|
+| A, trayecto visible | 1330×2160 → 1200×739 → 600×370 | 11,522 s | 277 | 277 |
+| B, pérdida breve | 1276×2160 → 1200×709 → 600×354 | 3,962 s | 97 | 96 |
+| C, oclusión | 1338×2160 → 1200×743 → 600×372 | 9,977 s | 240 | 120 |
+
+Cadencia nominal 24 Hz, agenda variable 1/600. Los extremos de PTS suman
+25,413 s; las duraciones de contenedor suman 25,460 s. Usar estas últimas
+para el factor pared/duración. El presupuesto de planificación es 0,40 s
+por cuadro + 3 s por archivo, cierre en 2 s desde EOF, media de dos núcleos
+y 2 GiB de RSS simultáneo observado. Reserva para arranque y guardias sobre
+0,242 s/cuadro del comparador parcial de I01 y 1/8 de la RAM. No se usaron
+los tiempos con barreras de R02. Publicar los excesos; este presupuesto no
+convierte el ensayo en validación de tiempo real ni es una meta de O02.
+
+## Método reproducible
+
+- M3 arm64, 8 núcleos y 16 GiB. Entorno del lock, Python 3.12.15,
+  OpenCV 4.14.0 CPU (`setNumThreads(0)`, lectura 1, OpenCL inactivo),
+  NumPy 2.5.5, SQLite 3.53.1 DELETE/FULL. PyAV 19.1.0 en intérprete
+  separado. Usar los exports locales verificados, `Candidate` sin cambios
+  y [custodio de archivo](decisions/VISUAL_DELIVERY.md#custodio-del-mvp-local).
+- Comprobar permiso y titular, versión limpia, huellas de fuente, metadatos,
+  agenda y modelos. Cada intento usa un directorio nuevo. Límite 180 s,
+  ≥2 GiB de disco libre, corte de seguridad a 4 GiB observados. Interrumpir
+  ante retirada, error de identidad o permisos. Guardar incluso las anomalías.
+  Marcar presión libre inferior a 10 %, aviso térmico o ralentización superior
+  al 25 % de la mediana homóloga. Si hay interferencia confirmada conservar
+  la ronda y añadir una réplica de sensibilidad al normalizar.
+- Procesos frescos T1=B sin sondas internas, Y1=ABC, Y2=BCA, T2=B,
+  T3=B, Y3=CAB, N1=CAB, N2=BCA, N3=ABC. T/Y usan YOLOX-S, N usa
+  NanoDet FP32. Primero en proceso frío, siguientes calientes; recarga
+  obligatoria por archivo y lector nuevo. Primera llamada fría de red,
+  demás calientes; ningún descarte ni vaciado de cachés del sistema.
+  Comparar medianas B con y sin sondas (límite +10 %). La posición de B
+  rota en Y y es fría en T: es un control de magnitud, no un aislamiento
+  causal ni un intervalo de confianza.
+- Desde el proceso custodio medir el intervalo de `run_local_archive`
+  hasta su acuse tras commit. `Authority.publish` incluye la última
+  transacción. Su retorno acota por arriba la disponibilidad; no hay
+  entregas parciales. Cronometrar también preparación del dominio y
+  relectura, retirada y drenaje por fuera del intervalo. Envolvente del
+  proceso por ronda con arranque del intérprete y escritura del informe.
+- El lector hereda solo el descriptor ya cotejado. Verificar una pista
+  de vídeo y ninguna de audio. Por cuadro, registrar en el hijo `next`,
+  conversión BGR y huella, y escritura en tubería con contrapresión.
+  Validar PTS, tamaño y SHA en el receptor. Registrar último `next`,
+  cierre y salida 0. No sumar esta pared en paralelo al tiempo del padre.
+  CPU total = delta de `process_time_ns` del custodio + delta de usuario
+  y sistema en `RUSAGE_CHILDREN` tras recoger el único lector. Contrastar
+  con `RUSAGE_SELF` y el registro del hijo. 100 % es un núcleo.
+- Supervisor externo, muestreo nominal de 10 ms con `proc_pidinfo`
+  (`PROC_PIDTASKINFO`, bytes), bracket de ambos PID en reloj común,
+  ráfagas entre muestras no observables. Máximo de las sumas por muestra,
+  sin sumar picos de vida `ru_maxrss`; puede contar páginas compartidas.
+  El supervisor de ensayo se informa aparte; el flujo no lo necesita.
+- Percentiles empíricos de rango `ceil(q·n)`. No interpretar colas con
+  tres rondas o nueve archivos como estimación poblacional. El servicio
+  por cuadro incluye lectura y transformación (el primero también apertura
+  y arranque del lector), ambos seguimientos y observación. No incluye
+  carga del modelo ni el commit final. FPS = suma de cuadros / suma de
+  pared de archivo. Inferencias/s usa solo las llamadas efectivas.
+
+### Sondas optativas
+
+En un único proceso síncrono sin otro trabajo, rodear exclusivamente el
+custodio. El gestor instala y retira envoltorios temporales para ambos
+adaptadores y el flujo de archivo. No gestiona permisos ni crea medios.
+
+```python
+from tools.archive_cost import instrument, resident, summarize
+from tools.visual_delivery import run_local_archive
+
+with instrument() as trace:
+    created = run_local_archive(*args, **kwargs)
+report = summarize(trace.events)
+rss = resident(samples)  # (inicio_ns, fin_ns, RSS_padre_B, RSS_lector_B)
+```
+
+`wall_ns` y `cpu_ns` son inclusivos, `own_wall_ns` y `own_cpu_ns`
+excluyen los hijos. Sumar solo los costes propios. El cronómetro de
+`forward` no contiene preparación, NMS ni protección. `transaction`
+incluye validación, diario, testigo y commit; `publish` ya contiene
+su transacción. No reasignar todo `tracking` a seguimiento puro.
+`summarize` comprueba estructura, no autentica el productor ni acredita
+por sí solo que hubo entrega. Conservar los originales y cotejar por
+otro método claves, agenda, salidas, recibos y testigo tras reapertura.
+
+Regresiones sin medios: `python -m pytest -q tests/test_archive_cost.py`.
+Con `SANVIC_TEST_MODEL` y `SANVIC_TEST_NANODET` explícitos se comparan
+ambos ONNX con y sin instrumentación sobre cuadros generados. Para
+reproducir la campaña se precisa el expediente privado y mandato vigente.
