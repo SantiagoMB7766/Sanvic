@@ -67,3 +67,33 @@ class CalibrationTests(TestCase):
         self.assertTrue(calibration_witness(points, **args).contradiction)
         with self.assertRaises(ValueError):
             calibration_witness(points, axis="z", **args)
+
+
+class GridTests(TestCase):
+    def test_exact_axis_ties_and_diagonal(self):
+        from sanvic.offline_calibration_floor import line_correction_mpx as radius
+
+        self.assertEqual(radius(((1, 4), (1, 4), (1, 9))), 0)
+        self.assertEqual(radius(((0, 0), (4, 4), (2, 3))), Fraction(1, 4))
+        self.assertEqual(radius(((0, 0), (10, 0), (5, 3))), Fraction(3, 2))
+        self.assertEqual(radius(((0, 2), (3, 2), (0, 5), (3, 5))), Fraction(3, 2))
+
+    def test_inverse_inputs_and_inclusive_image_tolerance(self):
+        from sanvic.offline_calibration_floor import image_calibration_witness as inverse
+
+        points = tuple((x*2, y*3, X, Y) for x, y, X, Y in SQUARE)
+        options = dict(plane_max_um=(100, 100))
+        self.assertEqual(inverse(points, error_mpx=0, **options).matrix,
+                         (2, 0, 0, 0, 3, 0, 0, 0, 1))
+        conflict = points+((0, 6, 0, 0),)
+        self.assertTrue(inverse(conflict, error_mpx=2, **options).contradiction)
+        self.assertTrue(inverse(conflict, error_mpx=3, **options).matrix)
+
+    def test_invalid_groups(self):
+        from sanvic.offline_calibration_floor import image_calibration_witness, line_correction_mpx
+
+        for points in (((0, 0),)*2, ((1, 0),)*17, ((True, 1),)*4, ((0, -1),)*3):
+            with self.assertRaises(ValueError):
+                line_correction_mpx(points)
+        with self.assertRaises(ValueError):
+            image_calibration_witness(SQUARE, plane_max_um=(99, 99), error_mpx=0)

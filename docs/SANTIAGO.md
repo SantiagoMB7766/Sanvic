@@ -1,5 +1,56 @@
 # Santiago · alcance y estado
 
+## Rectitud de las marcas y error en imagen
+
+Las cuatro vistas de recepción DEV requieren más de 5 píxeles de
+corrección por coordenada para que los cuatro centros de la fila inferior
+puedan pertenecer a una recta. Esto descarta el redondeo de medio píxel
+como explicación suficiente si las marcas nominales están alineadas y la
+cámara sigue un modelo proyectivo ideal. La tabla usa píxeles de cada
+imagen orientada a resolución original. Las tres primeras columnas de
+errores se muestran redondeadas a 0,001 px. La última es el menor radio
+en la rejilla de milésimas de píxel con una homografía plano → imagen.
+
+| Vista | Fila superior | Fila inferior | Inferior sin la marca de 200 mm | Ajuste completo |
+| --- | ---: | ---: | ---: | ---: |
+| Foto | 1,582 | 5,019 | 0,396 | 5,024 |
+| A | 2,137 | 5,348 | 0,243 | 5,353 |
+| B | 1,998 | 5,529 | 0,357 | 5,564 |
+| C | 1,852 | 5,410 | 0,257 | 5,443 |
+
+La marca inferior de 200 mm es la que más influye en la rectitud de su
+fila en las cuatro vistas. Es una observación de sensibilidad, sin excluir
+esa marca del ajuste. En la cuadrícula completa ninguna de las 39 omisiones
+individuales ni de las 171 omisiones por parejas admite un error de 1 px
+por coordenada. Cada omisión se hizo dentro de una sola vista. No se asigna
+el desacuerdo a una causa única entre colocación, extracción, distorsión o
+falta de planitud. Las vistas de la misma escena no son grupos independientes.
+
+### Reproducción en custodia y límites
+
+Usar los mismos centros enteros de recepción descritos en el apartado
+siguiente. Para cada fila de Y nominal 0 o 400 mm y columna de X nominal
+0 o 600 mm con tres centros o más, aplicar [line_correction_mpx](../sanvic/offline_calibration_floor.py)
+a las posiciones de imagen. Para una normal (a,b), el radio mínimo de
+las cajas cuadradas que toca una recta común es el rango de ax+by dividido
+por 2(|a|+|b|). Con |a|+|b|=1 el rango es afín a trozos en cada lado del
+rombo. Basta comprobar los ejes y normales de pares distintos. Repetir
+dejando fuera cada marca de las dos filas para medir influencia.
+
+Usar `image_calibration_witness` con los cuatro campos originales y
+`plane_max_um=(600000,400000)`. Para cada vista, exigir matriz en el
+valor de la última columna multiplicado por 1000 y contradicción una
+unidad por debajo. Mantener el plano nominal fijo. Eliminar de uno en
+uno y de dos en dos solo en el diagnóstico de 1000 milipíxeles. HiGHS
+corroboró los 15 mínimos de rectitud y los ocho extremos del ajuste completo.
+[Pruebas públicas](../tests/test_offline_calibration_floor.py).
+
+Estos radios no se convierten en tolerancias métricas invirtiendo la
+homografía. En particular #420 requiere una trayectoria inicial certificada.
+Los centros de la cuadrícula no acreditan el movimiento de la botella.
+Para separar cámara y colocación haría falta una referencia geométrica
+independiente o una calibración externa ya documentada.
+
 ## Error mínimo en las marcas de la escena
 
 El 20/12 se cotejaron los centros registrados en la recepción DEV, sin
