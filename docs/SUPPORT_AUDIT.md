@@ -94,6 +94,11 @@ se limita a acciones experimentales y no interviene en la entrega de #446.
 
 ## M01–02, T02–04 y O02
 
+[O02](DETECTORES.md) usa un margen predeclarado de cero para una
+optimización exacta del mismo adaptador. La igualdad completa de las filas
+y cierres en la carga de O01 no estima precisión absoluta ni concede margen
+alguno para cambiar de modelo o perfil con pérdida.
+
 - Imágenes: `verified_detectors` verifica los exports públicos exactos sin
   llamar a OpenCV DNN. `object_preflight` exige validación aislada, C05,
   atestaciones y `CorpusRequirements` predeclarados. `compare_validation`

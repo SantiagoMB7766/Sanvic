@@ -1,5 +1,13 @@
 # Santiago · alcance y estado
 
+## O02 integrado el 20/12/2026
+
+[Dictamen de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7895115426)
+sobre el [adaptador YOLOX-S](DETECTORES.md). CPU de postproceso menor en
+36 pares aislados y tres rondas de archivo sobre el Mac CPU. Pérdida
+admisible y observada cero frente a O01. La validación de calidad absoluta
+y la estabilidad prolongada del motor completo siguen pendientes.
+
 ## O01 integrado el 20/12/2026
 
 [Dictamen de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894886014)
@@ -458,8 +466,8 @@ Corte documental del 17/12/2026 sobre main `78aa6b96482a2c29be817dbaa5f2a3085102
 La entrada de trabajo es [CONTINUAR.md](CONTINUAR.md); las reservas y decisiones
 actuales se consultan en [coordination/ai](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
 El registro [SANTIAGO_PROGRESS.json](SANTIAGO_PROGRESS.json) conserva
-`santiago-mvp-v1`: F01–F05, C01–C02, T01–T02, O01, I01 y R02 integrados, 12/25 (48 %),
-13 criterios pendientes. TEST cerrado.
+`santiago-mvp-v1`: F01–F05, C01–C02, T01–T02, O01–O02, I01 y R02 integrados, 13/25 (52 %),
+12 criterios pendientes. TEST cerrado.
 
 El [diagnóstico de inclinación](OFFLINE_BASAL_ARC.md#nueva-medición-y-evaluador-de-inclinación-1712)
 reutiliza las marcas DEV: cuerpo ~16,5° a altura nominal 1000 mm,

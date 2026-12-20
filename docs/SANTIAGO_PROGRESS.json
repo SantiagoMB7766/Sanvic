@@ -137,8 +137,8 @@
       "id": "O02",
       "criterion": "Optimización neuronal comparada sin pérdida inaceptable de calidad",
       "weight": 4,
-      "status": "pending",
-      "evidence": "Contribución IA a #57; medir misma entrada/hardware"
+      "status": "integrated",
+      "evidence": "DEC-M-O02-MAC r2 #280/7894941682, 7894962283 y 7895115426. docs/DETECTORES.md, sanvic/detection.py, e785ebfd. Optimización exacta del postproceso del tensor YOLOX-S. Mismo M3 y perfil O01, CPU menor en 36 pares aislados y las tres rondas de archivo. Paridad de 1842 filas con scores, decisiones y cierres, pérdida relativa cero. No se atribuye aceleración al forward ni se acredita eficacia absoluta."
     },
     {
       "id": "O03",
@@ -185,14 +185,14 @@
   ],
   "last_review": {
     "date": "2026-12-20",
-    "main_checked": "d9338e922880a6d96037d8329dfb7d056bb9a5a9",
-    "branch": "perf/280-miguel-o01",
-    "integrated_before": 44,
-    "integrated_after": 48,
+    "main_checked": "90a57a51844479bff4458c8ed9547ec03052fc35",
+    "branch": "perf/280-miguel-o02",
+    "integrated_before": 48,
+    "integrated_after": 52,
     "prepared_points": 0,
-    "pending_points": 52,
+    "pending_points": 48,
     "newly_completed": [
-      "O01"
+      "O02"
     ],
     "completed_criteria": [
       "F01",
@@ -205,18 +205,19 @@
       "T01",
       "T02",
       "O01",
+      "O02",
       "I01",
       "R02"
     ],
-    "reason": "DEC-M-O01-MAC r1. Referencia integral sobre archivo representativo del MVP en Mac, diario vacío hasta commit. Solo O01 cambia de estado.",
-    "checks": "Originales de f32f5995 cotejados con 20 alteraciones rechazadas, paridad de filas y cierres. Mac: 4871 aprobadas, 49 omitidas y 40 subpruebas; cinco focales con ONNX aparte.",
+    "reason": "DEC-M-O02-MAC r2. Optimización del adaptador neuronal en el flujo real, con calidad relativa preservada exactamente. Solo O02 cambia de estado.",
+    "checks": "36 pares de CPU y nueve archivos cotejados con registros de #453. Pérdida admisible y observada cero. 206 pruebas focales con ONNX, incluyendo rechazo del perfil de CPU incorrecto.",
     "coordination": {
-      "notes": "RES-M-O01-MAC. Miguel, DEC-M-UNICA20 r1. #280/7894647104 y 7894886014."
+      "notes": "RES-M-O01-MAC. Miguel, DEC-M-UNICA20 r1. #280/7894941682, 7894962283 y 7895115426."
     },
     "remaining_blockers": [
       "T03, T04 e I02 requieren evidencia física y evaluación independiente. Mantener #387.",
       "C03–C05 y M01–M03: reserva, referencias, auditoría y evaluación. TEST cerrado, V4 congelado y M2 inactivo.",
-      "O02–O03, R01 e I03: optimización con calidad preservada, estabilidad y portabilidad, trazabilidad y piloto autorizado."
+      "O03, R01 e I03: estabilidad y portabilidad integrales, trazabilidad y piloto autorizado."
     ]
   },
   "history": [
@@ -2412,6 +2413,43 @@
         "T03, T04 e I02 requieren evidencia física y evaluación independiente. Mantener #387.",
         "C03–C05 y M01–M03: reserva, referencias, auditoría y evaluación. TEST cerrado, V4 congelado y M2 inactivo.",
         "O02–O03, R01 e I03: optimización con calidad preservada, estabilidad y portabilidad, trazabilidad y piloto autorizado."
+      ]
+    },
+    {
+      "date": "2026-12-20",
+      "main_checked": "90a57a51844479bff4458c8ed9547ec03052fc35",
+      "branch": "perf/280-miguel-o02",
+      "integrated_before": 48,
+      "integrated_after": 52,
+      "prepared_points": 0,
+      "pending_points": 48,
+      "newly_completed": [
+        "O02"
+      ],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01",
+        "T02",
+        "O01",
+        "O02",
+        "I01",
+        "R02"
+      ],
+      "reason": "DEC-M-O02-MAC r2. Optimización del adaptador neuronal en el flujo real, con calidad relativa preservada exactamente. Solo O02 cambia de estado.",
+      "checks": "36 pares de CPU y nueve archivos cotejados con registros de #453. Pérdida admisible y observada cero. 206 pruebas focales con ONNX, incluyendo rechazo del perfil de CPU incorrecto.",
+      "coordination": {
+        "notes": "RES-M-O01-MAC. Miguel, DEC-M-UNICA20 r1. #280/7894941682, 7894962283 y 7895115426."
+      },
+      "remaining_blockers": [
+        "T03, T04 e I02 requieren evidencia física y evaluación independiente. Mantener #387.",
+        "C03–C05 y M01–M03: reserva, referencias, auditoría y evaluación. TEST cerrado, V4 congelado y M2 inactivo.",
+        "O03, R01 e I03: estabilidad y portabilidad integrales, trazabilidad y piloto autorizado."
       ]
     }
   ]
