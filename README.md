@@ -12,6 +12,11 @@ comandos de reanudación. [AGENTS.md](AGENTS.md) y las dos
 
 ## Estado actual — 20 de diciembre de 2026
 
+El [relevo del detector CPU](docs/R02_WINDOWS.md#matriz-de-relevo-cpu) ya
+comprueba dos exports locales, retirada con trabajo activo, rechazo de una
+copia atrasada y recuperación. Ejecutar `python -m tools.r02_matrix` con
+ambos archivos aprobados. No necesita cámara ni red.
+
 Antes de congelar el corpus, [contrastar el manifiesto con sus derivados](docs/CORPUS_PROTOCOL.md#parentesco-antes-de-congelar).
 El control incluye vínculos transitivos a través de registros excluidos y retiene reservas con exposición desconocida.
 

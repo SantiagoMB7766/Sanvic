@@ -1,5 +1,13 @@
 # Historial
 
+## 20/12/2026 — Ciclo del detector CPU
+
+- `sanvic.detector_lifecycle`: adaptador `ObjectDetector` opcional con concesión
+  persistente, control de versión, barrera de retirada, drenaje y recibos
+  cotejables con un testigo separado. No modifica la selección por defecto.
+- `tools.r02_matrix`: transición YOLOX-S → NanoDet → YOLOX-S verificada en
+  macOS arm64 con exports reales, un hijo y controles de imagen generados.
+
 ## 20/12/2026 — Parentesco material del corpus
 
 - `tools.corpus_lineage`: comprobar el inventario v1 completo contra los originales, escenas, copias, variantes y antecedentes sin abrir medios. Señalar posibles coincidencias perceptuales sin convertirlas en identidades.
