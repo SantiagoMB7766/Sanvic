@@ -1,0 +1,305 @@
+"""Opt-in local CPU detector with a revocation barrier at receipt commit.
+
+The custodian owns both locations and a reliable clock. Keep the witness outside
+the replaceable host/backup. Never roll it back with the journal. This is a
+local commit boundary, not a grant for subsequent HTTP or file publication.
+"""
+
+from contextlib import closing, contextmanager
+from dataclasses import asdict, dataclass, replace
+import hashlib
+import json
+from pathlib import Path
+import re
+import secrets
+import sqlite3
+import threading
+import time
+from typing import Callable, Iterator
+
+import cv2
+import numpy as np
+
+from . import detection, nanodet
+from .detection import Detection, DetectionSettings, ObjectDetector
+
+
+_EXPORTS = {detection.MODEL_ID: detection, nanodet.MODEL_ID: nanodet}
+_LIMIT = 4096
+
+
+def _encode(value: object) -> str:
+    return json.dumps(value, allow_nan=False, sort_keys=True, separators=(",", ":"))
+
+
+def _seal(value: object) -> str:
+    return hashlib.sha256(_encode(value).encode()).hexdigest()
+
+
+@dataclass(frozen=True, slots=True)
+class Candidate:
+    model_id: str
+    settings: DetectionSettings = DetectionSettings()
+    max_forward_ns: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.model_id not in _EXPORTS or type(self.settings) is not DetectionSettings:
+            raise ValueError("Unsupported detector profile")
+        if self.max_forward_ns is not None and (
+            type(self.max_forward_ns) is not int or not 0 < self.max_forward_ns < 2**63
+        ):
+            raise ValueError("Invalid forward budget")
+
+    @property
+    def model(self) -> str:
+        return _EXPORTS[self.model_id].MODEL_SHA256
+
+    @property
+    def recipe(self) -> str:
+        return _seal(["offline-opencv-cpu/v1", asdict(self), self.model, cv2.__version__, np.__version__])
+
+
+@dataclass(frozen=True, slots=True)
+class State:
+    domain: str
+    generation: int = 0
+    phase: str = "idle"
+    model: str = ""
+    recipe: str = ""
+    expires_ns: int = 0
+    retired: tuple[str, ...] = ()
+    reason: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class _Record:
+    state: State
+    clock: int
+    count: int
+    chain: str
+
+
+def _connect(path: Path) -> sqlite3.Connection:
+    return sqlite3.connect(path.resolve(strict=True).as_uri() + "?mode=rw", uri=True,
+                           isolation_level=None, timeout=1)
+
+
+class Authority:
+    """One custody domain, stable local paths, private directories, no auto-create."""
+
+    def __init__(self, journal: Path, witness: Path, *, now: Callable[[], int] = time.time_ns):
+        self.journal = journal.absolute()
+        self.witness = witness.absolute()
+        self._lock = self.witness.with_name(self.witness.name + ".host")
+        self._now = now
+
+    def provision(self) -> State:
+        """One-time, exclusive. A partially provisioned domain is unusable."""
+        for path in (self.journal, self.witness, self._lock):
+            with path.open("xb"):
+                pass
+        initial = State(secrets.token_hex(16))
+        with self._transaction() as db:
+            db.execute("CREATE TABLE authority (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL)")
+            db.execute("CREATE TABLE witness.anchor (id INTEGER PRIMARY KEY CHECK(id=1), seal TEXT NOT NULL)")
+            db.execute("CREATE TABLE receipts (attempt TEXT PRIMARY KEY NOT NULL, "
+                       "generation INTEGER NOT NULL, result TEXT NOT NULL)")
+            body = _encode(asdict(_Record(initial, self._clock(0), 0, "")))
+            db.execute("INSERT INTO authority VALUES(1,?)", (body,))
+            db.execute("INSERT INTO witness.anchor VALUES(1,?)", (_seal(body),))
+        return initial
+
+    @contextmanager
+    def _transaction(self) -> Iterator[sqlite3.Connection]:
+        # A file-backed main and rollback journals are required for atomic
+        # commits across attached databases. Never enable WAL in this domain.
+        with closing(_connect(self.journal)) as db:
+            db.execute("ATTACH DATABASE ? AS witness",
+                       (self.witness.resolve(strict=True).as_uri() + "?mode=rw",))
+            for name in ("main", "witness"):
+                if db.execute(f"PRAGMA {name}.journal_mode").fetchone() != ("delete",):
+                    raise PermissionError("Incompatible custody journal")
+                db.execute(f"PRAGMA {name}.synchronous=FULL")
+            db.execute("BEGIN IMMEDIATE")
+            yield db
+            db.commit()
+
+    @contextmanager
+    def _exclusive_host(self) -> Iterator[None]:
+        # Different database: a long forward must never delay the stop barrier.
+        with closing(_connect(self._lock)) as db:
+            db.execute("PRAGMA busy_timeout=0")
+            db.execute("BEGIN IMMEDIATE")
+            yield
+
+    def _clock(self, minimum: int) -> int:
+        value = self._now()
+        if type(value) is not int or not minimum <= value < 2**63:
+            raise PermissionError("Untrusted custody clock")
+        return value
+
+    @staticmethod
+    def _read(db: sqlite3.Connection) -> _Record:
+        row = db.execute("SELECT body, seal FROM authority JOIN witness.anchor USING(id) "
+                         "WHERE id=1").fetchone()
+        if not row or type(row[0]) is not str or _seal(row[0]) != row[1]:
+            raise PermissionError("Missing or stale authority")
+        data = json.loads(row[0])
+        state = data.pop("state")
+        state["retired"] = tuple(state["retired"])
+        return _Record(State(**state), **data)
+
+    @staticmethod
+    def _write(db: sqlite3.Connection, record: _Record) -> None:
+        body = _encode(asdict(record))
+        if (db.execute("UPDATE authority SET body=? WHERE id=1", (body,)).rowcount != 1
+                or db.execute("UPDATE witness.anchor SET seal=? WHERE id=1", (_seal(body),)).rowcount != 1):
+            raise PermissionError("Lost custody record")
+
+    @staticmethod
+    def _verify(db: sqlite3.Connection, record: _Record) -> None:
+        chain = ""
+        count = 0
+        for row in db.execute("SELECT attempt,generation,result FROM receipts ORDER BY rowid"):
+            count += 1
+            if count > _LIMIT:
+                raise PermissionError("Invalid receipt journal")
+            chain = _seal([chain, *row])
+        if (count, chain) != (record.count, record.chain):
+            raise PermissionError("Receipt history mismatch")
+
+    def inspect(self) -> State:
+        """Validate all receipts against the independently retained high-water mark."""
+        with self._transaction() as db:
+            record = self._read(db)
+            self._verify(db, record)
+            return record.state
+
+    def _transition(self, expected: State, updated: State) -> State:
+        with self._transaction() as db:
+            record = self._read(db)
+            if record.state != expected:
+                raise PermissionError("Stale authority transition")
+            now = record.clock
+            if updated.phase == "active":
+                self._verify(db, record)
+                now = self._clock(record.clock)
+                if now >= updated.expires_ns or record.count >= _LIMIT:
+                    raise PermissionError("Expired grant or exhausted journal")
+            self._write(db, replace(record, state=updated, clock=now))
+        return updated
+
+    def grant(self, expected: State, candidate: Candidate, *, expires_ns: int) -> State:
+        """Custodian only. Even rollback to a non-retired export needs a new grant."""
+        if (expected.phase != "idle" or candidate.model in expected.retired
+                or type(expires_ns) is not int or not 0 < expires_ns < 2**63):
+            raise PermissionError("Ineligible detector")
+        return self._transition(expected, State(
+            expected.domain, expected.generation + 1, "active", candidate.model,
+            candidate.recipe, expires_ns, expected.retired))
+
+    def stop(self, expected: State, reason: str) -> State:
+        """Deny new work and late results before waiting for a worker."""
+        if expected.phase != "active" or reason not in ("retired", "replaced", "degraded"):
+            raise ValueError("Invalid detector stop")
+        retired = expected.retired + ((expected.model,) if reason == "retired" else ())
+        return self._transition(expected, replace(expected, generation=expected.generation + 1,
+                                                  phase="draining", reason=reason, retired=retired))
+
+    def drained(self, expected: State) -> State:
+        if expected.phase != "draining":
+            raise ValueError("Missing stop barrier")
+        with self._exclusive_host():
+            return self._transition(expected, State(expected.domain, expected.generation + 1,
+                                                     retired=expected.retired))
+
+    def _check(self, db: sqlite3.Connection, grant: State, candidate: Candidate) -> _Record:
+        record = self._read(db)
+        now = self._clock(record.clock)
+        if (grant != record.state or grant.phase != "active" or now >= grant.expires_ns
+                or grant.model != candidate.model or grant.recipe != candidate.recipe
+                or record.count >= _LIMIT):
+            raise PermissionError("Unavailable or obsolete detector")
+        return replace(record, clock=now)
+
+    @contextmanager
+    def load(self, grant: State, candidate: Candidate, path: Path, *,
+             resources: Callable[[], bool] = lambda: True) -> Iterator["_GuardedDetector"]:
+        """One synchronous worker. No camera, auto-selection or implicit recovery."""
+        with self._exclusive_host():
+            if self.inspect() != grant:
+                raise PermissionError("Stale grant")
+            with self._transaction() as db:
+                self._write(db, self._check(db, grant, candidate))
+            adapter = (detection.YoloXDetector if candidate.model_id == detection.MODEL_ID
+                       else nanodet.NanoDetDetector)
+            worker = _GuardedDetector(self, grant, candidate, path, adapter(path, candidate.settings),
+                                      resources)
+            try:
+                worker._admit()
+                yield worker
+            finally:
+                with worker._lock:
+                    worker._detector = None
+
+
+class _GuardedDetector:
+    """Single-threaded ObjectDetector. Call only inside Authority.load()."""
+
+    def __init__(self, owner: Authority, grant: State, candidate: Candidate, path: Path,
+                 detector: ObjectDetector, resources: Callable[[], bool]):
+        self._owner = owner
+        self._grant = grant
+        self._candidate = candidate
+        self._path = path
+        self._resources = resources
+        self._lock = threading.Lock()
+        self._detector: ObjectDetector | None = detector
+
+    def _admit(self) -> ObjectDetector:
+        if self._detector is None:
+            raise PermissionError("Closed detector")
+        with self._owner._transaction() as db:
+            record = self._owner._check(db, self._grant, self._candidate)
+            self._owner._write(db, record)
+        return self._detector
+
+    def metadata(self) -> dict:
+        with self._lock:
+            return {**self._admit().metadata(), "recipe": self._grant.recipe,
+                    "generation": self._grant.generation}
+
+    def detect(self, frame: np.ndarray) -> tuple[Detection, ...]:
+        return self.infer(frame, secrets.token_hex(32))
+
+    def infer(self, frame: np.ndarray, attempt: str) -> tuple[Detection, ...]:
+        """Return only committed results. Supply a stable attempt digest for retries."""
+        if type(attempt) is not str or not re.fullmatch("[a-f0-9]{64}", attempt):
+            raise ValueError("Invalid detector attempt")
+        with self._lock:
+            detector = self._admit()
+            started = time.monotonic_ns()
+            try:
+                output = detector.detect(frame)
+                elapsed = time.monotonic_ns() - started
+                limit = self._candidate.max_forward_ns
+                if elapsed < 0 or (limit is not None and elapsed > limit):
+                    raise TimeoutError("Detector exceeded forward budget")
+                export = _EXPORTS[self._candidate.model_id]
+                detection._verified_model_bytes(self._path, export.MODEL_SIZE_BYTES, export.MODEL_SHA256)
+                if self._resources() is not True:
+                    raise PermissionError("Insufficient detector resources")
+            except Exception:
+                self._detector = None
+                self._owner.stop(self._grant, "degraded")
+                raise
+            result = _seal([self._grant.domain, self._grant.recipe, [asdict(x) for x in output]])
+            with self._owner._transaction() as db:
+                record = self._owner._read(db)
+                self._owner._verify(db, record)
+                record = self._owner._check(db, self._grant, self._candidate)
+                receipt = (attempt, self._grant.generation, result)
+                db.execute("INSERT INTO receipts VALUES(?,?,?)", receipt)
+                self._owner._write(db, replace(record, count=record.count + 1,
+                                                chain=_seal([record.chain, *receipt])))
+            return output

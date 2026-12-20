@@ -2,6 +2,11 @@
 
 **20/12 · 9 de 25 criterios integrados (36 %).** T02 cerrado por DEC-M-T02-CLOSURE20 r1. [Dictamen de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7888272483) y [confirmación de Santiago](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7888664245). [Alcance](SANTIAGO.md#t02-integrado-el-20122026). Se mantienen 64 puntos pendientes. Priorizar el proveedor real, la validación independiente T03 y la evaluación predeclarada T04. #412 y #416 integran herramientas aisladas. DEC-S-DEV-CUSTODIAN20 r1 autoriza el diseño, sin permisos efectivos. TEST cerrado, V4 congelado, M2 inactivo.
 
+**20/12 · [Matriz de relevo CPU](R02_WINDOWS.md#matriz-de-relevo-cpu)**.
+macOS arm64, dos ONNX reales, generaciones 0–12, 6 recibos esperados y
+ninguno tardío. Reutilizar la ejecución local; para verificar la ruta final
+hay que identificar el consumidor, la autoridad operativa y el host de destino.
+
 **20/12 · [QA11 individual conciliada](C04_QUALITY.md#referencia-conciliada-ref20).**
 Miguel resolvió 89/89 conjuntos. Referencia de 92 cajas sellada y verificada
 en Drive. No repetir QA11 ni 002. Para C04 revisar la cobertura por origen,
