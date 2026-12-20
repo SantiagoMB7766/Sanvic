@@ -14,7 +14,9 @@ from sanvic.detector_lifecycle import Authority, Candidate
 from test_visual_crossing_execute import Frame, fixture, opener
 from test_visual_crossing_lab import FixtureDetector, bottle
 from sanvic.offline_visual_crossing_trial import VisualSample
-from tools.visual_delivery import _support, capture, capture_guarded, deliver, deliver_guarded, verify
+from tools.visual_delivery import (
+    _support, capture, capture_guarded, deliver, deliver_guarded, run_local_archive, verify,
+)
 
 
 class Model(FixtureDetector):
@@ -122,23 +124,29 @@ def test_withdrawal_after_insert_and_conflicting_replay(tmp_path):
         assert db.execute("SELECT payload FROM visual_v1").fetchall() == [(b"prior",)]
 
 
-@pytest.mark.parametrize("retire_first", [False, True])
-def test_guarded_archive_commits_only_against_current_inferences(tmp_path, monkeypatch, retire_first):
-    _, profile = fixture(tmp_path)
-    owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)
+@pytest.fixture
+def local_detector(monkeypatch):
     candidate = Candidate(detection.MODEL_ID)
-    grant = owner.grant(owner.provision(), candidate, expires_ns=100)
 
     class Local(Model):
         def __init__(self, path, settings):
             super().__init__([(bottle(i * 4),) for i in range(3)])
 
         def metadata(self):
-            return dict(model_id=candidate.model_id, model_sha256=grant.model, backend="opencv_cpu",
+            return dict(model_id=candidate.model_id, model_sha256=candidate.model, backend="opencv_cpu",
                         settings=asdict(candidate.settings))
 
     monkeypatch.setattr(detection, "YoloXDetector", Local)
     monkeypatch.setattr("sanvic.detector_lifecycle._recheck_model", lambda *args: None)
+    return candidate
+
+
+@pytest.mark.parametrize("retire_first", [False, True])
+def test_guarded_archive_commits_only_against_current_inferences(tmp_path, local_detector, retire_first):
+    _, profile = fixture(tmp_path)
+    owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)
+    candidate = local_detector
+    grant = owner.grant(owner.provision(), candidate, expires_ns=100)
     seals = []
     raw, _ = capture_guarded(
         tmp_path, profile, owner, grant, candidate, tmp_path / "model",
@@ -160,6 +168,83 @@ def test_guarded_archive_commits_only_against_current_inferences(tmp_path, monke
         assert db.execute("SELECT count(*) FROM receipts").fetchone() == (3 if retire_first else 4,)
         if not retire_first:
             assert db.execute("SELECT payload FROM local_delivery").fetchall() == [(raw,)]
+
+
+@pytest.fixture
+def isolated_cpu():
+    threads, opencl = cv2.getNumThreads(), cv2.ocl.useOpenCL()
+    try:
+        yield
+    finally:
+        cv2.setNumThreads(threads)
+        cv2.ocl.setUseOpenCL(opencl)
+
+
+@pytest.mark.parametrize("real", [False, True], ids=["fixture", "onnx"])
+def test_first_pending_archive_after_retirement(tmp_path, isolated_cpu, request, real):
+    if real:
+        path = os.getenv("SANVIC_TEST_MODEL")
+        if not path:
+            pytest.skip("Explicit approved YOLOX-S export required")
+        candidate, model = Candidate(detection.MODEL_ID), Path(path)
+    else:
+        candidate, model = request.getfixturevalue("local_detector"), tmp_path / "model"
+    _, profile = fixture(tmp_path)
+    owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)
+    grant = owner.grant(owner.provision(), candidate, expires_ns=100)
+    other = Authority(owner.journal, owner.witness, now=lambda: 1)
+    events, seals, staged = [], [], []
+
+    def stage(raw):
+        assert events[-1] == "closed"
+        assert verify(raw, profile, seals[-1])["detector_calls"] > 0
+        staged.append(raw)
+        if len(staged) == 2:
+            other.stop(grant, "retired")
+
+    def run(attempt):
+        return run_local_archive(
+            tmp_path, profile, owner, grant, candidate, model,
+            opener([Frame(i * 4, i * 24) for i in range(3)], events),
+            attempt=attempt, revision="a" * 40, decoder_version="fixture",
+            permitted=lambda: True, witness_sink=seals.append, stage_private=stage)
+
+    assert run("1" * 64) is True
+    with pytest.raises(PermissionError, match="^Unavailable or obsolete detector$"):
+        run("2" * 64)
+    assert len(staged) == len(seals) == 2
+    reopened = Authority(owner.journal, owner.witness, now=lambda: 1)
+    barrier = reopened.inspect()
+    assert barrier.reason == "retired" and barrier.retired == (candidate.model,)
+    reopened.drained(barrier)
+    with pytest.raises(PermissionError, match="^Unavailable or obsolete detector$"):
+        deliver_guarded(reopened, grant, candidate, staged[1], profile, seals[1], permitted=lambda: True)
+    with closing(sqlite3.connect(owner.journal)) as db:
+        assert db.execute("SELECT attempt,payload FROM local_delivery").fetchall() == [
+            ("delivery:" + "1" * 64, staged[0])]
+        assert db.execute("SELECT attempt FROM receipts WHERE attempt LIKE 'delivery:%'").fetchall() == [
+            ("delivery:" + "1" * 64,)]
+        calls = sum(json.loads(data)["closure"]["detector_calls"] for data in staged)
+        assert db.execute("SELECT count(*) FROM receipts").fetchone() == (calls + 1,)
+
+
+def test_local_profile_rejected_before_decode(tmp_path, isolated_cpu, monkeypatch, local_detector):
+    _, profile = fixture(tmp_path)
+    owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)
+    grant = owner.grant(owner.provision(), local_detector, expires_ns=100)
+
+    def run(candidate):
+        run_local_archive(tmp_path, profile, owner, grant, candidate, tmp_path / "model",
+                          pytest.fail, attempt="3" * 64, revision="a" * 40, decoder_version="fixture",
+                          witness_sink=pytest.fail, permitted=lambda: True)
+
+    with pytest.raises(PermissionError, match="Unsupported local detector settings"):
+        run(replace(local_detector, max_forward_ns=1))
+    with monkeypatch.context() as patch:
+        patch.setattr(cv2.ocl, "useOpenCL", lambda: True)
+        with pytest.raises(RuntimeError, match="CPU profile unavailable"):
+            run(local_detector)
+    assert owner.inspect() == grant
 
 
 def test_guarded_archive_needs_space_for_delivery_before_loading(tmp_path, monkeypatch):

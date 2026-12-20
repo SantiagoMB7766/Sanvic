@@ -315,3 +315,39 @@ def deliver_guarded(owner: Authority, grant: State, candidate: Candidate, payloa
     )
     return owner.publish(grant, candidate, attempt=witness.attempt, payload=payload,
                          inputs=receipts, permitted=permitted)
+
+
+def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority, grant: State,
+                      candidate: Candidate, model_path: Path, open_video: Callable, *,
+                      attempt: str, revision: str, decoder_version: str,
+                      permitted: Callable[[], bool], witness_sink: Callable[[Witness], None],
+                      stage_private: Callable[[bytes], None] | None = None) -> bool:
+    """Local MVP custodian, in a dedicated process (OpenCV settings are global).
+
+    Both sinks are private custody, never consumers. Staging permits retries
+    with deliver_guarded after restart, without decoding the source again.
+    Only the journal commit publishes; the caller receives no observations.
+    """
+    if candidate != Candidate(candidate.model_id):
+        raise PermissionError("Unsupported local detector settings")
+    cv2.setNumThreads(0)  # Disable parallel regions, including on macOS GCD.
+    cv2.ocl.setUseOpenCL(False)
+    if cv2.getNumThreads() != 1 or cv2.ocl.useOpenCL():
+        raise RuntimeError("Local CPU profile unavailable")
+
+    seals = []
+
+    def retain(seal: Witness) -> None:
+        witness_sink(seal)
+        seals.append(seal)
+
+    payload, _ = capture_guarded(
+        directory, profile, owner, grant, candidate, model_path, open_video,
+        attempt=attempt, revision=revision, decoder_version=decoder_version,
+        permitted=permitted, witness_sink=retain)
+    seal, = seals
+    if stage_private is not None:
+        if permitted() is not True:
+            raise PermissionError("Private staging unavailable")
+        stage_private(payload)
+    return deliver_guarded(owner, grant, candidate, payload, profile, seal, permitted=permitted)
