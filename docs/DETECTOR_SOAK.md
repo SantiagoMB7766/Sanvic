@@ -106,6 +106,11 @@ SHA-256 de los informes privados completos:
 
 ### Diferencia entre plataformas
 
+**Actualización del 21/12:** [ciclo nativo ya cotejado](O03.md).
+Se reproducen las huellas en ambas arquitecturas. El primer desacuerdo
+medido es la salida FP32 de `forward`, con blob idéntico. La receta que
+sigue documenta el diagnóstico inicial; no hace falta repetirla.
+
 Se cotejaron los [originales Linux](#comparación-linux-del-1912) y
 [Windows](#resultados-del-aorus-1912) por las huellas publicadas.
 Coinciden los tres BGR, el export, el backend, los ajustes, la agenda y
