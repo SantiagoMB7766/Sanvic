@@ -1,5 +1,15 @@
 # Historial
 
+## 20/12/2026 — Contraste de estabilidad y portabilidad en Mac
+
+- [Adaptadores CPU](docs/DETECTOR_SOAK.md#contraste-en-mac-cpu-del-2012):
+  3600 inferencias por modelo, sin variaciones entre bloques del mismo
+  proceso. Los recuentos de YOLOX-S coinciden con Linux y Windows, pero
+  los hashes no. Procedimiento mínimo de contraste nativo. O03 pendiente.
+- [Archivo sostenido](docs/DETECTOR_SOAK.md#archivo-sostenido-en-el-m3)
+  con el candidato integrado: 1888,425 s de procesamiento en un solo
+  custodio, 39 entregas y 7982 filas idénticas a la referencia.
+
 ## 20/12/2026 — O02 · Postproceso neuronal exacto
 
 - [YOLOX-S](docs/DETECTORES.md): validar el intervalo de scores por

@@ -13,10 +13,17 @@ YOLOX-S 4,014 FPS, 81,10 % de pared en forward. NanoDet pierde la semilla;
 sus 1833 omisiones excluyen promoverlo por FPS. Preservar la referencia
 y los controles de R02. [O02 integrado](DETECTORES.md): CPU de postproceso
 −38,49 % con 1842 filas idénticas. 4,088 FPS observados tras el cambio,
-sin atribuir la variación global a una etapa pequeña. O03: reutilizar
-[el contraste de adaptadores](DETECTOR_SOAK.md) y validar el flujo completo
-bajo carga sostenida en las plataformas objetivo. No repetir las campañas
-previas por rutina.
+sin atribuir la variación global a una etapa pequeña.
+
+**O03 pendiente.** [Archivo sostenido en el M3](DETECTOR_SOAK.md#archivo-sostenido-en-el-m3):
+1888,425 s dentro del flujo, 39 entregas y 7982 inferencias exactas.
+En el [contraste Mac, Linux y Windows](DETECTOR_SOAK.md#contraste-en-mac-cpu-del-2012)
+coinciden los recuentos, pero no los hashes de salida de YOLOX-S. Para
+localizar la diferencia usar [un ciclo nativo](DETECTOR_SOAK.md#diferencia-entre-plataformas)
+con las tres entradas generadas; no repetir los 60 bloques. Validar el
+flujo completo del candidato en otra plataforma objetivo con su lector
+y persistencia nativos. No trasladar permisos de los archivos ni
+elegir tolerancias a partir de las diferencias ya vistas.
 
 ## Evidencia de ciclo
 

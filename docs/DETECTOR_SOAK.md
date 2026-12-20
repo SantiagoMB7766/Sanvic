@@ -67,6 +67,137 @@ externa del proceso y la interrupción siguen siendo necesarias.
   publicación completa; un destino existente se conserva.
 - Los perfiles y límites son diagnósticos. No equivalen a O03 ni a R02.
 
+## Contraste en Mac CPU del 20/12
+
+[Plan previo](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894941682)
+y [contraste de salidas y archivo](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7895403224).
+M3 arm64, Python 3.12.15, NumPy 2.5.5, OpenCV 4.14.0, CPU serial,
+OpenCL desactivado. Revisión limpia `e785ebfd`, mismos adaptadores y
+arnés que en `9c6141ae` de [#454](https://github.com/SantiagoMB7766/Sanvic/pull/454).
+Comandos anteriores con `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`,
+un proceso por modelo en secuencia. Primero 18 admisiones por modelo
+correctas. Después `--blocks 60 --cycles 20 --retention 16`, conservando
+el calentamiento. Límites externos respectivos de 180 y 2700 s.
+
+| 60 bloques, entradas generadas | YOLOX-S | NanoDet FP32 |
+|---|---:|---:|
+| Pared de los bloques / CPU (s) | 707,310 / 703,523 | 113,048 / 112,637 |
+| Inferencias/s | 5,090 | 31,845 |
+| Media de inferencia / p95 de medias de bloque (ms) | 196,442 / 199,921 | 31,385 / 32,360 |
+| Pico nativo de proceso (MiB) | 440,094 | 103,047 |
+| Detecciones acumuladas | 2400 | 0 |
+| Bloques idénticos al primero del proceso | 60/60 | 60/60 |
+| Bloques con recuento idéntico a Linux y Windows | 60/60 | 60/60 |
+| Bloques con SHA de salida idéntico a Linux y Windows | **0/60** | 60/60 |
+
+Cada modelo admitió 3600 llamadas, limitó otras 3600, retuvo 16 resultados
+y expulsó 3584. Ningún bloque superó 1,5 veces la mediana de pared del
+modelo. En batería, sin aviso térmico. `getrusage` informa pico de vida.
+Un observador externo por PID, nominalmente cada 250 ms, tomó 2774 y
+442 muestras de RSS actual. Medianas de las primeras y últimas 40 muestras:
+320,36→269,66 y 96,26→68,67 MiB. Incluyen arranque y salida. No descartan
+fugas. Las salidas vacías de NanoDet no indican equivalencia de cobertura.
+Los FPS aquí excluyen transporte, seguimiento y entrega.
+
+SHA-256 de los informes privados completos:
+
+- `yolox-s-60.json`: `75b7b34cb7c77aa088483b1afd82c7f66b54c3aff9b2df4f1c4979fbb395e390`
+- `nanodet-60.json`: `74d2f56157f9ba4195f5bffc1645378fdeb6de9e6b50ed72079d67f52814efcb`
+
+### Diferencia entre plataformas
+
+Se cotejaron los [originales Linux](#comparación-linux-del-1912) y
+[Windows](#resultados-del-aorus-1912) por las huellas publicadas.
+Coinciden los tres BGR, el export, el backend, los ajustes, la agenda y
+las versiones de OpenCV y NumPy. Los hashes YOLOX-S son distintos aun con
+el mismo número de detecciones. Los JSON históricos no guardan cada caja y
+score; no se puede deducir la magnitud de la diferencia a partir de un hash.
+
+Diagnóstico separado en el mismo Mac, `9c6141ae`, Python universal
+3.15.0rc2, ruedas de las mismas versiones verificadas contra el lock,
+una inferencia por dibujo en arm64 y x86_64 traducido. Los tres tensores
+de entrada fueron idénticos entre esos dos procesos. Repetir la serialización
+de un ciclo veinte veces reconstruyó el hash observado en los 60 bloques
+del M3 nativo. La ejecución traducida produjo un tercer hash: no reproduce
+la salida histórica de los equipos x86 ni valida esas plataformas.
+No se redondeó ni se eligió una tolerancia posterior.
+
+Para localizar los campos diferentes basta obtener **un ciclo nativo**
+en cada entorno con permiso, sin repetir la campaña. En un proceso
+dedicado desde la raíz con `SANVIC_TEST_MODEL` apuntando al ONNX aprobado:
+
+```python
+from dataclasses import asdict
+from hashlib import sha256
+import json
+import os
+
+import cv2
+import numpy as np
+
+from sanvic.detection import YoloXDetector
+from sanvic.synthetic import stop_sign_frame
+
+cv2.setNumThreads(0)
+cv2.ocl.setUseOpenCL(False)
+if cv2.getNumThreads() != 1 or cv2.ocl.useOpenCL():
+    raise RuntimeError("Perfil CPU incorrecto")
+detector = YoloXDetector(os.environ["SANVIC_TEST_MODEL"])
+sign = stop_sign_frame()
+cycle = bytearray()
+for frame in (np.zeros_like(sign), sign, np.roll(sign, 64, axis=1)):
+    frame.setflags(write=False)
+    rows = [asdict(d) for d in detector.detect(frame)]
+    cycle.extend(json.dumps(rows, sort_keys=True, allow_nan=False).encode() + b"\n")
+print(sha256(cycle * 20).hexdigest())
+print(cycle.decode(), end="")
+```
+
+Comparar los bytes reconstruidos solo si la primera línea coincide con
+el `output_sha256` histórico del mismo perfil: Mac arm64
+`d2533cb617f2110b0c1e667b5b021fe7a9746c9d41fc3f31480910e2330be4fe`,
+Linux/Windows `61565e97ea185ad6e559699ad0bd1abce8393613d969068c10f0f6fb051f9484`.
+Conservar los registros y cotejar clase, orden, score y coordenadas
+sin convertir coincidencia de recuentos en igualdad de detecciones.
+
+### Archivo sostenido en el M3
+
+En `9c6141ae`, un único custodio de [archivo](ARCHIVE_COST.md) sin
+reinicios, YOLOX-S, un lector aislado y un dominio, concesión y diario
+vacío nuevos por entrega. Misma sesión autorizada de desarrollo, rotación
+ABC/BCA/CAB hasta terminar la primera ronda con al menos 1800 s de
+procesamiento, máximo 13 rondas y 2400 s de supervisor. Presupuestos
+por archivo como en O01. [Plan previo y límites de deriva](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7895403224).
+El reloj de cada archivo va desde la llamada a `run_local_archive`
+hasta el acuse tras commit. No incluye la posterior retirada y drenaje,
+que sí se comprobaron en todos los intentos.
+
+| Indicador | Observado | Límite |
+|---|---:|---:|
+| Tiempo procesando / envolvente (s) | 1888,425 / 1891,191 | ≥1800 / ≤2400 |
+| Mediana de las tres primeras → últimas tres rondas (s) | 148,626 → 146,830 (−1,21 %) | +25 % |
+| Mediana RSS principal tras los primeros → últimos nueve archivos (MiB) | 318,64 → 320,33 (+1,69) | +64 |
+| Pico RSS simultáneo observado (MiB) | 593,73 | 2048 |
+| Núcleos medios por archivo, máximo | 1,093 | 2 |
+| Desde fin de fuente al acuse, máximo (ms) | 40,46 | 2000 |
+| Pared máxima A / B / C (s) | 67,347 / 25,781 / 58,723 | 113,8 / 41,8 / 99,0 |
+
+13 rondas, **39 entregas y 7982 inferencias**, sin error ni omisión.
+Contraste independiente de agenda, píxeles, testigos y cadena de 8021
+recibos al reabrir las bases. Filas y cierres idénticos a O01, dominios
+distintos y retirados. CPU conjunta 2048,110 s. Los 4,227 FPS observados
+no miden una nueva optimización. Se muestreó cada ~25 ms en vez de los
+~10 ms nominales de O01: 60 855 muestras y separación máxima 117,67 ms.
+No comparar los picos como si fueran continuos. El RSS final del principal
+osciló entre 303,30 y 377,95 MiB, con cuatro descriptores al enumerar
+`/dev/fd` en cada cierre. En batería, presión libre mínima 36 % y sin
+aviso térmico registrado.
+
+Cumple el perfil sostenido local. Sigue pendiente **O03**: una sesión
+repetida en este equipo no acredita estabilidad indefinida, persistencia
+con diarios ya poblados ni portabilidad de lector, motor y publicación
+del candidato completo en otra plataforma nativa.
+
 ## Pendientes independientes de T02
 
 O03: reutilizar las campañas Linux/Windows 48417106094/48417288633
@@ -77,12 +208,9 @@ la validación física/portabilidad de los hosts objetivo ni el presupuesto
 del flujo completo. Conservar evidencia de carga, versión, perfil,
 duración y salida; repetir en condiciones comparables.
 
-R02: la matriz de arranque anterior cubre retirada, corrupción,
-selección incompatible, desactivación explícita y restauración.
-Faltan actualización y revocación del proceso ya cargado según la
-autoridad acordada, candidato final, degradación y piloto. No simular
-revocación por borrar un archivo mientras la red conserva pesos ni
-modificar el mecanismo de autoridad en este arnés.
+[R02 integrado para archivo Mac CPU](R02_WINDOWS.md#cierre-en-mac-cpu).
+El arnés sintético no ejerce la autoridad de ese flujo. Conservar su
+retirada y drenaje reales, sin simular revocación borrando el archivo.
 
 No abrir TEST/V4/M2, ni cambiar criterios o defaults. El ensayo Linux del 19/12 se detalla más abajo.
 
