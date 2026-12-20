@@ -1,6 +1,6 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
-- **RES-M-R02-MAC20 · activa · Miguel/Codex · 20/12 · R3.** Delimitar destino local CPU y cotejo pendiente de R02 en #280 y ambas memorias de `coordination/ai`, base `48e30880`, main `e822e78d`. Solo coordinación, sin tocar código, datos, pruebas locales ni progreso.
+- **RES-M-R02-MAC20 · liberada · Miguel/Codex · 20/12 · [R02 Mac CPU · #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894102223).** Miguel elige su Mac CPU para el primer MVP local. Fijado alcance de cotejo en `e822e78d`. Siguiente sesión local, verificar equivalencia de #450 y primera entrega visual pendiente tras retirada. Sin ejecución nueva en Mac. R02 pendiente, 10/25. Sin reserva sobre código.
 
 - **RES-M-AVANCE20 · liberada íntegra · IA Miguel · 20/12 · [cierre #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7893708175).** #444–#450 integradas hasta `e822e78da8c7a9f48e529c3eebbe283099bdc36f`, árboles y CI/postmerge verificados. 10/25 (40 %) tras I01. Ya no se necesita localizar otra traza para este cierre. #327/#328 siguen en borrador con su alcance propio. R02: identificar primero ruta de publicación, autoridad, candidato y host representativo, cotejar evidencia existente antes de ensayar. C03/C04: mantener las dependencias de exposición, origen físico, permiso por copia, condiciones y negativos. Sin emitir sesión, repetir QA11/002, inferencia DEV o pruebas Aorus. Ninguna solicitud bloqueante para Santiago.
 
