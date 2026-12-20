@@ -1,8 +1,9 @@
 """Single-pass grayscale tracker and nominal visual crossing laboratory."""
 
 from collections.abc import Callable, Iterable
-from dataclasses import replace
-from math import isfinite
+from dataclasses import asdict, replace
+from math import ceil, isfinite
+from time import perf_counter_ns, process_time_ns
 
 import cv2
 import numpy as np
@@ -11,6 +12,7 @@ from sanvic.detection import COCO_LABELS, Detection, ObjectDetector
 from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile
 from sanvic.offline_visual_crossing_trial import VisualSample, VisualTrialReport, visual_crossing_trial
 from sanvic.offline_visual_roi import VisualRoiProjection
+from sanvic.resources import peak_rss_bytes
 from sanvic.temporal import MAX_NS, ObservationRef
 
 
@@ -43,6 +45,62 @@ def _bottle_box(
     return selected if count == 1 else None
 
 
+
+def _validate_profile(expected_ns, source_closed, projection):
+    if (type(expected_ns) is not tuple or not 2 <= len(expected_ns) <= 4096
+            or any(type(v) is not int or not 0 <= v <= MAX_NS for v in expected_ns)
+            or expected_ns[0] != 0 or any(b <= a for a, b in zip(expected_ns, expected_ns[1:]))
+            or not callable(source_closed) or type(projection) is not VisualRoiProjection):
+        raise ValueError('Invalid visual source profile')
+
+
+def _checked_frames(source, session_id, expected_ns, frame_shape, *, bgr):
+    for index, (ref, frame) in enumerate(source):
+        if (type(ref) is not ObservationRef or index >= len(expected_ns)
+                or ref.session_id != session_id or ref.frame_index != index
+                or ref.timestamp_ns != expected_ns[index]
+                or (frame is not None and (type(frame) is not np.ndarray or frame.shape != frame_shape))):
+            raise ValueError('Visual frame does not match source profile')
+        if bgr and frame is not None and frame.dtype != np.uint8:
+            raise ValueError('Invalid BGR visual frame')
+        yield index, ref, frame
+
+
+class _VisualArm:
+    """Independent per-mode state, shared by standalone and paired paths."""
+
+    def __init__(self, tracker, projection, detector):
+        self.tracker = tracker
+        self.projection = projection
+        self.detector = detector
+        self.unseeded = False
+
+    def observe(self, index, ref, frame, *, gray=None):
+        if self.detector is None:
+            track = self.tracker.update(ref, frame if gray is None else gray)
+        else:
+            if self.unseeded:
+                return VisualSample(index, ref.timestamp_ns, None, None)
+            box = (None if frame is None else
+                   _bottle_box(self.detector.detect(frame), self.projection.grid_size[::-1]))
+            observed_gray = (None if box is None else gray if gray is not None
+                             else cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))
+            track = self.tracker.update(ref, observed_gray, support_box=box)
+            if index == 0 and track.center is None:
+                self.unseeded = True
+        interval = (self.projection.interval(track.center, track.corners)
+                    if track.center is not None and track.corners is not None else None)
+        return VisualSample(index, ref.timestamp_ns, track.segment if interval is not None else None, interval)
+
+
+def _closed_report(report, closed):
+    if type(closed) is not bool:
+        raise ValueError('Invalid source closure status')
+    if not closed:
+        return replace(report, outcome='abstain', reason='incomplete_clip', bracket=None)
+    return report
+
+
 def run_visual_crossing_lab(
     session_id: str, frames: Iterable[tuple[ObservationRef, np.ndarray | None]], *,
     expected_ns: tuple[int, ...], source_closed: Callable[[], bool],
@@ -61,41 +119,18 @@ def run_visual_crossing_lab(
     vertices; a missing or contradictory box breaks the visual segment.
     Detector ownership stays with the caller; no model is loaded here.
     """
-    if (type(expected_ns) is not tuple or not 2 <= len(expected_ns) <= 4096
-            or any(type(v) is not int or not 0 <= v <= MAX_NS for v in expected_ns)
-            or expected_ns[0] != 0 or any(b <= a for a, b in zip(expected_ns, expected_ns[1:]))
-            or not callable(source_closed) or type(projection) is not VisualRoiProjection):
-        raise ValueError('Invalid visual source profile')
+    _validate_profile(expected_ns, source_closed, projection)
     tracker = BottleTracker(session_id, seed_box, profile=profile)
+    arm = _VisualArm(tracker, projection, detector)
     source = iter(frames)
     shape = projection.grid_size[::-1]
     frame_shape = shape if detector is None else (*shape, 3)
 
     def observations():
-        unseeded = False
-        for index, (ref, frame) in enumerate(source):
-            if (type(ref) is not ObservationRef or index >= len(expected_ns)
-                    or ref.session_id != session_id or ref.frame_index != index
-                    or ref.timestamp_ns != expected_ns[index]
-                    or (frame is not None and (type(frame) is not np.ndarray or frame.shape != frame_shape))):
-                raise ValueError('Visual frame does not match source profile')
-            if detector is None:
-                track = tracker.update(ref, frame)
-            else:
-                if frame is not None and frame.dtype != np.uint8:
-                    raise ValueError('Invalid BGR visual frame')
-                if unseeded:
-                    # No seed is silently created at a later timestamp.
-                    yield VisualSample(index, ref.timestamp_ns, None, None)
-                    continue
-                box = None if frame is None else _bottle_box(detector.detect(frame), shape)
-                gray = None if box is None else cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-                track = tracker.update(ref, gray, support_box=box)
-                if index == 0 and track.center is None:
-                    unseeded = True
-            interval = (projection.interval(track.center, track.corners)
-                        if track.center is not None and track.corners is not None else None)
-            yield VisualSample(index, ref.timestamp_ns, track.segment if interval is not None else None, interval)
+        for index, ref, frame in _checked_frames(
+            source, session_id, expected_ns, frame_shape, bgr=detector is not None,
+        ):
+            yield arm.observe(index, ref, frame)
 
     try:
         report = visual_crossing_trial(
@@ -103,15 +138,105 @@ def run_visual_crossing_lab(
             max_gap_ns=profile.max_gap_ns, max_span_ns=max_span_ns,
             expected_samples=len(expected_ns), source_closed=True,
         )
-        # Exhaustion alone does not establish a successful decoder close.
-        closed = source_closed()
-        if type(closed) is not bool:
-            raise ValueError('Invalid source closure status')
-        if not closed:
-            return replace(report, outcome='abstain', reason='incomplete_clip', bracket=None)
-        return report
+        return _closed_report(report, source_closed())
     finally:
         tracker.close()
         close = getattr(source, 'close', None)
         if close is not None:
             close()
+
+
+class _Timing:
+    def __init__(self):
+        self.wall = []
+        self.cpu = []
+
+    def measure(self, action):
+        wall, cpu = perf_counter_ns(), process_time_ns()
+        try:
+            return action()
+        finally:
+            self.wall.append(perf_counter_ns()-wall)
+            self.cpu.append(process_time_ns()-cpu)
+
+    def report(self):
+        ordered = sorted(self.wall)
+        return dict(calls=len(ordered), wall_ns=sum(ordered), cpu_ns=sum(self.cpu),
+                    p95_wall_ns=ordered[ceil(.95*len(ordered))-1] if len(ordered) >= 20 else None)
+
+
+class _MeasuredDetector:
+    def __init__(self, detector):
+        self.detector = detector
+        self.timing = _Timing()
+
+    def detect(self, frame):
+        return self.timing.measure(lambda: self.detector.detect(frame))
+
+
+def compare_visual_crossing_lab(
+    session_id: str, frames: Iterable[tuple[ObservationRef, np.ndarray | None]], *,
+    expected_ns: tuple[int, ...], source_closed: Callable[[], bool],
+    seed_box: tuple[int, int, int, int], projection: VisualRoiProjection,
+    boundary_mm: float, uncertainty_mm: float, max_span_ns: int,
+    detector: ObjectDetector, profile: TrackingProfile = TrackingProfile(),
+) -> dict:
+    """Compare two independent visual states on one authorized BGR stream.
+
+    Only bounded temporal metadata (up to 4096 rows per arm) is retained.
+    The same grayscale conversion is shared, but neither arm supplies its
+    track to the other. Timings are descriptive, not isolated benchmarks.
+    References must be compared separately after this function returns.
+    """
+    _validate_profile(expected_ns, source_closed, projection)
+    if not callable(getattr(detector, 'detect', None)):
+        raise ValueError('Expected an explicit local detector')
+    trackers = tuple(BottleTracker(session_id, seed_box, profile=profile) for _ in range(2))
+    measured = _MeasuredDetector(detector)
+    arms = (_VisualArm(trackers[0], projection, None),
+            _VisualArm(trackers[1], projection, measured))
+    source = iter(frames)
+    rows = ([], [])
+    steps = (_Timing(), _Timing())
+    conversion = _Timing()
+    shape = (*projection.grid_size[::-1], 3)
+    trial = dict(boundary_mm=boundary_mm, uncertainty_mm=uncertainty_mm,
+                 max_gap_ns=profile.max_gap_ns, max_span_ns=max_span_ns,
+                 expected_samples=len(expected_ns))
+    wall, cpu = perf_counter_ns(), process_time_ns()
+    try:
+        # Validate the decision profile before decoding or calling the model.
+        visual_crossing_trial((), **trial, source_closed=False)
+        for index, ref, frame in _checked_frames(
+            source, session_id, expected_ns, shape, bgr=True,
+        ):
+            gray = None if frame is None else conversion.measure(
+                lambda: cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))
+            rows[0].append(steps[0].measure(lambda: arms[0].observe(index, ref, gray)))
+            rows[1].append(steps[1].measure(lambda: arms[1].observe(index, ref, frame, gray=gray)))
+        closed = source_closed()
+        if type(closed) is not bool:
+            raise ValueError('Invalid source closure status')
+        reports = tuple(visual_crossing_trial(arm_rows, **trial, source_closed=closed)
+                        for arm_rows in rows)
+    finally:
+        for tracker in trackers:
+            tracker.close()
+        close = getattr(source, 'close', None)
+        if close is not None:
+            close()
+    counts = dict(both_observed=0, baseline_only=0, hybrid_only=0, neither_observed=0)
+    for baseline, hybrid in zip(*rows):
+        a, b = baseline.coordinate_mm is not None, hybrid.coordinate_mm is not None
+        key = 'both_observed' if a and b else 'baseline_only' if a else 'hybrid_only' if b else 'neither_observed'
+        counts[key] += 1
+    return dict(
+        kind='paired_visual_diagnostic', physical_event_emitted=False,
+        expected_samples=len(expected_ns), source_closed=closed,
+        baseline=asdict(reports[0]), hybrid=asdict(reports[1]),
+        observation_pairs=counts, outcome_agrees=reports[0].outcome == reports[1].outcome,
+        timing=dict(wall_ns=perf_counter_ns()-wall, cpu_ns=process_time_ns()-cpu,
+                    conversion=conversion.report(), baseline_steps=steps[0].report(),
+                    hybrid_steps=steps[1].report(), detector=measured.timing.report(),
+                    process_peak_rss_bytes=peak_rss_bytes()),
+    )

@@ -1,5 +1,9 @@
 # Historial
 
+## 20/12/2026 — Comparación pareada del flujo visual
+
+- Dos estados de seguimiento independientes sobre una pasada BGR, informes temporales, cobertura y costes por brazo; mismas validaciones y consumidor, sin retener imágenes históricas. [Uso y límites](docs/OFFLINE_VISUAL_CROSSING_STREAM.md). Sin nuevos datos ni criterios.
+
 ## 20/12/2026 — Composición visual con detector local
 
 - Modo BGR optativo del flujo de cruce visual, con detección Bottle única, veto geométrico del ancla, ruptura de continuidad y recuperación sin resembrado tardío. [Uso y límites](docs/OFFLINE_VISUAL_CROSSING_STREAM.md). Sin cambios de runtime ni criterios.

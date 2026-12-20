@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 import cv2
 import numpy as np
 import pytest
@@ -5,7 +7,7 @@ import pytest
 from sanvic.detection import Detection
 from sanvic.temporal import ObservationRef
 from test_offline_visual_roi import projection
-from tools.visual_crossing_lab import run_visual_crossing_lab
+from tools.visual_crossing_lab import compare_visual_crossing_lab, run_visual_crossing_lab
 
 
 BOX = (55, 55, 105, 95)
@@ -160,3 +162,86 @@ def test_hybrid_preserves_eof_guard():
     result, calls = hybrid([0, 0], [(bottle(),)]*2, boundary=500., eof=False)
     assert calls == 2 and result.outcome == 'abstain'
     assert result.reason == 'incomplete_clip' and result.bracket is None
+
+
+def paired(shifts, rows, *, boundary=50., eof=True, bad_pts=False):
+    times = tuple(i*40_000_000 for i in range(len(shifts)))
+    detector = FixtureDetector(rows)
+    a = scene()
+    status = []
+
+    def source():
+        try:
+            for i, shift in enumerate(shifts):
+                b = cv2.warpAffine(a, np.float32([[1, 0, shift], [0, 1, 0]]),
+                                   (240, 180), borderValue=80)
+                status.append(i)
+                ns = times[i]+1 if bad_pts and i == 1 else times[i]
+                yield ObservationRef('lab', ns, i), cv2.cvtColor(b, cv2.COLOR_GRAY2BGR)
+            status.append('exhausted')
+        finally:
+            status.append('closed')
+
+    try:
+        result = compare_visual_crossing_lab(
+            'lab', source(), expected_ns=times, source_closed=lambda: eof and 'exhausted' in status,
+            seed_box=BOX, projection=projection(), boundary_mm=boundary, uncertainty_mm=0,
+            max_span_ns=2_000_000_000, detector=detector,
+        )
+    finally:
+        assert status[-1] == 'closed'
+    assert status == [*range(len(shifts)), 'exhausted', 'closed']
+    assert result['timing']['detector']['calls'] == detector.calls
+    return result
+
+
+@pytest.mark.parametrize('bad', [False, True])
+def test_pair_matches_separate_runs_and_consumes_source_once(bad):
+    shifts = tuple(range(0, 96, 4))
+    rows = [(bottle(s),) for s in shifts]
+    if bad:
+        rows[10] = ()
+    result = paired(shifts, rows)
+    assert result['baseline'] == asdict(lab(shifts))
+    expected, calls = hybrid(shifts, rows)
+    assert result['hybrid'] == asdict(expected)
+    assert result['timing']['conversion']['calls'] == len(shifts)
+    assert result['timing']['detector']['calls'] == calls
+    assert sum(result['observation_pairs'].values()) == len(shifts)
+    if bad:
+        assert result['observation_pairs']['baseline_only'] > 0
+    else:
+        assert result['observation_pairs']['both_observed'] == len(shifts)
+    assert result['outcome_agrees'] is not bad
+    assert result['physical_event_emitted'] is False
+    for stage in ('baseline_steps', 'hybrid_steps', 'conversion', 'detector'):
+        assert result['timing'][stage]['p95_wall_ns'] >= 0
+
+
+def test_pair_initial_detector_miss_preserves_baseline_and_stops_inference():
+    result = paired([0]*3, [(), (bottle(),), (bottle(),)], boundary=500.)
+    assert result['baseline']['outcome'] == 'no_crossing'
+    assert result['hybrid']['outcome'] == 'abstain'
+    assert result['observation_pairs']['baseline_only'] == 3
+    assert result['timing']['detector']['calls'] == 1
+    assert result['timing']['detector']['p95_wall_ns'] is None
+
+
+def test_pair_incomplete_eof_invalidates_both_arms():
+    result = paired([0]*3, [(bottle(),)]*3, boundary=500., eof=False)
+    assert result['source_closed'] is False
+    for mode in ('baseline', 'hybrid'):
+        assert result[mode]['outcome'] == 'abstain'
+        assert result[mode]['reason'] == 'incomplete_clip'
+        assert result[mode]['bracket'] is None
+
+
+def test_pair_invalid_pts_closes_source():
+    with pytest.raises(ValueError, match='source profile'):
+        paired([0]*3, [(bottle(),)]*3, bad_pts=True)
+
+
+def test_pair_invalid_detector_closes_source():
+    invalid = Detection(39, 'bottle', .9, (0., 0., 241., 180.))
+    with pytest.raises(ValueError, match='Invalid detector box'):
+        paired([0]*3, [(bottle(),), (invalid,), (bottle(),)])
