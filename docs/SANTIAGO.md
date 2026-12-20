@@ -1,5 +1,50 @@
 # Santiago · alcance y estado
 
+## T02 · Núcleo temporal compartido de punto y región
+
+`finite_segment_support` y `material_support` reutilizan el mismo cálculo
+privado. Dos envolventes por consulta, una por eje, frente a cuatro cuando
+los radios eran no nulos y la observación compatible. No se calculan
+ventanas intermedias de punto que luego se descartan. Los límites exteriores
+y el sentido certificado son idénticos; las entradas incompatibles o
+incompletas siguen sin producir evidencia física.
+
+Cotejo local con los tres blobs de main 63bc0f90 verificados por hash Git:
+24.086 comparaciones de estado, ventanas racionales, sentido y errores
+entre versiones (punto y región; muestras faltantes, huecos, relojes
+>2^53, velocidades nulas, casos incompatibles y extremos). Todas iguales.
+Siete tandas alternas de ocho consultas de 4.096 muestras, medianas CPU
+205,061 → 108,992 ms (−46,85%); solo cálculo offline, sin inferencia,
+RSS, energía ni medición integral. Los tests del repositorio mantienen
+los oráculos anteriores y comprueban dos llamadas a la envolvente.
+No hay nueva observación física ni cierre #387/T02.
+
+
+## T02 · Perspectiva con profundidad externa
+
+Para la proyección pinhole normalizada u=X/Z, referencia u0=X0/Z0 y
+vector relativo (dx,dy,dz), u−u0=(dx−u0 dz)/(Z0+dz).
+Si |dx|≤rx, |dy|≤ry, |dz|≤rz, Z0≥zmin>rz y |u0|≤cu, |v0|≤cv,
+los radios exteriores son (rx+cu rz)/(zmin−rz) y (ry+cv rz)/(zmin−rz).
+`perspective_radii` devuelve racionales exactos; rechaza profundidad no
+positiva del volumen. Las cotas son en ejes de cámara, para todo el
+intervalo, con modelo pinhole sin distorsión. No son micrómetros en la
+frontera; no pasar directamente a `material_support`. La conversión a
+píxeles requiere intrínsecos acotados, y a plano físico requiere hipótesis
+independientes de pose/profundidad. `rotated_radii` y `cylinder_radii`
+no justifican por sí solos estos datos ni la identidad. #387 permanece.
+
+## T02 · Inclinación de un cilindro
+
+En proyección ortogonal sobre el plano, la semiextensión de un cilindro de
+radio r y semialtura h en una dirección unitaria del plano es
+r√(1−s²)+hs, con s el valor absoluto de la componente axial en esa dirección.
+La cota externa al seno de la inclinación respecto a la normal limita s
+para cualquier azimut. [cylinder_radii](../sanvic/offline_material_support.py)
+reutiliza el máximo entero exterior en ambos ejes. Referencia en el centro,
+dimensiones y ángulo válidos en todo el intervalo. No trasladar a una marca
+descentrada ni a píxeles en perspectiva. Sin acreditación nueva sobre DEV.
+
 ## T02 · Giro en el plano
 
 [Cuaderno 04](../notebooks/04_temporal_bounds.ipynb). Para semiejes a,b y |sen θ|≤p/q durante todo el intervalo, el máximo normal de a√(1−s²)+bs se alcanza en s=min(p/q,b/√(a²+b²)) salvo caja nula. Intercambiar ejes para la tangente. [rotated_radii](../sanvic/offline_material_support.py) compara cuadrados y usa raíz entera redondeada hacia arriba antes de dividir con techo. La cota es constante en número de observaciones. No se asume que las dimensiones o el giro estén medidos en DEV. Tampoco cubre por sí sola inclinación fuera del plano, perspectiva, error de registro o identidad. Mantener #387.

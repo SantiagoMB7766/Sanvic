@@ -499,3 +499,141 @@ No se dispone de las matrices para calcular directamente la norma entre
 ambos ORT. Sin tolerancias de aceptación nuevas ni equivalencia general.
 Siguiente cuestión experimental: estabilidad de un candidato integral con
 presupuesto previo, telemetría de memoria dedicada y tiempos sin perfilado.
+
+## Flujo CUDA sin perfilado (19/12)
+
+Desde checkout limpio y entorno experimental de #409, sin instalar paquetes:
+
+    python -m tools.detector_cuda_flow MODELO INFORME --sha SHA
+
+Usar una ruta de informe nueva fuera del checkout. CUDA 0, FP32 sin TF32,
+sin fallback de sesión ni asignación permitida a CPU. Se exige el export
+fijado y se reutilizan las dos asignaciones de entrada y salida con
+[IOBinding](https://onnxruntime.ai/docs/api/python/api_summary.html).
+Se conserva la copia al host del tensor de salida para el decodificador y
+NMS comunes. Cinco posiciones de la escena moving se contrastan con OpenCV
+y con la llamada ordinaria de CUDA antes de medir. Si cambia un umbral,
+el orden de clases o el tensor entre rutas CUDA, conservar el informe parcial.
+El control no fija tolerancia ni valida equivalencia general.
+
+3000 imágenes generadas a 25 Hz en 120 s nominales, un solo consumidor,
+sin descarte. Se fuerza muestreo 25/25 solo en este ensayo. Motor de movimiento,
+anillo JPEG, episodios, sesión de 16 observaciones y evaluación contra las cajas
+del generador. Se enlaza la única detección de clase 11 entre cuadros consecutivos
+con IoU ≥ 0,5. Ausencia o ambigüedad rompe el enlace. Es un diagnóstico de
+continuidad visual, sin identidad física, interfaz, cámara ni veredicto T01.
+
+Los tiempos corresponden al host, incluido el coste de evaluación.
+queue_wait mide retraso frente al calendario nominal, incluido el despertar
+del hilo, sin cola de imágenes en memoria. response suma retraso y servicio.
+late_frames cuenta respuestas superiores a 40 ms. Se conservan bloques de 250
+servicios y percentiles por rango superior. Las muestras opcionales de
+nvidia-smi cada segundo describen toda la GPU, no consumo exclusivo del proceso.
+Los valores ausentes quedan nulos. No inferir energía total ni coste de producto.
+Prueba nativa pendiente. Sin cambio de backend predeterminado.
+
+
+## Resultado nativo CUDA del Aorus (19/12)
+
+Base limpia `5561b07d21a0e86877f284345c2a8c150aa9c06b`, ORT 1.22.0,
+export YOLOX-S fijado, cinco controles previos (cuatro hashes de imagen
+distintos). 3000/3000 cuadros generados, 119.9832431 s de pared,
+25.00349 cuadros/s con pacing, 102 respuestas >40 ms (3.4%); 3000 TP,
+0 FP/FN a IoU 0.5 y score 0.4, 2999 enlaces, un fragmento, un episodio,
+0 descartes y 16 observaciones retenidas. No identidad ni eficacia real.
+No confundir throughput limitado por pacing con capacidad máxima.
+
+| Etapa | Media ms | p95 ms | Máximo ms |
+| --- | ---: | ---: | ---: |
+| render | 3.369 | 6.367 | 12.813 |
+| engine | 0.872 | 1.632 | 19.322 |
+| prepare | 2.986 | 5.093 | 7.772 |
+| upload | 0.922 | 1.686 | 7.784 |
+| forward | 12.616 | 14.885 | 70.357 |
+| download | 0.761 | 1.429 | 4.306 |
+| decode | 1.021 | 2.325 | 4.849 |
+| tracking/eval | 0.115 | 0.257 | 7.982 |
+| service | 23.018 | 30.956 | 79.904 |
+| queue_wait | 1.112 | 0.758 | 80.425 |
+| response | 24.130 | 33.772 | 120.419 |
+
+Los 12 bloques de 250 suman 3000; p95 de servicio más alto 35.966 ms
+(bloque 6). Sin registros temporales individuales no atribuir cola o
+picos a un factor, ni estimar p99 a partir de resúmenes. CPU/pared 0.52794
+núcleos equivalentes. RSS inicial/final 836.594/842.379 MiB, pico
+1099.156 MiB en ambos cortes; payload máximo JPEG 1482537 B.
+120 muestras completas de dispositivo: VRAM 438–795 MiB, media 525.775;
+potencia 15.59–26.63 W, media 17.549; utilización 0–79%, media 29.783%;
+temperatura 47–49 C, media 47.533. No consumo del proceso, energía total,
+estabilidad prolongada ni perfil de producto. Las cinco comparaciones
+CUDA ordinaria/IOBinding coinciden bit a bit; OpenCV/CUDA 0 flips,
+0/5 detecciones exactas, diferencia máxima de tensor 0.000262023,
+score 1.193e-7, coordenadas 0.000110430 px. No tolerancia universal.
+Original íntegro conservado privadamente en Continuidad-Santiago,
+checksum remoto cotejado; no publicar identificadores privados.
+No repetir este ensayo sin una hipótesis material nueva.
+
+El candidato posterior reutiliza un tensor host FP32 para entrada 640x640,
+con copia directa BGR a planos RGB y fallback al preparador común para otras
+dimensiones. Preflight exige paridad exacta de entrada y mantiene el control
+CUDA previo. No se toca el decodificador, NMS, seguimiento, sincronización
+GPU o producción. La mejora de latencia/recursos en Aorus no está medida.
+
+## Campaña CUDA prolongada optativa (19/12)
+
+`--seconds` admite enteros de 1 a 1800; por defecto 120. Para una
+ventana de 1800 s autorizada, se mantienen detector, motor, anillo,
+sesión, evaluación y reloj global durante 45.000 cuadros. Las fuentes
+se regeneran por tramos de hasta 120 s, múltiplos de la fase de 50 cuadros,
+con comprobación del reloj y recuento por tramo; no son tomas independientes.
+No se cambia el límite de los generadores compartidos ni la ejecución por defecto.
+
+Los 11 vectores de tiempo usan enteros sin signo de 64 bits (3.960.000 B
+de payload a 45.000 cuadros), sin retener imágenes ni objetos de detección
+adicionales. La ordenación para percentiles usa memoria temporal aparte.
+Por cada 250 cuadros se conserva huella SHA-256 de la secuencia exacta de
+detecciones, tiempo transcurrido, muestra de memoria residente, y resúmenes
+separados de servicio y respuesta. Un bloque parcial no participa en el
+contraste de determinismo; menos de dos bloques completos devuelve null.
+Divergencia exacta conserva el informe y produce salida no exitosa.
+
+El hash forma parte de tracking_eval/servicio y la lectura de memoria se
+hace tras el cierre temporal del bloque; su coste entra en pared y puede
+afectar al siguiente retraso. Comparar únicamente mediciones con la misma
+instrumentación, no atribuir la diferencia respecto al informe previo al
+buffer host. RSS actual Linux se obtiene por la sonda existente; macOS
+puede disponer solo de pico. GPU sigue siendo telemetría de dispositivo,
+no atribución por proceso. No se garantiza timeout de llamada nativa ni
+se define presupuesto de aceptación O03. Antes de ejecutar más de 120 s,
+fijar ventana, alimentación, carga y presupuesto y conservar el informe.
+Sin campaña nativa nueva, sin acreditación física ni cierre O03.
+
+## Resultado CUDA prolongado Aorus (19/12)
+
+PRE-S-O03-CUDA30-19, revisión limpia `49e1c3463213c1b66d6e4e8e0ccae8d36d7b6ef0`, ORT 1.22.0, YOLOX-S fijado. Original de 283.908 B en custodia privada Continuidad-Santiago, SHA-256 y tamaño verificados por lectura de metadatos de Drive. No divulgar identificadores privados. Cinco filas de paridad: 5/5 entradas y tensores CUDA exactos, 4 imágenes distintas, 0 cambios de umbral, orden de clases idéntico, 0/5 detecciones OpenCV/CUDA exactas; deltas máximos tensor 0,000262023, score 1,193e-7, caja 0,000110430 px. Siete DLL esperadas presentes. No equivalencia general.
+
+45000/45000 cuadros, 1799,9777825 s de pared, 25,000309 fps con pacing, 45000 TP/0 FP/FN de la escena correlacionada, 44999 enlaces, un fragmento y episodio, 0 descartes/gaps, 16 retenidas/44984 expulsadas. 180/180 bloques completos y un único hash de salida. 1505 respuestas >40 ms (3,3444%); objetivo diagnóstico global p95 cumplido, no garantía de plazo por cuadro.
+
+| Etapa | Media ms | p95 ms | Máximo ms |
+| --- | ---: | ---: | ---: |
+| render | 3,740 | 6,628 | 9,900 |
+| engine | 0,913 | 1,432 | 7,819 |
+| prepare | 0,901 | 1,415 | 4,825 |
+| upload | 0,914 | 1,256 | 8,848 |
+| forward | 13,227 | 15,129 | 77,665 |
+| download | 0,754 | 1,177 | 5,664 |
+| decode | 0,921 | 1,306 | 16,033 |
+| tracking/eval | 0,130 | 0,195 | 2,665 |
+| service | 21,654 | 26,747 | 88,460 |
+| queue_wait | 1,046 | 0,785 | 94,138 |
+| response | 22,700 | 27,990 | 134,130 |
+
+Reconciliación: 180 bloques x250, medias ponderadas y máximos globales coinciden para servicio/respuesta. Mediana de p95 por bloque, primeros/últimos seis: respuesta 28,71035/27,3042 ms, servicio 26,86905/26,7348 ms. Cinco bloques p95 respuesta >40 ms (1, 78, 85, 104, 151), máximo de p95 76,8748 ms. No se conoce p99 ni recuento exacto de tardíos por bloque. CPU/pared 0,498843 núcleos equivalentes, anillo JPEG máximo 1482537 B, payload de tiempos 3960000 B.
+
+Working set Windows: mediana primeros/últimos seis bloques 848,932/223,051 MiB; rango 218,242–850,078 MiB; pico de vida del proceso constante 1102,891 MiB. Caídas abruptas en bloques 31, 61 y 91, no prueba de liberación de asignaciones o ausencia de fugas: sin memoria comprometida ni datos de paginación. GPU: 1784 muestras completas (intervalo nominal 1 s, sin timestamps individuales), VRAM dispositivo 435–561 MiB, media 464,107; potencia 11,88–26,73 W, media 16,911; utilización 0–85%, media 33,486%; temperatura 45–51 C, media 47,021. No energía total ni memoria exclusiva de proceso. Sin confirmación instrumental de carga externa/AC. Comparación directa con prueba de 120 s no permite atribuir mejora causal al buffer por cambio de instrumentación y condiciones.
+
+Auditor de solo lectura (no acredita procedencia ni modifica el informe):
+
+    python -m tools.detector_cuda_audit INFORME_PRIVADO
+
+Comprueba contabilidad, continuidad de rangos, reloj, hashes declarados, resumen ponderado/máximo y cotas de tardíos deducibles de p95/máximo. No reconstruye la traza, no estima p99 ni concede aceptación. No repetir el ensayo de 30 min ni el original. O03 gana evidencia de estabilidad sintética Windows CUDA, pero siguen pendientes producto/candidato final, portabilidad objetivo y validación física. T02/R02 no se cierran. TEST/V4/M2 intactos.

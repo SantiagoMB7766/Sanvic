@@ -130,6 +130,23 @@ def finite_segment_support(
     outside the open segment. None does not exclude crossing. No object
     identity, unique event, speed measurement or physical admission implied.
     """
+    return _segment_support(
+        normal, tangent, segment_um=segment_um, normal_speed_um_s=normal_speed_um_s,
+        tangent_speed_um_s=tangent_speed_um_s, max_gap_ns=max_gap_ns, radii_um=(0, 0),
+    )
+
+
+def _segment_support(
+    normal: tuple[MotionSample, ...],
+    tangent: tuple[MotionSample, ...],
+    *,
+    segment_um: tuple[int, int],
+    normal_speed_um_s: int,
+    tangent_speed_um_s: int,
+    max_gap_ns: int,
+    radii_um: tuple[int, int],
+) -> SegmentSupport:
+    """Shared point/region computation; radii validated by the caller."""
     if (
         type(segment_um) is not tuple
         or len(segment_um) != 2
@@ -137,10 +154,10 @@ def finite_segment_support(
         or segment_um[0] >= segment_um[1]
     ):
         raise ValueError("Invalid finite segment")
-    zeros = possible_zero_times(
+    nx = global_motion_envelope(
         normal, speed_um_s=normal_speed_um_s, max_gap_ns=max_gap_ns
     )
-    env = global_motion_envelope(
+    ty = global_motion_envelope(
         tangent, speed_um_s=tangent_speed_um_s, max_gap_ns=max_gap_ns
     )
     if len(normal) != len(tangent) or any(
@@ -148,27 +165,32 @@ def finite_segment_support(
         for x, y in zip(normal, tangent, strict=True)
     ):
         raise ValueError("Unaligned axes")
-    if "unobserved" in (zeros.status, env.status):
+    if "unobserved" in (nx.status, ty.status):
         return SegmentSupport("unobserved")
-    if "inconsistent" in (zeros.status, env.status):
+    if "inconsistent" in (nx.status, ty.status):
         return SegmentSupport("inconsistent")
-    if not zeros.windows_ns:
+    rx, ry = radii_um
+    near = _target_times(normal, normal_speed_um_s, nx, -rx, rx)
+    if not near:
         return SegmentSupport("bounded")
 
     def hits(lo: int | None, hi: int | None) -> _Windows:
         return _intersect(
-            zeros.windows_ns, _target_times(tangent, tangent_speed_um_s, env, lo, hi)
+            near, _target_times(tangent, tangent_speed_um_s, ty, lo, hi)
         )
 
     left, right = segment_um
-    windows = hits(left, right)
+    windows = hits(left - ry, right + ry)
     start, end = normal[0].bounds_um, normal[-1].bounds_um
     assert start is not None and end is not None
     direction: Literal[-1, 1] | None = None
-    if start[1] < 0 < end[0]:
+    if start[1] < -rx and end[0] > rx:
         direction = 1
-    elif end[1] < 0 < start[0]:
+    elif end[1] < -rx and start[0] > rx:
         direction = -1
-    if direction is not None and (not windows or hits(None, left) or hits(right, None)):
+    if direction is not None and (
+        not windows or left + ry >= right - ry
+        or hits(None, left + ry) or hits(right - ry, None)
+    ):
         direction = None
     return SegmentSupport("bounded", windows, direction)

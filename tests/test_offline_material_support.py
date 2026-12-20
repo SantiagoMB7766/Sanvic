@@ -77,3 +77,86 @@ class RotatedRadiiTests(TestCase):
                 radii((1, 2), sin_cap=bad)
         with self.assertRaises(ValueError):
             radii((10**12, 10**12), sin_cap=(1, 1))
+
+
+class CylinderTests(TestCase):
+    def test_vertical_tilt_and_unrestricted(self):
+        from sanvic.offline_material_support import cylinder_radii
+        for cap, radius in [((0, 1), 30), ((3, 5), 48), ((4, 5), 50), ((1, 1), 50)]:
+            self.assertEqual(cylinder_radii(30, 40, tilt_sine=cap), (radius, radius))
+        with self.assertRaises(ValueError):
+            cylinder_radii(30, 40, tilt_sine=(2, 1))
+
+
+class PerspectiveTests(TestCase):
+    def test_exact_corners_and_reference_extremes(self):
+        from sanvic.offline_material_support import perspective_radii
+
+        for x, y, z, depth in product((0, 1, 7), (0, 2, 9), (0, 3), (4, 17)):
+            rx, ry = perspective_radii((x, y, z), min_reference_depth_um=depth,
+                                       reference_normalized_caps=((2, 3), (5, 7)))
+            for sx, sy, sz, cx, cy in product((-1, 1), repeat=5):
+                u, v = Fraction(cx*2, 3), Fraction(cy*5, 7)
+                actual_u = (u*depth+sx*x)/(depth+sz*z)
+                actual_v = (v*depth+sy*y)/(depth+sz*z)
+                self.assertLessEqual(abs(actual_u-u), rx)
+                self.assertLessEqual(abs(actual_v-v), ry)
+            self.assertEqual(rx, (x+Fraction(2, 3)*z)/(depth-z))
+            self.assertEqual(ry, (y+Fraction(5, 7)*z)/(depth-z))
+
+    def test_zero_and_invalid_depth(self):
+        from sanvic.offline_material_support import perspective_radii
+
+        self.assertEqual(perspective_radii((0, 0, 0), min_reference_depth_um=1,
+                                          reference_normalized_caps=((0, 1), (0, 1))), (0, 0))
+        for depth in (0, 1, True):
+            with self.assertRaises(ValueError):
+                perspective_radii((1, 1, 1), min_reference_depth_um=depth,
+                                  reference_normalized_caps=((1, 1), (1, 1)))
+        for cap in ((1, 0), (-1, 2), (True, 1)):
+            with self.assertRaises(ValueError):
+                perspective_radii((1, 1, 1), min_reference_depth_um=2,
+                                  reference_normalized_caps=(cap, (1, 1)))
+
+
+class SharedSupportTests(TestCase):
+    def test_one_envelope_per_axis(self):
+        from unittest.mock import patch
+
+        from sanvic import offline_temporal_bounds as temporal
+
+        original = temporal.global_motion_envelope
+        for radius in ((0, 0), (1, 0), (1, 1), (10**12, 10**12)):
+            with patch.object(temporal, "global_motion_envelope", wraps=original) as spy:
+                out = solve((-3, 3), (0, 0), radius, vx=6)
+                self.assertEqual(out.status, "bounded")
+                self.assertEqual(spy.call_count, 2)
+
+    def test_region_without_reference_crossing_and_wide_region(self):
+        out = solve((1, 1), (0, 0), (1, 0), vx=0)
+        self.assertEqual(out.windows_ns, ((0, S),))
+        self.assertIsNone(out.forced_direction)
+        wide = solve((-3, 3), (0, 0), (1, 3), vx=6)
+        self.assertEqual(wide.windows_ns, ((Fraction(S, 3), Fraction(2*S, 3)),))
+        self.assertIsNone(wide.forced_direction)
+
+    def test_status_precedence_and_alignment(self):
+        self.assertEqual(solve((None, 2), (0, 10), (1, 1)).status, "unobserved")
+        self.assertEqual(solve((-3, 3), (0, 0), (1, 1)).status, "inconsistent")
+        with self.assertRaisesRegex(ValueError, "Unaligned"):
+            solve((-2, 2), (0, 0, 0), (1, 1))
+
+    def test_large_clock_point_region_parity(self):
+        from sanvic.offline_temporal_bounds import finite_segment_support
+
+        clock = 2**63 - 3*S
+        normal = tuple(MotionSample(i, clock+i*S, (v, v)) for i, v in enumerate((-3, 0, 3)))
+        tangent = tuple(MotionSample(i, row.timestamp_ns, (0, 0)) for i, row in enumerate(normal))
+        args = dict(segment_um=(-3, 3), normal_speed_um_s=3,
+                    tangent_speed_um_s=0, max_gap_ns=S)
+        self.assertEqual(material_support(normal, tangent, radii_um=(0, 0), **args),
+                         finite_segment_support(normal, tangent, **args))
+        region = material_support(normal, tangent, radii_um=(1, 1), **args)
+        self.assertEqual(region.windows_ns, ((clock+Fraction(2*S, 3),
+                                              clock+Fraction(4*S, 3)),))
+        self.assertEqual(region.forced_direction, 1)

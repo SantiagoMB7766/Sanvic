@@ -1,5 +1,16 @@
 # Continuar Sanvic
 
+**19/12 · CUDA 30 min Aorus cotejado.** [Resultado](DETECTOR_SOAK.md#resultado-cuda-prolongado-aorus-1912), 45000/45000, 180/180 hashes, p95 27,9896 ms, 1505 tardíos, cero pérdidas, 44999 enlaces. Original privado verificado, auditor offline preparado. #417 integrada 49e1c346, 8/8 y 4/4 postmerge, 4457/41 omitidas. No repetir. O03 aún requiere validación integral/portabilidad/física; #416/#412 R3, #387 y C04 pendientes. 8/25, TEST/V4/M2 intactos.
+
+**19/12 · O03, campaña CUDA prolongada optativa.** [Preparación](DETECTOR_SOAK.md#campaña-cuda-prolongada-optativa-1912): hasta 1800 s, mismo estado y reloj, métricas compactas, huellas por bloque y RSS. No ejecutar automáticamente ni repetir el original de 120 s; fijar condiciones y presupuesto, medir solo cuando aporte evidencia nueva. #416 y #412 R3 pendientes, #387 físico separado, 8/25, TEST/V4/M2 intactos.
+
+**19/12 · #414 integrada en 63bc0f90.** 8/8 CI y Linux 4449/41 omitidas. Original CUDA privado con SHA verificado y 120 muestras recalculadas. [Núcleo compartido T02](SANTIAGO.md#t02--núcleo-temporal-compartido-de-punto-y-región): dos envolventes por consulta, cotejo local exacto y coste aislado, sin nueva acreditación física. Mantener 8/25, #387, #412 pendiente R3, TEST/V4/M2 intactos. No repetir Aorus ni A101/A171.
+
+
+**19/12 · CUDA nativo cotejado.** [Resultado Aorus](DETECTOR_SOAK.md#resultado-nativo-cuda-del-aorus-1912): 3000/3000 a 25 Hz, p95 respuesta 33,772 ms, 102 tardíos, sin pérdidas en escena generada. Original privado verificado. Candidato de buffer host y cota de perspectiva condicional; sin mejora nativa posterior, sin cierre O03/T02. #412 R3 pendiente, 8/25, TEST/V4/M2 intactos.
+
+**19/12 · [Flujo CUDA sin perfilado](DETECTOR_SOAK.md#flujo-cuda-sin-perfilado-1912)** preparado para el Aorus. Esperar informe nativo antes de atribuir rendimiento. T02 añade soporte ortogonal condicional para inclinación de cilindro. #412 requiere cotejo R3 propio. 8/25, TEST/V4/M2 intactos.
+
 **19/12 · ORT medido.** [Aorus](DETECTOR_SOAK.md#resultados-ort-del-aorus-1912) CPU y CUDA ya cotejados. No repetir smoke ni ABBA/PDH. T02 incluye rotación plana condicional en cuaderno 04. [Cotejo focal #410](https://github.com/SantiagoMB7766/Sanvic/pull/410#pullrequestreview-6425162048) favorable sobre #325, sin merge. [C04](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7871441795) 0/11 autorizaciones individuales acreditadas del revisor distinto de B. 8/25, TEST/V4/M2 intactos.
 
 **19/12 · T02 y O03.** [Región material](SANTIAGO.md#t02--región-alrededor-de-una-referencia-1912) condicional y [prueba Aorus por etapas](DETECTOR_SOAK.md#medición-por-etapas-en-aorus-1912) ya ejecutada en db4d0c0b. No repetir ABBA/PDH. Mantener 8/25, #387, TEST/V4/M2.
