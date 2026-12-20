@@ -3,7 +3,7 @@
 import argparse
 from array import array
 from contextlib import contextmanager
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from hashlib import sha256
 import json
 from math import ceil, isfinite
@@ -176,7 +176,60 @@ def block_agreement(blocks):
     return None if len(full) < 2 else len(set(full)) == 1
 
 
-def replay(detector, seconds, *, paced=True, memory_probe=None):
+@dataclass(slots=True)
+class _WaitLedger:
+    """One serial stream. Partition lateness, without assigning a hardware cause."""
+
+    previous_end: int | None = None
+    carried_ns: int = 0
+    additional_ns: int = 0
+    service_late: int = 0
+    carried_late: int = 0
+    additional_late: int = 0
+    over_two_periods: int = 0
+    over_three_periods: int = 0
+    streak: int = 0
+    longest_streak: int = 0
+    early_starts: int = 0
+
+    def observe(self, due, begin, end):
+        if end < begin or (self.previous_end is not None and begin < self.previous_end):
+            raise ValueError("Nonmonotone serial clock")
+        carried = 0 if self.previous_end is None else max(0, self.previous_end-due)
+        wait = max(0, begin-due)
+        service = end-begin
+        response = wait+service
+        self.previous_end = end
+        self.carried_ns += carried
+        self.additional_ns += wait-carried
+        self.early_starts += begin < due
+        self.over_two_periods += response > 2*PERIOD
+        self.over_three_periods += response > 3*PERIOD
+        if response <= PERIOD:
+            self.streak = 0
+            return
+        self.streak += 1
+        self.longest_streak = max(self.longest_streak, self.streak)
+        if service > PERIOD:
+            self.service_late += 1
+        elif service+carried > PERIOD:
+            self.carried_late += 1
+        else:
+            self.additional_late += 1
+
+    def report(self, times, late):
+        if (self.carried_ns+self.additional_ns != sum(times["queue_wait"])
+                or self.service_late+self.carried_late+self.additional_late != late):
+            raise ValueError("Inconsistent wait accounting")
+        result = asdict(self)
+        del result["previous_end"], result["streak"]
+        ordered = sorted(times["response"])
+        result["response_p99_ns"] = ordered[(99*len(ordered)-1)//100]
+        result["response_p999_ns"] = ordered[(999*len(ordered)-1)//1000]
+        return result
+
+
+def replay(detector, seconds, *, paced=True, memory_probe=None, diagnose_wait=False):
     from sanvic.detection import DetectionSession
     from sanvic.engine import Engine, Settings
     from sanvic.episodes import EpisodeSegmenter, EpisodeSettings
@@ -184,6 +237,9 @@ def replay(detector, seconds, *, paced=True, memory_probe=None):
     from sanvic.synthetic import object_scene_reference
 
     validate_seconds(seconds)
+    if type(diagnose_wait) is not bool or (diagnose_wait and paced is not True):
+        raise ValueError("Wait diagnostics require paced replay")
+    ledger = _WaitLedger() if diagnose_wait else None
     engine = Engine(Settings(idle_fps=25, active_fps=25))
     session = DetectionSession(detector, max_frames=16, max_fps=25)
     episodes = EpisodeSegmenter(EpisodeSettings(motion_threshold=engine.cfg.motion_threshold,
@@ -229,6 +285,8 @@ def replay(detector, seconds, *, paced=True, memory_probe=None):
                                  allow_nan=False).encode())
         digest.update(b"\n")
         end = clock()
+        if ledger is not None:
+            ledger.observe(due, begin, end)
         wait = max(0, begin-due) if paced else 0
         values = (rendered-begin, processed-rendered, *detector.last, end-detected,
                   end-begin, wait, wait+end-begin)
@@ -247,7 +305,7 @@ def replay(detector, seconds, *, paced=True, memory_probe=None):
     completed += episodes.finish() is not None
     summary = session.summary()
     summary.pop("observations")
-    return dict(engine=engine.stats(), session=summary, evaluation=evaluation.summary(),
+    result = dict(engine=engine.stats(), session=summary, evaluation=evaluation.summary(),
                 wall_ns=wall_ns, cpu_ns=cpu_ns, paced=paced, motion_episodes=completed,
                 adjacent_links=links, track_fragments=fragments, missing_or_ambiguous=misses,
                 late_frames=sum(x > PERIOD for x in times["response"]),
@@ -258,6 +316,10 @@ def replay(detector, seconds, *, paced=True, memory_probe=None):
                                    for i in range(0, len(times["service"]), BLOCK_FRAMES)],
                 response_blocks_ns=[describe(times["response"][i:i+BLOCK_FRAMES])
                                     for i in range(0, len(times["response"]), BLOCK_FRAMES)])
+
+    if ledger is not None:
+        result["wait_diagnostic"] = ledger.report(times, result["late_frames"])
+    return result
 
 
 def preflight(payload, device, settings):
@@ -303,6 +365,7 @@ def main():
     parser.add_argument("report", type=Path)
     parser.add_argument("--sha", required=True)
     parser.add_argument("--seconds", type=int, default=120)
+    parser.add_argument("--diagnose-wait", action="store_true")
     args = parser.parse_args()
     validate_seconds(args.seconds)
     revision = dict(sha=args.sha, tracked_changes=False, untracked_files=False)
@@ -340,7 +403,7 @@ def main():
         result["memory_before"] = sample_memory()
         with monitor(result):
             result["flow"] = replay(Adapter(device, settings), args.seconds,
-                                    memory_probe=sample_memory)
+                                    memory_probe=sample_memory, diagnose_wait=args.diagnose_wait)
         result["memory_after"] = sample_memory()
     if checkout_revision() != revision:
         raise ValueError("Checkout changed")

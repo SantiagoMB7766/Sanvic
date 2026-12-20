@@ -60,6 +60,7 @@ class FlowTests(TestCase):
                 return () if i == 10 else (Detection(11, "stop", .9, xyxy),)
 
         result = replay(Fake(), 1, paced=False)
+        self.assertNotIn("wait_diagnostic", result)
         self.assertEqual(result["engine"]["sampled_frames"], 25)
         self.assertEqual(result["evaluation"]["frames_evaluated"], 25)
         self.assertEqual(result["session"]["evicted_frames"], 9)
@@ -164,3 +165,68 @@ class LongFlowTests(TestCase):
         self.assertEqual(result["blocks"][0]["memory"], {"status": "available"})
         self.assertEqual(result["blocks"][0]["first_frame"], 0)
         self.assertEqual(len(result["blocks"][0]["output_sha256"]), 64)
+
+
+class WaitTests(TestCase):
+    def test_strict_periods_and_carry_across_boundary(self):
+        from tools.detector_cuda_flow import PERIOD as p, _WaitLedger
+
+        ledger = _WaitLedger()
+        # First response is exactly three periods. Third frame starts
+        # after a pause and cannot attribute its delay to service alone.
+        for stamps in ((0, 0, 3*p), (p, 3*p, 3*p), (2*p, 4*p, 4*p),
+                       (3*p, 4*p, 4*p), (4*p, 4*p, 7*p+1)):
+            ledger.observe(*stamps)
+        row = ledger.report(dict(queue_wait=[0, 2*p, 2*p, p, 0],
+                                 response=[3*p, 2*p, 2*p, p, 3*p+1]), 4)
+        self.assertEqual((row["carried_ns"], row["additional_ns"]), (4*p, p))
+        self.assertEqual((row["service_late"], row["carried_late"], row["additional_late"]),
+                         (2, 1, 1))
+        self.assertEqual((row["over_two_periods"], row["over_three_periods"]), (2, 1))
+        self.assertEqual(row["longest_streak"], 3)
+        self.assertNotIn("previous_end", row)
+
+    def test_early_start_rank_and_invalid_clock(self):
+        from tools.detector_cuda_flow import _WaitLedger
+
+        ledger = _WaitLedger()
+        ledger.observe(20, 10, 15)
+        self.assertEqual(ledger.early_starts, 1)
+        with self.assertRaises(ValueError):
+            ledger.observe(25, 14, 30)
+        with self.assertRaises(ValueError):
+            ledger.observe(25, 26, 25)
+        with self.assertRaises(ValueError):
+            ledger.report(dict(queue_wait=[1]), 0)
+        row = ledger.report(dict(queue_wait=[0], response=range(1000, 0, -1)), 0)
+        self.assertEqual((row["response_p99_ns"], row["response_p999_ns"]), (990, 999))
+        with self.assertRaises(ValueError):
+            replay(None, 1, paced=False, diagnose_wait=True)
+
+    def test_paced_replay_with_fabricated_clock(self):
+        from unittest.mock import patch
+
+        from tools.detector_cuda_flow import PERIOD
+
+        class Fake:
+            last = (0, 0, 0, 0, 0)
+
+            def metadata(self):
+                return {}
+
+            def detect(self, frame):
+                return ()
+
+        # Six clock reads per frame plus start, final block and stop.
+        def ticks():
+            yield 0
+            for i in range(25):
+                due = i*PERIOD
+                yield from (due, due+10, due+11, due+12, due+13, due+20)
+            yield from (25*PERIOD, 25*PERIOD)
+
+        with patch("tools.detector_cuda_flow.clock", side_effect=ticks()):
+            result = replay(Fake(), 1, diagnose_wait=True)
+        self.assertEqual(result["wait_diagnostic"]["additional_ns"], 250)
+        self.assertEqual(result["wait_diagnostic"]["response_p99_ns"], 20)
+        self.assertEqual(result["late_frames"], 0)

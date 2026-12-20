@@ -327,3 +327,4 @@ Guía de #280: [preparación y recuperación](docs/ACTION_RUN.md) con verificaci
 
 - [Bandas métricas](docs/SANTIAGO.md#bandas-métricas-con-altura-incierta) para dos ejes con error de homografía y altura. Sin cambios en el productor ni en los criterios.
 - [Sensibilidad por observación](docs/SANTIAGO.md#tolerancia-por-observación) del certificado de paso material, con umbral conjunto separado y contraste por enumeración.
+- [Marcas DEV](docs/SANTIAGO.md#error-mínimo-en-las-marcas-de-la-escena) con prueba de incompatibilidad y ajuste racional por vista. [Espera del replay](docs/DETECTOR_SOAK.md#descomposición-opcional-de-espera) separada por origen temporal con `--diagnose-wait`.

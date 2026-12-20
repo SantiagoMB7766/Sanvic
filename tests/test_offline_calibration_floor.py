@@ -1,0 +1,69 @@
+from fractions import Fraction
+from unittest import TestCase
+from unittest.mock import patch
+
+from sanvic.offline_calibration_floor import CalibrationWitness, calibration_witness
+
+SQUARE = ((0, 0, 0, 0), (100, 0, 100, 0), (100, 100, 100, 100), (0, 100, 0, 100))
+
+
+def solve(points, error=0):
+    return calibration_witness(points, image_max_mpx=(100, 100), error_um=error)
+
+
+class CalibrationTests(TestCase):
+    def test_exact_perspective_signed_coordinates(self):
+        points = ((0, 0, -30, -12), (100, 0, 35, -6), (0, 100, -30, 108),
+                  (100, 100, 35, 54), (30, 10, 0, 0))
+        expected = (1, 0, -30, 0, Fraction(6, 5), -12, Fraction(1, 100), 0, 1)
+        self.assertEqual(solve(points).matrix, expected)
+        self.assertEqual(solve(points[::-1]).matrix, expected)
+
+    def test_inclusive_limit_and_independent_contradiction(self):
+        # The same centre cannot map within one unit of both 0 and 4.
+        points = SQUARE + ((0, 0, 4, 0),)
+        proof = solve(points, 1).contradiction
+        self.assertEqual(len(proof), 4*len(points))
+        self.assertGreaterEqual(min(proof), 0)
+        # Reconstruct a linear combination of projection inequalities.
+        combined = [0]*9
+        weights = iter(proof)
+        for x, y, X, Y in points:
+            for axis, target in enumerate((X, Y)):
+                lower, upper = next(weights), next(weights)
+                for j, v in enumerate((x, y, 1)):
+                    combined[3*axis+j] += v*(lower-upper)
+                    combined[6+j] += v*((target+1)*upper-(target-1)*lower)
+        self.assertEqual(combined[:8], [0]*8)
+        self.assertLess(combined[8], 0)
+        self.assertTrue(solve(points, 2).matrix)
+
+    def test_non_collinear_targets_exclude_collinear_inputs(self):
+        self.assertTrue(solve(SQUARE + ((50, 0, 50, 3),), 1).contradiction)
+
+    def test_degenerate_candidate_and_pole_are_unknown(self):
+        self.assertEqual(solve(((0, 0, 0, 0),)*4), CalibrationWitness())
+        # Exact on the observed square but pole at x=80 inside the image.
+        local = ((0, 0, 0, 0), (40, 0, 80, 0), (0, 40, 0, 40), (40, 40, 80, 80))
+        self.assertEqual(solve(local), CalibrationWitness())
+
+    def test_reject_bad_inputs_and_corrupt_witnesses(self):
+        for points, error in ((SQUARE[:3], 0), (SQUARE*5, 0), (SQUARE, True), (SQUARE, -1),
+                              (SQUARE+((0, 101, 0, 0),), 1), (SQUARE+((0, 0, 0, 1.2),), 1)):
+            with self.subTest(error=error), self.assertRaises(ValueError):
+                solve(points, error)
+        for false_result in (((), (0,)*16), ((1, 0, 1, 0, 1, 0, 0, 0), ())):
+            with patch("sanvic.offline_calibration_floor._feasibility", return_value=false_result):
+                with self.assertRaises(ArithmeticError):
+                    solve(SQUARE)
+
+    def test_isolate_tangential_contradiction(self):
+        points = SQUARE + ((0, 0, 0, 6),)
+        args = dict(image_max_mpx=(100, 100), error_um=0)
+        x = calibration_witness(points, axis="x", **args)
+        y = calibration_witness(points, axis="y", **args)
+        self.assertEqual(len(x.matrix), 6)
+        self.assertEqual(len(y.contradiction), 10)
+        self.assertTrue(calibration_witness(points, **args).contradiction)
+        with self.assertRaises(ValueError):
+            calibration_witness(points, axis="z", **args)
