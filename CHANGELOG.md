@@ -1,5 +1,9 @@
 # Historial
 
+## 20/12/2026 — QA11 individual
+
+- Visor local opcional y comprobador de cobertura de once copias bajo DEC-M-UNICA20 r1. Sin cambios en la vía ciega, emisión de datos reales ni cierre automático de C04.
+
 ## 20/12/2026 — T02 integrado
 
 - DEC-M-T02-CLOSURE20 r1. El componente temporal suma cuatro puntos en santiago-mvp-v1 (9/25). T03, T04 y la acreditación física siguen pendientes.
