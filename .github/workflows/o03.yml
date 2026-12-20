@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       experiment:
-        description: Generated inputs only; sustained runs on Linux
+        description: Generated inputs only; sustained runs on both hosts
         type: choice
         options: [probe, archive, sustained]
         required: true
@@ -50,8 +50,8 @@ jobs:
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 2 --max-time 120 --max-filesize 35858002 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_yolox/object_detection_yolox_2022nov.onnx' -o "$RUNNER_TEMP/yolo.onnx"
           if [[ "$EXPERIMENT" == probe ]]; then
             python -m tools.o03_probe "$RUNNER_TEMP/yolo.onnx" "$RUNNER_TEMP/o03"
-          elif [[ "$EXPERIMENT" == sustained && "$RUNNER_OS" == Linux ]]; then
-            timeout 2430 python -m tools.o03_archive "$RUNNER_TEMP/yolo.onnx" "$RUNNER_TEMP/o03" --sustained
+          elif [[ "$EXPERIMENT" == sustained ]]; then
+            python -c "import subprocess,sys; subprocess.run([sys.executable,'-m','tools.o03_archive',*sys.argv[1:],'--sustained'],timeout=2430,check=True)" "$RUNNER_TEMP/yolo.onnx" "$RUNNER_TEMP/o03"
           else
             python -m tools.o03_archive "$RUNNER_TEMP/yolo.onnx" "$RUNNER_TEMP/o03"
           fi
