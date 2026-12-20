@@ -137,6 +137,12 @@ alguno para cambiar de modelo o perfil con pérdida.
 
 ## R02, O01/O03 e I03
 
+Para [O03](O03.md#resultados-del-archivo) verificar la identidad del
+motor y la procedencia de los ZIP antes de usar `python -m tools.o03_audit`.
+La comparación de archivo usa una ronda común en M3 y las dos campañas
+x64 completas. La duración en M3 procede del [original DEV](DETECTOR_SOAK.md#archivo-sostenido-en-el-m3).
+Las pruebas de adaptador y los dibujos no validan por sí mismos el piloto.
+
 Para el [cierre R02](R02_WINDOWS.md#cierre-en-mac-cpu) rige la entrega de
 archivo con `Authority` y `run_local_archive`. Las pruebas de Jobs e IPC
 de esta tabla son antecedentes de otros consumidores.

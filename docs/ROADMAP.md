@@ -1,13 +1,13 @@
 # Roadmap de Sanvic
 
-19/12 · [Ventanas de contacto posible](SANTIAGO.md#t02--tiempos-compatibles-con-cero-1912) en laboratorio. Para O03, #399 permite distinguir RSS actual y pico en Linux. Perfiles Linux y [Aorus Windows](DETECTOR_SOAK.md#resultados-del-aorus-1912) con pesos autorizados completados. Falta validación integral.
+19/12 · [Ventanas de contacto posible](SANTIAGO.md#t02--tiempos-compatibles-con-cero-1912) en laboratorio. Para O03, #399 permite distinguir RSS actual y pico en Linux. Los perfiles Linux y [Aorus Windows](DETECTOR_SOAK.md#resultados-del-aorus-1912) con pesos autorizados preceden al [contraste integral del archivo](O03.md#resultados-del-archivo).
 
 T02 · [Cotejo bilateral #387](SANTIAGO.md#contraste-independiente-de-a101-y-a171): una marca no sustituye al objeto; faltan cotas externas e identidad continua. Laboratorio DEV [notebook 02](../notebooks/02_paired_temporal.ipynb) y [cotas virtuales](OFFLINE_VIRTUAL_LAB.md) ya integrados, no validación física. [Arnés de estabilidad](DETECTOR_SOAK.md) #393 integrado, prueba física integral pendiente.
 
-Corte del 20/12/2026. [CONTINUAR.md](CONTINUAR.md) contiene el estado operativo
+Corte del 21/12/2026. [CONTINUAR.md](CONTINUAR.md) contiene el estado operativo
 completo y la siguiente acción por frente. Las reservas actuales están en
 [coordination/ai](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
-El [registro santiago-mvp-v1](SANTIAGO_PROGRESS.json) acredita 13/25 (52 %).
+El [registro santiago-mvp-v1](SANTIAGO_PROGRESS.json) acredita 14/25 (56 %).
 
 ## Orden de cierre actual
 
@@ -18,11 +18,11 @@ El [registro santiago-mvp-v1](SANTIAGO_PROGRESS.json) acredita 13/25 (52 %).
 | Temporal / V4 | #365–#367 integradas; 614 PTS y 43 brackets condicionados, sin cruce físico acreditado. Candidato histórico y traza conservados | T02 integrado con entradas externas. T03 y T04 pendientes. #387 exige abstención sin evidencia física. #412 y #416 integradas, custodia efectiva pendiente. |
 | Calidad de objetos | Evaluadores y comparadores disponibles | M01–M03 con corpus final, negativos, condiciones difíciles e incertidumbre agrupada |
 | Integración | [I01: observaciones reales verificadas](SANTIAGO.md#i01-integrado-el-20122026), revisión y persistencia de replays generados | I02 con productor físico y referencias independientes |
-| Recursos | [O01 en Mac CPU](ARCHIVE_COST.md) y [O02 postproceso exacto](DETECTORES.md) | O03 estabilidad prolongada y portabilidad del motor completo |
+| Recursos | [O01 en Mac CPU](ARCHIVE_COST.md), [O02 postproceso exacto](DETECTORES.md) y [O03 estabilidad y portabilidad de archivo](O03.md) | Conservar el perfil CPU; volver a validar el alcance afectado si cambia |
 | Liberación | [R02 integrado para archivo local](R02_WINDOWS.md#cierre-en-mac-cpu) | R01 con fichas de modelos, datos y evaluaciones finales |
 | Piloto | Sin aceptación operativa acreditada | I03 y condiciones de #56 expresamente autorizadas; producción y comercialización después |
 
-Los 12 criterios pendientes aparecen individualmente en
+Los 11 criterios pendientes aparecen individualmente en
 [CONTINUAR.md](CONTINUAR.md#criterios-completos). Los avances no permiten saltar
 la dependencia siguiente ni abrir TEST. No repetir las tres grabaciones,
 preparación r2, transferencias ni validaciones acreditadas por rutina.

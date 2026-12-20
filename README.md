@@ -55,9 +55,11 @@ en el M3 completó 39 entregas en más de 31 minutos con 7982 inferencias
 y sin omisiones. [Contraste nativo de O03](docs/O03.md): la diferencia
 aparece en la salida de red, antes de decodificar. Una ULP en las dos
 confianzas retenidas, sin cambio de clase ni NMS en el diagnóstico.
-Pendiente el dictamen del archivo completo entre plataformas.
+[O03 integrado](docs/O03.md#resultados-del-archivo): más de 30 minutos
+por destino en M3, Linux y Windows x64, con idénticas decisiones en los
+archivos comunes. Las mediciones son de procesamiento local sin cadencia.
 
-El [cuaderno 04](notebooks/04_temporal_bounds.ipynb) calcula cuándo una coordenada podría tocar cero con una velocidad máxima conocida. Distingue entre alcanzar una recta y atravesar el [tramo finito](docs/SANTIAGO.md#t02--frontera-finita-1912), con abstención ante huecos. T02 sigue pendiente. El [cuaderno 05](notebooks/05_detector_soak.ipynb) compara coste y memoria de las [3600 inferencias por detector en Linux](docs/DETECTOR_SOAK.md#comparación-linux-del-1912). NanoDet no dio detecciones en los dibujos. Se mantiene YOLOX-S por defecto.
+El [cuaderno 04](notebooks/04_temporal_bounds.ipynb) calcula cuándo una coordenada podría tocar cero con una velocidad máxima conocida. Distingue entre alcanzar una recta y atravesar el [tramo finito](docs/SANTIAGO.md#t02--frontera-finita-1912), con abstención ante huecos. Sigue pendiente la validación física. El [cuaderno 05](notebooks/05_detector_soak.ipynb) compara coste y memoria de las [3600 inferencias por detector en Linux](docs/DETECTOR_SOAK.md#comparación-linux-del-1912). NanoDet no dio detecciones en los dibujos. Se mantiene YOLOX-S por defecto.
 
 La [relajación dimensional](docs/OFFLINE_VIRTUAL_LAB.md#incertidumbre-dimensional-y-de-extremos) conserva cotas de toda la base cuando dimensiones y extremos tienen incertidumbre externa. 1200 poses generadas; la abstención aumenta con el margen. Sin activación física ni nuevo criterio.
 
@@ -68,13 +70,16 @@ El [replay virtual DEV](docs/OFFLINE_VIRTUAL_LAB.md#replay-ffv1-mediante-el-impo
 El [laboratorio virtual cinemático](docs/OFFLINE_VIRTUAL_LAB.md) (#389) separa verdad geométrica racional de BGR/PTS en nueve escenas y siete grupos. Reproduce una ambigüedad espacial (101 imágenes idénticas por par) y una temporal (extremos iguales, trayectoria diferente). No es inferencia neuronal ni validación física; TEST cerrado.
 
 El registro [santiago-mvp-v1](docs/SANTIAGO_PROGRESS.json) de main acredita
-**13/25 criterios, 52 %**. [O01](docs/ARCHIVE_COST.md) mide 4,01 FPS de
+**14/25 criterios, 56 %**. [O01](docs/ARCHIVE_COST.md) mide 4,01 FPS de
 archivo con YOLOX-S en el Mac CPU. [O02](docs/DETECTORES.md#o02--postproceso-exacto-de-yolox-s-en-mac)
 reduce la CPU del postproceso un 38,49 % con salidas idénticas. R02 acredita el ciclo del detector y la entrega
 local protegida. I01 acredita la conformidad de las salidas reales
 al [contrato de observaciones](docs/decisions/VISUAL_DELIVERY.md).
 Ese porcentaje mide criterios integrados, no precisión,
 plazo ni preparación comercial. TEST permanece cerrado.
+Siguiente paso para [el corpus](docs/CORPUS_PROTOCOL.md): comprobar
+permisos por copia, origen y exposición antes de reservar grupos y
+justificar condiciones y negativos globales.
 
 El [laboratorio temporal 02](notebooks/02_paired_temporal.ipynb) compara siete variantes de tres métodos sobre seis secuencias generadas. Para comparar resultados DEV, el [cotejo de manifiestos](docs/SANTIAGO.md#procedencia-y-reloj-de-dev) comprueba las fuentes declaradas y los tiempos antes de agrupar sesiones. El [replay de DEV](docs/SANTIAGO.md#reproducción-causal-en-dev) reconstruye las decisiones a partir de las puntuaciones antes de cargar las referencias. El modo opcional con cabeza y pesos locales también recalcula las puntuaciones desde los fotogramas BGR. Las pruebas usan datos generados y un extractor de diagnóstico.
 

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "santiago-mvp-v1",
-  "updated_date": "2026-12-20",
+  "updated_date": "2026-12-21",
   "owner": "SantiagoMB7766",
   "scope": "Contribución de IA/visión al primer MVP: un contexto, un evento observable, una cámara, revisión humana; excluye infraestructura de Miguel e investigación futura abierta. T01 acordado e integrado en #197; validación física, criterios restantes y condiciones de piloto pendientes.",
   "baseline_commit": "dfa1d2d",
@@ -144,8 +144,8 @@
       "id": "O03",
       "criterion": "Estabilidad prolongada y portabilidad del motor IA validadas",
       "weight": 4,
-      "status": "pending",
-      "evidence": "Demo Windows y prueba física inicial #149/#150; perfil rápido sintético. Nuevo laboratorio con pesos reales: Linux 48417106094/job 148708107456 y Windows 48417288633/job 148708761546; 249/249 focales y 12/12 casos por plataforma, paridad de filas frame/end intra-modelo y entre hosts en escena sintética. Retest físico, estabilidad prolongada y validación de plataformas objetivo pendientes; RSS Windows no medido. 18/12: #393 integrada en e58bf363, arnés opt-in con entradas generadas, contabilidad, hashes por bloque y muestras de memoria nativa. 8/8 CI, sin ejecución prolongada ONNX ni plataforma objetivo validada en ese corte. 19/12: #399–#403, perfiles Linux dc977182 y Windows Aorus 2db81334 con ambos ONNX. 18+3600 inferencias por modelo y host, 126/126 hashes de bloque coincidentes y memoria residente medida. Dos periodos lentos en YOLOX-S Windows. Ver docs/DETECTOR_SOAK.md. Falta validar estabilidad prolongada y flujo integral del candidato en plataformas objetivo. No cierre. 19/12: #414 integrada 63bc0f90; CUDA nativo sobre 5561b07d: 3000/3000 cuadros a 25 Hz en 120 s nominales, p95 respuesta 33,772 ms, 102 tardíos, sin pérdidas sintéticas, VRAM de dispositivo y RSS documentados en DETECTOR_SOAK.md. No prueba prolongada ni producto final. Buffer host posterior sin medición nativa. 19/12: #417 integrada 49e1c346, CI 8/8 y 4/4 postmerge. Ensayo nativo de 1800 s: 45000/45000 cuadros, 180/180 hashes iguales, p95 respuesta 27,9896 ms, 1505 tardíos, 0 descartes/gaps, 44999 enlaces. RSS y GPU de dispositivo cotejados, original privado íntegro. Estabilidad sintética Windows CUDA acreditada para este perfil, no portabilidad final ni producto/validación física. Ver DETECTOR_SOAK.md; no cierre."
+      "status": "integrated",
+      "evidence": "DEC-M-O03-PORTABLE r1, #280/7896497310, 7896535318, 7896556646 y 7897046627. Archivo protegido YOLOX-S CPU de #454, #455 y #458. docs/O03.md y docs/decisions/O03_PORTABLE.md. Runs 50693926393 y 50693956988. M3 DEV: 7982 llamadas, 39 entregas; Linux: 3648 llamadas, 57 entregas; Windows: 3072 llamadas, 48 entregas. Más de 1800 s por destino, sin omisiones ni deriva fuera de presupuesto. Agenda común generada con los mismos MOV: mismas decisiones, seguimiento y entregas dentro de límites previos; no identidad FP32 entre arquitecturas. Sin eficacia física, garantía de tiempo real ni piloto. Antecedentes íntegros, incluidas las ralentizaciones Aorus y la campaña CUDA, en el registro anterior de 92c677ce6fb6e063d8c68560c5dc67e95bf01c95."
     },
     {
       "id": "I01",
@@ -184,15 +184,15 @@
     }
   ],
   "last_review": {
-    "date": "2026-12-20",
-    "main_checked": "90a57a51844479bff4458c8ed9547ec03052fc35",
-    "branch": "perf/280-miguel-o02",
-    "integrated_before": 48,
-    "integrated_after": 52,
+    "date": "2026-12-21",
+    "main_checked": "92c677ce6fb6e063d8c68560c5dc67e95bf01c95",
+    "branch": "docs/280-miguel-o03-cierre",
+    "integrated_before": 52,
+    "integrated_after": 56,
     "prepared_points": 0,
-    "pending_points": 48,
+    "pending_points": 44,
     "newly_completed": [
-      "O02"
+      "O03"
     ],
     "completed_criteria": [
       "F01",
@@ -206,18 +206,19 @@
       "T02",
       "O01",
       "O02",
+      "O03",
       "I01",
       "R02"
     ],
-    "reason": "DEC-M-O02-MAC r2. Optimización del adaptador neuronal en el flujo real, con calidad relativa preservada exactamente. Solo O02 cambia de estado.",
-    "checks": "36 pares de CPU y nueve archivos cotejados con registros de #453. Pérdida admisible y observada cero. 206 pruebas focales con ONNX, incluyendo rechazo del perfil de CPU incorrecto.",
+    "reason": "DEC-M-O03-PORTABLE r1. Estabilidad prolongada y portabilidad del custodio de archivo local, con contraste de evidencias independiente. Solo O03 cambia de estado.",
+    "checks": "M3 DEV: 7982 llamadas, 39 entregas; Linux: 3648 llamadas, 57 entregas; Windows: 3072 llamadas, 48 entregas. Reconstrucción de recibos, testigos y cadenas. Sin cambios de admisión, clase, soporte ni cierre en los tres MOV. Diferencias de forward cuantificadas. Ver docs/O03.md.",
     "coordination": {
-      "notes": "RES-M-O01-MAC. Miguel, DEC-M-UNICA20 r1. #280/7894941682, 7894962283 y 7895115426."
+      "notes": "RES-M-O03-PORTABLE. Miguel, DEC-M-UNICA20 r1. #280/7896497310, 7896556646 y 7897046627."
     },
     "remaining_blockers": [
       "T03, T04 e I02 requieren evidencia física y evaluación independiente. Mantener #387.",
       "C03–C05 y M01–M03: reserva, referencias, auditoría y evaluación. TEST cerrado, V4 congelado y M2 inactivo.",
-      "O03, R01 e I03: estabilidad y portabilidad integrales, trazabilidad y piloto autorizado."
+      "R01 e I03: trazabilidad de evaluaciones finales y piloto autorizado."
     ]
   },
   "history": [
@@ -2450,6 +2451,44 @@
         "T03, T04 e I02 requieren evidencia física y evaluación independiente. Mantener #387.",
         "C03–C05 y M01–M03: reserva, referencias, auditoría y evaluación. TEST cerrado, V4 congelado y M2 inactivo.",
         "O03, R01 e I03: estabilidad y portabilidad integrales, trazabilidad y piloto autorizado."
+      ]
+    },
+    {
+      "date": "2026-12-21",
+      "main_checked": "92c677ce6fb6e063d8c68560c5dc67e95bf01c95",
+      "branch": "docs/280-miguel-o03-cierre",
+      "integrated_before": 52,
+      "integrated_after": 56,
+      "prepared_points": 0,
+      "pending_points": 44,
+      "newly_completed": [
+        "O03"
+      ],
+      "completed_criteria": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "C01",
+        "C02",
+        "T01",
+        "T02",
+        "O01",
+        "O02",
+        "O03",
+        "I01",
+        "R02"
+      ],
+      "reason": "DEC-M-O03-PORTABLE r1. Estabilidad prolongada y portabilidad del custodio de archivo local, con contraste de evidencias independiente. Solo O03 cambia de estado.",
+      "checks": "M3 DEV: 7982 llamadas, 39 entregas; Linux: 3648 llamadas, 57 entregas; Windows: 3072 llamadas, 48 entregas. Reconstrucción de recibos, testigos y cadenas. Sin cambios de admisión, clase, soporte ni cierre en los tres MOV. Diferencias de forward cuantificadas. Ver docs/O03.md.",
+      "coordination": {
+        "notes": "RES-M-O03-PORTABLE. Miguel, DEC-M-UNICA20 r1. #280/7896497310, 7896556646 y 7897046627."
+      },
+      "remaining_blockers": [
+        "T03, T04 e I02 requieren evidencia física y evaluación independiente. Mantener #387.",
+        "C03–C05 y M01–M03: reserva, referencias, auditoría y evaluación. TEST cerrado, V4 congelado y M2 inactivo.",
+        "R01 e I03: trazabilidad de evaluaciones finales y piloto autorizado."
       ]
     }
   ]
