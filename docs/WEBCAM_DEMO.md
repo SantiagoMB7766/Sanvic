@@ -221,14 +221,17 @@ if ($LASTEXITCODE -ne 0) { throw "YOLOX-S no verificado" }
 
 El preparador requiere Python 3.12 y red. Comprueba el modelo existente o
 descarga el ONNX fijado si falta. El segundo comando valida tamaño y SHA-256
-y ejecuta una inferencia con una imagen negra, sin abrir la cámara. No mide
+y prueba un fondo negro y una señal STOP generada sin abrir la cámara. No mide
 la calidad de detección. La demo y la comprobación no descargan nada.
 
 1. Elige la vista antes de empezar. La imagen se muestra en espejo. M alterna
    con la vista directa, también disponible con `--no-mirror`. La dirección se
    expresa según la pantalla. L cambia el lado inicial. M y L reinician el intento.
-2. Centra texto contrastado dentro del cuadrado amarillo. Mantén una única
-   botella completa en la imagen. Pulsa espacio y espera el contorno verde.
+2. Haz clic sobre texto contrastado a un lado de la línea. Mantén la etiqueta
+   quieta hasta ver el recuadro verde. Un clic válido toma un parche de 44 × 44
+   en la siguiente imagen y reinicia el contador. Evita los bordes y la línea.
+   También puedes centrar el texto en el cuadrado amarillo y pulsar espacio.
+   Con YOLOX-S, mantén una única botella completa en la imagen.
 3. Pasa el recuadro entero al otro lado de la línea azul y regresa sin pulsar
    nada. El contador visual debería pasar de cero a uno y después a dos.
    Tocar la línea o quedarse a un lado no debe sumar pasos.
@@ -272,8 +275,8 @@ El modo «Solo etiqueta» tampoco reutiliza la imagen del tramo anterior.
 
 Pulsa **V** para cargar de nuevo el modelo de la misma ruta. Si aún se está
 retirando, espera y vuelve a pulsar V. Se reinicia el intento porque la carga
-puede introducir un hueco. Se exigen de nuevo tamaño, SHA-256 e inferencia de
-prueba. Si falla, continúa el modo visual. Al volver a «YOLOX-S listo» pulsa
+puede introducir un hueco. Se exigen de nuevo tamaño, SHA-256 y ambos controles
+de inferencia. Si falla, continúa el modo visual. Al volver a «YOLOX-S listo» pulsa
 espacio para iniciar otro intento. Un error de inferencia también desactiva
 el detector.
 
@@ -288,3 +291,19 @@ $env:SANVIC_TEST_MODEL = (Resolve-Path .\models\public\yolox_s.onnx -ErrorAction
 Esto cubre una retirada solicitada dentro de la demo. No revoca permisos de
 otros procesos ni certifica liberación de memoria nativa o actualización del
 servicio de producción. R02 permanece pendiente.
+
+
+### Probar en macOS sin modelo
+
+En un checkout actualizado, con Python 3.12 y permiso de cámara para la
+terminal, ejecuta desde la raíz en un entorno separado.
+
+```bash
+python3.12 -m venv "$HOME/.venvs/sanvic-webcam"
+"$HOME/.venvs/sanvic-webcam/bin/python" -m pip install --only-binary=:all: 'numpy>=1.26,<3' 'opencv-python>=4.8,<5'
+"$HOME/.venvs/sanvic-webcam/bin/python" -m tools.visual_live
+```
+
+Solo la instalación requiere red. Usa una etiqueta propia sin información
+personal. No se necesita un modelo para seleccionar, seguir o recuperar la
+marca. El [ensayo R02](R02_WINDOWS.md#ensayo-local-con-yolox-s) es opcional.

@@ -12,6 +12,7 @@ import numpy as np
 from sanvic.detection import YoloXDetector
 from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile, _inside
 from sanvic.offline_visual_crossing_trial import VisualSample, visual_crossing_trial
+from sanvic.synthetic import stop_sign_frame
 from sanvic.temporal import ObservationRef
 from tools.visual_crossing_lab import _bottle_box
 
@@ -20,6 +21,16 @@ GAP = TrackingProfile().max_gap_ns
 LIMIT = 600
 SEARCH_NS = 5_000_000_000
 CONFIRM_FRAMES = 3
+
+
+def checked_detector(path):
+    """Verify both known controls before admitting a detector."""
+    detector = YoloXDetector(path)
+    if detector.detect(np.zeros((360, 640, 3), np.uint8)) != ():
+        raise ValueError('Deteccion inesperada sobre fondo negro')
+    if not any(item.class_id == 11 for item in detector.detect(stop_sign_frame())):
+        raise ValueError('No se detecto la senal STOP de control')
+    return detector
 
 
 def check_bottle(detector, first, last, retired):
@@ -64,8 +75,7 @@ class BottleChecks:
             return False
         self.pending = None
         try:
-            candidate = YoloXDetector(self.model_path)
-            candidate.detect(np.zeros((480, 640, 3), np.uint8))
+            candidate = checked_detector(self.model_path)
         except (OSError, ValueError, cv2.error):
             self.label = 'Modelo rechazado: solo etiqueta'
             return False
@@ -195,7 +205,14 @@ def preview(camera, detector=None, *, mirror=True):
     checks = detector if isinstance(detector, BottleChecks) else (
         BottleChecks(detector) if detector is not None else None)
     del detector
-    status = 'Centra una etiqueta con texto en el recuadro'
+    status = 'Clic en una etiqueta o ESPACIO para usar el recuadro'
+    click = None
+
+    def select(event, x, y, flags, userdata):
+        nonlocal click
+        if event == cv2.EVENT_LBUTTONDOWN:
+            click = x, y
+
     count = 0
     right = False
     arm = False
@@ -204,6 +221,7 @@ def preview(camera, detector=None, *, mirror=True):
         if not camera.isOpened():
             raise RuntimeError('No se pudo abrir la webcam')
         cv2.namedWindow(WINDOW)
+        cv2.setMouseCallback(WINDOW, select)
         while monotonic_ns() < end:
             ok, frame = camera.read()
             now = monotonic_ns()
@@ -223,6 +241,20 @@ def preview(camera, detector=None, *, mirror=True):
                 frame = cv2.flip(frame, 1)
             x, y = (3 if right else 1)*w//4, h//2
             seed = x-22, y-22, x+22, y+22
+            if click is not None:
+                cx, cy = click
+                click = None
+                if (25 <= cx < w-24 and 25 <= cy < h-24 and abs(cx-w//2) > 24):
+                    seed = cx-22, cy-22, cx+22, cy+22
+                    if attempt:
+                        attempt.tracker.close()
+                    if checks:
+                        checks.reset()
+                    count = 0
+                    first = None
+                    arm = True
+                elif attempt is None:
+                    status = 'Elige una zona lejos del borde y de la linea'
             points = None
             if arm:
                 arm = False
@@ -277,6 +309,8 @@ def preview(camera, detector=None, *, mirror=True):
             key = cv2.waitKey(1) & 255
             if key in (27, ord('q')) or cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1:
                 break
+            if key != 255:
+                click = None
             if checks and key == ord('d'):
                 checks.retire()
                 first = None
@@ -325,9 +359,8 @@ def main():
         parser.error('--check-model requiere --model')
     cv2.setNumThreads(1)
     try:
-        detector = YoloXDetector(args.model) if args.model else None
+        detector = checked_detector(args.model) if args.model else None
         if args.check_model:
-            detector.detect(np.zeros((480, 640, 3), np.uint8))
             print('YOLOX-S verificado. Inferencia de prueba correcta.')
             return
     except (OSError, ValueError, cv2.error) as error:

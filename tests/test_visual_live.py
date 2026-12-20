@@ -9,6 +9,11 @@ from sanvic.detection import COCO_LABELS, Detection
 from tools.visual_live import GAP, BottleChecks, Pass, main, preview
 
 
+@pytest.fixture(autouse=True)
+def mock_mouse(monkeypatch):
+    monkeypatch.setattr(cv2, 'setMouseCallback', Mock())
+
+
 def frame(x):
     image = np.zeros((160, 240, 3), np.uint8)
     image[58:102, x-22:x+22] = np.random.default_rng(42).integers(
@@ -154,13 +159,14 @@ def test_mirror_default_and_switch(monkeypatch):
 
 def test_model_probe_does_not_open_camera(monkeypatch):
     factory = Mock()
+    factory.return_value.detect.side_effect = [(), (Mock(class_id=11),)]
     monkeypatch.setattr('tools.visual_live.YoloXDetector', factory)
     monkeypatch.setattr('sys.argv', ['live', '--model', 'test.onnx', '--check-model'])
     monkeypatch.setattr(cv2, 'VideoCapture', Mock())
     monkeypatch.setattr(cv2, 'setNumThreads', Mock())
     main()
     cv2.VideoCapture.assert_not_called()
-    factory.return_value.detect.assert_called_once()
+    assert factory.return_value.detect.call_count == 2
 
 
 def test_camera_keeps_tracking_after_crossing_with_model(monkeypatch):
@@ -283,6 +289,7 @@ def test_retire_during_forward_blocks_second_call_and_late_publication(monkeypat
     checks = BottleChecks(detector, tmp_path/'candidate.onnx')
     endpoint = (frame(60), np.array([[38, 58], [81, 101]]))
     factory = Mock()
+    factory.return_value.detect.side_effect = [(), (Mock(class_id=11),)]
     monkeypatch.setattr('tools.visual_live.YoloXDetector', factory)
     try:
         checks.submit(endpoint, endpoint)
@@ -297,7 +304,7 @@ def test_retire_during_forward_blocks_second_call_and_late_publication(monkeypat
         assert checks.status() == 'Solo etiqueta'
         detector.detect.assert_called_once()
         assert checks.reload()
-        factory.return_value.detect.assert_called_once()
+        assert factory.return_value.detect.call_count == 2
         assert checks.status() == 'YOLOX-S listo'
     finally:
         release.set()
@@ -357,5 +364,47 @@ def test_real_yolox_release_and_restore_if_available():
         assert original() is None
         assert checks.reload()
         assert checks.detector.detect(image) == before
+    finally:
+        checks.close()
+
+
+@pytest.mark.parametrize('mirror', [False, True])
+def test_mouse_selects_visible_patch_without_space(monkeypatch, mirror):
+    camera = Mock()
+    xs = [174, *range(174, 53, -4)]
+    camera.read.side_effect = [(True, frame(x)) for x in xs]
+    monkeypatch.setattr('tools.visual_live.monotonic_ns',
+                        Mock(side_effect=(i*16_000_000 for i in range(100))))
+    for name in ('namedWindow', 'imshow', 'destroyAllWindows', 'putText'):
+        monkeypatch.setattr(cv2, name, Mock())
+    monkeypatch.setattr(cv2, 'getWindowProperty', Mock(return_value=1))
+    steps = iter(range(len(xs)))
+
+    def key(delay):
+        i = next(steps)
+        callback = cv2.setMouseCallback.call_args.args[1]
+        if i == 0:
+            callback(cv2.EVENT_LBUTTONDOWN, 66 if mirror else 174, 80, 0, None)
+        if i == 10:
+            callback(cv2.EVENT_LBUTTONDOWN, 120, 80, 0, None)
+        return ord('q') if i == len(xs)-1 else -1
+
+    monkeypatch.setattr(cv2, 'waitKey', key)
+    preview(camera, mirror=mirror)
+    direction = 'derecha' if mirror else 'izquierda'
+    assert any('Paso visual hacia la '+direction in c.args[1] for c in cv2.putText.call_args_list)
+    assert any('Pasos: 1' in c.args[1] for c in cv2.putText.call_args_list)
+
+
+@pytest.mark.parametrize('results', [[(Mock(class_id=11),)], [(), ()], [(), (Mock(class_id=2),)]])
+def test_reload_requires_negative_and_positive_controls(monkeypatch, results):
+    factory = Mock()
+    factory.return_value.detect.side_effect = results
+    monkeypatch.setattr('tools.visual_live.YoloXDetector', factory)
+    checks = BottleChecks(Mock(), 'model.onnx')
+    try:
+        checks.retire()
+        assert not checks.reload()
+        assert checks.detector is None and checks.retired.is_set()
     finally:
         checks.close()
