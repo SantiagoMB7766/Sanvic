@@ -12,6 +12,8 @@ comandos de reanudación. [AGENTS.md](AGENTS.md) y las dos
 
 ## Estado actual — 20 de diciembre de 2026
 
+El [flujo híbrido visual offline](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#composición-optativa-con-detector-de-objetos-2012) conecta detecciones Bottle del modelo local con el ancla visual y el consumidor temporal, sin rellenar pérdidas ni certificar física.
+
 El [laboratorio de transporte visual](docs/OFFLINE_VIRTUAL_CODEC.md), `python -m tools.virtual_codec --codec MJPG`, compara propuestas de máscara y asociación sobre vídeo comprimido; no acredita el paso físico ni cambia defaults.
 
 El [proveedor de fondo fijo](docs/OFFLINE_VIRTUAL_BACKGROUND.md) de #425 es optativo. `python -m tools.virtual_background` compara segmentación por color, luminancia y referencia vacía; no acredita identidad ni cruce físico. `python -m tools.virtual_tracking` añade [asociación temporal con LK](docs/OFFLINE_VIRTUAL_TRACKING.md) al mismo comparador generado, sin cambiar el productor ni los criterios.

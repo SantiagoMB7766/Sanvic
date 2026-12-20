@@ -105,3 +105,29 @@ con REQ-S-T02-OBSERVABLE-INTERVAL-r1 y preparar decisión técnica de
 admisibilidad del flujo visual (no regrabar ni repetir ensayos por rutina).
 T02 permanece pendiente, 8/25, hasta resolver alcance R3. TEST/V4/M2
 intactos, no consumidor de producto ni activación.
+
+## Composición optativa con detector de objetos (20/12)
+
+El mismo flujo admite BGR uint8 y un `ObjectDetector` explícito, por ejemplo
+`YoloXDetector` o `NanoDetDetector` con export local ya autorizado. Pasar
+`detector=detector` a `run_visual_crossing_lab` y entregar BGR en la misma
+rejilla de la proyección; no cambiar el resto de parámetros del perfil.
+El modo gris original sigue siendo el predeterminado.
+
+Cada fotograma observado requiere una única detección Bottle COCO (índice 39),
+con caja válida que contenga los cuatro vértices del ancla observada. No se usa
+el score como probabilidad, ni una caja como contorno, huella o identidad.
+No se fabrica una máscara o posición con la caja. Cero o varias detecciones,
+discrepancia o pérdida visual interrumpen la continuidad; tras una semilla
+válida, la recuperación por el banco inmutable inicia otro segmento. Sin
+semilla inicial no hay resembrado tardío. El consumidor temporal conserva
+abstención, PTS, cobertura y comprobación EOF. El adaptador no carga ni
+posee el modelo, no guarda detecciones o fotogramas y no activa runtime.
+
+Pruebas de composición con detecciones fabricadas: paridad de cruce y negativo
+con modo gris cuando hay soporte, veto ante pérdida, múltiples Bottle,
+clase incompatible, caja discrepante y geometría inválida, sin puente sobre
+una pérdida ni resembrado tardío. No son resultados de inferencia neuronal ni
+comparación de calidad o coste sobre DEV. El detector se invoca por fotograma
+hasta perder la semilla inicial; el coste adicional requiere medición real.
+No cambiar TEST, V4, M2, T02 ni atribuir física por apariencia.
