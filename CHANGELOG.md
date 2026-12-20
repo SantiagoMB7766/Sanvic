@@ -1,5 +1,12 @@
 # Historial
 
+## 21/12/2026 — O03 · Contraste nativo del motor
+
+- [Diagnóstico y archivo generado](docs/O03.md). Un ciclo reproduce las
+  dos huellas históricas de YOLOX-S; primer desacuerdo en el forward.
+  CLI de comparación, ejecución manual en CPU x64 y auditor independiente
+  de diarios, testigos, resultados originales, coste y estabilidad.
+
 ## 20/12/2026 — Contraste de estabilidad y portabilidad en Mac
 
 - [Adaptadores CPU](docs/DETECTOR_SOAK.md#contraste-en-mac-cpu-del-2012):

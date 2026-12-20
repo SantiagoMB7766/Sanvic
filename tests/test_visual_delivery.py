@@ -6,7 +6,6 @@ from pathlib import Path
 import sqlite3
 
 import cv2
-import numpy as np
 import pytest
 
 from sanvic import detection, nanodet
@@ -14,6 +13,7 @@ from sanvic.detector_lifecycle import Authority, Candidate
 from test_visual_crossing_execute import Frame, fixture, opener
 from test_visual_crossing_lab import FixtureDetector, bottle
 from sanvic.offline_visual_crossing_trial import VisualSample
+from tools.o03_media import drawn_bottle as _drawn_bottle
 from tools.visual_delivery import (
     _support, capture, capture_guarded, deliver, deliver_guarded, run_local_archive, verify,
 )
@@ -315,29 +315,6 @@ def test_local_exports_bind_visual_calls_through_handoff(tmp_path):
     assert owner.inspect() == state
     with closing(sqlite3.connect(owner.journal)) as db:
         assert db.execute("SELECT payload FROM local_delivery ORDER BY rowid").fetchall() == expected
-
-
-def _drawn_bottle(offset):
-    """A textured label and highlights on a generated bottle. None removes it."""
-    row, col = np.indices((180, 240))
-    wall = 140 + 80 * col / 240 + 22 * row / 180 - 70 * (row >= 131)
-    image = cv2.cvtColor(wall.astype(np.uint8), cv2.COLOR_GRAY2BGR)
-    if offset is not None:
-        x = 115 + offset
-        cv2.ellipse(image, (x, 161), (33, 5), 0, 0, 360, (180, 180, 180), -1)
-        edge = [(-8, 15), (-8, 51), (-12, 57), (-19, 62), (-23, 71),
-                (-23, 156), (-20, 162), (0, 164)]
-        shape = np.array(edge + [(-u, v) for u, v in reversed(edge)]) + (x, 0)
-        cv2.fillPoly(image, [shape.astype(np.int32)], (28, 72, 32))
-        cv2.rectangle(image, (x-10, 10), (x+10, 20), (35, 38, 38), -1)
-        cv2.line(image, (x-17, 74), (x-17, 151), (105, 150, 100), 3)
-        cv2.rectangle(image, (x-21, 86), (x+21, 132), (190, 225, 238), -1)
-        cv2.putText(image, "39", (x-17, 116), cv2.FONT_HERSHEY_SIMPLEX, .85, (30, 30, 50), 2)
-        dx = col - x
-        light = 30 * np.cos(dx / 10) - 15 + 65 * np.exp(-((dx-12)**2) / 5)
-        shine = np.where((np.abs(dx) < 24) & (row > 70), light, 0)
-        image = np.clip(image + shine[:, :, None], 0, 255).astype(np.uint8)
-    return cv2.GaussianBlur(image, (5, 5), .95)
 
 
 def test_guarded_yolox_tracks_drawn_label_until_removal(tmp_path):
