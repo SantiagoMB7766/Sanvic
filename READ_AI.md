@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · RES-S-R02-REBASE20.** #416 nuevo head 334b36344f5039c216c066374e03bee13ce4ea58, 8/8 CI, Linux 4575 pasan/41 omitidas/7 subtests, Ruff/auditoría OK. R3 pendiente. #412 sin solapes técnicos frente a main 331af2fb403faf2b3240b7a482086eb673dd00c6, composición a actualizar. #372/#378 sin nuevo cotejo ni autorización; C04 0/11. 8/25.
+
 - **Santiago · RES-S-HIST-REBASE19 · 19/12.** #418 integrada en 331af2fb403faf2b3240b7a482086eb673dd00c6, 8/8 y 4/4 postmerge, Linux 4462 pasan/41 omitidas/7 subtests, Ruff/auditoría OK. #416 merge commit 334b36344f5039c216c066374e03bee13ce4ea58, padres becbaf1d y 331af2fb, árbol b9bd000ccd81cfcc91b6c7294462d50545659cbf. Solape único CONTINUAR resuelto por composición literal de adiciones de ambas ramas; comparación remota confirma 7 rutas de main respecto a head anterior y 19 rutas originales frente a main. 18 blobs de #416 sin modificación, nueva CI 0/8 al corte, mergeable=true, borrador. Cotejo R3 pendiente en nuevo head/base, no autoriza uso ni cierre. [Relevo](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7875148863). #412 sin R3, #387 físico y C04 pendientes, 8/25 TEST/V4/M2 intactos.
 
 - **Santiago · RES-S-HIST-REBASE19.** #418 integrada main 331af2fb403faf2b3240b7a482086eb673dd00c6, 8/8, Linux 4462/41 omitidas, 7 subtests, Ruff/auditoría OK. Postmerge en curso. #416 requiere resolver solape documental, preservar revisión de código exacta y mantener R3. No nuevas inferencias. 8/25.
