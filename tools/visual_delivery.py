@@ -260,7 +260,8 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
     """Bind the scheduled prefix of real calls to this domain, attempt and input."""
     if permitted() is not True:
         raise PermissionError("Visual capture unavailable")
-    with owner.load(grant, candidate, model_path, resources=permitted) as host:
+    with owner.load(grant, candidate, model_path, resources=permitted,
+                    required_receipts=len(profile.native_pts) + 1) as host:
         class Bound:
             index = 0
 

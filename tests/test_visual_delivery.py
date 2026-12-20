@@ -160,6 +160,22 @@ def test_guarded_archive_commits_only_against_current_inferences(tmp_path, monke
             assert db.execute("SELECT payload FROM local_delivery").fetchall() == [(raw,)]
 
 
+def test_guarded_archive_needs_space_for_delivery_before_loading(tmp_path, monkeypatch):
+    _, profile = fixture(tmp_path)
+    owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)
+    candidate = Candidate(detection.MODEL_ID)
+    grant = owner.grant(owner.provision(), candidate, expires_ns=100)
+    monkeypatch.setattr("sanvic.detector_lifecycle._LIMIT", len(profile.native_pts))
+    monkeypatch.setattr(detection, "YoloXDetector", lambda *_: pytest.fail("loaded without headroom"))
+    events = []
+    with pytest.raises(PermissionError, match="capacity"):
+        capture_guarded(
+            tmp_path, profile, owner, grant, candidate, tmp_path / "model", opener([], events),
+            attempt="1" * 64, revision="a" * 40, decoder_version="fixture",
+            witness_sink=pytest.fail, permitted=lambda: True)
+    assert not events and owner.inspect() == grant
+
+
 def test_withdraw_after_failed_seed_stops_even_without_forward(tmp_path, monkeypatch):
     _, profile = fixture(tmp_path)
     owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)

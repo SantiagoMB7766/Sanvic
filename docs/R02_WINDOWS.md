@@ -148,8 +148,12 @@ created = deliver_guarded(authority, grant, candidate, payload, profile,
 
 Solo con permiso para **conservar** entregas en el diario privado: contienen
 cajas, tiempos y huellas, sin imágenes. Máximo 16 MiB por entrega, 64 MiB
-totales, 4096 recibos compartidos con las inferencias. Reservar un recibo
-para el cierre. Los reintentos idénticos no ocupan otro. Se cotejan todos
+totales, 4096 recibos compartidos con las inferencias. `capture_guarded`
+comprueba antes de cargar o decodificar que quepan todas las llamadas
+previstas y un recibo de cierre (hasta 4095 cuadros en un diario vacío).
+Es una comprobación conservadora, no una reserva frente a otras entregas;
+cada commit vuelve a exigir capacidad. No cortar una trayectoria para
+sortear el límite. Los reintentos idénticos no ocupan otro. Se cotejan todos
 los bytes conservados al revisar la cadena; presupuestar esa lectura.
 No hay migración de otras bases ni recuperación automática. La retirada
 impide trabajo nuevo, no borra el historial del custodio.

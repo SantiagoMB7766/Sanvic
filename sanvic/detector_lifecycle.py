@@ -298,13 +298,21 @@ class Authority:
 
     @contextmanager
     def load(self, grant: State, candidate: Candidate, path: Path, *,
-             resources: Callable[[], bool] = lambda: True) -> Iterator["_GuardedDetector"]:
+             resources: Callable[[], bool] = lambda: True,
+             required_receipts: int = 1) -> Iterator["_GuardedDetector"]:
         """One synchronous worker. No camera, auto-selection or implicit recovery."""
+        if type(required_receipts) is not int or required_receipts < 1:
+            raise ValueError("Invalid receipt requirement")
         with self._exclusive_host():
             if self.inspect() != grant:
                 raise PermissionError("Stale grant")
             with self._transaction() as db:
-                self._write(db, self._check(db, grant, candidate))
+                record = self._check(db, grant, candidate)
+                # Admission preflight only. Other publications can still consume
+                # space, so each actual commit also checks the limit.
+                if required_receipts > _LIMIT - record.count:
+                    raise PermissionError("Insufficient receipt capacity")
+                self._write(db, record)
             adapter = (detection.YoloXDetector if candidate.model_id == detection.MODEL_ID
                        else nanodet.NanoDetDetector)
             try:
