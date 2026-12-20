@@ -7,10 +7,12 @@ físico, validación independiente T03, evaluación predeclarada T04 y retirada
 R02 en destino. DEC-S-DEV-CUSTODIAN20 r1 autoriza el diseño histórico, sin
 permisos efectivos. TEST cerrado, V4 congelado y M2 inactivo.
 
-**20/12 · [Matriz de relevo CPU](R02_WINDOWS.md#matriz-de-relevo-cpu)**.
-macOS arm64, dos ONNX reales, generaciones 0–12, 6 recibos esperados y
-ninguno tardío. Reutilizar la ejecución local; para verificar la ruta final
-hay que identificar el consumidor, la autoridad operativa y el host de destino.
+**20/12 · [Matriz de relevo CPU v2](R02_WINDOWS.md#entrega-protegida-y-matriz-v2).**
+Mac arm64, dos ONNX reales, generaciones 0–18. Seis recibos de inferencia y
+tres de entrega, ninguno tardío. El contraste de 32 combinaciones produjo
+una única alta válida. Reutilizar este ensayo. Antes de cerrar R02, fijar
+la ruta de operación y acreditar el candidato y la autoridad en el host
+representativo; `--report` requiere un checkout limpio.
 
 **20/12 · [QA11 individual conciliada](C04_QUALITY.md#referencia-conciliada-ref20).**
 Miguel resolvió 89/89 conjuntos. Referencia de 92 cajas sellada y verificada
@@ -70,6 +72,14 @@ cinco tramos y tres pérdidas de soporte; 3/3 entregas reconstruidas sin
 diferencias. Reutilizar los originales y el cotejo, sin repetir inferencia.
 Mantener la abstención física de #387. I02 requiere el productor físico
 y referencias independientes. No asumir equivalencia BGR histórica.
+
+Al cotejar las filas conservadas de esa misma pasada, ambos brazos tenían
+intervalo en 493 cuadros, solo el gris en tres y ninguno en 118. En B la
+respuesta vacía eliminó dos enlaces adyacentes (83,33 ms); en C la cobertura
+exclusiva del gris fue de 125 ms. En 56 cuadros de C hubo una sola botella
+detectada pero sin intervalo híbrido. Para investigar pérdidas, distinguir
+la salida del detector de la aceptación del seguimiento y la proyección.
+Son diferencias de cobertura, no falsos negativos medidos contra referencia.
 
 **20/12 · Comparador visual pareado.** `compare_visual_crossing_lab` usa una decodificación BGR, dos trackers independientes y el mismo consumidor; mide cobertura, desacuerdo, llamadas y costes. [Uso](OFFLINE_VISUAL_CROSSING_STREAM.md). Comparación real pendiente con export autorizado e input DEV admisible; sin nuevo criterio ni certificación física. Mantener #387, TEST/V4/M2.
 

@@ -1,14 +1,18 @@
 from contextlib import closing
-from dataclasses import replace
+from dataclasses import asdict, replace
 import json
+import os
+from pathlib import Path
 import sqlite3
 
 import pytest
 
+from sanvic import detection, nanodet
+from sanvic.detector_lifecycle import Authority, Candidate
 from test_visual_crossing_execute import Frame, fixture, opener
 from test_visual_crossing_lab import FixtureDetector, bottle
 from sanvic.offline_visual_crossing_trial import VisualSample
-from tools.visual_delivery import _support, capture, deliver, verify
+from tools.visual_delivery import _support, capture, capture_guarded, deliver, deliver_guarded, verify
 
 
 class Model(FixtureDetector):
@@ -114,3 +118,97 @@ def test_withdrawal_after_insert_and_conflicting_replay(tmp_path):
         with pytest.raises(ValueError, match="Conflicting"):
             deliver(db, payload, profile, witness, permitted=lambda: True)
         assert db.execute("SELECT payload FROM visual_v1").fetchall() == [(b"prior",)]
+
+
+@pytest.mark.parametrize("retire_first", [False, True])
+def test_guarded_archive_commits_only_against_current_inferences(tmp_path, monkeypatch, retire_first):
+    _, profile = fixture(tmp_path)
+    owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)
+    candidate = Candidate(detection.MODEL_ID)
+    grant = owner.grant(owner.provision(), candidate, expires_ns=100)
+
+    class Local(Model):
+        def __init__(self, path, settings):
+            super().__init__([(bottle(i * 4),) for i in range(3)])
+
+        def metadata(self):
+            return dict(model_id=candidate.model_id, model_sha256=grant.model, backend="opencv_cpu",
+                        settings=asdict(candidate.settings))
+
+    monkeypatch.setattr(detection, "YoloXDetector", Local)
+    monkeypatch.setattr(detection, "_verified_model_bytes", lambda *args: b"")
+    seals = []
+    raw, _ = capture_guarded(
+        tmp_path, profile, owner, grant, candidate, tmp_path / "model",
+        opener([Frame(i * 4, i * 24) for i in range(3)], []),
+        attempt="1" * 64, revision="a" * 40, decoder_version="fixture",
+        witness_sink=seals.append, permitted=lambda: True)
+    seal, = seals
+
+    def publish():
+        return deliver_guarded(owner, grant, candidate, raw, profile, seal, permitted=lambda: True)
+
+    if not retire_first:
+        assert publish()
+        assert not publish()
+    owner.stop(grant, "retired")
+    with pytest.raises(PermissionError):
+        publish()
+    with closing(sqlite3.connect(owner.journal)) as db:
+        assert db.execute("SELECT count(*) FROM receipts").fetchone() == (3 if retire_first else 4,)
+        if not retire_first:
+            assert db.execute("SELECT payload FROM local_delivery").fetchall() == [(raw,)]
+
+
+def test_withdraw_after_failed_seed_stops_even_without_forward(tmp_path, monkeypatch):
+    _, profile = fixture(tmp_path)
+    owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)
+    candidate = Candidate(detection.MODEL_ID)
+    grant = owner.grant(owner.provision(), candidate, expires_ns=100)
+    model = Model([()])
+    monkeypatch.setattr(detection, "YoloXDetector", lambda *_: model)
+    monkeypatch.setattr(detection, "_verified_model_bytes", lambda *args: b"")
+    events, seals, rows = [], [], []
+
+    def withdraw(ref, *args):
+        rows.append(ref.frame_index)
+        owner.stop(grant, "retired")
+
+    with pytest.raises(PermissionError):
+        capture_guarded(
+            tmp_path, profile, owner, grant, candidate, tmp_path / "model",
+            opener([Frame(0, j * 24) for j in range(3)], events),
+            attempt="1" * 64, revision="a" * 40, decoder_version="fixture",
+            witness_sink=seals.append, permitted=lambda: True, native_sink=withdraw)
+    assert model.calls == 1 and rows == [0] and not seals and events[-1] == "closed"
+
+
+def test_local_exports_bind_visual_calls_through_handoff(tmp_path):
+    """Use only the generated decoder fixture, including its initial loss path."""
+    models = [(detection.MODEL_ID, os.getenv("SANVIC_TEST_MODEL")),
+              (nanodet.MODEL_ID, os.getenv("SANVIC_TEST_NANODET"))]
+    if not all(path for _, path in models):
+        pytest.skip("Explicit approved exports required")
+    _, profile = fixture(tmp_path)
+    owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)
+    state = owner.provision()
+    expected = []
+    for i, (name, path) in enumerate(models):
+        candidate = Candidate(name)
+        grant = owner.grant(state, candidate, expires_ns=100)
+        seals = []
+        raw, _ = capture_guarded(
+            tmp_path, profile, owner, grant, candidate, Path(path),
+            opener([Frame(0, j * 24) for j in range(3)], []),
+            attempt=str(i) * 64, revision="a" * 40, decoder_version="fixture",
+            permitted=lambda: True, witness_sink=seals.append)
+        seal, = seals
+        assert verify(raw, profile, seal)["detector_calls"] == 1
+        assert deliver_guarded(owner, grant, candidate, raw, profile, seal, permitted=lambda: True)
+        expected.append((raw,))
+        state = owner.drained(owner.stop(grant, "retired"))
+        with pytest.raises(PermissionError):
+            deliver_guarded(owner, grant, candidate, raw, profile, seal, permitted=lambda: True)
+    assert owner.inspect() == state
+    with closing(sqlite3.connect(owner.journal)) as db:
+        assert db.execute("SELECT payload FROM local_delivery ORDER BY rowid").fetchall() == expected

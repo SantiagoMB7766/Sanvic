@@ -26,6 +26,7 @@ from .detection import Detection, DetectionSettings, ObjectDetector
 
 _EXPORTS = {detection.MODEL_ID: detection, nanodet.MODEL_ID: nanodet}
 _LIMIT = 4096
+_BUNDLE_LIMIT = 64 * 1024 * 1024
 
 
 def _encode(value: object) -> str:
@@ -160,13 +161,29 @@ class Authority:
     def _verify(db: sqlite3.Connection, record: _Record) -> None:
         chain = ""
         count = 0
+        bundles = {}
         for row in db.execute("SELECT attempt,generation,result FROM receipts ORDER BY rowid"):
             count += 1
-            if count > _LIMIT:
+            if count > _LIMIT or type(row[0]) is not str:
                 raise PermissionError("Invalid receipt journal")
             chain = _seal([chain, *row])
+            if row[0].startswith("delivery:"):
+                bundles[row[0]] = row[2]
         if (count, chain) != (record.count, record.chain):
             raise PermissionError("Receipt history mismatch")
+        # A v1 inference-only journal has no bundle table. Never reconstruct
+        # missing deliveries from a receipt, or receipts from the payloads.
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='local_delivery'").fetchone():
+            used = 0
+            for key, size in db.execute("SELECT attempt, length(payload) FROM local_delivery"):
+                if key not in bundles or type(size) is not int or not 0 < size <= _BUNDLE_LIMIT - used:
+                    raise PermissionError("Invalid local delivery")
+                used += size
+                raw, = db.execute("SELECT payload FROM local_delivery WHERE attempt=?", (key,)).fetchone()
+                if type(raw) is not bytes or hashlib.sha256(raw).hexdigest() != bundles.pop(key):
+                    raise PermissionError("Local delivery mismatch")
+        if bundles:
+            raise PermissionError("Missing local delivery")
 
     def inspect(self) -> State:
         """Validate all receipts against the independently retained high-water mark."""
@@ -213,14 +230,71 @@ class Authority:
             return self._transition(expected, State(expected.domain, expected.generation + 1,
                                                      retired=expected.retired))
 
-    def _check(self, db: sqlite3.Connection, grant: State, candidate: Candidate) -> _Record:
+    def _check(self, db: sqlite3.Connection, grant: State, candidate: Candidate, *,
+               retry: bool = False) -> _Record:
         record = self._read(db)
         now = self._clock(record.clock)
         if (grant != record.state or grant.phase != "active" or now >= grant.expires_ns
                 or grant.model != candidate.model or grant.recipe != candidate.recipe
-                or record.count >= _LIMIT):
+                or (record.count >= _LIMIT and not retry)):
             raise PermissionError("Unavailable or obsolete detector")
         return replace(record, clock=now)
+
+    def _append(self, db: sqlite3.Connection, record: _Record, attempt: str, result: str) -> None:
+        receipt = (attempt, record.state.generation, result)
+        db.execute("INSERT INTO receipts VALUES(?,?,?)", receipt)
+        self._write(db, replace(record, count=record.count + 1,
+                                chain=_seal([record.chain, *receipt])))
+
+    def publish(self, grant: State, candidate: Candidate, *, attempt: str, payload: bytes,
+                inputs: tuple[tuple[str, str], ...], permitted: Callable[[], bool]) -> bool:
+        """Commit a verified local bundle and receipt under the same withdrawal lock.
+
+        For trusted consumers only. Inputs are ordered (inference attempt,
+        result digest) pairs reconstructed from the verified bundle. The
+        synchronous external scope check must not re-enter this authority.
+        """
+        if (type(attempt) is not str or not re.fullmatch("[a-f0-9]{64}", attempt)
+                or type(payload) is not bytes or not 0 < len(payload) <= 16 * 1024 * 1024
+                or type(inputs) is not tuple or not 0 < len(inputs) < _LIMIT):
+            raise ValueError("Invalid local bundle")
+        key = "delivery:" + attempt
+        digest = hashlib.sha256(payload).hexdigest()
+        with self._transaction() as db:
+            record = self._check(db, grant, candidate, retry=True)
+            if permitted() is not True:
+                raise PermissionError("Local delivery unavailable")
+            self._verify(db, record)
+            last = 0
+            for token, result in inputs:
+                row = db.execute("SELECT rowid, result FROM receipts WHERE attempt=? AND generation=?",
+                                 (token, grant.generation)).fetchone()
+                if (type(token) is not str or not re.fullmatch("[a-f0-9]{64}", token)
+                        or row is None or row[0] <= last or row[1] != result):
+                    raise PermissionError("Unbound inference receipt")
+                last = row[0]
+            db.execute("CREATE TABLE IF NOT EXISTS local_delivery "
+                       "(attempt TEXT PRIMARY KEY NOT NULL, payload BLOB NOT NULL)")
+            prior = db.execute("SELECT generation,result FROM receipts WHERE attempt=?", (key,)).fetchone()
+            if prior is None:
+                used, = db.execute("SELECT coalesce(sum(length(payload)),0) FROM local_delivery").fetchone()
+                if len(payload) > _BUNDLE_LIMIT - used:
+                    raise PermissionError("Delivery budget exhausted")
+                db.execute("INSERT INTO local_delivery VALUES(?,?)", (key, payload))
+            elif prior != (grant.generation, digest):
+                raise ValueError("Conflicting local delivery")
+            if db.execute("SELECT payload FROM local_delivery WHERE attempt=?", (key,)).fetchone() != (payload,):
+                raise PermissionError("Local delivery readback failed")
+            if permitted() is not True:
+                raise PermissionError("Local delivery withdrawn")
+            current = self._check(db, grant, candidate, retry=prior is not None)
+            if current.clock < record.clock:
+                raise PermissionError("Untrusted custody clock")
+            if prior is None:
+                self._append(db, current, key, digest)
+            else:
+                self._write(db, current)
+        return prior is None
 
     @contextmanager
     def load(self, grant: State, candidate: Candidate, path: Path, *,
@@ -233,8 +307,13 @@ class Authority:
                 self._write(db, self._check(db, grant, candidate))
             adapter = (detection.YoloXDetector if candidate.model_id == detection.MODEL_ID
                        else nanodet.NanoDetDetector)
-            worker = _GuardedDetector(self, grant, candidate, path, adapter(path, candidate.settings),
-                                      resources)
+            try:
+                detector = adapter(path, candidate.settings)
+            except Exception:
+                self.stop(grant, "degraded")
+                raise
+            worker = _GuardedDetector(self, grant, candidate, path, detector, resources)
+            del detector  # The worker must be able to release it before the context exits.
             try:
                 worker._admit()
                 yield worker
@@ -298,8 +377,5 @@ class _GuardedDetector:
                 record = self._owner._read(db)
                 self._owner._verify(db, record)
                 record = self._owner._check(db, self._grant, self._candidate)
-                receipt = (attempt, self._grant.generation, result)
-                db.execute("INSERT INTO receipts VALUES(?,?,?)", receipt)
-                self._owner._write(db, replace(record, count=record.count + 1,
-                                                chain=_seal([record.chain, *receipt])))
+                self._owner._append(db, record, attempt, result)
             return output

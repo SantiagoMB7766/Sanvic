@@ -15,6 +15,7 @@ import cv2
 import numpy as np
 
 from sanvic.detection import Detection, ObjectDetector
+from sanvic.detector_lifecycle import Authority, Candidate, State
 from sanvic.offline_bottle_tracking import TrackingProfile
 from sanvic.offline_visual_crossing_trial import VisualSample, visual_crossing_trial
 from tools.visual_crossing_execute import ArchiveProfile, run_archive
@@ -244,3 +245,72 @@ def deliver(db: sqlite3.Connection, payload: bytes, profile: ArchiveProfile, wit
         if permitted() is not True:
             raise PermissionError("Visual delivery withdrawn")
     return added == 1
+
+
+def _token(grant: State, attempt: str, profile: ArchiveProfile, index: int, pixels: str) -> str:
+    return _digest([_FORMAT, grant.domain, grant.generation, attempt, profile.sha256,
+                    index, profile.native_pts[index], pixels])
+
+
+def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, grant: State,
+                    candidate: Candidate, model_path: Path, open_video: Callable, *,
+                    attempt: str, revision: str, decoder_version: str,
+                    permitted: Callable[[], bool], witness_sink: Callable[[Witness], None],
+                    native_sink: Callable | None = None) -> tuple[bytes, dict]:
+    """Bind the scheduled prefix of real calls to this domain, attempt and input."""
+    if permitted() is not True:
+        raise PermissionError("Visual capture unavailable")
+    with owner.load(grant, candidate, model_path, resources=permitted) as host:
+        class Bound:
+            index = 0
+
+            def metadata(self):
+                return {**host.metadata(), "domain": grant.domain}
+
+            def detect(self, frame):
+                if permitted() is not True:
+                    raise PermissionError("Visual capture withdrawn")
+                pixels = hashlib.sha256(memoryview(frame)).hexdigest()
+                output = host.infer(frame, _token(grant, attempt, profile, self.index, pixels))
+                self.index += 1
+                return output
+
+        def observe(ref, frame, detections, baseline, hybrid):
+            # Even if the first call failed to seed, check the remaining frames.
+            if permitted() is not True:
+                raise PermissionError("Visual capture withdrawn")
+            if detections is None:
+                host.metadata()  # Check the durable generation even without a forward.
+            if native_sink is not None:
+                native_sink(ref, frame, detections, baseline, hybrid)
+
+        def retain(witness):
+            host.metadata()
+            if permitted() is not True:
+                raise PermissionError("Visual capture withdrawn")
+            witness_sink(witness)
+
+        return capture(directory, profile, Bound(), open_video, attempt=attempt, revision=revision,
+                       decoder_version=decoder_version, witness_sink=retain, native_sink=observe)
+
+
+def deliver_guarded(owner: Authority, grant: State, candidate: Candidate, payload: bytes,
+                    profile: ArchiveProfile, witness: Witness, *, permitted: Callable[[], bool]) -> bool:
+    """Verify provisional bytes and commit them in the authority's custody journal."""
+    if permitted() is not True:
+        raise PermissionError("Visual delivery unavailable")
+    verify(payload, profile, witness)
+    data = json.loads(payload)
+    model = data["header"]["model"]
+    if (model.get("domain") != grant.domain or model.get("generation") != grant.generation
+            or model.get("recipe") != grant.recipe or model["model_sha256"] != grant.model
+            or model.get("model_id") != candidate.model_id
+            or _encode(model["settings"]) != _encode(asdict(candidate.settings))):
+        raise PermissionError("Visual profile not granted")
+    receipts = tuple(
+        (_token(grant, witness.attempt, profile, row["index"], row["pixels"]),
+         _digest([grant.domain, grant.recipe, row["detections"]]))
+        for row in data["frames"] if row["detections"] is not None
+    )
+    return owner.publish(grant, candidate, attempt=witness.attempt, payload=payload,
+                         inputs=receipts, permitted=permitted)
