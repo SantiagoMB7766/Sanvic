@@ -127,3 +127,51 @@ def calibration_witness(
             numerators = {"x": (a, b, c), "y": (d, e, f), None: solution[:6]}
             return CalibrationWitness(matrix=(*numerators[axis], g, h, Fraction(1)))
     return CalibrationWitness()
+
+
+def line_correction_mpx(centres: tuple[tuple[int, int], ...]) -> Fraction:
+    """Smallest common L-infinity radius for a line to hit all centre boxes.
+
+    Coordinates and result are in thousandths of an oriented pixel. Use a
+    predeclared nominally collinear group. Neither spacing nor a homography
+    is imposed. Separate groups need not admit the same corrected centres.
+    """
+    if (type(centres) is not tuple or not 3 <= len(centres) <= 16
+            or any(type(p) is not tuple or len(p) != 2
+                   or any(type(v) is not int or not 0 <= v <= 10**8 for v in p)
+                   for p in centres)):
+        raise ValueError("Invalid centre group")
+
+    def radius(a: int, b: int) -> Fraction:
+        values = [a*x+b*y for x, y in centres]
+        return Fraction(max(values)-min(values), 2*(abs(a)+abs(b)))
+
+    # On each edge of |a|+|b|=1 the projected range is piecewise
+    # affine. Its minimum occurs at a vertex or a tie of two projections.
+    best = min(radius(1, 0), radius(0, 1))
+    for i, (x, y) in enumerate(centres):
+        for u, v in centres[:i]:
+            if (x, y) != (u, v):
+                best = min(best, radius(y-v, u-x))
+    return best
+
+
+def image_calibration_witness(
+    anchors: tuple[Anchor, ...], *, plane_max_um: tuple[int, int], error_mpx: int,
+) -> CalibrationWitness:
+    """Test a plane-to-image fit, retaining the original anchor field order.
+
+    Nominal plane coordinates are treated as exact. The returned matrix
+    maps micrometres to millipixels. Never invert a forward fit's tolerance.
+    """
+    if (type(anchors) is not tuple or not 4 <= len(anchors) <= 16
+            or any(type(p) is not tuple or len(p) != 4
+                   or any(type(v) is not int or not 0 <= v <= 10**8 for v in p)
+                   for p in anchors)):
+        raise ValueError("Invalid plane-to-image anchors")
+    # The rational system is unit independent. Swap inputs and targets
+    # together with the domain and output tolerance.
+    return calibration_witness(
+        tuple((X, Y, x, y) for x, y, X, Y in anchors),
+        image_max_mpx=plane_max_um, error_um=error_mpx,
+    )

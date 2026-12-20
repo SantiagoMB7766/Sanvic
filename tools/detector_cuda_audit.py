@@ -37,13 +37,67 @@ def summary(row, count):
 
 def late_bounds(row):
     """Bounds from nearest-rank p95 and maximum, never an invented count."""
+    return _above_bounds(row, PERIOD_NS)
+
+
+def _above_bounds(row, threshold):
     count = row["n"]
-    rank = ceil(0.95 * count)
-    if row["maximum"] <= PERIOD_NS:
+    rank = (95*count+99)//100
+    if row["maximum"] <= threshold:
         return 0, 0
-    if row["p95"] <= PERIOD_NS:
+    if row["p95"] <= threshold:
         return 1, count-rank
     return count-rank+1, count
+
+
+def _audit_wait(flow, n):
+    """Check necessary conditions only. Summaries cannot recover frame order."""
+    row = flow["wait_diagnostic"]
+    counts = ("service_late", "carried_late", "additional_late", "early_starts",
+              "longest_streak", "over_two_periods", "over_three_periods")
+    times = ("carried_ns", "additional_ns", "response_p99_ns", "response_p999_ns")
+    require(flow["paced"] is True and type(row) is dict
+            and all(integer(row.get(k)) and row[k] <= n for k in counts)
+            and all(integer(row.get(k)) and row[k] < 2**64 for k in times),
+            "Invalid wait diagnostic")
+    late = flow["late_frames"]
+    require(row["service_late"] + row["carried_late"] + row["additional_late"] == late,
+            "Inconsistent late partition")
+    # At most n-late+1 disjoint runs, including the two ends of the stream.
+    require(row["longest_streak"] <= late <= row["longest_streak"]*(n-late+1),
+            "Impossible late streak")
+    stages = flow["stage_ns"]
+    wait = stages["queue_wait"]
+    summary(wait, n)
+    total = row["carried_ns"] + row["additional_ns"]
+    require(isclose(total/n, wait["mean"], rel_tol=0, abs_tol=1)
+            and isclose(stages["service"]["mean"]+wait["mean"], stages["response"]["mean"],
+                        rel_tol=1e-14, abs_tol=1)
+            and row["carried_late"] <= row["carried_ns"]
+            and row["additional_late"] <= row["additional_ns"],
+            "Inconsistent queue accounting")
+    bounds = [late_bounds(block) for block in flow["service_blocks_ns"]]
+    require(sum(lo for lo, _ in bounds) <= row["service_late"] <= sum(hi for _, hi in bounds),
+            "Inconsistent service late count")
+
+    response = stages["response"]
+    p99, p999 = row["response_p99_ns"], row["response_p999_ns"]
+    require(response["p95"] <= p99 <= p999 <= response["maximum"]
+            and late >= row["over_two_periods"] >= row["over_three_periods"],
+            "Invalid response tail")
+    # The kth ordered value exceeds t iff strictly more than n-k exceed t.
+    ranks = (((95*n+99)//100, response["p95"]), ((99*n+99)//100, p99),
+             ((999*n+999)//1000, p999), (n, response["maximum"]))
+    for (i, a), (j, b) in zip(ranks, ranks[1:]):
+        require(i != j or a == b, "Different values at equal ranks")
+    for periods, count in enumerate((late, row["over_two_periods"], row["over_three_periods"]), 1):
+        threshold = periods*PERIOD_NS
+        if periods > 1:
+            bounds = [_above_bounds(block, threshold) for block in flow["response_blocks_ns"]]
+            require(sum(lo for lo, _ in bounds) <= count <= sum(hi for _, hi in bounds),
+                    "Tail count outside block bounds")
+        require(all((value > threshold) == (count > n-rank) for rank, value in ranks),
+                "Inconsistent response ranks")
 
 
 def audit(report):
@@ -108,6 +162,9 @@ def audit(report):
     lo, hi = late_bounds(flow["stage_ns"]["response"])
     require(integer(late) and max(lo, late_min) <= late <= min(hi, late_max),
             "Late-frame count incompatible with summaries")
+
+    if "wait_diagnostic" in flow:
+        _audit_wait(flow, n)
 
     def end_medians(values):
         if len(values) < 12:

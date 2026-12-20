@@ -218,7 +218,7 @@ Leer [CONTINUAR.md](docs/CONTINUAR.md), el
 [reparto vigente](docs/TEAM.md) deja el entrenamiento experimental en Miguel;
 Santiago conserva geometría, continuidad, incertidumbre y evaluación.
 
-El laboratorio T02 calcula [bandas métricas con altura incierta](docs/SANTIAGO.md#bandas-métricas-con-altura-incierta) bajo calibración externa. También calcula la [tolerancia por observación y conjunta](docs/SANTIAGO.md#tolerancia-por-observación). El [ajuste de las marcas DEV](docs/SANTIAGO.md#error-mínimo-en-las-marcas-de-la-escena) descarta 1 mm por eje en las cuatro vistas. Sigue pendiente acreditar las cotas físicas en movimiento. El [diagnóstico de espera](docs/DETECTOR_SOAK.md#descomposición-opcional-de-espera) es optativo.
+El laboratorio T02 calcula [bandas métricas con altura incierta](docs/SANTIAGO.md#bandas-métricas-con-altura-incierta) bajo calibración externa. También calcula la [tolerancia por observación y conjunta](docs/SANTIAGO.md#tolerancia-por-observación). El [ajuste de las marcas DEV](docs/SANTIAGO.md#error-mínimo-en-las-marcas-de-la-escena) descarta 1 mm por eje en las cuatro vistas. El [contraste de rectitud](docs/SANTIAGO.md#rectitud-de-las-marcas-y-error-en-imagen) localiza la mayor discrepancia en la fila inferior. Sigue pendiente acreditar las cotas físicas en movimiento. El [diagnóstico de espera](docs/DETECTOR_SOAK.md#descomposición-opcional-de-espera) es optativo.
 
 ## Siguiente paso y autoinstrucciones de continuidad
 

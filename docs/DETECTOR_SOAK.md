@@ -663,5 +663,12 @@ y los rangos superiores p99 y p99,9 por techo sobre las respuestas completas.
 Los contadores ocupan espacio constante. Una ordenación temporal adicional
 tras el cronometraje usa O(n) memoria sin añadir vectores por cuadro al
 informe. La instrumentación puede alterar la espera del cuadro siguiente.
-Pruebas con reloj simulado, sin validación nativa del modo nuevo. El auditor
-histórico comprueba el informe base, no autentica estos campos opcionales.
+Pruebas con reloj simulado, sin validación nativa del modo nuevo. Cuando aparece
+`wait_diagnostic`, el [auditor](../tools/detector_cuda_audit.py) coteja
+los totales de espera, el reparto de retrasos, la racha máxima posible y
+los recuentos por encima de uno, dos y tres periodos con los bloques y
+rangos. Para N muestras, el valor de orden k supera el umbral si hay más
+de N−k valores que lo superan. Rangos iguales deben tener el mismo valor.
+Los resúmenes no permiten reconstruir la secuencia ni autenticarla.
+La ausencia del campo mantiene el tratamiento histórico y no acredita
+que la espera se haya descompuesto. [Pruebas](../tests/test_detector_cuda_audit.py).
