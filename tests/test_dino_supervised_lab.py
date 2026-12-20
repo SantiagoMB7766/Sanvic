@@ -1,6 +1,8 @@
 import csv
 
 import numpy as np
+import os
+
 import pytest
 
 from tools import dino_supervised_lab as lab
@@ -70,6 +72,12 @@ def test_json_output_is_private_and_never_overwrites(tmp_path):
     with pytest.raises(FileExistsError):
         lab._write(result, {"score": 2})
     assert lab._json(result) == {"score": 1}
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Unix permission bits do not describe Windows ACLs")
+def test_json_output_posix_permissions(tmp_path):
+    result = tmp_path / "artifact.json"
+    lab._write(result, {"score": 1})
     assert result.stat().st_mode & 0o077 == 0
 
 

@@ -47,6 +47,26 @@ def test_snapshot_is_reproducible_and_excludes_models_and_data(tmp_path):
         assert "frontend/data/private.json" not in archive.namelist()
         entries = [(member, archive.read(member)) for member in archive.infolist()]
 
+    # R02: a broken update must leave the independently pinned baseline usable.
+    backend = repo / "sanvic/backend"
+    backend.mkdir()
+    (backend / "storage.py").write_text("# candidate")
+    subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=Test", "-c",
+                    "user.email=test@example.invalid", "commit", "-qm", "Candidate"], check=True)
+    candidate = tmp_path / "candidate.zip"
+    pin = tool.build(repo, "HEAD", candidate)
+    delta = tool.compare(first, digest, candidate, pin)
+    assert delta["sqlite_storage_source_changed"]
+    assert not delta["backend_activation_approved"]
+    with candidate.open("ab") as stream:
+        stream.write(b"altered")
+    with pytest.raises(ValueError, match="huella"):
+        tool.compare(first, digest, candidate, pin)
+    candidate.unlink()
+    assert tool.verify(first, digest)["valid"]
+    assert first.read_bytes() == second.read_bytes()
+
     forged = tmp_path / "forged.zip"
     with zipfile.ZipFile(forged, "w") as archive:
         for member, content in entries:

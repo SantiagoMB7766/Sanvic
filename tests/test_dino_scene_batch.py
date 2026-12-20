@@ -3,6 +3,8 @@ import json
 
 import cv2
 import numpy as np
+import os
+
 import pytest
 
 from sanvic.object_dataset import PredictionWriter
@@ -11,6 +13,7 @@ from sanvic.recognition_catalog import RecognitionCatalog
 from tools import dino_scene_batch as batch
 
 
+@pytest.mark.skipif(os.name != "posix", reason="Persistent catalog requires POSIX")
 def test_replay_binds_bytes_and_order_and_reuses_extraction(tmp_path, monkeypatch, capsys):
     image = tmp_path / "image.png"
     assert cv2.imwrite(str(image), np.full((100, 100, 3), 42, dtype=np.uint8))

@@ -3,9 +3,13 @@ import json
 import sqlite3
 from types import SimpleNamespace
 
+import os
+
 import pytest
 
 pytest.importorskip("fastapi")
+
+pytestmark = pytest.mark.skipif(os.name != "posix", reason="POSIX supervisor: uid, permissions and locks")
 
 from sanvic.local_ops import update
 from sanvic.local_ops.config import Config, OperationError, private_directory, write_json

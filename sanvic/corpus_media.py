@@ -79,6 +79,17 @@ def _signature(value: os.stat_result) -> tuple[int, ...]:
     return value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns, value.st_ctime_ns
 
 
+def _same_open_file(path: os.stat_result, descriptor: os.stat_result) -> bool:
+    if os.name != "nt":
+        return _signature(path) == _signature(descriptor)
+    # Windows path and descriptor views can disagree on the meaning of ctime.
+    # Compare ctime within each view, never drop device, file ID, size or mtime.
+    return bool(path.st_dev and path.st_ino
+                and _signature(path)[:4] == _signature(descriptor)[:4]
+                and getattr(path, "st_birthtime_ns", None)
+                == getattr(descriptor, "st_birthtime_ns", None))
+
+
 def _hash_stream(handle: BinaryIO, limit: int, buffer: bytearray) -> tuple[int, str]:
     """Use a reusable read buffer; allow only one extra byte to detect growth."""
     digest, size = hashlib.sha256(), 0
@@ -114,13 +125,14 @@ def _hash_local(
     flags |= getattr(os, "O_NOFOLLOW", 0)
     with os.fdopen(os.open(candidate, flags), "rb", buffering=0) as handle:
         opened = os.fstat(handle.fileno())
-        if not stat.S_ISREG(opened.st_mode) or _signature(opened) != _signature(before):
+        if not stat.S_ISREG(opened.st_mode) or not _same_open_file(before, opened):
             raise ValueError("Media changed before verification")
         size, digest = _hash_stream(handle, limit, buffer)
         after = os.fstat(handle.fileno())
     if (
         size != before.st_size
-        or _signature(after) != _signature(before)
+        or _signature(after) != _signature(opened)
+        or not _same_open_file(before, after)
         or (root / relative).resolve(strict=True) != candidate
         or _signature(candidate.stat()) != _signature(before)
     ):

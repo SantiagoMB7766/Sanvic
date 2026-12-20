@@ -291,6 +291,7 @@ def test_failed_hash_closes_the_open_descriptor(tmp_path, monkeypatch):
         os.fstat(descriptors[0])
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows CRT denies replacement while open")
 def test_file_replaced_after_read_cannot_reuse_old_successful_digest(tmp_path, monkeypatch):
     from sanvic.corpus_media import _hash_stream
 
@@ -305,5 +306,29 @@ def test_file_replaced_after_read_cannot_reuse_old_successful_digest(tmp_path, m
         return result
 
     monkeypatch.setattr("sanvic.corpus_media._hash_stream", replace)
+    with pytest.raises(ValueError, match="changed"):
+        run(tmp_path, sessions, entries)
+
+
+def test_file_replaced_after_close_cannot_reuse_old_successful_digest(tmp_path, monkeypatch):
+    sessions, entries = inputs(tmp_path)
+    original = tmp_path / entries[0]["relative_path"]
+    fdopen = os.fdopen
+
+    class ReplaceOnClose:
+        def __init__(self, stream):
+            self.stream = stream
+
+        def __enter__(self):
+            return self.stream
+
+        def __exit__(self, *exc):
+            self.stream.close()
+            replacement = tmp_path / "replacement.bin"
+            replacement.write_bytes(b"first fixture")
+            replacement.replace(original)
+
+    monkeypatch.setattr("sanvic.corpus_media.os.fdopen",
+                        lambda *a, **kw: ReplaceOnClose(fdopen(*a, **kw)))
     with pytest.raises(ValueError, match="changed"):
         run(tmp_path, sessions, entries)

@@ -8,6 +8,7 @@ pytest.importorskip("fastapi")
 from tools.backend_transition import exercise
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX backend handoff uses pass_fds")
 def test_real_backend_transition_preserves_writes_and_fails_closed():
     python = Path(sys.executable)
     result = exercise(python, python)

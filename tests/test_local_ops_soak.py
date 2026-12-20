@@ -5,6 +5,8 @@ from threading import Event
 import time
 from types import SimpleNamespace
 
+import os
+
 import pytest
 
 pytest.importorskip("fastapi")
@@ -20,6 +22,8 @@ from sanvic.synthetic_alerts import synthetic_events
 
 @pytest.fixture
 def soak_credentials(tmp_path):
+    if os.name != "posix":
+        pytest.skip("POSIX supervisor credentials require uid and private modes")
     generation = tmp_path / "access-0000000000000000"
     generation.mkdir(mode=0o700)
     write_json(tmp_path / "access.json", generation.name)

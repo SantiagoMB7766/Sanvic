@@ -1,0 +1,38 @@
+name: R02 Windows
+on:
+  pull_request:
+    paths:
+      - 'sanvic/**'
+      - 'tools/**'
+      - 'tests/**'
+      - 'requirements-dev.lock'
+      - 'pyproject.toml'
+      - '.github/workflows/windows-regression.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'sanvic/**'
+      - 'tools/**'
+      - 'tests/**'
+      - 'requirements-dev.lock'
+      - 'pyproject.toml'
+      - '.github/workflows/windows-regression.yml'
+permissions:
+  contents: read
+jobs:
+  regressions:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - run: python -m venv .venv
+      - run: |
+          .\.venv\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+      - run: .\.venv\Scripts\python.exe -m pip install --no-build-isolation --no-deps -e '.[test,quality,backend]'
+      - run: .\.venv\Scripts\python.exe -m pip check
+      - run: .\.venv\Scripts\python.exe -m pytest -q
