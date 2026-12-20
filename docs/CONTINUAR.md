@@ -2,10 +2,31 @@
 
 **20/12 · 9 de 25 criterios integrados (36 %).** T02 cerrado por DEC-M-T02-CLOSURE20 r1. [Dictamen de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7888272483) y [confirmación de Santiago](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7888664245). [Alcance](SANTIAGO.md#t02-integrado-el-20122026). Se mantienen 64 puntos pendientes. Priorizar el proveedor real, la validación independiente T03 y la evaluación predeclarada T04. #412 y #416 integran herramientas aisladas. DEC-S-DEV-CUSTODIAN20 r1 autoriza el diseño, sin permisos efectivos. TEST cerrado, V4 congelado, M2 inactivo.
 
-**20/12 · [QA11 individual recibida](C04_QUALITY.md#recepción-individual-del-20122026).**
-Miguel completó las once hojas con exposición previa registrada. El control
-individual sustituye la petición histórica de otro revisor para esta vía.
-C04 sigue pendiente de adjudicación y representatividad. No repetir el lote.
+**20/12 · [QA11 individual conciliada](C04_QUALITY.md#referencia-conciliada-ref20).**
+Miguel resolvió 89/89 conjuntos. Referencia de 92 cajas sellada y verificada
+en Drive. No repetir QA11 ni 002. Para C04 revisar la cobertura por origen,
+negativos y condiciones y mantener separadas las alertas externas. Para C03
+falta la reserva final por grupos con exposición y acceso acreditados.
+
+## Retirada con dos diarios
+
+El ensayo POSIX conecta `Fixture.guard` de [#416](https://github.com/SantiagoMB7766/Sanvic/pull/416)
+con `CandidateHost` de [#412](https://github.com/SantiagoMB7766/Sanvic/pull/412).
+Se usan bases distintas para autoridad y trabajos. Un subproceso recibe un
+primer permiso. Antes del segundo, otra conexión confirma en SQLite la
+retirada terminal sin actualizar todavía el testigo externo. Se comprueban
+denegación del siguiente permiso y del recibo tardío, cese, purga, rechazo
+tras reinicio, prohibición de reutilizar el candidato y acceso de la nueva
+versión con su propia concesión. [Límites del testigo](decisions/ACCEL_280.md#retirada-fallos-y-límites-de-operación).
+
+```sh
+python -m pytest -q tests/test_accel_retirement.py::test_authority_commit_stops_live_jobs_before_witness_ack
+```
+
+Son identidades de laboratorio con un trabajador generado. El [ensayo
+YOLOX-S](R02_WINDOWS.md#ensayo-local-con-yolox-s) requiere un export legible
+y autorizado. R02 necesita la matriz de actualización, retirada y degradación
+del candidato, autoridad y host finales.
 
 ## Cortes anteriores y procedimientos
 
@@ -112,12 +133,12 @@ No considerar vigente una reserva histórica si hay un cierre posterior trazable
 
 | Frente | Estado y evidencia | Siguiente acción verificable |
 | --- | --- | --- |
-| C03–C05 / MAN37 | [MAN37 r2](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7768257550) cierra el enlace B. QA11 individual 11/11 cotejadas | Conciliar el acta y justificar la cobertura de C04. Reserva final por grupos y auditoría por separado; conservar B y autocontrol |
+| C03–C05 / MAN37 | [MAN37 r2](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7768257550) cierra el enlace B. QA11 individual 11/11 conciliadas | [Cobertura pendiente](C04_QUALITY.md#cobertura-y-límites-de-c03-y-c04), reserva final por grupos y auditoría por separado |
 | T02 / V4 | [#330](https://github.com/SantiagoMB7766/Sanvic/pull/330) `572bc63d`: cotejo independiente 34 + 14 guardias. Diseño histórico #348 bilateral; [#350](https://github.com/SantiagoMB7766/Sanvic/pull/350) `6baf8da1`, 39/39 propias, sin evaluación real | Cotejo R3 de implementación, proveedor efectivo, admisión autenticada y plan/concesión exactos; cruce T01 separado |
 | Studio | [#340](https://github.com/SantiagoMB7766/Sanvic/pull/340) integrada por [#349](https://github.com/SantiagoMB7766/Sanvic/pull/349) en `7ed745c8`, CI 12/12 y cotejo independiente 1/1 | Cuadro 75/AVI y misma fila/revisión tras reinicio/reentrega acreditados; no repetir sin delta; DEV #343 separado |
 | Admisión DEV | [#343](https://github.com/SantiagoMB7766/Sanvic/pull/343) `d087deb6`, borrador R3 | Cotejo SQLite/retirada y adaptador de custodia real; no activar por el pase generado |
 | Exposición DEV | [#329](https://github.com/SantiagoMB7766/Sanvic/pull/329) `09e1df69`, borrador; conformidad focal previa | Comprobar delta, composición y CI actuales; sin nueva inferencia |
-| Entrega/retirada | [#325](https://github.com/SantiagoMB7766/Sanvic/pull/325) `a917713f`, borrador R3 | Cotejar pérdida de permiso, IPC y purga; candidato/autoridad/host finales después |
+| Entrega/retirada | [Ensayo conjunto de #412 y #416](#retirada-con-dos-diarios); #330 con corrección #371 incorporada en #416 | Cotejar candidato, autoridad y host finales, incluida degradación |
 | Otros laboratorios | [#327](https://github.com/SantiagoMB7766/Sanvic/pull/327) y [#328](https://github.com/SantiagoMB7766/Sanvic/pull/328), borradores | Reloj I01 y mesa progresiva; no confundir con integración ni promover automáticamente |
 | Aorus / O01 | [validaciones anteriores](AORUS_PHYSICAL_VALIDATION.md) reutilizables | Proveedor físico y escena acordados, luego medición integral; no repetir preflight |
 

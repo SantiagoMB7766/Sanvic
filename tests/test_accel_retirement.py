@@ -1,12 +1,17 @@
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import replace
+import os
 import sqlite3
+import sys
 from threading import Event
+from uuid import uuid4
 
 import pytest
 
 from tools.accel_retirement import Fixture, Lease, State
+from tools.support_retirement import CandidateHost
 
 
 A = Lease("a"*64, "a1", "c"*64, "lab", 50)
@@ -144,3 +149,85 @@ def test_worker_admitted_before_retirement_cannot_publish_after_it(custody):
             future.result(timeout=5)
         assert gate.db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
         assert not gate.db.execute("SELECT * FROM receipts").fetchall()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX Jobs host")
+def test_authority_commit_stops_live_jobs_before_witness_ack(custody, tmp_path):
+    """Cross the separate authority and Jobs journals in a real IPC exchange."""
+    connect, ack, _, active = custody
+    gate, writer = connect(), connect()
+    worker = tmp_path / "request"
+    worker.write_text(f"""#!{sys.executable}
+import json, sys
+from pathlib import Path
+args = json.loads(sys.stdin.readline())
+root = Path(args["directory"])
+recipe = {A.recipe!r} if args["model"] == {A.model!r} else {B.recipe!r}
+print(json.dumps(["grant", "source", recipe]), flush=True)
+key = json.loads(sys.stdin.readline())
+for name in ("first", "second"):
+    print('["permit"]', flush=True)
+    if json.loads(sys.stdin.readline()) is True:
+        (root / name).write_text(key)
+""")
+    worker.chmod(0o700)
+
+    async def scenario():
+        idle = asyncio.Event()
+        idle.set()
+        root = tmp_path / "old"
+        stopped = None
+        allowed = gate.guard(active, "lab", available)
+
+        def recheck(model, recipe):
+            nonlocal stopped
+            # The worker has received one permit. Commit from the other
+            # connection, deliberately leaving the witness one step behind.
+            if stopped is None and (root / "first").exists():
+                stopped = writer.stop(active, terminal=True)
+            return allowed(model, recipe)
+
+        def host(directory, lease, guard):
+            return CandidateHost(directory, tmp_path, (worker, worker), worker, lease.model,
+                                 idle, approved_model=lease.model, approved_recipe=lease.recipe,
+                                 resource_check=guard)
+
+        async def run(candidate):
+            await candidate.command(dict(op="start", count=600, nonce=str(uuid4())),
+                                    "a", "token", lambda: True)
+            await asyncio.wait_for(idle.wait(), 5)
+
+        old = host(root, A, recheck)
+        async with old.lifespan():
+            await run(old)
+        key = (root / "first").read_text()
+        assert stopped is not None and old.affected == {key}
+        assert old.reason == "resources_unavailable" and not (root / "second").exists()
+        with pytest.raises(PermissionError):
+            gate.record(active, "lab", "1"*64, "2"*64, resources=available)
+        ack(stopped)
+        with pytest.raises(PermissionError):
+            writer.grant(stopped, B)
+
+        restarted = host(root, A, allowed)
+        async with restarted.lifespan():
+            assert not list(root.glob("permit-*"))
+            assert not restarted.db.execute("SELECT 1 FROM jobs WHERE NOT withdrawn").fetchall()
+            with pytest.raises(PermissionError):
+                await restarted.command({"op": "list"}, "a", "token", lambda: True)
+
+        cleared = ack(writer.drained(stopped, confirmed=lambda s: s.draining == A and idle.is_set()))
+        with pytest.raises(PermissionError):
+            writer.grant(cleared, A)
+        current = ack(writer.grant(cleared, B))
+        replacement = host(tmp_path / "new", B, gate.guard(current, "lab", available))
+        async with replacement.lifespan():
+            await run(replacement)
+            new_key = (replacement.directory / "second").read_text()
+            assert new_key != key and not allowed(A.model, A.recipe)
+            assert replacement.db.execute("SELECT id,recipe FROM jobs WHERE NOT withdrawn").fetchall() == [
+                (new_key, B.recipe)
+            ]
+
+    with closing(gate.db), closing(writer.db):
+        asyncio.run(scenario())

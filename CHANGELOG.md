@@ -1,5 +1,10 @@
 # Historial
 
+## 20/12/2026 — Referencia individual QA11 y retirada en laboratorio
+
+- [REF20](docs/C04_QUALITY.md#referencia-conciliada-ref20): 89 decisiones de Miguel, 92 cajas, referencia privada sellada y recuperada de Drive. Alineación de preparación y cobertura por fuente. C03 y C04 pendientes.
+- [R02](docs/CONTINUAR.md#retirada-con-dos-diarios): comprobar en POSIX la retirada entre dos permisos IPC antes del acuse del testigo, purga, reinicio y sustitución. Sin cambios del servicio ni de los criterios.
+
 ## 20/12/2026 — Recepción QA11 individual
 
 - [Cotejo de las once hojas con B](docs/C04_QUALITY.md#recepción-individual-del-20122026) y comprobación de emparejamientos alternativos. Acta técnica con incertidumbre; C04 pendiente, 9/25.
