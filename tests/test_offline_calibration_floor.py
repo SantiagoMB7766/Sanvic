@@ -2,7 +2,11 @@ from fractions import Fraction
 from unittest import TestCase
 from unittest.mock import patch
 
-from sanvic.offline_calibration_floor import CalibrationWitness, calibration_witness
+from sanvic.offline_calibration_floor import (
+    CalibrationWitness,
+    calibration_witness,
+    excludes_circle_or_line,
+)
 
 SQUARE = ((0, 0, 0, 0), (100, 0, 100, 0), (100, 100, 100, 100), (0, 100, 0, 100))
 
@@ -97,3 +101,44 @@ class GridTests(TestCase):
                 line_correction_mpx(points)
         with self.assertRaises(ValueError):
             image_calibration_witness(SQUARE, plane_max_um=(99, 99), error_mpx=0)
+
+
+class CircleExclusionTests(TestCase):
+    def test_exact_circle_line_and_repetitions(self):
+        for points in (
+            ((0, 5), (2, 1), (10, 5), (5, 10)),
+            ((0, 2), (1, 4), (3, 8), (9, 20)),
+            ((0, 0), (0, 0), (1, 3), (6, 8)),
+        ):
+            for radius in (0, 1, 100):
+                self.assertFalse(excludes_circle_or_line(points, error_mpx=radius))
+
+    def test_inside_outside_order_and_translation(self):
+        from itertools import permutations
+
+        for last in ((6, 6), (19, 17)):
+            for points in permutations(((0, 0), (12, 0), (0, 12), last)):
+                shifted = tuple((10**8-20+x, 10**8-20+y) for x, y in points)
+                self.assertTrue(excludes_circle_or_line(shifted, error_mpx=1))
+
+    def test_closed_boxes_touch_a_circle_at_corners(self):
+        # Move the first and last points out, the middle two in.
+        # All four can return to the corners of a square at radius 2.
+        points = ((8, 8), (28, 12), (12, 28), (32, 32))
+        self.assertTrue(excludes_circle_or_line(points, error_mpx=1))
+        self.assertFalse(excludes_circle_or_line(points, error_mpx=2))
+
+    def test_interior_square_is_possible(self):
+        points = ((6, 5), (15, 6), (4, 15), (16, 15))
+        self.assertFalse(excludes_circle_or_line(points, error_mpx=2))
+
+    def test_reject_invalid_bounds_and_shape(self):
+        points = ((0, 0), (1, 0), (1, 1), (0, 1))
+        for bad in (True, -1, 1.0, 10**8+1):
+            with self.assertRaises(ValueError):
+                excludes_circle_or_line(points, error_mpx=bad)
+            with self.assertRaises(ValueError):
+                excludes_circle_or_line((*points[:3], (bad, 1)), error_mpx=0)
+        for group in (points[:3], list(points), (*points[:3], (1,))):
+            with self.assertRaises(ValueError):
+                excludes_circle_or_line(group, error_mpx=0)
