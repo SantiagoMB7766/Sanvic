@@ -44,9 +44,9 @@ Las hojas admiten hasta 2.000 cajas; los diagnósticos por pares se limitan a
 el coste del matching. Reproducir con `python -m pytest -q tests/test_c04_quality.py`.
 
 El [autocontrol r3](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7750745682)
-es útil para desarrollo. Para C04 queda el [control independiente de la selección
-exacta](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7775625162)
-y justificar representatividad según el [protocolo](CORPUS_PROTOCOL.md).
+es útil para desarrollo. La [selección exacta](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7775625162)
+se conserva. Para el control interno rige [DEC-M-UNICA20 r1](decisions/SHARED_OPS.md#control-individual-del-corpus).
+La representatividad sigue requiriendo justificación según el [protocolo](CORPUS_PROTOCOL.md).
 La [recepción de corpus 002](REVIEW_INTAKE.md) y el [auditor v1](CORPUS.md)
 usan otro vocabulario. No convertir índices Y16 en COCO por posición ni
 crear una referencia definitiva a partir de este informe.
@@ -71,3 +71,40 @@ Crear un registro nuevo, privado y autenticado a partir de custodia. El programa
 Seleccionar las once copias JPEG a la vez. Arrastrar una caja por instancia, decidir el alcance y guardar cada posición en memoria. Exportar antes de salir o caducar. Sin recuperación automática de la sesión. La exportación es privada y puede contener observaciones. Verificar que se ha descargado y protegerla antes de cerrar.
 
 La comprobación devuelve código 2 para filas ausentes, parciales, rechazadas o con notas por resolver. Código 0 solo indica cobertura estructural. Contrastar las hojas mediante inspect_review y compare con las referencias autorizadas después de guardar. Documentar discrepancias y resolución, conservar estados y sellar aparte. Ninguna exportación acredita independencia, autoría, cierre ni puntuación por sí sola.
+
+## Recepción individual del 20/12/2026
+
+Miguel confirmó la entrega de las once hojas. Se cotejaron sesión, recibo dentro
+del plazo, permisos, exposición, plan sellado, identidad y decodificación de las
+copias, vocabulario, geometría y cierre B. La modalidad fue individual, con
+exposición previa. Las once decisiones fueron exhaustivas; ninguna fila ausente,
+parcial, rechazada, con nota, caja duplicada o solape interno ≥ 0,90.
+
+| Ámbito del plan | Hojas | Cajas B | Cajas de revisión | Pares por clase a IoU ≥ 0,50 | Solo B |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| VALIDATION15 | 4 | 39 | 17 | 17 | 22 |
+| TRAIN15 | 7 | 54 | 21 | 21 | 33 |
+| Total | 11 | 93 | 38 | 38 | 55 |
+
+Las 38 parejas difieren en al menos un borde. En ocho fotografías hay
+cajas sin pareja. Como contraste, se enumeraron todas las asignaciones de
+las cajas de revisión a cajas distintas de B de igual clase con IoU ≥ 0,50,
+usando áreas enteras y fracciones exactas. Es exhaustivo para este lote
+porque todas las cajas de revisión encuentran pareja simultáneamente.
+En nueve fotos hay una sola asignación y en dos hay cuatro por foto.
+Se mantienen 34 parejas y 51 cajas solo B en todas las soluciones; las ocho
+cajas B restantes compiten por cuatro de revisión. No interpretar las 55
+como omisiones demostradas ni la coincidencia geométrica como adjudicación.
+
+El plan cubre 4/4 grupos declarados de validación y 7/34 de entrenamiento.
+Es una muestra dirigida de desarrollo. B presenta 11 de las 14 clases en
+38 imágenes y siete en la selección; la revisión presenta cinco. La única
+ausencia global de B está fuera del plan y requiere resolución. En validación
+una imagen concentra 35 de las 39 cajas B. Los grupos declarados no acreditan
+independencia física ni cobertura de condiciones del contexto objetivo.
+
+**C04 pendiente.** Preservar ambas hojas, resolver presencia, identidad y
+contornos por caso con motivo trazable, mantener como desconocido lo que no
+se resuelva y conciliar también las alertas históricas. Antes de congelar
+referencias, justificar cobertura por origen, condiciones, negativos y
+distractores. No repetir QA11 ni sumar el autocontrol como otra muestra.

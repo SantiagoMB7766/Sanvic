@@ -1,5 +1,9 @@
 # Historial
 
+## 20/12/2026 — Recepción QA11 individual
+
+- [Cotejo de las once hojas con B](docs/C04_QUALITY.md#recepción-individual-del-20122026) y comprobación de emparejamientos alternativos. Acta técnica con incertidumbre; C04 pendiente, 9/25.
+
 ## 20/12/2026 — QA11 individual
 
 - Visor local opcional y comprobador de cobertura de once copias bajo DEC-M-UNICA20 r1. Sin cambios en la vía ciega, emisión de datos reales ni cierre automático de C04.
