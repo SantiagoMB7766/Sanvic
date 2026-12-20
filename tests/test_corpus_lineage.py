@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from tools.corpus_lineage import Origin, audit_lineage
+from tools.corpus_lineage import Origin, audit_development, audit_lineage
 
 
 A = Origin("a", "train1", "1" * 64, True, True)
@@ -78,3 +78,71 @@ def test_bad_footer_and_invalid_history():
     for kwargs in (dict(exposed=0), dict(selected=1), dict(dhash=""), dict(related_sha256=("x",))):
         with pytest.raises(ValueError):
             replace(B, **kwargs)
+
+
+def test_perceptual_chain_crosses_all_words_and_duplicates():
+    rows = [replace(A, dhash="0" * 16)]
+    value = 0
+    for i in range(4):
+        value ^= sum(1 << (16 * word + i) for word in range(4) if word != i)
+        rows.append(Origin(f"h{i}", f"g{i}", f"{i+5:064x}", True, dhash=f"{value:016x}"))
+    rows.append(replace(B, dhash=rows[-1].dhash))
+    result = audit_lineage(io.BytesIO(inventory()), tuple(reversed(rows)))
+    assert result.families[0].members == ("a", "b", "h0", "h1", "h2", "h3")
+    assert "perceptual_match" in result.families[0].holds
+
+
+def references(keys="ab"):
+    rows = [dict(kind="manifest", role="reference", schema_version=1)]
+    for key in keys:
+        objects = [dict(class_id=39, box=[0.1, 0.2, 0.5, 0.6])] if key == "a" else []
+        rows.append(dict(kind="frame", session_id=key, frame_index=0, objects=objects))
+    rows.append(dict(kind="end", records=len(keys)))
+    return b"".join(json.dumps(r).encode() + b"\n" for r in rows)
+
+
+def run_dev(stream, authorize, *, part="validation", seal=None):
+    return audit_development(
+        inventory(partition=part), stream, (A, B), targets=(39,), authorize=authorize,
+        annotation_sha256=seal or hashlib.sha256(stream.getvalue()).hexdigest(),
+    )
+
+
+def test_dev_group_support_and_permission_binding():
+    calls = []
+
+    def authorize(*args):
+        calls.append(args)
+        return True
+
+    report = run_dev(io.BytesIO(references()), authorize)
+    audit = report["audit"]
+    assert calls == [(r, audit["manifest_sha256"], audit["annotation_sha256"]) for r in (A, B, A, B)]
+    assert not audit["media_verified"]
+    assert report["groups"]["validation"]["per_class"]["39"]["complete_negative_groups"] == 1
+    assert report["groups"]["train"]["per_class"]["39"]["complete_positive_groups"] == 1
+
+
+@pytest.mark.parametrize("decision", [None, 1, False])
+def test_denial_precedes_read(decision):
+    stream = io.BytesIO(references())
+    with pytest.raises(PermissionError):
+        run_dev(stream, lambda r, *_: True if r == A else decision)
+    assert stream.tell() == 0
+
+
+def test_reject_test_before_access():
+    stream = io.BytesIO(references())
+    with pytest.raises(ValueError, match="Development only"):
+        run_dev(stream, lambda *_: pytest.fail(), part="test")
+    assert stream.tell() == 0
+
+
+def test_revocation_wrong_seal_and_missing_reference():
+    decisions = iter((True, True, True, False))
+    with pytest.raises(PermissionError):
+        run_dev(io.BytesIO(references()), lambda *_: next(decisions))
+    with pytest.raises(ValueError, match="seals"):
+        run_dev(io.BytesIO(references()), lambda *_: True, seal="a" * 64)
+    with pytest.raises(ValueError, match="Incomplete references"):
+        run_dev(io.BytesIO(references("a")), lambda *_: True)
