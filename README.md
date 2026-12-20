@@ -45,7 +45,14 @@ El [proveedor de fondo fijo](docs/OFFLINE_VIRTUAL_BACKGROUND.md) de #425 es opta
 
 Ejecutar `python -m tools.virtual_passage` para [detectar pasos desde vídeo generado](docs/OFFLINE_VIRTUAL_LAB.md#paso-de-la-base-desde-vídeo). El ensayo devuelve dirección, intervalo temporal y motivo de abstención. Detecta 4 de 7 pasos previstos, incluidos ida y vuelta dentro del mismo clip. La oclusión y el muestreo a 1 FPS dejan tres omisiones. Requiere dimensiones y condiciones de escena conocidas. La [variante con pérdidas](docs/OFFLINE_VIRTUAL_LAB.md#vídeo-con-pérdidas) admite MJPG, mp4v y VP80 si están disponibles.
 
-[Resultados del Aorus](docs/DETECTOR_SOAK.md#resultados-del-aorus-1912) con 3600 inferencias por modelo en CPU. Las salidas coinciden con Linux en estos dibujos. Se detectaron dos periodos lentos de YOLOX-S.
+[Resultados del Aorus](docs/DETECTOR_SOAK.md#resultados-del-aorus-1912)
+con 3600 inferencias por modelo en CPU. Las salidas coinciden con Linux en
+estos dibujos. Se detectaron dos periodos lentos de YOLOX-S.
+En el [M3](docs/DETECTOR_SOAK.md#contraste-en-mac-cpu-del-2012) los recuentos
+coinciden, pero los resultados de YOLOX-S difieren al comparar los bytes.
+El [ensayo sostenido de archivo](docs/DETECTOR_SOAK.md#archivo-sostenido-en-el-m3)
+en el M3 completó 39 entregas en más de 31 minutos con 7982 inferencias
+y sin omisiones. O03 sigue pendiente de portabilidad del motor completo.
 
 El [cuaderno 04](notebooks/04_temporal_bounds.ipynb) calcula cuándo una coordenada podría tocar cero con una velocidad máxima conocida. Distingue entre alcanzar una recta y atravesar el [tramo finito](docs/SANTIAGO.md#t02--frontera-finita-1912), con abstención ante huecos. T02 sigue pendiente. El [cuaderno 05](notebooks/05_detector_soak.ipynb) compara coste y memoria de las [3600 inferencias por detector en Linux](docs/DETECTOR_SOAK.md#comparación-linux-del-1912). NanoDet no dio detecciones en los dibujos. Se mantiene YOLOX-S por defecto.
 
