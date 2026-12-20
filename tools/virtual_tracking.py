@@ -18,8 +18,8 @@ class TemporalBackgroundMask:
     agreement; neither test establishes physical identity.
     """
 
-    def __init__(self, background: np.ndarray):
-        self._provider = BackgroundMask(background)
+    def __init__(self, background: np.ndarray, *, mask_factory=BackgroundMask):
+        self._provider = mask_factory(background)
         self._gray: np.ndarray | None = None
         self._center: tuple[float, float] | None = None
         self._size: tuple[int, int] | None = None

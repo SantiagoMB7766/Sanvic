@@ -1,5 +1,9 @@
 # Historial
 
+## 20/12/2026 — Propuestas visuales ante compresión
+
+- Registro de marca por correlación local de luminancia, control robusto del fondo, máscara optativa y comparación temporal por códec. [Método y límites](docs/OFFLINE_VIRTUAL_CODEC.md). Sin promoción física.
+
 ## 20/12/2026 — Segmentación y asociación temporal virtual
 
 - #425: proveedor de fondo fijo con referencia vacía, compensación aditiva de luz y control de registro; 12/28 pasos y 0 extras en los perfiles generados correlacionados. [Documentación](docs/OFFLINE_VIRTUAL_BACKGROUND.md).
