@@ -11,6 +11,7 @@ from typing import BinaryIO
 from .compare_admissions import _present
 from .corpus_audit import CorpusManifest
 from .group_comparison_math import _MAX_DRAWS, _MAX_RESAMPLES, compare_group_counts
+from .negative_group_support import _summarize as summarize_negatives
 from .object_dataset import FrameReader, new_output
 from .object_evaluation import Counts, ObjectEvaluator
 
@@ -23,6 +24,8 @@ _STATES = ("both_present", "baseline_only", "candidate_only", "neither_present")
 class _Group:
     states: Counter = field(default_factory=Counter)
     pairs: dict[bool, tuple[ObjectEvaluator, ObjectEvaluator]] = field(default_factory=dict)
+    negatives: Counter = field(default_factory=Counter)
+    projection: Counter = field(default_factory=Counter)
 
 
 def _micro(evaluator: ObjectEvaluator) -> Counts:
@@ -33,18 +36,23 @@ def _micro(evaluator: ObjectEvaluator) -> Counts:
 def compare_paired_objects(
     manifest: BinaryIO, annotations: BinaryIO, baseline: BinaryIO, candidate: BinaryIO,
     *, partition: str, seed: int, resamples: int, min_iou: float = .5,
-    score_threshold: float = .4,
+    score_threshold: float = .4, class_id: int | None = None,
 ) -> dict:
     """Compare exhaustive reviewed DEV references on full and common support.
 
     All four streams start at byte zero, and must validate through their
     footers. Row presence (even empty) does not authenticate native pixels.
     The common subset is diagnostic, not representative by construction.
+    With class_id, require a reference restricted to that explicitly reviewed
+    class. Validate original prediction rows before projecting them in memory;
+    score only the target and accumulate target-negative states in the same pass.
     """
     if (partition not in ("train", "validation")
             or type(seed) is not int or not 0 <= seed < 2**64
             or type(resamples) is not int or not 1 <= resamples <= _MAX_RESAMPLES):
         raise ValueError("Invalid DEV paired comparison profile")
+    if class_id is not None and (type(class_id) is not int or not 0 <= class_id < 80):
+        raise ValueError("Expected a COCO class ID from 0 to 79")
 
     def new_pair() -> tuple[ObjectEvaluator, ObjectEvaluator]:
         return (ObjectEvaluator(min_iou, score_threshold),
@@ -71,6 +79,12 @@ def compare_paired_objects(
             ref = next(refs, None)
             if ref is None or ref.key != (session.session_id, index):
                 raise ValueError("Reference does not cover the declared DEV agenda")
+            if class_id is not None and any(o.class_id != class_id for o in ref.reference):
+                raise ValueError("Reference must contain only the selected class")
+            target_negative = class_id is not None and not ref.reference
+            negative_states = []
+            if target_negative:
+                group.negatives["no_boxes"] += 1
             left, right = (_present(row, ref.key) for row in current)
             both = left and right
             state = _STATES[0 if both else 1 if left else 2 if right else 3]
@@ -83,10 +97,24 @@ def compare_paired_objects(
                 if present:
                     assert row is not None
                     group.states[arm + "_explicit_empty"] += not row.predicted
-                    pair[i].update(ref.reference, row.predicted)
+                    predictions = row.predicted
+                    if class_id is not None:
+                        predictions = tuple(p for p in predictions if p.object.class_id == class_id)
+                        group.projection[arm + "_target_empty"] += not predictions
+                        group.projection[arm + "_ignored_objects"] += len(row.predicted) - len(predictions)
+                        group.projection[arm + "_target_objects"] += len(predictions)
+                    if target_negative:
+                        alarms = sum(p.score >= score_threshold for p in predictions)
+                        group.negatives[arm] += alarms
+                        negative_states.append("alarm" if alarms else "clear")
+                    pair[i].update(ref.reference, predictions)
                     current[i] = next(readers[i], None)
                 else:
+                    if target_negative:
+                        negative_states.append("omitted")
                     pair[i].update(ref.reference, ())
+            if target_negative:
+                group.negatives[tuple(negative_states)] += 1
     if next(refs, None) is not None or any(row is not None for row in current):
         raise ValueError("Extra reference or prediction outside DEV agenda")
 
@@ -125,7 +153,7 @@ def compare_paired_objects(
             if counts else None,
         }
 
-    return {
+    report = {
         "schema_version": 1, "scope": "dev_paired_export_quality",
         "partition": partition, "python_version": platform.python_version(),
         "seed": seed, "resamples": resamples,
@@ -143,6 +171,34 @@ def compare_paired_objects(
         "target_review_verified": False, "group_independence_verified": False,
         "representativeness_verified": False,
     }
+    if class_id is not None:
+        projection = Counter()
+        negatives = Counter()
+        by_group = {}
+        for key, group in sorted(groups.items()):
+            projection.update(group.projection)
+            negatives.update(group.negatives)
+            by_group[key] = summarize_negatives(group.negatives)
+        report.update({
+            "scope": "dev_paired_single_class_export_quality",
+            "class_id": class_id,
+            "reference_coverage": "caller_declared_for_selected_class_only",
+            "all_class_evaluation": False,
+            "source_projection": {
+                arm: {"target_explicit_empty": projection[arm + "_target_empty"],
+                      "ignored_other_class_objects": projection[arm + "_ignored_objects"],
+                      "retained_target_objects": projection[arm + "_target_objects"]}
+                for arm in ("baseline", "candidate")
+            },
+            "target_negative_support": {
+                "reference_empty_scope": "selected_class_only",
+                "overall": summarize_negatives(negatives), "groups": by_group,
+                "negative_groups": sum(g["negative_frames"] > 0 for g in by_group.values()),
+                "common_observed_groups": sum(g["common_observed"]["frames"] > 0
+                                              for g in by_group.values()),
+            },
+        })
+    return report
 
 
 def main() -> None:
@@ -152,6 +208,7 @@ def main() -> None:
     parser.add_argument("--partition", choices=("train", "validation"), required=True)
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--resamples", type=int, required=True)
+    parser.add_argument("--class-id", type=int, help="Evaluate only this exhaustively reviewed class")
     parser.add_argument("--min-iou", type=float, default=.5)
     parser.add_argument("--score-threshold", type=float, default=.4)
     args = parser.parse_args()
@@ -161,7 +218,7 @@ def main() -> None:
             result = compare_paired_objects(
                 manifest, refs, baseline, candidate, partition=args.partition,
                 seed=args.seed, resamples=args.resamples, min_iou=args.min_iou,
-                score_threshold=args.score_threshold,
+                score_threshold=args.score_threshold, class_id=args.class_id,
             )
         with new_output(args.report) as report:
             json.dump(result, report, indent=2, allow_nan=False)
