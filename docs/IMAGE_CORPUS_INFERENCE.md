@@ -171,3 +171,61 @@ El [diagnóstico mixto](CORPUS_BOTTLE_REVIEW.md#diagnóstico-de-desarrollo) comp
 Bottle en los seis negativos preliminares de ambos modelos. Cinco grupos
 declarados, 334/1.000 remuestreos indefinidos; no intervalo ni validación final.
 [Run exacto](https://github.com/SantiagoMB7766/Sanvic/actions/runs/48411099644).
+
+
+## Ruta de diagnóstico DEV focal 21/12
+
+Esta ruta prepara la aplicación de los evaluadores ya integrados al
+objeto Bottle (COCO 39), sin una campaña de captura ni entrenamiento.
+No concede acceso, no es la evaluación final de #51, y no sustituye C05.
+El resultado de [#193](CORPUS_BOTTLE_REVIEW.md#diagnóstico-de-desarrollo)
+es evidencia histórica: 10 imágenes train, cuatro positivos de un grupo,
+seis negativos preliminares y 40 forwards. No se repite ese ensayo ni se
+usa como referencia representativa.
+
+**Puerta previa.** Según [el dictamen de custodia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7914696349),
+no existe un par de exports acreditado para esta finalidad en los
+expedientes vigentes. Antes de acceder, registrar privadamente:
+
+- Titular y derechos por copia/versión, operador autorizado, finalidad
+  de diagnóstico interno de Bottle 39, vigencia, retirada, conservación
+  y acceso efectivo. El permiso de auditoría REF20 anterior está cerrado.
+- Manifiesto congelado de una partición DEV, huellas de copia y píxeles
+  con identidad de agenda, admisiones, transformaciones y condiciones;
+  referencia focal exhaustiva y adjudicada para Bottle 39. Excluir las
+  filas desconocidas con justificación previa, sin inventar negativos.
+- Dos exports ya existentes, si están disponibles y autorizados, con
+  huellas, versiones, recetas, recibos nativos y cobertura exacta. Si
+  falta alguno, su generación requiere además permiso expreso de
+  inferencia por copia y modelo. No heredar concesiones del archivo ni
+  reutilizar resultados de otro origen.
+- Predeclarar los parámetros y separar TRAIN de VALIDATION. No usar
+  el único grupo positivo de validación como muestra representativa.
+  Conservar resultados, huellas e identificadores únicamente en custodia.
+
+Con todos los requisitos satisfechos, para cada partición usar la
+[comparación focal](COMPARE_GROUPED_OBJECTS.md#referencias-parciales-por-clase)
+y el [diagnóstico de negativos](COMPARE_GROUPED_OBJECTS.md#falsas-detecciones-sobre-negativos-dev-con-cobertura-explícita).
+El siguiente comando es un ejemplo de parámetros históricos, **no una
+orden de ejecución ni una concesión**; las rutas corresponden a archivos
+privados que el custodio debe verificar y no existen necesariamente:
+
+```bash
+python -m sanvic.compare_class_projection --class-id 39 \
+  --manifest private/manifest.jsonl --annotations private/bottle-only.jsonl \
+  --baseline private/yolox.jsonl --candidate private/nanodet.jsonl \
+  --partition validation --seed 31 --resamples 1000 \
+  --min-iou 0.5 --score-threshold 0.4 \
+  --report private/bottle-comparison.json
+```
+
+La referencia para este comando contiene exclusivamente Bottle 39.
+Una fila explícita sin cajas certifica ausencia de botella solo cuando
+la revisión focal así lo establece. No es un negativo COCO global.
+El diagnóstico de negativos conserva omisiones y falsas detecciones
+por grupo; no se sustituye una fila faltante por una predicción vacía.
+Si las entradas cambian, se pierde el permiso o no se acredita cierre,
+detener y no publicar resultados. No ajustar parámetros con TEST ni
+afirmar eficacia, independencia o representatividad a partir de este
+diagnóstico. Para cierre final de M01/M02, aplicar C05, el protocolo
+predeclarado y los recibos de [soporte](SUPPORT_AUDIT.md).
