@@ -98,7 +98,8 @@ def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
             witness_sink: Callable[[Witness], None],
             native_sink: Callable | None = None,
             overlap_permitted: Callable[[], bool] | None = None,
-            wait_grid: Callable[[int], None] | None = None) -> tuple[bytes, dict]:
+            wait_grid: Callable[[int], None] | None = None,
+            parallel_recovery: bool = False) -> tuple[bytes, dict]:
     """One decode. The trusted caller supplies the code identity and a separate sink."""
     _require(_sha(attempt) and type(revision) is str and re.fullmatch("[a-f0-9]{40}", revision)
              and type(decoder_version) is str and 0 < len(decoder_version) <= 64
@@ -140,6 +141,8 @@ def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
     schedule = {} if overlap_permitted is None else {"overlap_permitted": overlap_permitted}
     if wait_grid is not None:
         schedule["wait_grid"] = wait_grid
+    if parallel_recovery:
+        schedule["parallel_recovery"] = True
     report = run_archive(directory, profile, detector, open_video, observe=observe, **schedule)
     _require(report["source_closed"] is True and report["native_pts_verified"] is True
              and len(frames) == len(profile.native_pts) and report["physical_event_emitted"] is False)
@@ -376,7 +379,8 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
             return capture(directory, profile, bound, open_video, attempt=attempt, revision=revision,
                            decoder_version=decoder_version, witness_sink=retain, native_sink=observe,
                            overlap_permitted=permitted if candidate.overlap else None,
-                           wait_grid=release if wait_grid is not None else None)
+                           wait_grid=release if wait_grid is not None else None,
+                           parallel_recovery=candidate.parallel_recovery)
         finally:
             # The decoder and inference workers are already joined, even if
             # tracking failed before observe. Surface any pending commit failure.
@@ -434,7 +438,8 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
     """
     if candidate != Candidate(candidate.model_id, coreml=candidate.coreml,
                               frame_plan=candidate.frame_plan, parallel_threads=candidate.parallel_threads,
-                              overlap=candidate.overlap, overlap_delivery=candidate.overlap_delivery):
+                              overlap=candidate.overlap, overlap_delivery=candidate.overlap_delivery,
+                              parallel_recovery=candidate.parallel_recovery):
         raise PermissionError("Unsupported local detector settings")
     cv2.setNumThreads(0 if candidate.parallel_threads == 1 else candidate.parallel_threads)
     cv2.ocl.setUseOpenCL(False)

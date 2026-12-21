@@ -1,5 +1,11 @@
 # Historial
 
+## 21/12/2026 — Recuperación visual en archivo
+
+- [Distribución opcional del banco de correlaciones](docs/decisions/COREML.md#recuperación-paralela)
+  con receta propia, reducción en orden de semilla y espera de todos los
+  cálculos antes de continuar o propagar un fallo.
+
 ## 21/12/2026 — Validación del reproductor de Studio
 
 - Rechazar al leer la respuesta una caja sin coordenadas utilizables,
