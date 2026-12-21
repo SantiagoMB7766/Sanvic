@@ -215,3 +215,27 @@ para ese subconjunto, no un número de fotos que baste para cerrar C04. Ni
 siquiera las 64 fichas sin señal directa garantizan un vacío. No hay permisos
 individuales acreditados para incorporar esas cuatro. Mantener el índice y la
 selección en custodia, sin emitir sesiones de revisión.
+
+
+## Corte operativo del 21/12
+
+[Actualización de linaje](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7911605385):
+de las 1292 familias, 663 quedan excluidas de reserva por exposición y
+629 siguen indeterminadas (581 pendientes y 48 con variantes). Ninguna
+está acreditada como inédita. No equivale a exclusión universal de DEV.
+
+[Auditoría puntual](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7907745348):
+diez referencias conciliadas autorizadas exclusivamente para aquella
+auditoría de soporte, con 5+1 grupos TRAIN y 1+3 VALIDATION
+(positivos Bottle + distractores). Retirar un solo grupo puede eliminar
+todo el soporte positivo de validación. No hay vacío global Y16 acreditado
+en ese subconjunto. No ampliar estos datos a COCO 80.
+
+[Respuesta de custodia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7914696349):
+el permiso `dev_reference_audit` ya fue retirado y cerrado; no consta
+par de exports compatible autorizado para evaluación de calidad.
+Para aprovechar el material existente, proceder exclusivamente según
+la [ruta focal DEV](IMAGE_CORPUS_INFERENCE.md#ruta-de-diagnóstico-dev-focal-2112)
+tras verificar una nueva autorización específica. Esta carencia no
+invalida la conciliación QA11 ni justifica repetirla. C03/C04/C05 pendientes,
+sin cambio de denominador ni apertura de TEST.
