@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · 21/12 · [enlace visual y físico](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7911319183).** #465 en fde3536c, CI 9/9 y 5/5, 353 focales y 3 omitidas, 96 paridades visuales y 50 contrastes de corte o retirada. BGR y detector explícito con seguimiento, testigo externo y evaluación por bloques. En cinco sesiones generadas, 2 aciertos, 1 omisión sin calibración, 0 falsas alarmas conocidas. Sin eficacia neuronal acreditada. 14/25, TEST cerrado, V4 congelado y M2 inactivo.
+
 - **IA Miguel · 21/12 · [#462 Core ML experimental](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7911147414).** `cc9c67f0`, árbol `e3ee02f5`, CI 13+9 correctos. Archivo completo: 3,98 FPS CPU serie, 8,32 GCD, 15,63 ML, prolongada 30 700 llamadas en 1828 s (16,79), cero omisiones y cambios discretos. Control reforzado a 24 Hz: 614/614 plazos incumplidos. Demo A tras acuse 277/277; dos ZIP sellados en privado. 14/25, C03 sin reserva acreditada y R01 sin evaluaciones finales. TEST cerrado, V4 congelado y M2 inactivo.
 
 - **Santiago · 21/12 · [evaluación física por bloques](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7909705065).** #464 sobre #463, main 2c6fa843, 9/9 y 5/5 jobs, 288 focales. Hasta 4096 marcas en laboratorio, una puntuación por sesión, resultados por etiqueta y motivo, sin cambiar la ruta clásica. 500 contrastes y 500 alteraciones rechazadas. Diagnóstico generado, no validación real. 14/25. TEST cerrado, V4 congelado y M2 inactivo.
