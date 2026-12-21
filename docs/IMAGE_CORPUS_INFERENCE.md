@@ -204,14 +204,14 @@ expedientes vigentes. Antes de acceder, registrar privadamente:
   Conservar resultados, huellas e identificadores únicamente en custodia.
 
 Con todos los requisitos satisfechos, para cada partición usar la
-[comparación focal](COMPARE_GROUPED_OBJECTS.md#referencias-parciales-por-clase)
-y el [diagnóstico de negativos](COMPARE_GROUPED_OBJECTS.md#falsas-detecciones-sobre-negativos-dev-con-cobertura-explícita).
+[comparación focal de agenda y claves comunes](COMPARE_ADMISSIONS.md#diagnóstico-focal-en-una-sola-pasada),
+que reúne calidad y falsos positivos por grupo en una sola pasada.
 El siguiente comando es un ejemplo de parámetros históricos, **no una
 orden de ejecución ni una concesión**; las rutas corresponden a archivos
 privados que el custodio debe verificar y no existen necesariamente:
 
 ```bash
-python -m sanvic.compare_class_projection --class-id 39 \
+python -m sanvic.compare_paired_objects --class-id 39 \
   --manifest private/manifest.jsonl --annotations private/bottle-only.jsonl \
   --baseline private/yolox.jsonl --candidate private/nanodet.jsonl \
   --partition validation --seed 31 --resamples 1000 \
