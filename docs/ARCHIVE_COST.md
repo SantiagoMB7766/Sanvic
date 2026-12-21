@@ -1,5 +1,77 @@
 # Coste por archivo en el Mac
 
+## Diagnóstico de plazos
+
+Para un archivo solapado con Core ML, una inferencia, un acuse y una
+observación por cuadro, conservar los ticks de `wait_grid` de la
+[rejilla preparada](#rejilla-preparada). Al salir de `instrument()`:
+
+```python
+from tools.archive_deadlines import deadline_report
+
+report = deadline_report(trace.events, trace.worker_events, ticks, hz=24)
+```
+
+`confirmation` y `observation` incluyen desde el primer cuadro. En ns,
+`inicio = max(tick, fin_observación_anterior)`. `backlog_ns` mide
+inicio menos tick; su suma es exposición acumulada a la demora, no
+tiempo de ejecución. Si el tramo desde inicio hasta el retorno ya supera
+un periodo, se cuenta en `late_own`; si se necesitó la demora previa para
+incumplir, en `late_inherited`. Plazo exacto `latencia × Hz ≤ 10⁹`.
+`longest_late` mide la peor racha. `worst_window` elige el primer máximo
+de tiempo entre acuses u observaciones separados por tantos intervalos
+como Hz (índice desde cero); sin ventana completa devuelve `None`.
+
+`first_ns` y `subsequent_ns` separan el primer cuadro y los siguientes.
+Tramos consecutivos hasta inicio de admisión, preparación y forward, fin
+de forward, inicio y fin del cotejo del modelo, inicio y fin de publicación
+y retorno del observador. Incluyen huecos entre sondas. `observation_before_commit_ns`
+mide aparte cuánto antes del acuse entró el observador para esperarlo;
+no sumarlo. El acuse del archivo se incluye en `archive_wall_ns`, no en
+la serie individual. Tras la última observación se separan el tramo hasta
+el acuse de archivo y el resto hasta salir de la instrumentación.
+El reloj de CPU es de proceso, excluye el lector
+externo. `instrument(detail=True)` añade sondas anidadas de sesión ORT,
+lectura y resumen de caché, lectura del modelo, ranking y NMS. Separar
+estas ejecuciones al comparar costes. Percentiles por rango superior y
+desviación poblacional. El diagnóstico no autentica entregas.
+
+### Contraste del reloj
+
+21/12/2026 · [INTEGRAL21](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7926091076).
+Relectura de las marcas anteriores, 8808 cuadros, 42 archivos, sin nueva
+inferencia. En rejilla ABC, 300 acuses tardíos por trabajo propio y 347
+por arrastre. En C con mapas paralelos, 52 y 101. En este último hubo
+94 inicios de deuda tras el primer cuadro: sin demora anterior al tick,
+observación que cruza el tick siguiente del archivo. En los 94 el transporte
+ya había terminado; desde tick hasta retorno de la puerta, p50 de 9,30 ms.
+Este intervalo puede incluir transformación y contención además de sueño.
+
+Control con `FrameClock(24)` frente a [espera fraccionada](decisions/COREML.md#dec-m-integral21-r1--espera-de-laboratorio)
+en el hilo del lector, cuatro pares AB/BA/AB/BA. M3 con batería y uso
+interactivo, Python 3.12.15, OpenCV 4.14 y PyAV 19.1, un hilo por biblioteca.
+MOV generado PNG sin pérdida, 180×240, 25 cuadros, PTS `25·i` en 1/600.
+Textura inmóvil de la prueba de archivo. Abrir el reloj al empezar decode,
+anotar al volver de cada `wait(i)` y restar el tick devuelto. Comparar
+los 24 intervalos por archivo; el tick inicial no programa un sueño.
+Seguimiento, diarios y verificación de entrega reales, dobles de red,
+decodificación de salida y cotejo de pesos.
+
+| Retraso de salida respecto al tick (ms) | Entera | Fraccionada |
+|---|---:|---:|
+| p50 / p95 / máximo | 7,708 / 9,743 / 10,058 | 0,233 / 1,002 / 2,425 |
+| p95 por ronda | 9,72 / 9,79 / 9,48 / 9,51 | 1,25 / 1,14 / 0,48 / 0,55 |
+| CPU media del hilo por intervalo (ms) | 0,025 | 0,039 |
+
+Supera los cortes exploratorios: reducir p50 y p95 ≥40 %, mejorar p95 en
+≥3 pares, sin adelantos ni coste extra >0,3 ms de CPU por intervalo.
+Mismas filas y cierre tras reapertura y reintento, 51 recibos por archivo.
+PyAV y OpenCV juntos emitieron advertencias de clases Objective-C duplicadas;
+conservar el lector aislado para datos reales. No mide cadencia neuronal,
+consumo ni latencia de cámara. Siguiente paso: contraste de la cadena
+protegida con autorización vigente. Regresiones sin medios:
+`python -m pytest -q tests/test_archive_deadlines.py`.
+
 ## Recuperación con tres mapas
 
 21/12 · [MAPAS21](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7914063497).

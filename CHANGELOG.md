@@ -1,5 +1,11 @@
 # Historial
 
+## 21/12/2026 — Reloj de archivo
+
+- [Diagnóstico de plazos](docs/ARCHIVE_COST.md#diagnóstico-de-plazos)
+  para acuses y observaciones, sondas opcionales de carga y postproceso
+  y espera fraccionada optativa en el lector del laboratorio.
+
 ## 21/12/2026 — Recuperación visual en archivo
 
 - [Distribución opcional del banco de correlaciones](docs/decisions/COREML.md#recuperación-paralela)
