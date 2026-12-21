@@ -132,6 +132,30 @@ esperar a ambos trabajadores antes de descargar el modelo. Un bloqueo
 nativo sigue requiriendo supervisión externa. No se mantiene una
 transacción abierta durante el forward. [Resultados y coste](../ARCHIVE_COST.md#archivo-solapado-en-el-m3).
 
+## Acuse concurrente
+
+DEC-M-CADENCIA21 r1 · 21/12/2026, [alcance](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7913114294).
+Opción experimental `overlap_delivery=True` en `Candidate`. Requiere
+`overlap=True`, Core ML y `frame_plan` ya atestiguado. La receta cambia a
+`schedule: bounded-delivery/v1`; requiere concesión nueva. Persiste una
+sola inferencia en vuelo. Una vez confirmado su recibo y validadas las
+cajas, un trabajador recibe los bytes inmutables de esa detección y
+ejecuta `Authority.publish` mientras el consumidor calcula el seguimiento
+híbrido privado. Esperar el commit **antes** del observador, de la siguiente
+inferencia y del cierre. Una excepción se propaga incluso en el drenaje.
+Un fallo de seguimiento puede dejar una detección individual ya confirmada,
+nunca una decisión parcial. El permiso debe admitir llamadas concurrentes.
+
+En un lector autorizado de archivo a reloj, crear `FrameClock(24)` de
+`tools.archive_cost` una vez al inicio de decode. Tras preparar como
+máximo el siguiente cuadro, ejecutar `tick = clock.wait(i)` antes de
+cederlo al consumidor. La espera es monotónica y no desplaza la agenda
+si ya se llegó tarde. Verificar el permiso también al consumir. Al final
+pasar los ticks y los tiempos de retorno de cada publicación individual
+a `cadence(ticks, commits, hz=24)`; excluir el acuse del archivo de esta
+serie, incluirlo en la pared total. Mantener el PTS nativo por separado.
+[Resultados y límites](../ARCHIVE_COST.md#cadencia-de-detecciones-en-el-m3).
+
 ## Reproducir la prueba nativa
 
 Con el entorno aislado de [SECURITY.md](../../SECURITY.md), CPython 3.12 en
