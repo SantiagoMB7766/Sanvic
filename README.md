@@ -30,6 +30,12 @@ incidentes en comercios.
 
 ## Estado actual — 21 de diciembre de 2026
 
+La [recuperación en tres escalas](docs/ARCHIVE_COST.md#recuperación-con-tres-mapas)
+se puede repartir entre el consumidor y dos auxiliares. Prototipo en el
+archivo C: el p95 de observación bajó de 152 a 83 ms. Hubo 153 acuses
+tardíos de 720. No se acredita tiempo real. Pruebas sin pesos:
+`python -m pytest -q tests/test_archive_maps.py`.
+
 El [lector de Studio](docs/STUDIO.md) valida las cajas y el control
 opcional antes de contar el cuadro. Una caja incompleta interrumpe la
 lectura. Prueba: `npm --prefix frontend run test -- src/studio/stream.test.ts`.
