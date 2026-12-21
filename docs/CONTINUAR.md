@@ -25,12 +25,17 @@ superaron 1800 s, sin cambios de decisiones en la agenda común. Conservar
 los originales y los [límites previos](decisions/O03_PORTABLE.md).
 Releer con `tools.o03_audit` sin repetir las campañas.
 
-**Hacia 15/25.** [#457](CORPUS_PROTOCOL.md) permite cruzar el linaje
-con autoridad y referencias DEV. EXC21 conserva once retenciones; de las
-otras 27 filas, 16 son primarias sin contraste y once tienen referencia
-conciliada. Antes de congelar: acreditar elegibilidad por copia,
-historial de acceso, origen, variantes y condiciones, incluidos negativos
-globales. No repetir QA11 ni considerar reservadas las 38 filas expuestas.
+**Ruta crítica de evaluación.** [C03/C04](C04_QUALITY.md#corte-operativo-del-2112):
+sobre 1292 familias, 663 excluidas de reserva por exposición, 629 sin
+historial concluyente y cero inéditas acreditadas. REF20 está conciliada
+(92 cajas, 11 hojas), pero el permiso posterior de auditoría puntual de diez
+referencias está agotado. [Respuesta de custodia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7914696349):
+no consta par YOLOX-S/NanoDet habilitado para evaluar esas referencias.
+El siguiente entregable es la [evaluación focal DEV](IMAGE_CORPUS_INFERENCE.md#ruta-de-diagnóstico-dev-focal-2112),
+si se acredita autoridad por versión y finalidad; no repetir QA11 ni
+convertir registros de ingeniería en evaluación. En paralelo, acreditar
+reserva prospectiva, origen, condiciones y cobertura C03/C04 antes de C05.
+No usar TEST, descongelar V4 ni activar M2.
 
 ## Evidencia de ciclo
 
