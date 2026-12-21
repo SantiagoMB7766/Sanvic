@@ -1,5 +1,68 @@
 # Coste por archivo en el Mac
 
+## Archivo solapado en el M3
+
+21/12/2026, [FLUJO21 r1](decisions/COREML.md#dec-m-flujo21-r1--archivo-solapado).
+Misma máquina, batería, entorno, lector y agenda que el estudio de Core ML
+de abajo. Base `2c6fa843`, revisión medida `ac2c63bb`. Un grupo DEV, tres
+archivos por ronda, ABC/BCA/CAB. Procesos separados, una conversión por
+brazo y ronda, sesión por archivo. Primero solapado en rondas 1 y 3.
+La pared incluye carga, lectura, doble seguimiento, validación, testigo
+y retorno del commit. Las repeticiones son correlacionadas.
+
+| Core ML sin limitador | Serie | Solapado |
+|---|---:|---:|
+| Segundos por ronda | 35,28 / 35,60 / 40,12 | 23,38 / 24,42 / 25,56 |
+| Cuadros / omisiones | 1842 / 0 | 1842 / 0 |
+| Pared total (s) | 111,00 | 73,36 |
+| FPS / incluyendo conversión | 16,59 / 16,40 | 25,11 / 24,62 |
+| CPU conjunta, 100 % por núcleo | 100,07 % | 165,14 % |
+| RSS simultáneo máximo observado (MiB) | 569,45 | 581,50 |
+| Petición a observación p50 / p95 (ms) | 53,22 / 81,20 | 69,95 / 103,81 |
+
+Se cumple el umbral previo para archivo libre: **33,91 % menos pared**
+(mínimo 10 %), sin regresión por ronda, fallo ni omisión; CPU conjunta
+<200 % y RSS observado <2 GiB. La tasa por archivo solapado varió de
+17,61 a 27,05 FPS. La lectura adelantada aumenta la latencia por cuadro.
+`detector_wait` mide espera del consumidor. En `archive_cost`, separar
+`events` y `worker_events`: los intervalos se solapan y el reloj CPU
+es de proceso, no se suman los dos hilos.
+
+Entre brazos coincidieron exactamente las 2025 detecciones emparejadas.
+Respecto a O01/Y1, Δscore ≤0,00000468, Δcaja ≤0,000755 px, IoU ≥0,99999610
+y Δproyección 0 mm, dentro de los límites previos 0,0001 / 0,01 px /
+0,999 / 0,01 mm. Píxeles, PTS, decisiones discretas, soporte, segmentos,
+cierres y abstenciones iguales. No es una medición de precisión.
+
+### Entrega solapada con reloj de 24 Hz
+
+ABC, `t0 + floor(i·10⁹/24)` ns desde el inicio de decode por archivo,
+sin reiniciar en caso de atraso. Latencia desde el tick hasta confirmación;
+primer acuse desde la entrada en el custodio, mediana de tres archivos.
+
+| Acuse | FPS | Primero (ms) | p50 / p95 / p99 / máximo (ms) | Fuera de 1/24 s |
+|---|---:|---:|---:|---:|
+| Archivo completo | 22,09 | 11 387 | 4884 / 10 656 / 11 323 / 11 573 | 614/614 |
+| Detección | 20,97 | 553 | 78 / 1938 / 2004 / 2016 | 609/614 |
+| Detección tras #465, `0d61db5b` | 21,02 | 567 | 66 / 1626 / 2000 / 2141 | 579/614 |
+
+La observación interna llegó tarde en 612, 614 y 609 cuadros,
+respectivamente. En el primer control incremental, incluso descontando
+la espera antes del adaptador, **123 de 614** commits tardaron más de
+41,67 ms; solo el forward excedió el plazo 11 veces, ocho en caliente.
+El p95 del tiempo desde el tick hasta entrar al adaptador fue 1908 ms.
+Hace falta reducir tanto los picos de inferencia como la cola. No se
+activó el ensayo de 1800 s a reloj: falló el filtro previo de plazos.
+La prolongada anterior solo describe Core ML serie sin limitador.
+
+Relectura independiente de la campaña, incluidos 192 cuadros de control
+generados: 27 archivos, 5104 inferencias, 641 entregas y 5745 recibos.
+Se reconstruyeron receta, reloj, trazas, agenda, cadena y testigo;
+13 mutaciones rechazadas. Tras #465, otras 614 inferencias, 617 entregas
+y 1231 recibos, con las mismas detecciones. En un control aparte se retiró
+la concesión durante la segunda llamada real: solo quedó confirmada la
+primera detección, sin entrega final; lector, trabajador y dominio drenados.
+
 ## Core ML en el M3
 
 **15,63 FPS** de archivo hasta el acuse local. Es 3,93 veces la

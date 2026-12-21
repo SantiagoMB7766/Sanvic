@@ -1,5 +1,15 @@
 # Historial
 
+## 21/12/2026 — Archivo solapado y trazabilidad DEV
+
+- [Core ML optativo](docs/ARCHIVE_COST.md#archivo-solapado-en-el-m3):
+  una lectura adelantada y una inferencia protegida en paralelo con el
+  seguimiento base. 33,91 % menos tiempo agregado en el M3, a mayor
+  coste de CPU. No se cumplen los plazos de 24 Hz.
+- [Cotejo de fichas de ingeniería](docs/SUPPORT_AUDIT.md#r01-entregas-de-archivo-dev)
+  con recibos, agenda y testigo. Actualizada la exposición de 14 familias
+  de transferencia en C03. C03 y R01 pendientes; 14/25 (56 %).
+
 ## 21/12/2026 — Archivo con Core ML experimental
 
 - [Receta opcional de YOLOX-S](docs/decisions/COREML.md) en Mac arm64.

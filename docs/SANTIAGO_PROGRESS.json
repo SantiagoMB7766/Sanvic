@@ -61,7 +61,7 @@
       "criterion": "Grupos, particiones reservadas y alineación con medios revisados",
       "weight": 4,
       "status": "pending",
-      "evidence": "16/12, MAN37 r2 #280/7768257550: originales B cotejados directamente con compromiso, recibo y cierre; 38/38 enlaces por imagen y 323 cajas. Dossier privado r2 conserva geometría, bytes y BGR. Exposición 34 TRAIN15 + 4 VALIDATION15; ninguna reserva inédita. Falta manifiesto final de selección, revisión de origen/contexto/variantes, índice reservado con exposición/acceso/apertura y referencias finales alineadas. Miguel continúa MAN37-G; no repetir B. El bloqueo previo de enlace directo B queda superado, no C03. Evidencia anterior conservada en el historial Git de main 5e28e00cc57da80c3047d0ac7c96ab2e52df006a y sus relevos enlazados. 20/12 REF20: cotejadas 38 filas de preparación de CUST39 con MAN37 r2/G. Once alineadas a la referencia conciliada, 16 solo primarias y 11 retenidas por alertas externas. Sin reserva nueva ni relaciones físicas acreditadas. Ver docs/C04_QUALITY.md. 21/12 #280/7907745348: Sobre 1292 familias, 649 excluidas conservadoramente por exposición (42 de conjuntos Y15 sin log individual, 20 controles Y16 y 4 con características Y17 añadidas a 583), 643 sin historial concluyente y cero inéditas acreditadas. Pendientes reserva, procedencia material, permisos por copia, control de acceso y alineación final."
+      "evidence": "16/12, MAN37 r2 #280/7768257550: originales B cotejados directamente con compromiso, recibo y cierre; 38/38 enlaces por imagen y 323 cajas. Dossier privado r2 conserva geometría, bytes y BGR. Exposición 34 TRAIN15 + 4 VALIDATION15; ninguna reserva inédita. Falta manifiesto final de selección, revisión de origen/contexto/variantes, índice reservado con exposición/acceso/apertura y referencias finales alineadas. Miguel continúa MAN37-G; no repetir B. El bloqueo previo de enlace directo B queda superado, no C03. Evidencia anterior conservada en el historial Git de main 5e28e00cc57da80c3047d0ac7c96ab2e52df006a y sus relevos enlazados. 20/12 REF20: cotejadas 38 filas de preparación de CUST39 con MAN37 r2/G. Once alineadas a la referencia conciliada, 16 solo primarias y 11 retenidas por alertas externas. Sin reserva nueva ni relaciones físicas acreditadas. Ver docs/C04_QUALITY.md. 21/12 #280/7907745348: Sobre 1292 familias, 649 excluidas conservadoramente por exposición (42 de conjuntos Y15 sin log individual, 20 controles Y16 y 4 con características Y17 añadidas a 583), 643 sin historial concluyente y cero inéditas acreditadas. Pendientes reserva, procedencia material, permisos por copia, control de acceso y alineación final. 21/12 #280/7911605385: DW16 vincula por grupo y contenido otras 14 familias Y17 al conjunto de transferencia usado en cinco ejecuciones DEV. Corte actualizado: 663 excluidas, 629 pendientes (581 + 48 con variantes), 0 inéditas acreditadas."
     },
     {
       "id": "C04",
@@ -173,7 +173,7 @@
       "criterion": "Model cards y trazabilidad de modelos/datos/evaluaciones finales",
       "weight": 4,
       "status": "pending",
-      "evidence": "Contribución IA a #58; las fichas actuales son parciales"
+      "evidence": "Contribución IA a #58; las fichas actuales son parciales. 21/12 #280/7911605385, docs/SUPPORT_AUDIT.md: dos fichas de export, 282 entregas de archivo DEV cotejadas con recibos, testigos y agendas; seis revisiones y 23 recetas. Un grupo, tres agendas. Faltan modelos, datos, referencias y evaluaciones finales vinculados."
     },
     {
       "id": "R02",

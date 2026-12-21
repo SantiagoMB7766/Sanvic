@@ -63,10 +63,11 @@ def archive_trace(
     closure = verify(payload, profile, witness)
     doc = json.loads(payload)
     header, frames = doc["header"], doc["frames"]
-    model = header["model"]
+    model = header.get("model")
     converted = link.converted_sha256 is not None
     exports = (detection,) if converted else (detection, nanodet)
-    if (header["revision"] != link.revision or model.get("domain") != link.domain
+    if (type(model) is not dict or header.get("revision") != link.revision
+            or model.get("domain") != link.domain
             or type(model.get("generation")) is not int or model["generation"] != receipt[1]
             or model.get("recipe") != link.recipe or model.get("model_sha256") != link.model_sha256
             or model.get("backend") != (coreml_detector.BACKEND if converted else "opencv_cpu")
