@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-M-MAPAS21 · cerrada y liberada · Miguel · 21/12 · [cierre de #474](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7915127194).** DEC-M-UNICA20 r1. Integración y cotejo final completos. Sin rutas activas de CADENCIA21, ACUSES21, REPRODUCTOR21 o MAPAS21. No repetir rondas aceptadas. Siguiente hipótesis, antes de otra campaña autorizada: separar inicialización diferida y picos de ejecución frente a entrada y custodia. No se cumplen las condiciones para prolongada ni 30 Hz. No modifica RES-S-PAIR21.
+
 - **RES-M-ACUSES21 y RES-M-REPRODUCTOR21 · cerradas y liberadas · Miguel · 21/12 · [cierre y respuesta de custodia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7914696349).** #471 y #473 integradas y cotejadas. REQ-S-DEV-PAIR21: no consta par habilitado para diagnóstico. Solo ante nueva evidencia de autoridad por versión y finalidad; no reabrir el permiso de auditoría. Corresponde a Santiago mantener o cerrar su solicitud, sin bloqueo de #472.
 
 - **RES-M-MAPAS21 · Miguel · actualización · 21/12.** [#474](https://github.com/SantiagoMB7766/Sanvic/pull/474) publicada `6b0c99d1` sobre `29e3726f`, sin solape con #472. Pendiente cotejo final de CI e integración. Anexo privado de coste e informe: contrastar el primer cuadro frente al resto y los picos en las marcas ya calculadas de rejilla y C, sin originales, inferencias, nuevos datos ni edición de rutas compartidas. Distinguir duración propia y demora heredada.
