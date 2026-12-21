@@ -16,6 +16,48 @@ from sanvic.corpus_group_support import GroupSupport
 from sanvic.object_dataset import validate_session
 
 
+_HALF_DELTAS = (0, *(1 << bit for bit in range(32)))
+_DENSE_BUCKET = 128
+
+
+class _DHashIndex:
+    """Exact radius-three search; allocate the wider index only on collision."""
+
+    def __init__(self) -> None:
+        self.words: dict[tuple[int, int], list[int]] = defaultdict(list)
+        self.halves: dict[tuple[int, int], list[int]] | None = None
+
+    def _add_halves(self, value: int) -> None:
+        assert self.halves is not None
+        for shift in (0, 32):
+            self.halves[shift, (value >> shift) & 0xffffffff].append(value)
+
+    def candidates(self, value: int, previous: dict[int, str]) -> set[int]:
+        candidates: set[int] = set()
+        dense = False
+        for shift in (0, 16, 32, 48):
+            bucket = self.words[shift, (value >> shift) & 0xffff]
+            if len(bucket) > _DENSE_BUCKET:
+                dense = True
+            else:
+                candidates.update(bucket)
+            bucket.append(value)
+        if dense:
+            if self.halves is None:
+                self.halves = defaultdict(list)
+                for prior in previous:
+                    self._add_halves(prior)
+            # With <=3 changed bits, at least one 32-bit half differs by <=1.
+            # Query exact and single-bit variants; the caller checks all 64 bits.
+            for shift in (0, 32):
+                half = (value >> shift) & 0xffffffff
+                for delta in _HALF_DELTAS:
+                    candidates.update(self.halves.get((shift, half ^ delta), ()))
+        if self.halves is not None:
+            self._add_halves(value)
+        return candidates
+
+
 @dataclass(frozen=True, slots=True)
 class Origin:
     key: str
@@ -98,7 +140,7 @@ def audit_lineage(manifest: BinaryIO, origins: tuple[Origin, ...]) -> Lineage:
         parents[root(key)] = root(other)
 
     # At most three changed bits leave at least one of four words intact.
-    buckets: dict[tuple[int, int], list[int]] = defaultdict(list)
+    perceptual = _DHashIndex()
     representatives: dict[int, str] = {}
     for row in origins:
         join(row.key, "group", row.group)
@@ -115,12 +157,7 @@ def audit_lineage(manifest: BinaryIO, origins: tuple[Origin, ...]) -> Lineage:
                 parents[root(row.key)] = root(representatives[value])
                 signals[row.key].add("perceptual_match")
                 continue
-            candidates: set[int] = set()
-            for shift in (0, 16, 32, 48):
-                bucket = buckets[shift, (value >> shift) & 0xffff]
-                candidates.update(bucket)
-                bucket.append(value)
-            for prior in candidates:
+            for prior in perceptual.candidates(value, representatives):
                 if (prior ^ value).bit_count() <= 3:
                     parents[root(row.key)] = root(representatives[prior])
                     signals[row.key].add("perceptual_match")
