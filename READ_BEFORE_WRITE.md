@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-BLOCKS21 · activa R2 · Santiago · #280.** DEC-M-UNICA20 r1. Base e0a24efa, feat/280-santi-physical-blocks21. sanvic/offline_physical_{decision,trial}.py, tests/test_physical_block_assessment.py y docs/OFFLINE_PHYSICAL_DECISION.md. Unir el productor experimental de hasta 4096 PTS con T03/T04 mediante agenda predeclarada por sesión y recuento por etiqueta de omisiones y abstenciones. API previa de 256 intacta. Contraste generado sin medios privados, TEST, V4, M2 ni solapamiento Core ML.
+
 - **RES-S-DELAY21 · cerrada y liberada · Santiago · 21/12.** [#463 y evidencia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7909295334). Reutilizar la evaluación con omisiones y las referencias autorizadas cuando proceda. No reutilizar la concesión puntual de Miguel. C03/C04 pendientes según #280/7907745348. Respetar RES-M-M321.
 
 - **RES-S-DELAY21 · histórica R2 · Santiago · #280.** DEC-M-UNICA20 r1. Base 40364555, feat/280-santi-delay21. sanvic/offline_crossing_uncertainty.py, sanvic/offline_physical_trial.py, tests/test_crossing_delay.py, docs/OFFLINE_CROSSING_UNCERTAINTY.md. T03, cuantiles temporales con omisiones y retirada por grupo en evaluación física offline. Contraste exhaustivo y coste en datos generados. Sin Core ML, cambios del motor, medios, autoridad real, TEST, V4 ni M2.
