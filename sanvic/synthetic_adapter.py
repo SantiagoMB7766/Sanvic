@@ -175,7 +175,10 @@ def _confirmation(payload: bytes, entry: PreparedEvent, status: int) -> str | No
     if (
         not isinstance(data, dict) or data.keys() != _ALERT_FIELDS
         or type(data["schema_version"]) is not int or data["schema_version"] != 1
-        or data["kind"] != "alert" or not _is_id(data["alert_id"])
+        # A generic technical ID need not be addressable by the backend's
+        # detail and review routes. A malformed success may still have committed.
+        or data["kind"] != "alert" or type(data["alert_id"]) is not str
+        or not re.fullmatch(r"[a-f0-9]{32}", data["alert_id"])
         or data["event_id"] != event.event_id or data["source_id"] != event.source_id
         or data["session_id"] != event.session_id or data["event_type"] != event.event_type
         or data["start_ns"] != str(event.start_ns) or data["end_ns"] != str(event.end_ns)

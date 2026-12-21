@@ -1,13 +1,20 @@
+from contextlib import closing
 from dataclasses import replace
 from hashlib import sha256
 import json
+import sqlite3
 
+import cv2
 import pytest
 
 from sanvic import coreml_detector, detection
+from sanvic.detector_lifecycle import Authority, Candidate
+from test_visual_crossing_execute import Frame, fixture, opener
+from test_visual_crossing_lab import bottle
 from test_visual_delivery import recorded
 from tools.mvp16 import canonical, fingerprint
-from tools.release_trace import DevLink, archive_trace
+from tools.release_trace import DevLink, archive_trace, frame_receipt_trace
+from tools.visual_delivery import frame_plan_digest, run_local_archive
 
 
 def example(tmp_path, *, missing=False, converted=None):
@@ -63,3 +70,88 @@ def test_separate_inventory_and_delivery_authority(tmp_path):
     for checks in ([1], [True, False]):
         with pytest.raises(PermissionError):
             archive_trace(link, approved_seal=link.seal, **dict(args, permitted=lambda _: checks.pop(0)))
+
+
+@pytest.fixture
+def committed(tmp_path, monkeypatch):
+    """Actual custody, observer and SQL writes. No model or external media."""
+    _, profile = fixture(tmp_path)
+    frames = [Frame(0, i*24) for i in range(3)]
+    pixels = tuple(sha256(cv2.rotate(f.pixels, cv2.ROTATE_90_CLOCKWISE)).hexdigest() for f in frames)
+    identity = dict(attempt="1"*64, revision="a"*40, decoder_version="fixture")
+    plan = frame_plan_digest(profile, pixels, **identity)
+    program = coreml_detector.Program("b"*64, "fixture", ())
+    candidate = Candidate(detection.MODEL_ID, coreml=program, frame_plan=plan)
+    owner = Authority(tmp_path / "log", tmp_path / "anchor", now=lambda: 1)
+    grant = owner.grant(owner.provision(), candidate, expires_ns=10)
+    calls = iter([(bottle(0),), (), (bottle(0),)])
+    seals = []
+
+    def init(self, path, settings, program):
+        self.settings, self._program, self.load_wall_seconds = settings, program, 0.
+
+    monkeypatch.setattr(coreml_detector.CoreMLDetector, "__init__", init)
+    monkeypatch.setattr(coreml_detector.CoreMLDetector, "detect", lambda *_: next(calls))
+    monkeypatch.setattr(coreml_detector.CoreMLDetector, "recheck", lambda *_: None)
+    threads, opencl = cv2.getNumThreads(), cv2.ocl.useOpenCL()
+    try:
+        assert run_local_archive(tmp_path, profile, owner, grant, candidate, tmp_path / "unused",
+                                 opener(frames, []), **identity, permitted=lambda: True,
+                                 witness_sink=seals.append, frame_pixels=pixels)
+    finally:
+        cv2.setNumThreads(threads)
+        cv2.ocl.setUseOpenCL(opencl)
+    assert owner.inspect() == grant
+    with closing(sqlite3.connect(owner.journal)) as db:
+        chain = json.loads(db.execute("SELECT body FROM authority").fetchone()[0])["chain"]
+        rows = db.execute("SELECT r.attempt, generation, result, payload FROM receipts r "
+                          "LEFT JOIN local_delivery USING(attempt) ORDER BY r.rowid").fetchall()
+    link = DevLink("1"*40, "2"*64, grant.model, "3"*64, identity["revision"],
+                   grant.recipe, rows[-1][2], grant.domain, program.sha256)
+    return link, dict(approved_seal=link.seal, approved_plan=plan, anchored_chain=chain,
+                      payload=rows[-1][3], receipt=rows[-1][:3], witness=seals[0], profile=profile,
+                      permitted=lambda seal: seal == link.seal, journal=rows)
+
+
+def test_individual_receipts_include_empty_observations(committed):
+    link, args = committed
+    trace = frame_receipt_trace(link, **args)
+    assert trace["archive"]["empty"] == 1 and trace["archive"]["omitted"] == 0
+    assert trace["receipts"] == 7 and trace["individual"] == 3
+    assert trace["final_evaluation"] is None
+
+
+def test_valid_final_receipt_cannot_mask_individual_discrepancies(committed):
+    link, args = committed
+    rows = args["journal"]
+    key, gen, digest, body = rows[3]
+    changed = canonical(dict(json.loads(body), ns=1)).encode()
+    for row in [(key, gen, sha256(changed).hexdigest(), changed),
+                (key, True, digest, body), (key, gen, digest, bytearray(body)),
+                (key, gen, digest, None), (key, gen, digest, body+b" ")]:
+        with pytest.raises(ValueError, match="receipt"):
+            frame_receipt_trace(link, **dict(args, journal=[*rows[:3], row, *rows[4:]]))
+    for journal in (rows[1:], rows[:-1], [*rows, None], [rows[1], rows[0], *rows[2:]],
+                    [*rows[:2], *rows[:2], *rows[4:]]):
+        with pytest.raises(ValueError):
+            frame_receipt_trace(link, **dict(args, journal=journal))
+    for key in ("approved_plan", "anchored_chain"):
+        with pytest.raises(ValueError):
+            frame_receipt_trace(link, **dict(args, **{key: "9"*64}))
+
+
+def test_withdrawal_stops_consuming_rows_even_at_eof(committed):
+    link, args = committed
+    for limit in (1, 2, 6, 8):
+        consumed = []
+
+        def stream():
+            for row in args["journal"]:
+                consumed.append(row)
+                yield row
+            consumed.append("EOF")
+
+        with pytest.raises(PermissionError):
+            frame_receipt_trace(link, **dict(args, journal=stream(),
+                                             permitted=lambda _: len(consumed) < limit))
+        assert len(consumed) == limit

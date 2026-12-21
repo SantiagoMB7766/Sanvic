@@ -97,7 +97,8 @@ def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
             open_video: Callable, *, attempt: str, revision: str, decoder_version: str,
             witness_sink: Callable[[Witness], None],
             native_sink: Callable | None = None,
-            overlap_permitted: Callable[[], bool] | None = None) -> tuple[bytes, dict]:
+            overlap_permitted: Callable[[], bool] | None = None,
+            wait_grid: Callable[[int], None] | None = None) -> tuple[bytes, dict]:
     """One decode. The trusted caller supplies the code identity and a separate sink."""
     _require(_sha(attempt) and type(revision) is str and re.fullmatch("[a-f0-9]{40}", revision)
              and type(decoder_version) is str and 0 < len(decoder_version) <= 64
@@ -137,6 +138,8 @@ def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
         frames.append(row)
 
     schedule = {} if overlap_permitted is None else {"overlap_permitted": overlap_permitted}
+    if wait_grid is not None:
+        schedule["wait_grid"] = wait_grid
     report = run_archive(directory, profile, detector, open_video, observe=observe, **schedule)
     _require(report["source_closed"] is True and report["native_pts_verified"] is True
              and len(frames) == len(profile.native_pts) and report["physical_event_emitted"] is False)
@@ -275,7 +278,8 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
                     attempt: str, revision: str, decoder_version: str,
                     permitted: Callable[[], bool], witness_sink: Callable[[Witness], None],
                     native_sink: Callable | None = None,
-                    frame_pixels: tuple[str, ...] | None = None) -> tuple[bytes, dict]:
+                    frame_pixels: tuple[str, ...] | None = None,
+                    wait_grid: Callable[[int], None] | None = None) -> tuple[bytes, dict]:
     """Bind the scheduled prefix of real calls to this domain, attempt and input."""
     if permitted() is not True:
         raise PermissionError("Visual capture unavailable")
@@ -339,6 +343,12 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
 
         bound = Bound()
 
+        def release(index: int) -> None:
+            assert wait_grid is not None
+            wait_grid(index)
+            if permitted() is not True:
+                raise PermissionError("Grid release withdrawn")
+
         def observe(ref, frame, detections, baseline, hybrid):
             # Only the private hybrid calculation may overlap publication.
             # Neither the observer nor the next forward may cross this barrier.
@@ -365,7 +375,8 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
         try:
             return capture(directory, profile, bound, open_video, attempt=attempt, revision=revision,
                            decoder_version=decoder_version, witness_sink=retain, native_sink=observe,
-                           overlap_permitted=permitted if candidate.overlap else None)
+                           overlap_permitted=permitted if candidate.overlap else None,
+                           wait_grid=release if wait_grid is not None else None)
         finally:
             # The decoder and inference workers are already joined, even if
             # tracking failed before observe. Surface any pending commit failure.
@@ -411,12 +422,15 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
                       attempt: str, revision: str, decoder_version: str,
                       permitted: Callable[[], bool], witness_sink: Callable[[Witness], None],
                       stage_private: Callable[[bytes], None] | None = None,
-                      frame_pixels: tuple[str, ...] | None = None) -> bool:
+                      frame_pixels: tuple[str, ...] | None = None,
+                      wait_grid: Callable[[int], None] | None = None) -> bool:
     """Local MVP custodian, in a dedicated process (OpenCV settings are global).
 
     Both sinks are private custody, never consumers. Staging permits retries
     with deliver_guarded after restart, without decoding the source again.
     Only the journal commit publishes; the caller receives no observations.
+    For a paced file, start the clock at decode start. The optional wait_grid
+    blocks the reader after resize and before handing off that frame.
     """
     if candidate != Candidate(candidate.model_id, coreml=candidate.coreml,
                               frame_plan=candidate.frame_plan, parallel_threads=candidate.parallel_threads,
@@ -436,7 +450,7 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
     payload, _ = capture_guarded(
         directory, profile, owner, grant, candidate, model_path, open_video,
         attempt=attempt, revision=revision, decoder_version=decoder_version,
-        permitted=permitted, witness_sink=retain, frame_pixels=frame_pixels)
+        permitted=permitted, witness_sink=retain, frame_pixels=frame_pixels, wait_grid=wait_grid)
     seal, = seals
     if stage_private is not None:
         if permitted() is not True:
