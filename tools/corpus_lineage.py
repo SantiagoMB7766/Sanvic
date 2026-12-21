@@ -185,5 +185,6 @@ def audit_development(
         raise ValueError("Corpus seals disagree")
     if any(part["missing_annotation_frames"] for part in audit["partitions"].values()):
         raise ValueError("Incomplete references")
+    groups, coverage = support.development_summary()
     require_access()
-    return {"audit": audit, "targets": support.targets, "groups": support.summary()}
+    return {"audit": audit, "targets": support.targets, "groups": groups, "coverage": coverage}
