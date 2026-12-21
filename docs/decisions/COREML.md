@@ -156,6 +156,21 @@ a `cadence(ticks, commits, hz=24)`; excluir el acuse del archivo de esta
 serie, incluirlo en la pared total. Mantener el PTS nativo por separado.
 [Resultados y límites](../ARCHIVE_COST.md#cadencia-de-detecciones-en-el-m3).
 
+### DEC-M-INTEGRAL21 r1 · Espera de laboratorio
+
+21/12/2026, [alcance](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7926091076).
+En el lector experimental, `FrameClock(24, split_wait=True)` deja margen
+para el exceso de sueño del hilo. Con más de 500 µs pendientes duerme
+3/4 del saldo hasta cuatro veces; después pide el saldo entero. Vuelve
+a leer el reloj tras cada suspensión. Ni espera activa ni desplazamiento
+de ticks. Por defecto sigue pidiendo todo el saldo desde la primera vez.
+
+Registrar el modo en el protocolo del ensayo, junto con el momento de
+crear el reloj y de salir de cada espera. Se conserva `wait_grid` y la
+comprobación de permiso al retorno. El coste adicional de despertares
+puede depender del sistema, carga y batería. Exigir contraste emparejado
+antes de elegirlo para un perfil de archivo. [Resultados y límites](../ARCHIVE_COST.md#diagnóstico-de-plazos).
+
 ## Recuperación paralela
 
 DEC-M-MAPAS21 r1 · [alcance y contraste](../ARCHIVE_COST.md#recuperación-con-tres-mapas).
