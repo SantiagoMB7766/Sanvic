@@ -1,11 +1,12 @@
 from dataclasses import replace
+from random import Random
 import hashlib
 import io
 import json
 
 import pytest
 
-from tools.corpus_lineage import Origin, audit_development, audit_lineage
+from tools.corpus_lineage import Origin, _DHashIndex, audit_development, audit_lineage
 
 
 A = Origin("a", "train1", "1" * 64, True, True)
@@ -146,3 +147,47 @@ def test_revocation_wrong_seal_and_missing_reference():
         run_dev(io.BytesIO(references()), lambda *_: True, seal="a" * 64)
     with pytest.raises(ValueError, match="Incomplete references"):
         run_dev(io.BytesIO(references("a")), lambda *_: True)
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_dense_dhash_candidates_match_exhaustive_search(seed):
+    rng = Random(seed)
+    values = [(rng.getrandbits(48) << 16) | 0x1234 for _ in range(150)]
+    # Only the dense word is unchanged; the other three differ by one bit.
+    values.append(values[0] ^ ((1 << 16) | (1 << 32) | (1 << 48)))
+    for _ in range(80):
+        value = rng.choice(values)
+        mask = sum(1 << bit for bit in rng.sample(range(64), rng.randrange(1, 6)))
+        values.extend((value ^ mask, value, rng.getrandbits(64)))
+    rng.shuffle(values)
+    index = _DHashIndex()
+    previous = {}
+    for value in dict.fromkeys(values):
+        found = {p for p in index.candidates(value, previous) if (p ^ value).bit_count() <= 3}
+        expected = {p for p in previous if (p ^ value).bit_count() <= 3}
+        assert found == expected
+        previous[value] = str(value)
+    assert index.halves is not None
+
+
+def test_dense_dhash_transitive_family_keeps_review_and_exposure():
+    rng = Random(21)
+    a = replace(A, dhash="123456789abc1234")
+    # Force the dense lookup before the bridge and selected relative.
+    history = tuple(
+        Origin(f"h{i}", f"g{i}", f"{i+100:064x}", False,
+               dhash=f"{(rng.getrandbits(48) << 16) | 0x1234:016x}")
+        for i in range(140)
+    )
+    bridge_value = int(a.dhash, 16) ^ ((1 << 16) | (1 << 32) | (1 << 48))
+    bridge = Origin("bridge", "bridge", "f" * 64, None, dhash=f"{bridge_value:016x}")
+    b = replace(B, dhash=f"{bridge_value ^ ((1 << 17) | (1 << 33) | (1 << 49)):016x}")
+    report = audit_lineage(io.BytesIO(inventory(a=a, b=b)), (a, *history, bridge, b))
+    reversed_report = audit_lineage(io.BytesIO(inventory(a=a, b=b)), (b, bridge, *reversed(history), a))
+    assert report == reversed_report
+    family = next(f for f in report.families if "a" in f.members)
+    assert {"a", "b", "bridge"}.issubset(family.members)
+    assert family.exposed is True
+    assert {"partition_overlap", "exposed", "split_group", "perceptual_match"}.issubset(family.holds)
+    with pytest.raises(ValueError):
+        report.require_isolated()
