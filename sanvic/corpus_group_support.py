@@ -34,18 +34,72 @@ class GroupSupport:
         self.groups[session.group_id] = (session.partition, prior_complete and complete, mask)
 
     def summary(self) -> dict:
-        keys = ("complete_positive_groups", "complete_negative_groups",
-                "incomplete_positive_groups", "unknown_groups")
-        totals: dict[str, _GroupTotals] = {part: {"groups": 0, "per_class": {
-            str(c): dict.fromkeys(keys, 0) for c in self.targets
-        }} for part in PARTITIONS}
-        for part, complete, mask in self.groups.values():
-            totals[part]["groups"] += 1
+        return self._summaries(False)[0]
+
+    def development_summary(self) -> tuple[dict, dict]:
+        """Return v1 and a separate diagnostic for the same declared groups."""
+        return self._summaries(True)
+
+    def _summaries(self, detail: bool) -> tuple[dict, dict]:
+        wanted = sum(1 << c for c in self.targets)
+        totals: dict[str, _GroupTotals] = {}
+        coverage = {}
+        for part in PARTITIONS:
+            # Count only observed target bits. Absences follow by subtraction.
+            complete = incomplete = empty = 0
+            positive = [0] * 80
+            partial = [0] * 80
+            alone = [0] * 80
+            for partition, full, mask in self.groups.values():
+                if partition != part:
+                    continue
+                if full:
+                    complete += 1
+                    if not mask:
+                        empty += 1
+                        continue
+                else:
+                    incomplete += 1
+                hits = mask & wanted
+                counts = positive if full else partial
+                while hits:
+                    bit = hits & -hits
+                    c = bit.bit_length() - 1
+                    counts[c] += 1
+                    if detail and full and mask == bit:
+                        alone[c] += 1
+                    hits ^= bit
+
+            per_class = {}
+            breakdown = {}
             for c in self.targets:
-                positive = bool(mask & (1 << c))
-                index = (0 if positive else 1) if complete else (2 if positive else 3)
-                totals[part]["per_class"][str(c)][keys[index]] += 1
-        return totals
+                negative = complete - positive[c]
+                per_class[str(c)] = {
+                    "complete_positive_groups": positive[c],
+                    "complete_negative_groups": negative,
+                    "incomplete_positive_groups": partial[c],
+                    "unknown_groups": incomplete - partial[c],
+                }
+                if detail:
+                    strata = {
+                        "positive": positive[c],
+                        "negative": negative,
+                        "target_only": alone[c],
+                        "target_with_others": positive[c] - alone[c],
+                        "other_classes_only": negative - empty,
+                        "empty": empty,
+                    }
+                    breakdown[str(c)] = {
+                        "complete_groups": strata,
+                        "minimum_after_one_removal": {
+                            name: max(0, count - 1) for name, count in strata.items()
+                        } if complete else None,
+                    }
+            totals[part] = {"groups": complete + incomplete, "per_class": per_class}
+            if detail:
+                coverage[part] = {"complete": complete, "incomplete": incomplete,
+                                  "per_class": breakdown}
+        return totals, coverage
 
 
 def audit_group_support(manifest: BinaryIO, annotations: BinaryIO,
