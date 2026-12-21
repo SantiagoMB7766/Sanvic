@@ -1,6 +1,17 @@
-# Sanvic · consola local de alertas sintéticas
+# Consola local de Sanvic
 
-La consola permite consultar y revisar observaciones genéricas del [backend local](BACKEND.md). El panel muestra los datos cargados de la primera página, no estadísticas globales. La cola usa los filtros y cursores del servidor; el detalle conserva el intervalo relativo en nanosegundos y presenta la incertidumbre por texto. El área de revisión pide una decisión, un motivo de catálogo y una confirmación explícita. El área de auditoría muestra las decisiones y el actor técnico autenticado.
+La consola permite consultar y revisar alertas sintéticas del [servicio local](BACKEND.md).
+El perfil elegido determina las vistas disponibles. El servidor comprueba el permiso de cada operación.
+
+## Revisar una alerta
+
+1. En **Panel de control**, comprueba el estado del servicio y la actividad de la primera página. Los contadores y la barra de revisión corresponden a un máximo de 25 alertas. La lista muestra hasta cinco de ellas.
+2. Pulsa **Ver pendientes** para filtrar la cola en el servidor o **Ir a la cola** para consultar todos los estados. En **Alertas sintéticas** puedes cambiar el filtro en cualquier momento.
+3. Abre **Ver detalle** y comprueba la fuente, el intervalo relativo en nanosegundos y la incertidumbre declarada.
+4. Si tienes permiso de revisión, selecciona una decisión y un motivo. Pulsa **Preparar decisión**, comprueba el resumen y confirma con **Enviar decisión**.
+5. **Volver a la cola** conserva el filtro y vuelve a consultar la primera página. Una alerta resuelta deja de aparecer entre las pendientes. El perfil de auditoría permite consultar quién registró cada decisión.
+
+En pantallas estrechas cada fila muestra los campos en vertical para que el detalle quede accesible sin desplazamiento lateral. El filtro se conserva en memoria durante la sesión. Al cerrar sesión se restablece.
 
 [Captura real del panel](screenshots/sanvic-frontend/dashboard.png) · [Captura real de la revisión móvil](screenshots/sanvic-frontend/revision-movil.png). Ambas se obtuvieron con Chromium y un backend temporal con eventos sintéticos.
 
