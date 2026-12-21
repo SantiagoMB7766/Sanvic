@@ -84,6 +84,38 @@ Un identificador técnico genérico como `test-alert` no sirve para esas rutas.
 Ante un éxito malformado informa `outcome_unknown`: consultar el estado
 antes de reintentar con la misma identidad, pues la escritura pudo completarse.
 
+### Cotejar una alerta sintética antes de revisar
+
+En un fixture, cada evento tiene una identidad diferente. Si dos acuses
+devuelven el mismo ID de alerta, el adaptador marca **ambos** como
+`delivery_failed / outcome_unknown`: no puede elegir qué asociación es
+correcta. Conserva los demás resultados anteriores, informa de las
+omisiones y detiene los siguientes POST. No revierte ninguna escritura.
+
+Entre envíos independientes no hay registro compartido en el adaptador:
+`sent` confirma la respuesta HTTP, no la identidad del detalle actual.
+Un lector autorizado puede verificarla con el fixture original, el
+resultado individual y los bytes del `GET /alerts/{id}` de esa misma
+instancia. Consultar solo IDs de alerta válidos y exigir respuesta JSON
+200 acotada a 64 KiB. No entregar la credencial de lectura al adaptador.
+
+```python
+from sanvic.synthetic_adapter import pending_review_id
+
+# Tras recuperar el detalle por separado, con permiso de lectura.
+alert_id = pending_review_id(fixture_bytes, result, detail_bytes)
+if alert_id is None:
+    raise ValueError("No hay una alerta pendiente vinculada a este evento")
+```
+
+La función pura coteja la secuencia, el ID de alerta, la identidad y los
+campos del evento, incluidos intervalo e incertidumbre. Exige estado
+pendiente y revisión cero. Un fixture inválido provoca `FixtureError`.
+Ante discrepancia, error de lectura, purga o ausencia, detener la revisión.
+Un resultado positivo solo describe la instantánea consultada. La decisión
+sigue siendo humana, con `reviewer` y revisión esperada; volver a consultar
+si el estado cambia. [Contrato D1–D6](decisions/0033-synthetic-adapter-contract-proposal.md).
+
 Una decisión válida devuelve `state: "confirmed_observation"`, `revision: 1` y `review: {"reason_code":"visible_example","reviewed_at_ns":"…"}`. Una entrada de auditoría añade `actor: "demo-review"`, `previous_state: "pending_review"` y secuencia. Un descarte usa `dismissed` con `insufficient_evidence` o `test_discard`. Confirmar significa confirmar la observación sintética revisada.
 
 ## Inventario, límites y borrado verificable

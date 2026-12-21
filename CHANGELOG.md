@@ -1,5 +1,11 @@
 # Historial
 
+## 21/12/2026 — Correspondencia de alertas sintéticas
+
+- Detectar acuses cruzados con el mismo ID dentro de un fixture y
+  [cotejar el detalle pendiente](docs/BACKEND.md#cotejar-una-alerta-sintética-antes-de-revisar)
+  con el evento original desde el lado lector.
+
 ## 21/12/2026 — Reloj de archivo
 
 - [Diagnóstico de plazos](docs/ARCHIVE_COST.md#diagnóstico-de-plazos)

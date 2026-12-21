@@ -30,6 +30,11 @@ incidentes en comercios.
 
 ## Estado actual — 21 de diciembre de 2026
 
+Antes de revisar una alerta sintética se puede [cotejar el detalle con
+el evento original](docs/BACKEND.md#cotejar-una-alerta-sintética-antes-de-revisar).
+Dos eventos del mismo fixture con idéntico ID de alerta quedan sin confirmar.
+Prueba: `python -m pytest -q tests/test_synthetic_reconciliation.py`.
+
 El [diagnóstico de plazos](docs/ARCHIVE_COST.md#diagnóstico-de-plazos)
 separa el coste propio del retraso heredado en un archivo. En el lector
 de un MOV generado, fraccionar la espera redujo el p95 de retraso del
