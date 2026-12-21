@@ -121,10 +121,10 @@ def test_coreml_verifies_entire_source_at_receipt(tmp_path):
             adapter.recheck(path)
 
 
-@pytest.mark.parametrize("overlap", [False, True])
+@pytest.mark.parametrize("overlap,delivery", [(False, False), (True, False), (True, True)])
 @pytest.mark.parametrize("interrupt", ["active", "expire", "pixels", "plan", "withdraw", "invalid",
                                        "unseeded", "truncated", "staged", "none"])
-def test_guarded_frame_commits(tmp_path, candidate, monkeypatch, interrupt, overlap):
+def test_guarded_frame_commits(tmp_path, candidate, monkeypatch, interrupt, overlap, delivery):
     _, profile = fixture(tmp_path)
     now = [1]
     owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: now[0])
@@ -133,7 +133,7 @@ def test_guarded_frame_commits(tmp_path, candidate, monkeypatch, interrupt, over
                    for f in frames)
     args = dict(attempt="3" * 64, revision="a" * 40, decoder_version="fixture")
     plan = frame_plan_digest(profile, pixels, **args)
-    candidate = replace(candidate, frame_plan=plan, overlap=overlap)
+    candidate = replace(candidate, frame_plan=plan, overlap=overlap, overlap_delivery=delivery)
     grant = owner.grant(owner.provision(), candidate, expires_ns=10)
     seals, staged = [], []
 

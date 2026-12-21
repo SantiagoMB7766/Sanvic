@@ -1,5 +1,11 @@
 # Historial
 
+## 21/12/2026 — Cadencia individual de archivo
+
+- [Reloj monotónico y acuse concurrente opcional](docs/decisions/COREML.md#acuse-concurrente)
+  con nueva receta de Core ML. Comprobación completa del ONNX por bloques
+  reutilizables. Menos plazos perdidos en el M3, sin acreditar tiempo real.
+
 ## 21/12/2026 — Archivo solapado y trazabilidad DEV
 
 - [Core ML optativo](docs/ARCHIVE_COST.md#archivo-solapado-en-el-m3):
