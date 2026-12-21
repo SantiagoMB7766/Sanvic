@@ -28,6 +28,28 @@ function checkSize(line: string) {
     throw new Error('Respuesta demasiado grande.')
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function validControl(value: unknown) {
+  if (!isRecord(value)) return false
+  const { label, similarity, reason } = value
+  return (label === null || typeof label === 'string') && (reason === null || typeof reason === 'string') &&
+    (similarity === null || (typeof similarity === 'number' && similarity >= -1 && similarity <= 1))
+}
+
+function validBox(value: unknown) {
+  if (!isRecord(value)) return false
+  const { label, score, box_xyxy: box, control } = value
+  if (typeof label !== 'string' || !label.trim() || typeof score !== 'number' || !Number.isFinite(score) ||
+    score < 0 || score > 1 || !Array.isArray(box) || box.length !== 4 || !box.every(Number.isFinite)) return false
+  // Both detectors clip to the original 640×640 drawing, not the network input.
+  const [x, y, right, bottom] = box
+  return 0 <= x && x < right && right <= 640 && 0 <= y && y < bottom && bottom <= 640 &&
+    (control === undefined || validControl(control))
+}
+
 export async function collect(response: Response, profile: string, progress: (n: number, total: number) => void): Promise<Run> {
   if (!response.body || !response.headers.get('content-type')?.includes('application/x-ndjson'))
     throw new Error('Abre la URL de tools.studio.')
@@ -65,6 +87,7 @@ export async function collect(response: Response, profile: string, progress: (n:
           if (row.index !== i + (dino ? 70 : 0) || nanos(row.pts) !== origin + BigInt(offset)*1000000n ||
             typeof row.jpeg !== 'string' || !row.jpeg || !Array.isArray(row.boxes))
             throw new Error('Cuadro o reloj incompatible.')
+          if (!row.boxes.every(validBox)) throw new Error('Caja incompatible.')
           frames.push(row)
           progress(frames.length, header.count)
         } else {
