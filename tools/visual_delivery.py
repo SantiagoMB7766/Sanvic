@@ -15,6 +15,7 @@ import cv2
 import numpy as np
 
 from sanvic.detection import Detection, ObjectDetector
+from sanvic import coreml_detector
 from sanvic.detector_lifecycle import Authority, Candidate, State
 from sanvic.offline_bottle_tracking import TrackingProfile
 from sanvic.offline_visual_crossing_trial import VisualSample, visual_crossing_trial
@@ -100,7 +101,7 @@ def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
              and type(decoder_version) is str and 0 < len(decoder_version) <= 64
              and profile.time_base == Fraction(1, 600))
     model = detector.metadata()
-    _require(_sha(model["model_sha256"]) and model["backend"] == "opencv_cpu")
+    _require(_sha(model["model_sha256"]) and model["backend"] in ("opencv_cpu", coreml_detector.BACKEND))
     header = dict(kind=_FORMAT, attempt=attempt, clip=profile.clip, revision=revision,
                   media=profile.sha256, archives=profile.archive_hashes, ticks_per_second=600,
                   coded=profile.coded_size, working=profile.working_size, rotation=profile.rotation,
@@ -252,16 +253,36 @@ def _token(grant: State, attempt: str, profile: ArchiveProfile, index: int, pixe
                     index, profile.native_pts[index], pixels])
 
 
+def frame_plan_digest(profile: ArchiveProfile, pixels: tuple[str, ...], *,
+                      attempt: str, revision: str, decoder_version: str) -> str:
+    """Bind independent, already witnessed input pixels before granting frame delivery."""
+    _require(type(pixels) is tuple and len(pixels) == len(profile.native_pts)
+             and 2 <= len(pixels) < 2048 and all(_sha(x) for x in pixels)
+             and len(profile.expected_ns) == len(pixels) and profile.time_base == Fraction(1, 600)
+             and all(type(tick) is int and type(ns) is int
+                     and ns == round((tick - profile.native_pts[0]) * Fraction(10**9, 600))
+                     for tick, ns in zip(profile.native_pts, profile.expected_ns)))
+    return _digest(["local-detections/v1", profile.clip, profile.sha256, profile.archive_hashes,
+                    profile.native_pts, profile.expected_ns, profile.projection.grid_size,
+                    pixels, attempt, revision, decoder_version])
+
+
 def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, grant: State,
                     candidate: Candidate, model_path: Path, open_video: Callable, *,
                     attempt: str, revision: str, decoder_version: str,
                     permitted: Callable[[], bool], witness_sink: Callable[[Witness], None],
-                    native_sink: Callable | None = None) -> tuple[bytes, dict]:
+                    native_sink: Callable | None = None,
+                    frame_pixels: tuple[str, ...] | None = None) -> tuple[bytes, dict]:
     """Bind the scheduled prefix of real calls to this domain, attempt and input."""
     if permitted() is not True:
         raise PermissionError("Visual capture unavailable")
+    plan = None if frame_pixels is None else frame_plan_digest(
+        profile, frame_pixels, attempt=attempt, revision=revision, decoder_version=decoder_version)
+    if candidate.frame_plan != plan:
+        raise PermissionError("Unbound frame publication plan")
+    capacity = len(profile.native_pts) * (2 if plan else 1) + 1
     with owner.load(grant, candidate, model_path, resources=permitted,
-                    required_receipts=len(profile.native_pts) + 1) as host:
+                    required_receipts=capacity) as host:
         class Bound:
             index = 0
 
@@ -272,7 +293,24 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
                 if permitted() is not True:
                     raise PermissionError("Visual capture withdrawn")
                 pixels = hashlib.sha256(memoryview(frame)).hexdigest()
-                output = host.infer(frame, _token(grant, attempt, profile, self.index, pixels))
+                i = self.index
+                if frame_pixels is not None and pixels != frame_pixels[i]:
+                    raise PermissionError("Unwitnessed frame")
+                token = _token(grant, attempt, profile, i, pixels)
+                output = host.infer(frame, token)
+                if frame_pixels is not None:
+                    _bottle_box(output, profile.projection.grid_size[::-1])  # Validate every box now.
+                    # This record is complete *only* for the authenticated detector input.
+                    # It contains no provisional tracker, episode or source-closure claim.
+                    rows = [asdict(x) for x in output]
+                    record = dict(kind="local-detections/v1", plan=plan, domain=grant.domain,
+                                  generation=grant.generation, recipe=grant.recipe, model=grant.model,
+                                  media=profile.sha256, index=i, pts=profile.native_pts[i],
+                                  ns=profile.expected_ns[i], pixels=pixels, detections=rows,
+                                  grid=profile.projection.grid_size, inference=token)
+                    result = _digest([grant.domain, grant.recipe, rows])
+                    owner.publish(grant, candidate, attempt=_digest([plan, token]),
+                                  payload=_encode(record), inputs=((token, result),), permitted=permitted)
                 self.index += 1
                 return output
 
@@ -281,6 +319,8 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
             if permitted() is not True:
                 raise PermissionError("Visual capture withdrawn")
             if detections is None:
+                if candidate.coreml is not None:
+                    raise ValueError("Core ML requires a complete inference schedule")
                 host.metadata()  # Check the durable generation even without a forward.
             if native_sink is not None:
                 native_sink(ref, frame, detections, baseline, hybrid)
@@ -303,8 +343,20 @@ def deliver_guarded(owner: Authority, grant: State, candidate: Candidate, payloa
     verify(payload, profile, witness)
     data = json.loads(payload)
     model = data["header"]["model"]
+    expected = candidate.coreml.identity() if candidate.coreml else {"backend": "opencv_cpu"}
+    if candidate.coreml is not None and any(r["detections"] is None for r in data["frames"]):
+        raise PermissionError("Incomplete Core ML schedule")
+    if candidate.frame_plan is not None:
+        plan = frame_plan_digest(profile, tuple(row["pixels"] for row in data["frames"]),
+                                 attempt=witness.attempt, revision=data["header"]["revision"],
+                                 decoder_version=data["header"]["pyav"])
+        if plan != candidate.frame_plan:
+            raise PermissionError("Archive differs from the granted frame plan")
     if (model.get("domain") != grant.domain or model.get("generation") != grant.generation
             or model.get("recipe") != grant.recipe or model["model_sha256"] != grant.model
+            or any(_encode(model.get(k)) != _encode(v) for k, v in expected.items())
+            or (candidate.parallel_threads != 1
+                and data["header"]["threads"] != candidate.parallel_threads)
             or model.get("model_id") != candidate.model_id
             or _encode(model["settings"]) != _encode(asdict(candidate.settings))):
         raise PermissionError("Visual profile not granted")
@@ -321,18 +373,20 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
                       candidate: Candidate, model_path: Path, open_video: Callable, *,
                       attempt: str, revision: str, decoder_version: str,
                       permitted: Callable[[], bool], witness_sink: Callable[[Witness], None],
-                      stage_private: Callable[[bytes], None] | None = None) -> bool:
+                      stage_private: Callable[[bytes], None] | None = None,
+                      frame_pixels: tuple[str, ...] | None = None) -> bool:
     """Local MVP custodian, in a dedicated process (OpenCV settings are global).
 
     Both sinks are private custody, never consumers. Staging permits retries
     with deliver_guarded after restart, without decoding the source again.
     Only the journal commit publishes; the caller receives no observations.
     """
-    if candidate != Candidate(candidate.model_id):
+    if candidate != Candidate(candidate.model_id, coreml=candidate.coreml,
+                              frame_plan=candidate.frame_plan, parallel_threads=candidate.parallel_threads):
         raise PermissionError("Unsupported local detector settings")
-    cv2.setNumThreads(0)  # Disable parallel regions, including on macOS GCD.
+    cv2.setNumThreads(0 if candidate.parallel_threads == 1 else candidate.parallel_threads)
     cv2.ocl.setUseOpenCL(False)
-    if cv2.getNumThreads() != 1 or cv2.ocl.useOpenCL():
+    if cv2.getNumThreads() != candidate.parallel_threads or cv2.ocl.useOpenCL():
         raise RuntimeError("Local CPU profile unavailable")
 
     seals = []
@@ -344,7 +398,7 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
     payload, _ = capture_guarded(
         directory, profile, owner, grant, candidate, model_path, open_video,
         attempt=attempt, revision=revision, decoder_version=decoder_version,
-        permitted=permitted, witness_sink=retain)
+        permitted=permitted, witness_sink=retain, frame_pixels=frame_pixels)
     seal, = seals
     if stage_private is not None:
         if permitted() is not True:
