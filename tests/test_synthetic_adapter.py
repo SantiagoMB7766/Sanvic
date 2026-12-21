@@ -68,6 +68,50 @@ def test_shared_vector_and_generator_preserve_mapping(monkeypatch, vector):
     assert posted == [event.body]
 
 
+@pytest.mark.parametrize("status", [200, 201])
+def test_distinct_events_cannot_share_an_acknowledgement(monkeypatch, vector, status):
+    fixture = vector["fixture"]
+    for i in (2, 4, 5):
+        fixture["records"][i].update(status="event")
+        fixture["records"][i].pop("reason", None)
+    payload = _encode(fixture)
+    prepared = adapter.prepare_fixture(payload)
+    seen = []
+
+    def post(port, token, body, timeout):
+        assert len(seen) < 3, "A conflicting acknowledgement must stop later POSTs"
+        index, alert_id = [(0, _ALERT), (2, "f"*32), (4, _ALERT)][len(seen)]
+        assert body == prepared[index].body
+        seen.append(index)
+        return status, _confirmation(prepared[index], alert_id=alert_id)
+
+    monkeypatch.setattr(adapter, "_post", post)
+    results = _deliver(payload)
+    assert seen == [0, 2, 4]
+    for i in (0, 4):
+        assert results[i] == {"sequence": i, "result": "delivery_failed", "code": "outcome_unknown"}
+    assert results[2]["result"] == "sent"
+    assert results[1]["result"] == results[3]["result"] == "not_sent"
+    assert results[5] == {"sequence": 5, "result": "not_attempted"}
+
+
+def test_readback_requires_exact_pending_detail_even_for_an_addressable_id(vector):
+    payload = _encode(vector["fixture"])
+    entry = adapter.prepare_fixture(payload)[0]
+    sent = {"sequence": 0, "result": "sent", "http_status": 201, "alert_id": _ALERT}
+    detail = _confirmation(entry)
+    assert adapter.pending_review_id(payload, sent, detail) == _ALERT
+    for edit in [{"sequence": False}, {"sequence": 1}, {"sequence": -1}, {"sequence": 6},
+                 {"alert_id": "b"*32}, {"http_status": 201.0}, {"result": "not_attempted"}]:
+        assert adapter.pending_review_id(payload, sent | edit, detail) is None
+    for body in [b"", b"{}", detail + detail, _confirmation(entry, alert_id="b"*32),
+                 _confirmation(entry, uncertainty="synthetic_uncertainty"),
+                 _confirmation(entry, start_ns="1"), _confirmation(entry, session_id="synthetic-other")]:
+        assert adapter.pending_review_id(payload, sent, body) is None
+    with pytest.raises(adapter.FixtureError):
+        adapter.pending_review_id(b"{}", sent, detail)
+
+
 @pytest.mark.parametrize(("field", "value", "code"), [
     ("schema_version", 2, "unsupported_version"), ("kind", "other", "unsupported_version"),
     ("schema_version", True, "invalid_fixture"), ("time_basis", "wall", "invalid_fixture"),

@@ -165,7 +165,7 @@ def _decimal_ns(value: object) -> bool:
     return isinstance(value, str) and _DECIMAL.fullmatch(value) is not None and _is_uint63(int(value))
 
 
-def _confirmation(payload: bytes, entry: PreparedEvent, status: int) -> str | None:
+def _matching_alert(payload: bytes, entry: PreparedEvent, *, allow_reviewed: bool) -> str | None:
     try:
         data = decode_message(payload)
     except AlertError:
@@ -191,7 +191,7 @@ def _confirmation(payload: bytes, entry: PreparedEvent, status: int) -> str | No
     if state == "pending_review" and data["revision"] == 0 and review is None:
         return data["alert_id"]
     if (
-        status == 200 and isinstance(state, str) and state in _REVIEW_REASONS
+        allow_reviewed and isinstance(state, str) and state in _REVIEW_REASONS
         and data["revision"] == 1 and isinstance(review, dict)
         and review.keys() == {"reason_code", "reviewed_at_ns"}
         and isinstance(review["reason_code"], str) and review["reason_code"] in _REVIEW_REASONS[state]
@@ -199,6 +199,31 @@ def _confirmation(payload: bytes, entry: PreparedEvent, status: int) -> str | No
     ):
         return data["alert_id"]
     return None
+
+
+def _confirmation(payload: bytes, entry: PreparedEvent, status: int) -> str | None:
+    return _matching_alert(payload, entry, allow_reviewed=status == 200)
+
+
+def pending_review_id(fixture: bytes, result: DeliveryResult, detail: bytes) -> str | None:
+    """Match one sent result against an independently retrieved pending alert.
+
+    The authorized reader supplies the body of a successful detail GET.
+    No credentials, storage or HTTP here. A match is a snapshot, not a
+    permission or a substitute for the server's review revision check.
+    Invalid fixtures raise FixtureError as in deliver_fixture.
+    """
+    prepared = prepare_fixture(fixture)
+    if (type(result) is not dict or result.keys() != {"sequence", "result", "http_status", "alert_id"}
+            or result["result"] != "sent" or type(result["alert_id"]) is not str
+            or type(result["http_status"]) is not int or result["http_status"] not in (200, 201)
+            or type(result["sequence"]) is not int or not 0 <= result["sequence"] < len(prepared)):
+        return None
+    entry = prepared[result["sequence"]]
+    if isinstance(entry, Omission):
+        return None
+    actual = _matching_alert(detail, entry, allow_reviewed=False)
+    return actual if actual == result["alert_id"] else None
 
 
 class _TransportError(Exception):
@@ -299,6 +324,7 @@ def deliver_fixture(payload: bytes, *, port: int, ingest_token: str) -> list[Del
         raise ValueError("invalid_configuration")
 
     results: list[DeliveryResult] = []
+    seen: dict[str, int] = {}
     stopped = False
     for entry in prepared:
         if isinstance(entry, Omission):
@@ -309,6 +335,17 @@ def deliver_fixture(payload: bytes, *, port: int, ingest_token: str) -> list[Del
             results.append({"sequence": entry.sequence, "result": "not_attempted"})
         else:
             result = _deliver(entry, port, ingest_token)
+            if result["result"] == "sent":
+                # Each event in this fixture has a distinct identity. With
+                # conflicting acknowledgements neither binding can be trusted.
+                prior = seen.setdefault(result["alert_id"], entry.sequence)
+                if prior != entry.sequence:
+                    results[prior] = {
+                        "sequence": prior, "result": "delivery_failed", "code": "outcome_unknown",
+                    }
+                    result = {
+                        "sequence": entry.sequence, "result": "delivery_failed", "code": "outcome_unknown",
+                    }
             results.append(result)
             stopped = result["result"] == "delivery_failed"
     return results
