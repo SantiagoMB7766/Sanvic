@@ -306,3 +306,25 @@ test('teclado, diseño móvil y capturas reales opcionales', async ({ page, back
   await page.keyboard.press('Enter')
   await expect(page.getByRole('status')).toContainText('Decisión guardada')
 })
+
+test('la cola conserva el filtro al volver y permite revisar sin desplazamiento lateral', async ({ page, backend }) => {
+  await backend.seed(3, 'consola-local')
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('/')
+  await login(page, backend.token.reviewer)
+  await expect(page.getByRole('progressbar')).toHaveAttribute('max', '3')
+  await page.getByRole('button', { name: 'Ver pendientes' }).click()
+  const filter = page.getByRole('combobox', { name: 'Estado' })
+  await expect(filter).toHaveValue('pending')
+  await expect(page.getByRole('button', { name: /^Ver detalle/ })).toHaveCount(3)
+  for (const width of [320, 390, 768, 820, 1024, 1280, 1536]) {
+    await page.setViewportSize({ width, height: 840 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    expect(await page.locator('.alert-list').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await expect(page.getByRole('table').getByRole('row')).toHaveCount(4)
+  }
+  await openFirst(page)
+  await page.getByRole('button', { name: 'Volver a la cola' }).click()
+  await expect(filter).toHaveValue('pending')
+  await expect(page.getByRole('button', { name: /^Ver detalle/ })).toHaveCount(3)
+})

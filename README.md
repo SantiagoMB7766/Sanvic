@@ -1,14 +1,32 @@
 # Sanvic
 
-Motor experimental local de visión artificial y análisis temporal de vídeo.
-Puede detectar objetos, conservar omisiones y abstenciones y entregar resultados
-a una consola de revisión con persistencia. Los ensayos generados y la evidencia
-DEV disponible no acreditan todavía detección de incidentes en un comercio.
+Sanvic analiza vídeo en local para detectar objetos, seguir su movimiento
+y revisar observaciones en una consola web. Cada revisión conserva el
+intervalo observado, la incertidumbre declarada y el motivo de la decisión.
 
-**Para continuar el proyecto, empezar en [CONTINUAR.md](docs/CONTINUAR.md).**
-Allí están los entregables acreditados, los 25 criterios, las dependencias y los
-comandos de reanudación. [AGENTS.md](AGENTS.md) y las dos
-[memorias vivas](READMEAI.md) fijan las reglas y reservas actuales.
+**Estado experimental.** La consola de demostración utiliza datos sintéticos.
+Las pruebas con vídeo de desarrollo aún no acreditan la detección de
+incidentes en comercios.
+
+[Instalación](#instalación-y-prueba-básica) · [Studio](#probar-studio) ·
+[Consola web](docs/FRONTEND.md) · [Evaluación](#evaluación-con-anotaciones) ·
+[Arquitectura](docs/ARCHITECTURE.md) · [Privacidad](#privacidad-y-propiedad-intelectual)
+
+## Primeros pasos
+
+| Objetivo | Punto de partida |
+| --- | --- |
+| Probar el motor | [Instala el entorno con Python 3.12](#instalación-y-prueba-básica) y ejecuta la prueba básica. |
+| Revisar alertas | [Inicia la consola local](docs/FRONTEND.md), abre **Ver pendientes** y consulta el detalle antes de confirmar o descartar una observación. |
+| Analizar un vídeo de ejemplo | [Abre Studio en macOS](#probar-studio) y selecciona **Iniciar demo**. |
+| Evaluar resultados | Consulta el [protocolo del corpus](docs/CORPUS_PROTOCOL.md) y las [pruebas con anotaciones](#evaluación-con-anotaciones). |
+
+[![Panel de Sanvic con seis alertas sintéticas pendientes de revisión](docs/screenshots/sanvic-frontend/dashboard.png)](docs/FRONTEND.md)
+
+[Ver la revisión en móvil](docs/screenshots/sanvic-frontend/revision-movil.png)
+
+<details>
+<summary><strong>Estado técnico, resultados de rendimiento y límites de validación</strong></summary>
 
 ## Estado actual — 21 de diciembre de 2026
 
@@ -154,6 +172,8 @@ con CI12/12; el fundador corroboró después 16,5–17° con transportador.
 La [transferencia analítica](docs/OFFLINE_BASAL_ARC.md#corroboración-angular-externa-y-transferencia-analítica-1712)
 reduce la sensibilidad nominal de tapa a base, sin certificar contacto.
 
+</details>
+
 ## Probar Studio
 
 En macOS, con el entorno preparado, abrir `./Sanvic-Studio.command` →
@@ -273,7 +293,7 @@ El barrido se ejecuta con `python -m sanvic.presence_experiment --output-dir rep
 
 ## Qué se ha comprobado y qué falta
 
-El [estado de Santiago](docs/SANTIAGO.md) distingue herramientas matemáticas,
+El [informe de validación física](docs/SANTIAGO.md) distingue herramientas matemáticas,
 pruebas generadas y evidencia física. El [roadmap](docs/ROADMAP.md) conserva
 las puertas de calidad, recursos, integración y piloto. Las optimizaciones
 anteriores tienen sus recetas en `docs/EXPERIMENTO_*.md`; los ahorros aislados
@@ -283,24 +303,28 @@ Las pruebas con modelos requieren archivos locales explícitos. Las omisiones
 opt-in no se cuentan como pases. [SECURITY.md](SECURITY.md) contiene el lock,
 Ruff, auditoría estricta y los controles administrativos todavía pendientes.
 
-## Continuidad de la línea de Santiago
+### Seguimiento y validación física
 
-Leer [CONTINUAR.md](docs/CONTINUAR.md), el
-[relevo para otra sesión](docs/SANTIAGO_CHAT_HANDOFF.md) y el
-[registro de progreso](docs/SANTIAGO_PROGRESS.json). El
-[reparto vigente](docs/TEAM.md) deja el entrenamiento experimental en Miguel;
-Santiago conserva geometría, continuidad, incertidumbre y evaluación.
+El [laboratorio de seguimiento](docs/OFFLINE_BOTTLE_TRACKING.md) combina
+imágenes, detecciones y evidencias independientes de contacto. Si falta
+calibración o se pierde la continuidad, el sistema puede abstenerse.
+Queda por validar el cruce en movimiento y su retraso con referencias
+independientes y reglas fijadas antes de medir.
+
+<details>
+<summary>Calibración, tolerancias y diagnósticos de desarrollo</summary>
 
 El laboratorio T02 calcula [bandas métricas con altura incierta](docs/SANTIAGO.md#bandas-métricas-con-altura-incierta) bajo calibración externa. También calcula la [tolerancia por observación y conjunta](docs/SANTIAGO.md#tolerancia-por-observación). El [ajuste de las marcas DEV](docs/SANTIAGO.md#error-mínimo-en-las-marcas-de-la-escena) descarta 1 mm por eje en las cuatro vistas. El [contraste de rectitud](docs/SANTIAGO.md#rectitud-de-las-marcas-y-error-en-imagen) localiza la mayor discrepancia en la fila inferior. Las ocho filas descartan que baste una [distorsión de división de un parámetro](docs/SANTIAGO.md#distorsión-radial-y-filas-de-cuatro-marcas) con medio píxel de error por eje. Sigue pendiente acreditar las cotas físicas en movimiento. El [diagnóstico de espera](docs/DETECTOR_SOAK.md#descomposición-opcional-de-espera) es optativo.
 
-## Siguiente paso y autoinstrucciones de continuidad
+</details>
 
-Consultar ambas memorias desde un mismo SHA remoto y comprobar las reservas.
-T03 y T04 requieren validación independiente y reglas predeclaradas; el
-seguimiento visual ya tiene comparación reproducible. V4 histórico conserva
-sus permisos y su vía separada. Reutilizar originales, cierres,
-sellos y validaciones acreditadas. Cada cierre enlaza código, resultado y
-expediente privado; no repetir entrenamiento, extracción o inferencia.
+## Desarrollo y reproducibilidad
+
+El [estado del proyecto](docs/CONTINUAR.md) reúne los entregables, las
+dependencias y los comandos de verificación. El [registro de criterios](docs/SANTIAGO_PROGRESS.json)
+distingue los resultados acreditados de los ensayos exploratorios.
+Para contribuir, consulta las [reglas de desarrollo](AGENTS.md),
+la [coordinación del equipo](READMEAI.md) y el [relevo técnico](docs/SANTIAGO_CHAT_HANDOFF.md).
 
 ## Código y documentación
 
@@ -315,7 +339,6 @@ Los cortes anteriores del README se conservan en
 Los experimentos y contratos versionados mantienen sus referencias originales.
 
 ## Privacidad y propiedad intelectual
-
 
 No publicar grabaciones de personas, credenciales, URL privadas, datos personales ni pesos privados. No implementar identificación biométrica, historiales personales entre cámaras o puntuaciones individuales de peligrosidad. Las futuras incidencias exigirán revisión humana. Los pesos públicos no se incluyen en el repositorio. La licencia del código propio de Sanvic sigue pendiente de acuerdo de socios; la de sus componentes externos no sustituye ese acuerdo.
 

@@ -7,14 +7,14 @@ import { useRemote } from '../ui/useRemote'
 
 export function AlertTable({ items, open }: { items: Alert[]; open: (id: string) => void }) {
   if (!items.length) return <Empty text="No hay alertas en esta página." />
-  return <div className="table-wrap" role="region" aria-label="Tabla de alertas, desplazable horizontalmente" tabIndex={0}>
+  return <div className="table-wrap alert-list">
     <table className="data-table">
       <caption className="sr-only">Alertas sintéticas de la página cargada</caption>
       <thead><tr><th scope="col">Evento</th><th scope="col">Intervalo sintético</th><th scope="col">Incertidumbre</th><th scope="col">Revisión</th><th scope="col"><span className="sr-only">Detalle</span></th></tr></thead>
       <tbody>{items.map(alert => <tr key={alert.alert_id}>
         <td><strong>Observación genérica</strong><small>{alert.event_id.slice(0, 12)} · {alert.source_id}</small></td>
-        <td className="mono">{interval(alert.start_ns, alert.end_ns)}</td>
-        <td>{alert.uncertainty === 'none_known' ? 'Ninguna declarada' : 'Sintética declarada'}</td>
+        <td className="mono"><span aria-hidden="true">Intervalo</span>{interval(alert.start_ns, alert.end_ns)}</td>
+        <td><span aria-hidden="true">Incertidumbre</span>{alert.uncertainty === 'none_known' ? 'Ninguna declarada' : 'Sintética declarada'}</td>
         <td><Status state={alert.state} /></td>
         <td><button className="button secondary compact" onClick={() => open(alert.alert_id)}>
           Ver detalle <span className="sr-only">de {alert.event_id}</span><ArrowUpRight size={15} aria-hidden="true" />
@@ -24,8 +24,10 @@ export function AlertTable({ items, open }: { items: Alert[]; open: (id: string)
   </div>
 }
 
-export function Alerts({ client, open, notice }: { client: Client; open: (id: string) => void; notice?: ReactNode }) {
-  const [pendingOnly, setPendingOnly] = useState(false)
+export function Alerts({ client, open, notice, pendingOnly, setPendingOnly }: {
+  client: Client; open: (id: string) => void; notice?: ReactNode
+  pendingOnly: boolean; setPendingOnly: (pending: boolean) => void
+}) {
   const [cursors, setCursors] = useState(['0'])
   const cursor = cursors[cursors.length - 1]
   const load = useCallback((signal: AbortSignal) => client.alerts(cursor, pendingOnly, signal), [client, cursor, pendingOnly])
@@ -33,7 +35,7 @@ export function Alerts({ client, open, notice }: { client: Client; open: (id: st
   const next = data?.next_cursor
 
   return <>
-    <PageHeader label="Operaciones / Eventos" title="Alertas sintéticas"
+    <PageHeader label="Operaciones" title="Alertas sintéticas"
       description="Consulta observaciones de prueba y su estado de revisión."
       actions={<Refresh loading={loading} onClick={() => void refresh()} />} />
     {notice}
