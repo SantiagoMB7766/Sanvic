@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · 21/12 · [evaluación física por bloques](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7909705065).** #464 sobre #463, main 2c6fa843, 9/9 y 5/5 jobs, 288 focales. Hasta 4096 marcas en laboratorio, una puntuación por sesión, resultados por etiqueta y motivo, sin cambiar la ruta clásica. 500 contrastes y 500 alteraciones rechazadas. Diagnóstico generado, no validación real. 14/25. TEST cerrado, V4 congelado y M2 inactivo.
+
 - **Santiago · 21/12 · [T03 · retraso agrupado](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7909295334).** #463 sobre #462, main e0a24efa, 9/9 y 5/5 jobs. PhysicalAssessment.delay_by_group, cuantiles condicionales y con omisiones, retirada exacta por grupo. 25.600 vistas de contraste. Diagnóstico sobre posición del vídeo, no tiempo de entrega. 14/25. TEST cerrado, V4 congelado y M2 inactivo.
 
 - **Miguel · 21/12 · [RES-M-M321 · C03/C04 y custodia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7907745348).** Delta conservador sobre #444: 649 expuestas (+42 Y15 +20 controles Y16 +4 con características Y17), 643 sin historial concluyente, 0 inéditas acreditadas. 33/38 concuerdan en licencia publicada, ID y crédito. #459/#461 bajo mandato de Miguel solo para referencias internas de 10 hojas, ya cerrado; validación sigue dependiendo de un grupo positivo. No hay concesión neuronal. R02/O03 releídos de Drive, recibos privados. 14/25, TEST cerrado, V4 congelado y M2 inactivo.

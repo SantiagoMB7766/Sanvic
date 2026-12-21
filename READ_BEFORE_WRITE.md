@@ -1,6 +1,8 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
-- **RES-S-BLOCKS21 · activa R2 · Santiago · #280.** DEC-M-UNICA20 r1. Base e0a24efa, feat/280-santi-physical-blocks21. sanvic/offline_physical_{decision,trial}.py, tests/test_physical_block_assessment.py y docs/OFFLINE_PHYSICAL_DECISION.md. Unir el productor experimental de hasta 4096 PTS con T03/T04 mediante agenda predeclarada por sesión y recuento por etiqueta de omisiones y abstenciones. API previa de 256 intacta. Contraste generado sin medios privados, TEST, V4, M2 ni solapamiento Core ML.
+- **RES-S-BLOCKS21 · cerrada y liberada · Santiago · 21/12.** [#464 y evidencia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7909705065). Reutilizar assess_physical_blocks_lab y #463. Para validación se requiere agenda y referencias independientes autorizadas, con tolerancia predeclarada y control de cobertura. Sin reutilizar concesiones cerradas ni repetir QA11. Respetar RES-M-M321.
+
+- **RES-S-BLOCKS21 · histórica R2 · Santiago · #280.** DEC-M-UNICA20 r1. Base e0a24efa, feat/280-santi-physical-blocks21. sanvic/offline_physical_{decision,trial}.py, tests/test_physical_block_assessment.py y docs/OFFLINE_PHYSICAL_DECISION.md. Unir el productor experimental de hasta 4096 PTS con T03/T04 mediante agenda predeclarada por sesión y recuento por etiqueta de omisiones y abstenciones. API previa de 256 intacta. Contraste generado sin medios privados, TEST, V4, M2 ni solapamiento Core ML.
 
 - **RES-S-DELAY21 · cerrada y liberada · Santiago · 21/12.** [#463 y evidencia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7909295334). Reutilizar la evaluación con omisiones y las referencias autorizadas cuando proceda. No reutilizar la concesión puntual de Miguel. C03/C04 pendientes según #280/7907745348. Respetar RES-M-M321.
 
