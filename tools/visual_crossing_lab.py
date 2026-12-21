@@ -16,9 +16,9 @@ from sanvic.resources import peak_rss_bytes
 from sanvic.temporal import MAX_NS, ObservationRef
 
 
-def _bottle_box(
+def _bottle_support(
     detections: tuple[Detection, ...], shape: tuple[int, int],
-) -> tuple[float, float, float, float] | None:
+) -> tuple[int, tuple[float, float, float, float] | None]:
     """Accept exactly one current Bottle detection in the source grid."""
     if type(detections) is not tuple or len(detections) > 1000:
         raise ValueError('Invalid detector result')
@@ -42,8 +42,13 @@ def _bottle_box(
         if detection.label == 'bottle':
             selected = box
             count += 1
-    return selected if count == 1 else None
+    return count, selected if count == 1 else None
 
+
+def _bottle_box(
+    detections: tuple[Detection, ...], shape: tuple[int, int],
+) -> tuple[float, float, float, float] | None:
+    return _bottle_support(detections, shape)[1]
 
 
 def _validate_profile(expected_ns, source_closed, projection):
@@ -66,6 +71,19 @@ def _checked_frames(source, session_id, expected_ns, frame_shape, *, bgr):
         yield index, ref, frame
 
 
+def _hybrid_step(tracker, ref, frame, detector, shape, *, gray=None):
+    """Apply the same detector veto in visual and physical lab pipelines."""
+    count, box = (0, None) if frame is None else _bottle_support(detector.detect(frame), shape)
+    observed_gray = (None if box is None else gray if gray is not None
+                     else cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))
+    track = tracker.update(ref, observed_gray, support_box=box)
+    if frame is None:
+        return track, 'missing_frame'
+    if box is None:
+        return track, 'multiple_bottles' if count else 'no_bottle'
+    return track, track.reason
+
+
 class _VisualArm:
     """Independent per-mode state, shared by standalone and paired paths."""
 
@@ -81,11 +99,8 @@ class _VisualArm:
         else:
             if self.unseeded:
                 return VisualSample(index, ref.timestamp_ns, None, None)
-            box = (None if frame is None else
-                   _bottle_box(self.detector.detect(frame), self.projection.grid_size[::-1]))
-            observed_gray = (None if box is None else gray if gray is not None
-                             else cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))
-            track = self.tracker.update(ref, observed_gray, support_box=box)
+            track, _ = _hybrid_step(self.tracker, ref, frame, self.detector,
+                                    self.projection.grid_size[::-1], gray=gray)
             if index == 0 and track.center is None:
                 self.unseeded = True
         interval = (self.projection.interval(track.center, track.corners)
