@@ -123,3 +123,33 @@ no hay nuevas lecturas, modelos, proyecciones en disco ni autorización de
 datos. No se afirma mejora de latencia medida ni eficacia. Contrastar con
 el comparador general sobre proyección independiente y con
 `compare_negative_groups` sobre exports originales. No admite TEST.
+
+
+### Reutilización exacta del remuestreo
+
+Cuando las asignaciones completas de pares TP/FP/FN por grupo coinciden
+entre agenda y claves comunes, con la misma semilla y número de réplicas,
+se calcula una sola vez el informe estadístico y se copia en profundidad.
+No basta la igualdad de las sumas micro ni del número de grupos. Los
+resúmenes por frame siguen siendo independientes, incluso si se omiten
+negativos que no alteran los conteos de objetos. Si cambia un grupo, su
+identidad o sus conteos, se conserva el cálculo independiente; si no hay
+intersección, las estadísticas comunes siguen siendo null.
+
+Contraste aislado, datos generados, Python 3.13.5, 1000 réplicas por
+ámbito, siete pares alternados y mediana de tiempo CPU. Se usó el blob
+`78090ce72a3cc94309025aaa36f7b0da9a3139ec` exacto de
+`group_comparison_math.py` y la clase Counts extraída, sin checkout
+integral. El candidato compara asignaciones completas y copia el
+informe; igualdad exacta frente a dos llamadas independientes.
+
+| Grupos | Dos cálculos (ms) | Reutilización (ms) | Reducción CPU |
+| ---: | ---: | ---: | ---: |
+| 10 | 9,624 | 4,891 | 49,19 % |
+| 100 | 57,995 | 29,526 | 49,09 % |
+| 1000 | 631,497 | 317,018 | 49,80 % |
+
+Son medidas de la etapa estadística, no del comparador integral ni del
+motor, GPU, consumo energético o RSS. La copia mantiene las dos salidas
+sin alias; no se afirma reducción del tamaño del informe. Se conservan
+los presupuestos previos y no se cambia el algoritmo de remuestreo.
