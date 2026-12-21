@@ -13,6 +13,7 @@ from sanvic.synthetic_alerts import synthetic_events
 
 _VECTOR = Path(__file__).resolve().parents[1] / "docs/decisions/examples/synthetic-adapter-v1.json"
 _TOKEN = "a" * 64
+_ALERT = "0123456789abcdef" * 2
 
 
 @pytest.fixture
@@ -27,7 +28,7 @@ def _encode(data):
 def _confirmation(entry, **changes):
     event = entry.event
     return _encode({
-        "schema_version": 1, "kind": "alert", "alert_id": "test-alert",
+        "schema_version": 1, "kind": "alert", "alert_id": _ALERT,
         "event_id": event.event_id, "source_id": event.source_id, "session_id": event.session_id,
         "event_type": event.event_type, "start_ns": str(event.start_ns), "end_ns": str(event.end_ns),
         "admitted_at_ns": "100", "uncertainty": event.uncertainty, "scenario_id": event.metadata.scenario_id,
@@ -60,7 +61,7 @@ def test_shared_vector_and_generator_preserve_mapping(monkeypatch, vector):
 
     monkeypatch.setattr(adapter, "_post", post)
     assert _deliver(_encode(fixture)) == [
-        {"sequence": 0, "result": "sent", "http_status": 201, "alert_id": "test-alert"},
+        {"sequence": 0, "result": "sent", "http_status": 201, "alert_id": _ALERT},
         *({"sequence": row.sequence, "result": "not_sent", "status": row.status, "reason": row.reason}
           for row in omissions),
     ]
@@ -163,7 +164,7 @@ def test_clock_reset_and_exact_int64_translation(vector):
     assert conflicting.event.event_id == event.event.event_id and conflicting.body != event.body
     reset = adapter.prepare_fixture(_encode(fixture | {"session_id": "synthetic-reset"}))[1]
     assert reset.event.event_id != event.event.event_id
-    assert adapter._confirmation(_confirmation(event), event, 201) == "test-alert"
+    assert adapter._confirmation(_confirmation(event), event, 201) == _ALERT
 
 
 @pytest.mark.parametrize(("statuses", "expected"), [
@@ -189,7 +190,7 @@ def test_delivery_policy_preserves_bytes_and_uncertainty(monkeypatch, vector, st
     monkeypatch.setattr(adapter.time, "sleep", waits.append)
     results = _deliver(payload)
     if expected == "sent":
-        assert results[0] == {"sequence": 0, "result": "sent", "http_status": 200, "alert_id": "test-alert"}
+        assert results[0] == {"sequence": 0, "result": "sent", "http_status": 200, "alert_id": _ALERT}
     else:
         assert results[0] == {"sequence": 0, "result": "delivery_failed", "code": expected}
     assert attempts == [entry.body] * len(statuses)
@@ -213,6 +214,18 @@ def test_malformed_success_stops_with_uncertain_outcome(monkeypatch, vector, cha
     monkeypatch.setattr(adapter, "_post", post)
     assert _deliver(payload)[0]["code"] == "outcome_unknown"
     assert attempts == [entry.body]
+
+
+@pytest.mark.parametrize("status", [200, 201])
+@pytest.mark.parametrize("invalid", ["test-alert", "a"*31, "a"*33, "A"*32, "g"*32, None])
+def test_unaddressable_alert_does_not_confirm_delivery(monkeypatch, vector, status, invalid):
+    payload = _encode(vector["fixture"])
+    entry = adapter.prepare_fixture(payload)[0]
+    replies = iter([(status, _confirmation(entry, alert_id=invalid))])
+    monkeypatch.setattr(adapter, "_post", lambda *_: next(replies))
+    assert _deliver(payload)[0] == {
+        "sequence": 0, "result": "delivery_failed", "code": "outcome_unknown",
+    }
 
 
 def test_confirmed_ambiguous_and_subsequent_records(monkeypatch, vector):

@@ -1,5 +1,18 @@
 # Historial
 
+## 21/12/2026 — Validación del reproductor de Studio
+
+- Rechazar al leer la respuesta una caja sin coordenadas utilizables,
+  una etiqueta vacía o un score o control incompatible. Conservar los
+  cuadros sin detecciones, los bordes y las coordenadas fraccionarias.
+
+## 21/12/2026 — Verificación de acuses
+
+- [Rejilla preparada antes de la liberación](docs/ARCHIVE_COST.md#rejilla-preparada)
+  opcional y [cotejo de la secuencia completa](docs/SUPPORT_AUDIT.md#acuses-individuales-de-archivo).
+- El adaptador sintético deja el resultado incierto si un acuse HTTP
+  incluye un identificador incompatible con las rutas del backend.
+
 ## 21/12/2026 — Cadencia individual de archivo
 
 - [Reloj monotónico y acuse concurrente opcional](docs/decisions/COREML.md#acuse-concurrente)

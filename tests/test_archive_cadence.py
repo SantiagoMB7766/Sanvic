@@ -60,7 +60,7 @@ def test_delivery_schedule_requires_distinct_grant():
     assert c.recipe != replace(c, overlap_delivery=True).recipe
 
 
-@pytest.mark.parametrize("failure", [None, "publish", "hybrid", "withdraw"])
+@pytest.mark.parametrize("failure", [None, "publish", "hybrid", "withdraw", "gate"])
 def test_only_private_tracking_can_pass_pending_commit(tmp_path, monkeypatch, failure):
     _, profile = fixture(tmp_path)
     frames = [Frame(0, i*24) for i in range(3)]
@@ -73,13 +73,22 @@ def test_only_private_tracking_can_pass_pending_commit(tmp_path, monkeypatch, fa
     owner = Authority(tmp_path / "log", tmp_path / "anchor", now=lambda: 1)
     grant = owner.grant(owner.provision(), candidate, expires_ns=10)
     calls, published, observed, seals = [], [], [], []
+    events, released = [], []
+    revoked = Event()
     publishing, tracking = Event(), Event()
     publish, update = owner.publish, lab.BottleTracker.update
+
+    def wait_grid(index):
+        assert index == len(released) and events == ["verified", "opened"]
+        if failure == "gate":
+            revoked.set()
+        released.append(index)
 
     def init(self, path, settings, program):
         self.settings, self._program, self.load_wall_seconds = settings, program, 0.
 
     def detect(self, frame):
+        assert len(calls) < len(released) <= len(calls) + 2
         assert calls == published == observed
         calls.append(len(calls))
         return (bottle(0),)
@@ -117,13 +126,17 @@ def test_only_private_tracking_can_pass_pending_commit(tmp_path, monkeypatch, fa
 
     def run():
         return capture_guarded(tmp_path, profile, owner, grant, candidate, tmp_path / "model",
-                               opener(frames, []), **args, frame_pixels=pixels,
-                               permitted=lambda: True, witness_sink=seals.append, native_sink=observe)
+                               opener(frames, events), **args, frame_pixels=pixels, wait_grid=wait_grid,
+                               permitted=lambda: not revoked.is_set(), witness_sink=seals.append, native_sink=observe)
 
     threads = cv2.getNumThreads()
     cv2.setNumThreads(0)
     try:
-        if failure:
+        if failure == "gate":
+            with pytest.raises(PermissionError, match="Grid release withdrawn"):
+                run()
+            assert released == [0] and not (calls or published or observed or seals)
+        elif failure:
             with pytest.raises({"publish": OSError, "withdraw": PermissionError,
                                 "hybrid": ValueError}[failure]):
                 run()
@@ -131,10 +144,11 @@ def test_only_private_tracking_can_pass_pending_commit(tmp_path, monkeypatch, fa
             assert published == ([0] if failure == "hybrid" else [])
         else:
             run()
-            assert observed == published == [0, 1, 2] and len(seals) == 1
+            assert released == observed == published == [0, 1, 2] and len(seals) == 1
     finally:
         cv2.setNumThreads(threads)
-    assert tracking.is_set()
+    assert events == ["verified", "opened", "closed"]
+    assert tracking.is_set() == (failure != "gate")
     owner.inspect()
     with closing(sqlite3.connect(owner.journal)) as db:
         assert db.execute("SELECT COUNT(*) FROM receipts").fetchone() == (len(calls)+len(published),)
