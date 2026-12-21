@@ -73,6 +73,7 @@ class Candidate:
     frame_plan: str | None = None
     parallel_threads: int = 1
     overlap: bool = False
+    overlap_delivery: bool = False
 
     def __post_init__(self) -> None:
         if self.model_id not in _EXPORTS or type(self.settings) is not DetectionSettings:
@@ -88,6 +89,10 @@ class Candidate:
             raise ValueError("Invalid frame publication plan")
         if type(self.overlap) is not bool or (self.overlap and self.coreml is None):
             raise ValueError("Overlap requires experimental Core ML")
+        if type(self.overlap_delivery) is not bool or (
+            self.overlap_delivery and (not self.overlap or self.frame_plan is None)
+        ):
+            raise ValueError("Concurrent delivery requires an overlapping frame plan")
         if (type(self.parallel_threads) is not int or not 1 <= self.parallel_threads <= 8
                 or (self.parallel_threads != 1 and (self.coreml is not None
                                                    or self.model_id != detection.MODEL_ID))):
@@ -113,6 +118,8 @@ class Candidate:
             config["frame_plan"] = self.frame_plan
             if self.overlap:
                 config["schedule"] = "bounded-archive/v1"
+            if self.overlap_delivery:
+                config["schedule"] = "bounded-delivery/v1"
         elif self.parallel_threads != 1:
             backend = "offline-opencv-parallel/v1"
             config["threads"] = self.parallel_threads
