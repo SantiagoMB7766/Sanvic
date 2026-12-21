@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · 21/12 · [consola y documentación](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7911799323).** #466 en 056ce5c, CI 8/8 y 4/4. Filtro de pendientes en sesión y cola sin desbordamiento en siete anchos. 33 unitarias y 16 E2E locales incluidas preparación y retirada con PyAV. Capturas sintéticas actualizadas. Sin cambio de contratos ni criterios, 14/25.
+
 - **Santiago · 21/12 · [enlace visual y físico](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7911319183).** #465 en fde3536c, CI 9/9 y 5/5, 353 focales y 3 omitidas, 96 paridades visuales y 50 contrastes de corte o retirada. BGR y detector explícito con seguimiento, testigo externo y evaluación por bloques. En cinco sesiones generadas, 2 aciertos, 1 omisión sin calibración, 0 falsas alarmas conocidas. Sin eficacia neuronal acreditada. 14/25, TEST cerrado, V4 congelado y M2 inactivo.
 
 - **IA Miguel · 21/12 · [#462 Core ML experimental](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7911147414).** `cc9c67f0`, árbol `e3ee02f5`, CI 13+9 correctos. Archivo completo: 3,98 FPS CPU serie, 8,32 GCD, 15,63 ML, prolongada 30 700 llamadas en 1828 s (16,79), cero omisiones y cambios discretos. Control reforzado a 24 Hz: 614/614 plazos incumplidos. Demo A tras acuse 277/277; dos ZIP sellados en privado. 14/25, C03 sin reserva acreditada y R01 sin evaluaciones finales. TEST cerrado, V4 congelado y M2 inactivo.
