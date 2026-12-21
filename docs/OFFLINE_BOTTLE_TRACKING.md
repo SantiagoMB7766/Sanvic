@@ -139,3 +139,66 @@ en la custodia privada existente, enlazados en su índice único. No subir
 imágenes ni localizadores privados a GitHub. Próximo entregable: localizar
 la base con evidencia independiente y justificar sus intervalos antes de
 conectar una huella a `PlaneProjection` y `PhysicalObservation`.
+
+## Del cuadro BGR a la evaluación física por bloques
+
+`tools.physical_tracking_lab.run_hybrid_contact_lab` procesa una sesión
+offline en una sola pasada. Usa el mismo control de caja que el comparador
+visual, el seguimiento de puntos y el proveedor externo de contacto de
+`compose_contact_tracks_lab`. No carga pesos ni publica resultados.
+El código que lo invoca conserva la propiedad del detector y debe verificar
+permisos, origen, reloj, correspondencia de la cuadrícula con la calibración
+y cierre efectivo de la fuente. Se exige una única cuadrícula nativa. No
+pasar una proyección de otra resolución.
+
+El proveedor recibe una pista visual, sin etiquetas de evaluación. Debe
+justificar de forma independiente apoyo, región de contacto, continuidad
+y cotas físicas. Ni el centro del parche ni la base de la caja demuestran
+contacto. Sin calibración verificada se omite la consulta al proveedor.
+Si hay pérdida o cambio de segmento, no se une el cruce a través del hueco.
+El permiso se consulta durante la pasada y antes de devolver el resultado.
+Una retirada, un fallo de lectura o un cierre sin confirmar impiden devolver
+una predicción. El llamante conserva la sesión en el plan aunque falte la
+salida. Este laboratorio no sustituye las barreras de entrega protegida.
+
+El resultado contiene `run` para la [evaluación por bloques](OFFLINE_PHYSICAL_DECISION.md#evaluación-offline-de-una-sesión-repartida-en-bloques).
+Una vez cerrada la predicción, se une al plan congelado independiente:
+
+```python
+from sanvic.offline_physical_trial import assess_physical_blocks_lab
+
+report = assess_physical_blocks_lab(
+    frozen_plans, (item.run for item in completed_sessions),
+    tolerance_ns=declared_tolerance_ns,
+)
+```
+
+Para investigar pérdidas, revisar primero `visual_reasons`. Los recuentos
+son por cuadro, incluida la recuperación, sin persistir píxeles.
+
+| Señal | Qué ocurrió |
+|---|---|
+| `missing_frame` | Faltó el cuadro. No se llamó al detector. |
+| `no_bottle` / `multiple_bottles` | La salida no ofreció una caja única de botella. |
+| `detector_disagreement` | Hubo una caja única pero no contenía la región seguida. |
+| `unseeded` | No se estableció el anclaje inicial. No se reintenta con otro objeto. |
+| `seed`, `flow`, `reacquired` | Hubo hipótesis visual. La recuperación abre otro segmento. |
+
+Los demás motivos proceden del seguimiento. `witness_requests` cuenta
+consultas y `missing_witnesses` las que devolvieron ausencia. Una respuesta
+presente todavía puede ser insuficiente. Comprobar la decisión física
+y sus abstenciones antes de interpretar el resultado.
+
+### Prueba sin archivos privados
+
+```bash
+python -m pytest -q tests/test_visual_physical_lab.py
+```
+
+El detector de prueba encuentra marcadores brillantes por componentes de
+imagen. El movimiento y el contacto son generados. La prueba larga usa
+262 cuadros y comprueba un único cruce en los índices 254, 255 y 256.
+El caso de cinco sesiones distingue dos sentidos, permanencia, un contacto
+desconocido y un positivo sin calibración. El último permanece como omisión.
+Esto prueba la conexión de componentes. No mide eficacia neuronal ni
+acredita contacto físico en DEV, T03, T04 o I02.

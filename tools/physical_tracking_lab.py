@@ -1,6 +1,7 @@
 """Visual-only offline lab joined to the existing conservative physical gate."""
 
 import argparse
+from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
 import json
@@ -8,13 +9,16 @@ from time import perf_counter_ns, process_time_ns
 
 import numpy as np
 
+from sanvic.detection import ObjectDetector
 from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile, VisualTrack
 from sanvic.offline_physical_decision import (
-    PhysicalDecision, PhysicalObservation, evaluate_physical_evidence_blocks_lab,
+    PhysicalDecision, PhysicalObservation, _flatten_blocks_lab, evaluate_physical_evidence_blocks_lab,
 )
+from sanvic.offline_physical_trial import PhysicalRun
 from sanvic.offline_plane_projection import PlaneProjection, Rect
 from sanvic.temporal import ObservationRef, SessionClock
 from tools.physical_video_source import _distribution
+from tools.visual_crossing_lab import _checked_frames, _hybrid_step
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,7 +121,7 @@ def compose_contact_tracks_lab(
     def observations():
         # The existing gate preflights the entire schedule before requesting
         # this generator. Check bindings before invoking an external provider.
-        schedule = tuple(t for block in expected_blocks for t in block)
+        schedule = _flatten_blocks_lab(expected_blocks)
         previous_segment = None
         for index, track in enumerate(source):
             if type(track) is not VisualTrack or type(track.ref) is not ObservationRef:
@@ -185,6 +189,96 @@ def compose_contact_tracks_lab(
         close = getattr(source, 'close', None)
         if close is not None:
             close()
+
+
+@dataclass(frozen=True, slots=True)
+class HybridContactReport:
+    run: PhysicalRun
+    visual_reasons: dict[str, int]
+    witness_requests: int
+    missing_witnesses: int
+
+
+def run_hybrid_contact_lab(
+    clock: SessionClock, frames: Iterable[tuple[ObservationRef, np.ndarray | None]], *,
+    expected_blocks: tuple[tuple[int, ...], ...], grid_size: tuple[int, int],
+    seed_box: tuple[int, int, int, int], detector: ObjectDetector,
+    provider: Callable[[VisualTrack], ContactWitness | None],
+    projection: PlaneProjection | None, diameter_upper_mm: float | None,
+    calibration_verified: bool, calibration_id: str | None, scale_mm: float | None,
+    margin: float, max_crossing_ns: int, source_closed: Callable[[], bool],
+    permitted: Callable[[], bool], profile: TrackingProfile = TrackingProfile(),
+) -> HybridContactReport:
+    """One offline BGR pass. No labels, implicit detector, media opening or publication.
+
+    Caller owns the detector and authenticates the native grid, schedule,
+    witnesses, permissions and EOF. A visual box never supplies a footprint.
+    """
+    if (type(grid_size) is not tuple or len(grid_size) != 2
+            or any(type(n) is not int or not 24 <= n <= 4096 for n in grid_size)
+            or grid_size[0] * grid_size[1] > 921_600
+            or not all(callable(f) for f in (getattr(detector, 'detect', None),
+                                            provider, source_closed, permitted))):
+        raise ValueError('Invalid hybrid contact profile')
+    schedule = _flatten_blocks_lab(expected_blocks)
+    shape = grid_size[::-1]
+    tracker = BottleTracker(clock.session_id, seed_box, profile=profile)
+    reasons = Counter()
+    requested = missing = 0
+
+    def check():
+        if permitted() is not True:
+            raise PermissionError('Hybrid contact access withdrawn')
+
+    def evidence(track):
+        nonlocal requested, missing
+        check()
+        requested += 1
+        witness = provider(track)
+        check()
+        missing += witness is None
+        return witness
+
+    def tracks():
+        unseeded = False
+        for index, ref, frame in _checked_frames(
+                source, clock.session_id, schedule, (*shape, 3), bgr=True):
+            check()
+            if unseeded:
+                track = VisualTrack(ref, None, None, None, 'unseeded')
+                reason = track.reason
+            else:
+                track, reason = _hybrid_step(tracker, ref, frame, detector, shape)
+                check()
+                if index == 0 and track.center is None:
+                    unseeded = True
+            reasons[reason] += 1
+            yield track
+            check()
+
+    source = None
+    try:
+        check()
+        source = iter(frames)
+        check()
+        decision = compose_contact_tracks_lab(
+            clock, tracks(), expected_blocks=expected_blocks, provider=evidence,
+            projection=projection, diameter_upper_mm=diameter_upper_mm,
+            calibration_verified=calibration_verified, calibration_id=calibration_id,
+            scale_mm=scale_mm, margin=margin, max_gap_ns=profile.max_gap_ns,
+            max_crossing_ns=max_crossing_ns, close_reason='source_closed',
+        )
+        check()
+        if not decision.complete or source_closed() is not True:
+            raise ValueError('Incomplete hybrid contact source or evidence failure')
+    finally:
+        tracker.close()
+        close = getattr(source, 'close', None)
+        if close is not None:
+            close()
+    check()
+    return HybridContactReport(PhysicalRun(clock.session_id, schedule, decision),
+                               dict(reasons), requested, missing)
 
 
 def main(argv: list[str] | None = None) -> int:
