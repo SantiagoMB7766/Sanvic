@@ -369,14 +369,16 @@ class Authority:
                 if required_receipts > _LIMIT - record.count:
                     raise PermissionError("Insufficient receipt capacity")
                 self._write(db, record)
-            adapter = (detection.YoloXDetector if candidate.model_id == detection.MODEL_ID
-                       else nanodet.NanoDetDetector)
             try:
                 if candidate.parallel_threads != 1 and cv2.getNumThreads() != candidate.parallel_threads:
                     raise RuntimeError("Parallel benchmark unavailable")
                 if candidate.coreml is not None:
+                    if resources() is not True:
+                        raise PermissionError("Insufficient detector resources")
                     detector = coreml_detector.CoreMLDetector(path, candidate.settings, candidate.coreml)
                 else:
+                    adapter = (detection.YoloXDetector if candidate.model_id == detection.MODEL_ID
+                               else nanodet.NanoDetDetector)
                     detector = adapter(path, candidate.settings)
             except Exception:
                 self.stop(grant, "degraded")

@@ -257,7 +257,11 @@ def frame_plan_digest(profile: ArchiveProfile, pixels: tuple[str, ...], *,
                       attempt: str, revision: str, decoder_version: str) -> str:
     """Bind independent, already witnessed input pixels before granting frame delivery."""
     _require(type(pixels) is tuple and len(pixels) == len(profile.native_pts)
-             and 2 <= len(pixels) < 2048 and all(_sha(x) for x in pixels))
+             and 2 <= len(pixels) < 2048 and all(_sha(x) for x in pixels)
+             and len(profile.expected_ns) == len(pixels) and profile.time_base == Fraction(1, 600)
+             and all(type(tick) is int and type(ns) is int
+                     and ns == round((tick - profile.native_pts[0]) * Fraction(10**9, 600))
+                     for tick, ns in zip(profile.native_pts, profile.expected_ns)))
     return _digest(["local-detections/v1", profile.clip, profile.sha256, profile.archive_hashes,
                     profile.native_pts, profile.expected_ns, profile.projection.grid_size,
                     pixels, attempt, revision, decoder_version])
@@ -295,6 +299,7 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
                 token = _token(grant, attempt, profile, i, pixels)
                 output = host.infer(frame, token)
                 if frame_pixels is not None:
+                    _bottle_box(output, profile.projection.grid_size[::-1])  # Validate every box now.
                     # This record is complete *only* for the authenticated detector input.
                     # It contains no provisional tracker, episode or source-closure claim.
                     rows = [asdict(x) for x in output]
@@ -314,6 +319,8 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
             if permitted() is not True:
                 raise PermissionError("Visual capture withdrawn")
             if detections is None:
+                if candidate.coreml is not None:
+                    raise ValueError("Core ML requires a complete inference schedule")
                 host.metadata()  # Check the durable generation even without a forward.
             if native_sink is not None:
                 native_sink(ref, frame, detections, baseline, hybrid)
@@ -337,6 +344,14 @@ def deliver_guarded(owner: Authority, grant: State, candidate: Candidate, payloa
     data = json.loads(payload)
     model = data["header"]["model"]
     expected = candidate.coreml.identity() if candidate.coreml else {"backend": "opencv_cpu"}
+    if candidate.coreml is not None and any(r["detections"] is None for r in data["frames"]):
+        raise PermissionError("Incomplete Core ML schedule")
+    if candidate.frame_plan is not None:
+        plan = frame_plan_digest(profile, tuple(row["pixels"] for row in data["frames"]),
+                                 attempt=witness.attempt, revision=data["header"]["revision"],
+                                 decoder_version=data["header"]["pyav"])
+        if plan != candidate.frame_plan:
+            raise PermissionError("Archive differs from the granted frame plan")
     if (model.get("domain") != grant.domain or model.get("generation") != grant.generation
             or model.get("recipe") != grant.recipe or model["model_sha256"] != grant.model
             or any(_encode(model.get(k)) != _encode(v) for k, v in expected.items())

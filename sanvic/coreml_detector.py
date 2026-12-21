@@ -19,6 +19,8 @@ _ORT = "1.32.0"
 _ML = "CoreMLExecutionProvider"
 _CPU = "CPUExecutionProvider"
 _OPTIONS = dict(ModelFormat="MLProgram", MLComputeUnits="ALL", RequireStaticInputShapes="1")
+_MAX_FILES = 32
+_MAX_BYTES = 96 * 1024**2
 _Files = tuple[tuple[str, bytes], ...]
 
 
@@ -39,7 +41,7 @@ def _session(payload: bytes, root: Path):
     options.add_session_config_entry("session.intra_op.allow_spinning", "0")
     options.add_session_config_entry("session.record_ep_graph_assignment_info", "1")
     session = rt.InferenceSession(
-        payload, sess_options=options,
+        payload, sess_options=options, enable_fallback=False,
         providers=[(_ML, dict(_OPTIONS, ModelCacheDirectory=str(root))), _CPU],
     )
     session.disable_fallback()
@@ -67,15 +69,29 @@ def _snapshot(root: Path) -> _Files:
         if path.is_dir():
             continue
         total += path.stat().st_size
-        if not path.is_file() or total > 96 * 1024**2 or len(files) >= 32:
+        if not path.is_file() or total > _MAX_BYTES or len(files) >= _MAX_FILES:
             raise ValueError("Invalid Core ML package")
         files.append((path.relative_to(root).as_posix(), path.read_bytes()))
-    if not any(name.endswith("/compiled_model.mlmodelc/model.mil") and data for name, data in files):
-        raise ValueError("Missing compiled MLProgram")
     return tuple(files)
 
 
 def _digest(files: _Files) -> str:
+    # Check bounds and canonical relative paths before restoring even one member.
+    if type(files) is not tuple or not 0 < len(files) <= _MAX_FILES:
+        raise ValueError("Invalid converted package")
+    total = 0
+    names = set()
+    for name, data in files:
+        if (type(name) is not str or not name or Path(name).is_absolute()
+                or ".." in Path(name).parts or Path(name).as_posix() != name
+                or name in names or type(data) is not bytes):
+            raise ValueError("Invalid converted package member")
+        names.add(name)
+        total += len(data)
+    if total > _MAX_BYTES or not any(
+        name.endswith("/compiled_model.mlmodelc/model.mil") and data for name, data in files
+    ):
+        raise ValueError("Invalid converted MLProgram")
     entries = [(name, len(data), hashlib.sha256(data).hexdigest()) for name, data in files]
     return hashlib.sha256(json.dumps(entries, separators=(",", ":")).encode()).hexdigest()
 
@@ -118,8 +134,6 @@ class CoreMLDetector:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             for name, data in program.files:
-                if Path(name).is_absolute() or ".." in Path(name).parts or type(data) is not bytes:
-                    raise ValueError("Invalid package member")
                 target = root / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with target.open("xb") as stream:

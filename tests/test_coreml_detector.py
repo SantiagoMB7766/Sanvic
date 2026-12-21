@@ -54,11 +54,14 @@ def test_cpu_preimage_and_separate_grants(tmp_path, candidate):
 
 def test_tampered_package_rejected_before_native_load(monkeypatch, candidate):
     monkeypatch.setattr(detection, "_verified_model_bytes", lambda *args: b"verified")
-    bad = replace(candidate.coreml, files=(("weight.bin", b"changed"),))
+    mil = ("cache/compiled_model.mlmodelc/model.mil", b"mil")
+    approved = replace(candidate.coreml, sha256=ml._digest((mil, ("weight.bin", b"original"))))
     with monkeypatch.context() as patch:
         patch.setattr(ml, "_session", pytest.fail)
-        with pytest.raises(ValueError, match="converted"):
-            ml.CoreMLDetector(Path("model"), candidate.settings, bad)
+        for files in ((mil, ("weight.bin", b"changed")), (mil, mil), (),
+                      (mil, ("../escape", b"")), (mil, ("/absolute", b"")), (("other", b"x"),)):
+            with pytest.raises(ValueError, match="converted"):
+                ml.CoreMLDetector(Path("model"), candidate.settings, replace(approved, files=files))
     monkeypatch.setattr(ml.platform, "machine", lambda: "x86_64")
     with pytest.raises(RuntimeError, match="Apple silicon"):
         ml.convert(Path("model"))
@@ -69,10 +72,34 @@ def test_provider_list_is_not_assignment(tmp_path, monkeypatch):
     session = SimpleNamespace(disable_fallback=lambda: None,
                               get_providers=lambda: [ml._ML, ml._CPU],
                               get_provider_graph_assignment_info=lambda: [])
-    rt = SimpleNamespace(SessionOptions=lambda: options, InferenceSession=lambda *a, **k: session)
+    def create(*a, **k):
+        assert k["enable_fallback"] is False
+        return session
+
+    rt = SimpleNamespace(SessionOptions=lambda: options, InferenceSession=create)
     monkeypatch.setattr(ml, "_runtime", lambda: rt)
     with pytest.raises(RuntimeError, match="partition"):
         ml._session(b"model", tmp_path)
+    session.get_provider_graph_assignment_info = lambda: [
+        SimpleNamespace(ep_name=ml._ML, get_nodes=lambda: [object()] * 271),
+        SimpleNamespace(ep_name=ml._CPU, get_nodes=lambda: [SimpleNamespace(op_type="Conv")]),
+    ]
+    with pytest.raises(RuntimeError, match="partition"):
+        ml._session(b"model", tmp_path)
+
+
+def test_unavailable_before_load_and_bad_agenda(tmp_path, candidate, monkeypatch):
+    owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)
+    grant = owner.grant(owner.provision(), candidate, expires_ns=10)
+    monkeypatch.setattr(ml.CoreMLDetector, "__init__", pytest.fail)
+    with pytest.raises(PermissionError), owner.load(grant, candidate, tmp_path / "unused",
+                                                   resources=lambda: False):
+        pytest.fail("No resources")
+    assert owner.inspect().reason == "degraded"
+    _, profile = fixture(tmp_path)
+    with pytest.raises(ValueError):
+        frame_plan_digest(replace(profile, expected_ns=(0, 40_000_001, 80_000_000)),
+                          ("a" * 64,) * 3, attempt="0" * 64, revision="a" * 40, decoder_version="fixture")
 
 
 def test_coreml_verifies_entire_source_at_receipt(tmp_path):
@@ -88,7 +115,8 @@ def test_coreml_verifies_entire_source_at_receipt(tmp_path):
             adapter.recheck(path)
 
 
-@pytest.mark.parametrize("interrupt", ["active", "expire", "pixels", "staged", "none"])
+@pytest.mark.parametrize("interrupt", ["active", "expire", "pixels", "plan", "withdraw", "invalid",
+                                       "unseeded", "truncated", "staged", "none"])
 def test_guarded_frame_commits(tmp_path, candidate, monkeypatch, interrupt):
     _, profile = fixture(tmp_path)
     now = [1]
@@ -112,6 +140,10 @@ def test_guarded_frame_commits(tmp_path, candidate, monkeypatch, interrupt):
             owner.stop(grant, "retired")
         if interrupt == "expire":
             now[0] = 10
+        if interrupt == "unseeded":
+            return ()
+        if interrupt == "invalid":
+            return (replace(bottle(0), box_xyxy=(0., 0., 241., 180.)),)
         return (bottle(0),)
 
     def init(self, path, settings, program):
@@ -122,6 +154,18 @@ def test_guarded_frame_commits(tmp_path, candidate, monkeypatch, interrupt):
     monkeypatch.setattr(ml.CoreMLDetector, "recheck", lambda *args: None)
     if interrupt == "pixels":
         frames[1].pixels.fill(0)
+    if interrupt == "truncated":
+        frames.pop()
+    if interrupt == "plan":
+        args["attempt"] = "4" * 64
+    if interrupt == "withdraw":
+        publish = owner.publish
+
+        def withdraw(*a, **k):
+            owner.stop(grant, "retired")
+            return publish(*a, **k)
+
+        monkeypatch.setattr(owner, "publish", withdraw)
     threads = cv2.getNumThreads()
     opencl = cv2.ocl.useOpenCL()
 
@@ -133,6 +177,9 @@ def test_guarded_frame_commits(tmp_path, candidate, monkeypatch, interrupt):
     try:
         if interrupt == "none":
             assert run()
+        elif interrupt in ("invalid", "unseeded", "truncated"):
+            with pytest.raises(ValueError):
+                run()
         else:
             with pytest.raises(PermissionError):
                 run()
@@ -152,11 +199,15 @@ def test_guarded_frame_commits(tmp_path, candidate, monkeypatch, interrupt):
             assert retry() is False
     with closing(sqlite3.connect(owner.journal)) as db:
         count = db.execute("SELECT COUNT(*) FROM receipts").fetchone()[0]
-        assert count == {"active": 0, "expire": 0, "pixels": 2, "staged": 6, "none": 7}[interrupt]
-        if count:
+        assert count == {"active": 0, "expire": 0, "pixels": 2, "staged": 6, "none": 7, "plan": 0,
+                         "withdraw": 1, "invalid": 1, "unseeded": 2, "truncated": 4}[interrupt]
+        if count < 2:
+            assert db.execute("SELECT 1 FROM sqlite_master WHERE name='local_delivery'").fetchone() is None
+        else:
             docs = [json.loads(row[0]) for row in db.execute("SELECT payload FROM local_delivery ORDER BY rowid")]
             if interrupt == "none":
                 assert docs.pop()["closure"]["physical"] == "abstain"
+            assert len(docs) == count // 2
             for i, record in enumerate(docs):
                 assert record["kind"] == "local-detections/v1" and record["plan"] == plan
                 assert record["index"] == i and record["pixels"] == pixels[i]
