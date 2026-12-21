@@ -1,0 +1,174 @@
+"""Separate full-agenda quality from quality on common exported frame keys."""
+
+import argparse
+from collections import Counter
+from dataclasses import dataclass, field
+import json
+from pathlib import Path
+import platform
+from typing import BinaryIO
+
+from .compare_admissions import _present
+from .corpus_audit import CorpusManifest
+from .group_comparison_math import _MAX_DRAWS, _MAX_RESAMPLES, compare_group_counts
+from .object_dataset import FrameReader, new_output
+from .object_evaluation import Counts, ObjectEvaluator
+
+
+MAX_FRAMES = 100_000
+_STATES = ("both_present", "baseline_only", "candidate_only", "neither_present")
+
+
+@dataclass(slots=True)
+class _Group:
+    states: Counter = field(default_factory=Counter)
+    pairs: dict[bool, tuple[ObjectEvaluator, ObjectEvaluator]] = field(default_factory=dict)
+
+
+def _micro(evaluator: ObjectEvaluator) -> Counts:
+    counts = evaluator.summary()["micro"]
+    return Counts(counts["true_positives"], counts["false_positives"], counts["false_negatives"])
+
+
+def compare_paired_objects(
+    manifest: BinaryIO, annotations: BinaryIO, baseline: BinaryIO, candidate: BinaryIO,
+    *, partition: str, seed: int, resamples: int, min_iou: float = .5,
+    score_threshold: float = .4,
+) -> dict:
+    """Compare exhaustive reviewed DEV references on full and common support.
+
+    All four streams start at byte zero, and must validate through their
+    footers. Row presence (even empty) does not authenticate native pixels.
+    The common subset is diagnostic, not representative by construction.
+    """
+    if (partition not in ("train", "validation")
+            or type(seed) is not int or not 0 <= seed < 2**64
+            or type(resamples) is not int or not 1 <= resamples <= _MAX_RESAMPLES):
+        raise ValueError("Invalid DEV paired comparison profile")
+
+    def new_pair() -> tuple[ObjectEvaluator, ObjectEvaluator]:
+        return (ObjectEvaluator(min_iou, score_threshold),
+                ObjectEvaluator(min_iou, score_threshold))
+
+    # Validate numerical settings before opening any supplied stream.
+    overall, common = new_pair(), new_pair()
+    inventory = CorpusManifest(manifest)
+    sessions = tuple(inventory.sessions())
+    if (any(s.partition != partition for s in sessions)
+            or len({s.video_sha256 for s in sessions}) != len(sessions)
+            or sum(s.frame_count for s in sessions) > MAX_FRAMES
+            or len({s.group_id for s in sessions}) * resamples > _MAX_DRAWS):
+        raise ValueError("Invalid or oversized single-partition DEV agenda")
+    refs = FrameReader(annotations, "reference")
+    readers = (FrameReader(baseline, "predictions"), FrameReader(candidate, "predictions"))
+    if any(r.score_floor is None or r.score_floor > score_threshold for r in readers):
+        raise ValueError("Threshold below prediction export floor")
+    current = [next(r, None) for r in readers]
+    groups: dict[str, _Group] = {}
+    for session in sessions:
+        group = groups.setdefault(session.group_id, _Group())
+        for index in range(session.frame_count):
+            ref = next(refs, None)
+            if ref is None or ref.key != (session.session_id, index):
+                raise ValueError("Reference does not cover the declared DEV agenda")
+            left, right = (_present(row, ref.key) for row in current)
+            both = left and right
+            state = _STATES[0 if both else 1 if left else 2 if right else 3]
+            group.states[state] += 1
+            if both not in group.pairs:
+                group.pairs[both] = new_pair()
+            pair = group.pairs[both]
+            for i, (present, arm) in enumerate(zip((left, right), ("baseline", "candidate"))):
+                row = current[i]
+                if present:
+                    assert row is not None
+                    group.states[arm + "_explicit_empty"] += not row.predicted
+                    pair[i].update(ref.reference, row.predicted)
+                    current[i] = next(readers[i], None)
+                else:
+                    pair[i].update(ref.reference, ())
+    if next(refs, None) is not None or any(row is not None for row in current):
+        raise ValueError("Extra reference or prediction outside DEV agenda")
+
+    # Each arm/frame was matched once above. Reuse disjoint counts rather
+    # than rerunning matching on the intersection or averaging ratios.
+    full_counts, common_counts = {}, {}
+    coverage = {}
+    totals = Counter()
+    for key, group in sorted(groups.items()):
+        a, b = Counts(), Counts()
+        common_support = 0
+        for both, pair in group.pairs.items():
+            ca, cb = map(_micro, pair)
+            a, b = a + ca, b + cb
+            for i in range(2):
+                overall[i].merge(pair[i])
+                if both:
+                    common[i].merge(pair[i])
+            if both:
+                common_counts[key] = (ca, cb)
+                common_support = ca.true_positives + ca.false_negatives
+        full_counts[key] = (a, b)
+        coverage[key] = {
+            **{s: group.states[s] for s in _STATES},
+            "baseline_explicit_empty": group.states["baseline_explicit_empty"],
+            "candidate_explicit_empty": group.states["candidate_explicit_empty"],
+            "full_reference_instances": a.true_positives + a.false_negatives,
+            "common_reference_instances": common_support,
+        }
+        totals.update(group.states)
+
+    def evaluation(pair, counts):
+        return {
+            "baseline": pair[0].summary(), "candidate": pair[1].summary(),
+            "statistics": compare_group_counts(counts, seed=seed, resamples=resamples)
+            if counts else None,
+        }
+
+    return {
+        "schema_version": 1, "scope": "dev_paired_export_quality",
+        "partition": partition, "python_version": platform.python_version(),
+        "seed": seed, "resamples": resamples,
+        "manifest_sha256": inventory.sha256, "reference_sha256": refs.sha256,
+        "baseline_prediction_sha256": readers[0].sha256,
+        "candidate_prediction_sha256": readers[1].sha256,
+        "baseline_score_floor": readers[0].score_floor,
+        "candidate_score_floor": readers[1].score_floor,
+        "reference_frames": refs.records,
+        "admissions": {s: totals[s] for s in (*_STATES, "baseline_explicit_empty",
+                                              "candidate_explicit_empty")},
+        "groups": coverage, "full_agenda": evaluation(overall, full_counts),
+        "common_export_keys": evaluation(common, common_counts),
+        "native_inference_verified": False, "pixel_identity_verified": False,
+        "target_review_verified": False, "group_independence_verified": False,
+        "representativeness_verified": False,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("manifest", "annotations", "baseline", "candidate", "report"):
+        parser.add_argument(f"--{name}", type=Path, required=True)
+    parser.add_argument("--partition", choices=("train", "validation"), required=True)
+    parser.add_argument("--seed", type=int, required=True)
+    parser.add_argument("--resamples", type=int, required=True)
+    parser.add_argument("--min-iou", type=float, default=.5)
+    parser.add_argument("--score-threshold", type=float, default=.4)
+    args = parser.parse_args()
+    try:
+        with (args.manifest.open("rb") as manifest, args.annotations.open("rb") as refs,
+              args.baseline.open("rb") as baseline, args.candidate.open("rb") as candidate):
+            result = compare_paired_objects(
+                manifest, refs, baseline, candidate, partition=args.partition,
+                seed=args.seed, resamples=args.resamples, min_iou=args.min_iou,
+                score_threshold=args.score_threshold,
+            )
+        with new_output(args.report) as report:
+            json.dump(result, report, indent=2, allow_nan=False)
+            report.write("\n")
+    except (ValueError, OSError):
+        parser.exit(1, "Paired comparison: invalid input or I/O failure; no report published\n")
+
+
+if __name__ == "__main__":
+    main()
