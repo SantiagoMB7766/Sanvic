@@ -2,6 +2,11 @@
 
 ## 21/12/2026 — O03 · Contraste nativo del motor
 
+- [O03 integrado](docs/O03.md#resultados-del-archivo), 14/25 (56 %).
+  Ensayos prolongados en Mac, Linux y Windows: 14 702 inferencias y
+  144 entregas sin omisiones. Sin cambios discretos entre los cuatro
+  entornos en la agenda común. El alcance es archivo local CPU.
+
 - [Diagnóstico y archivo generado](docs/O03.md). Un ciclo reproduce las
   dos huellas históricas de YOLOX-S; primer desacuerdo en el forward.
   CLI de comparación, ejecución manual en CPU x64 y auditor independiente

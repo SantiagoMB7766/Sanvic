@@ -1,9 +1,10 @@
 # Continuar Sanvic
 
-**20/12 · 13 de 25 criterios integrados (52 %).** [O02](DETECTORES.md), [O01](ARCHIVE_COST.md) y [R02 en Mac CPU](R02_WINDOWS.md#cierre-en-mac-cpu)
-verificado con archivo, SQLite y testigo. [I01](SANTIAGO.md#i01-integrado-el-20122026)
+**21/12 · 14 de 25 criterios integrados (56 %).** [O03](O03.md#resultados-del-archivo),
+[O02](DETECTORES.md), [O01](ARCHIVE_COST.md) y [R02 en Mac CPU](R02_WINDOWS.md#cierre-en-mac-cpu)
+verificados con archivo, SQLite y testigo. [I01](SANTIAGO.md#i01-integrado-el-20122026)
 cerrado tras #446. [T02](SANTIAGO.md#t02-integrado-el-20122026) conserva
-su alcance de componente temporal. Quedan 48 puntos. DEC-S-DEV-CUSTODIAN20 r1 autoriza el diseño histórico, sin
+su alcance de componente temporal. Quedan 44 puntos. DEC-S-DEV-CUSTODIAN20 r1 autoriza el diseño histórico, sin
 permisos efectivos. TEST cerrado, V4 congelado y M2 inactivo.
 
 ## Coste integral en Mac
@@ -15,14 +16,21 @@ y los controles de R02. [O02 integrado](DETECTORES.md): CPU de postproceso
 −38,49 % con 1842 filas idénticas. 4,088 FPS observados tras el cambio,
 sin atribuir la variación global a una etapa pequeña.
 
-**O03 pendiente.** [Archivo sostenido en el M3](DETECTOR_SOAK.md#archivo-sostenido-en-el-m3):
+**O03 integrado.** [Archivo sostenido en el M3](DETECTOR_SOAK.md#archivo-sostenido-en-el-m3):
 1888,425 s dentro del flujo, 39 entregas y 7982 inferencias exactas.
 En el [contraste Mac, Linux y Windows](DETECTOR_SOAK.md#contraste-en-mac-cpu-del-2012)
 coinciden los recuentos, pero no los hashes de salida de YOLOX-S. Ya se
-localizó la diferencia en el [forward nativo](O03.md). Usar `tools.o03_audit`
-para contrastar las entregas y la deriva de los dos destinos x64 contra
-el control común Mac. Conservar los [límites previos](decisions/O03_PORTABLE.md).
-No repetir las rondas M3 ni los 60 bloques de adaptador.
+localizó la diferencia en el [forward nativo](O03.md). [Ambos destinos x64](O03.md#dos-campañas-x64)
+superaron 1800 s, sin cambios de decisiones en la agenda común. Conservar
+los originales y los [límites previos](decisions/O03_PORTABLE.md).
+Releer con `tools.o03_audit` sin repetir las campañas.
+
+**Hacia 15/25.** [#457](CORPUS_PROTOCOL.md) permite cruzar el linaje
+con autoridad y referencias DEV. EXC21 conserva once retenciones; de las
+otras 27 filas, 16 son primarias sin contraste y once tienen referencia
+conciliada. Antes de congelar: acreditar elegibilidad por copia,
+historial de acceso, origen, variantes y condiciones, incluidos negativos
+globales. No repetir QA11 ni considerar reservadas las 38 filas expuestas.
 
 ## Evidencia de ciclo
 
@@ -402,7 +410,7 @@ condiciones de [T01](SANTIAGO.md#acuerdo-t01--dec-m-event-acceptance-r1-9-de-dic
 | T04 | Abstención o calibración evaluadas con criterios predeclarados | Pendiente | Evaluar abstención/calibración con protocolo predeclarado y sin ajuste TEST. |
 | O01 | Referencia de coste sobre datos/hardware representativos | Integrado | [Archivo Mac CPU, lector y commit](ARCHIVE_COST.md). |
 | O02 | Optimización neuronal comparada sin pérdida inaceptable de calidad | Integrado | [Postproceso exacto en Mac, misma cobertura](DETECTORES.md). |
-| O03 | Estabilidad prolongada y portabilidad del motor IA validadas | Pendiente | Estabilidad y portabilidad del motor completo; pruebas nativas donde corresponda. |
+| O03 | Estabilidad prolongada y portabilidad del motor IA validadas | Integrado | [Archivo CPU protegido en M3, Linux y Windows](O03.md#resultados-del-archivo). |
 | I01 | Salidas IA y ejemplos conformes al contrato compartido aprobado | Integrado | [#446: entrega visual real](OFFLINE_VISUAL_CROSSING_STREAM.md#entrega-real-de-observaciones) y contraste íntegro; preservar ejemplos y abstenciones. |
 | I02 | Contribución IA a integración extremo a extremo comprobada | Pendiente | Recorrido físico completo con evidencia independiente; replay generado no lo sustituye. |
 | I03 | Aceptación de IA en piloto autorizado y límites documentados | Pendiente | Piloto expresamente autorizado con límites de uso y aceptación documentados. |

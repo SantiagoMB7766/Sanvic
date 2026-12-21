@@ -1,5 +1,14 @@
 # Santiago · alcance y estado
 
+## O03 integrado el 21/12/2026
+
+[Dictamen para archivo local CPU](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7897046627):
+14/25 (56 %), once pendientes. [Tres campañas prolongadas](O03.md#resultados-del-archivo),
+144 entregas y 14 702 inferencias. Mismos resultados discretos en la
+agenda común, diferencias numéricas acotadas entre arquitecturas.
+La validación física sigue pendiente. Los cortes siguientes conservan
+el estado de su fecha.
+
 ## O02 integrado el 20/12/2026
 
 [Dictamen de Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7895115426)
