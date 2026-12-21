@@ -13,3 +13,49 @@ CPython 3.13.5 Linux x86_64. 21 pruebas nuevas, 50 regresiones de evaluación y 
 Fixture de contadores deliberadamente concentrados, no detecciones reales: diez grupos g00..g09; g00 tiene TP90/FN0; g01..g08 TP0/FN1 cada uno; g09 TP0/FN2. FP0, exposición programada/evaluable 100 ns por grupo, cero exposición negativa. Los demás campos no utilizados se dejan en cero. Ejecutar group_sensitivity con B=2000 y seed=20261210. Recall global 90%, LOO al excluir g00 0%, máximo LOO 91,8367%; rango percentil descriptivo 0–97,4729%. Precisión conocida 100%, pero 661/2000 réplicas indefinidas, sin intervalo. FP/h negativa indefinida en todas. Veinte ejecuciones sobre los mismos contadores, perf_counter solo alrededor del módulo, mediana 12,788 ms. Esto prueba el cálculo y la sensibilidad a un grupo dominante, no la eficacia de Sanvic.
 
 Siguiente: referencias anotadas de vídeo, independencia comprobada, intervalos agrupados y tratamiento de latencia/omisiones con protocolo predeclarado. No cerrar T02–T04; sin datos privados ni cambios de contratos, defaults o runtime.
+
+## T03 · Retraso con omisiones y retirada de un grupo
+
+Desde el resultado de `assess_physical`, usando el percentil fijado en el plan:
+
+```python
+report = assessment.delay_by_group(percentile=95)
+print(report.point)
+for result in report.leave_one_out.values():
+    print(result)
+```
+
+Para ventanas ya evaluadas con `evaluate_windows`, usar
+`delay_sensitivity(by_group, percentile=95)`. Mantener los identificadores
+de grupo en custodia. El 95 es un ejemplo de diagnóstico. No establece
+una regla de aceptación.
+
+Cada fila conserva aciertos y omisiones. `conditional_ns` toma el rango
+superior entero entre los aciertos. `including_missed_ns` incluye en el
+denominador todos los positivos, con las omisiones detrás de cualquier
+retraso finito. Si el rango cae en una omisión, devuelve `None`. Si ambos
+contadores valen cero no hay positivos. No convertir ninguno de estos
+casos a cero nanosegundos. La posición temporal puede ser negativa al
+permitir adelantos. No estima el tiempo de inferencia ni el de entrega.
+
+Ejemplo generado: A aporta 18 aciertos a 1 ns, B un acierto a 3 ns y C
+una omisión. El p95 global alcanza el acierto 19 de 20. Si se retira B,
+el p95 entre aciertos mejora a 1 ns, pero el rango 19 de 19 cae en la
+omisión. Se pierde el p95 finito con omisiones. Conservar también los
+falsos avisos, cobertura y violaciones del informe físico.
+
+Se ordenan una sola vez los N retrasos. Para cada acierto del grupo que
+se retira, su índice global menos su índice dentro del grupo (ambos desde
+cero) da el número de aciertos retenidos anteriores. La cantidad de esos
+valores estrictamente inferiores al rango solicitado permite saltar todos
+los excluidos que le preceden, incluidos empates. Con G grupos, coste
+O(N log(N+1) + G log(G+1)) y memoria adicional O(N+G). No se repite
+inferencia ni se calcula un intervalo de confianza.
+
+Cotejo local con 64 combinaciones de tres grupos, los cien percentiles
+y las cuatro vistas (global y tres exclusiones), incluidos empates,
+adelantos y grupos sin aciertos. En 128 grupos generados con 100 aciertos
+y cuatro omisiones cada uno, mediana de siete mediciones de CPU Linux
+Python 3.12 para ambos p95: 192,51 ms reconstruyendo y ordenando cada
+muestra frente a 7,06 ms con el índice. Semilla 21, retrasos enteros de
+−10 a 50 ns. El ensayo mide el resumen, sin acreditar T03 ni T04.
