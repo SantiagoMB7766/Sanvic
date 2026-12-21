@@ -78,3 +78,58 @@ amplían. Es un laboratorio offline, no un productor conectado al runtime.
 La fuente debe comprobar el EOF nativo y las afirmaciones físicas; la
 función no autentica esas pruebas. Sin calibración o huella corroboradas,
 el resultado sigue siendo abstención, no un negativo físico.
+
+## Evaluación offline de una sesión repartida en bloques
+
+`assess_physical_blocks_lab` conecta el productor experimental con las
+métricas temporales T03 y el diagnóstico de abstención T04. El evaluador
+clásico `assess_physical` conserva su límite de 256 muestras. En ambos
+casos hay una ventana por sesión y una decisión global. Un cambio de
+bloque no reinicia el reloj ni aporta otra muestra independiente.
+
+Preparar por separado el plan congelado y la predicción. El plan debe
+incluir las sesiones sin salida. La agenda de la predicción procede del
+registro del productor, nunca de reconstruirla a partir de la referencia.
+
+```python
+from sanvic.offline_physical_trial import BlockPlan, PhysicalRun, assess_physical_blocks_lab
+
+plans = (BlockPlan(trial, blocks) for trial, blocks in frozen_sessions)
+runs = (PhysicalRun(session, times, decision) for session, times, decision in recorded_runs)
+report = assess_physical_blocks_lab(plans, runs, tolerance_ns=declared_tolerance_ns)
+metrics = report.assessment.total
+delays = report.assessment.delay_by_group(percentile=95)
+```
+
+Ambas entradas deben estar ordenadas por identificador de sesión. El plan
+admite hasta 16 bloques de 1–256 marcas cada uno. Los tiempos globales
+empiezan en cero, crecen estrictamente y terminan antes del final de la
+ventana. La secuencia completa debe coincidir con la agenda registrada,
+aunque el transporte la haya dividido de otra manera. La cobertura solo
+admite extremos observados. El evaluador comprueba esta condición mediante
+búsqueda binaria sobre el prefijo observado, sin copiarlo en un conjunto.
+
+`report.outcomes` separa las ventanas positivas, negativas y ambiguas.
+Cada una aporta exactamente una entrada y se omiten los contadores nulos:
+
+| Estado | Interpretación |
+|---|---|
+| `missing` | No llegó una predicción para esa sesión. |
+| `incomplete` | La ejecución no se completó, por ejemplo por cancelación. |
+| `calibration_missing` | Sin calibración. Todas las observaciones quedaron en abstención. |
+| `evidence_incomplete` | La sesión terminó con abstenciones por falta de evidencia. |
+| `multiple_candidates` | El productor descartó una salida no única. |
+| `no_candidate` | Sesión completa sin candidato ni abstenciones. |
+| `candidate` | Hay una propuesta. Su dirección, tiempo y cobertura determinan la puntuación. |
+
+En una ventana ambigua, emitir un candidato sigue siendo una infracción.
+En una positiva sin candidato se conserva la omisión. Una sesión ausente
+o cancelada no demuestra una abstención correcta. Estos contadores describen
+el resultado del productor. No autentican el origen ni el cierre de la fuente
+y no certifican calibración, independencia o eficacia.
+
+Prueba reproducible con agendas generadas, sin vídeos ni modelos:
+
+```bash
+python -m pytest -q tests/test_physical_block_assessment.py tests/test_offline_physical_trial.py tests/test_physical_tracking_lab.py
+```
