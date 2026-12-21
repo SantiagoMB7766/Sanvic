@@ -95,7 +95,8 @@ def _support(samples: Sequence[VisualSample]) -> list[dict]:
 def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
             open_video: Callable, *, attempt: str, revision: str, decoder_version: str,
             witness_sink: Callable[[Witness], None],
-            native_sink: Callable | None = None) -> tuple[bytes, dict]:
+            native_sink: Callable | None = None,
+            overlap_permitted: Callable[[], bool] | None = None) -> tuple[bytes, dict]:
     """One decode. The trusted caller supplies the code identity and a separate sink."""
     _require(_sha(attempt) and type(revision) is str and re.fullmatch("[a-f0-9]{40}", revision)
              and type(decoder_version) is str and 0 < len(decoder_version) <= 64
@@ -134,12 +135,13 @@ def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
         _require(size <= _MAX_BYTES)
         frames.append(row)
 
-    report = run_archive(directory, profile, detector, open_video, observe=observe)
+    schedule = {} if overlap_permitted is None else {"overlap_permitted": overlap_permitted}
+    report = run_archive(directory, profile, detector, open_video, observe=observe, **schedule)
     _require(report["source_closed"] is True and report["native_pts_verified"] is True
              and len(frames) == len(profile.native_pts) and report["physical_event_emitted"] is False)
     closure = dict(eof=True, physical="abstain", physical_reason="missing_external_evidence",
                    hybrid_support=_support(supported),
-                   detector_calls=report["timing"]["detector"]["calls"],
+                   detector_calls=report["timing"]["detector_wait" if schedule else "detector"]["calls"],
                    **{name: report[name] for name in _ARMS})
     witness = Witness(attempt, header_seal, native.hexdigest(), _digest(closure))
     payload = _encode(dict(header=header, frames=frames, closure=closure))
@@ -315,9 +317,12 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
                 return output
 
         def observe(ref, frame, detections, baseline, hybrid):
-            # Even if the first call failed to seed, check the remaining frames.
             if permitted() is not True:
                 raise PermissionError("Visual capture withdrawn")
+            if candidate.overlap and ref.frame_index == 0 and hybrid.segment is None:
+                # The hybrid arm may skip all subsequent calls after a lost seed.
+                # Do not speculate on the next inference or its publication.
+                raise ValueError("Overlap requires initial visual support")
             if detections is None:
                 if candidate.coreml is not None:
                     raise ValueError("Core ML requires a complete inference schedule")
@@ -332,7 +337,8 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
             witness_sink(witness)
 
         return capture(directory, profile, Bound(), open_video, attempt=attempt, revision=revision,
-                       decoder_version=decoder_version, witness_sink=retain, native_sink=observe)
+                       decoder_version=decoder_version, witness_sink=retain, native_sink=observe,
+                       overlap_permitted=permitted if candidate.overlap else None)
 
 
 def deliver_guarded(owner: Authority, grant: State, candidate: Candidate, payload: bytes,
@@ -382,7 +388,8 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
     Only the journal commit publishes; the caller receives no observations.
     """
     if candidate != Candidate(candidate.model_id, coreml=candidate.coreml,
-                              frame_plan=candidate.frame_plan, parallel_threads=candidate.parallel_threads):
+                              frame_plan=candidate.frame_plan, parallel_threads=candidate.parallel_threads,
+                              overlap=candidate.overlap):
         raise PermissionError("Unsupported local detector settings")
     cv2.setNumThreads(0 if candidate.parallel_threads == 1 else candidate.parallel_threads)
     cv2.ocl.setUseOpenCL(False)
