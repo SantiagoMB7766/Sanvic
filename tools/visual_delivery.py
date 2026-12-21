@@ -1,6 +1,7 @@
 """Private, offline delivery of #431 observations. Never emits a physical event."""
 
-from contextlib import contextmanager
+from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import contextmanager, nullcontext
 from dataclasses import asdict, dataclass
 from fractions import Fraction
 import hashlib
@@ -283,15 +284,25 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
     if candidate.frame_plan != plan:
         raise PermissionError("Unbound frame publication plan")
     capacity = len(profile.native_pts) * (2 if plan else 1) + 1
-    with owner.load(grant, candidate, model_path, resources=permitted,
-                    required_receipts=capacity) as host:
+    publisher = (ThreadPoolExecutor(1, "archive-commit") if candidate.overlap_delivery
+                 else nullcontext())
+    with (owner.load(grant, candidate, model_path, resources=permitted,
+                     required_receipts=capacity) as host, publisher as pool):
         class Bound:
             index = 0
+            pending: Future[bool] | None = None
+
+            def acknowledge(self) -> None:
+                if self.pending is not None:
+                    pending, self.pending = self.pending, None
+                    pending.result()
 
             def metadata(self):
                 return {**host.metadata(), "domain": grant.domain}
 
             def detect(self, frame):
+                if self.pending is not None:
+                    raise RuntimeError("Missing frame acknowledgement")
                 if permitted() is not True:
                     raise PermissionError("Visual capture withdrawn")
                 pixels = hashlib.sha256(memoryview(frame)).hexdigest()
@@ -311,12 +322,27 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
                                   ns=profile.expected_ns[i], pixels=pixels, detections=rows,
                                   grid=profile.projection.grid_size, inference=token)
                     result = _digest([grant.domain, grant.recipe, rows])
-                    owner.publish(grant, candidate, attempt=_digest([plan, token]),
-                                  payload=_encode(record), inputs=((token, result),), permitted=permitted)
+                    # Hand off only immutable, validated bytes after the inference
+                    # receipt has committed. No provisional tracking data here.
+                    key, payload = _digest([plan, token]), _encode(record)
+
+                    def publish() -> bool:
+                        return owner.publish(grant, candidate, attempt=key, payload=payload,
+                                             inputs=((token, result),), permitted=permitted)
+
+                    if pool is None:
+                        publish()
+                    else:
+                        self.pending = pool.submit(publish)
                 self.index += 1
                 return output
 
+        bound = Bound()
+
         def observe(ref, frame, detections, baseline, hybrid):
+            # Only the private hybrid calculation may overlap publication.
+            # Neither the observer nor the next forward may cross this barrier.
+            bound.acknowledge()
             if permitted() is not True:
                 raise PermissionError("Visual capture withdrawn")
             if candidate.overlap and ref.frame_index == 0 and hybrid.segment is None:
@@ -336,9 +362,14 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
                 raise PermissionError("Visual capture withdrawn")
             witness_sink(witness)
 
-        return capture(directory, profile, Bound(), open_video, attempt=attempt, revision=revision,
-                       decoder_version=decoder_version, witness_sink=retain, native_sink=observe,
-                       overlap_permitted=permitted if candidate.overlap else None)
+        try:
+            return capture(directory, profile, bound, open_video, attempt=attempt, revision=revision,
+                           decoder_version=decoder_version, witness_sink=retain, native_sink=observe,
+                           overlap_permitted=permitted if candidate.overlap else None)
+        finally:
+            # The decoder and inference workers are already joined, even if
+            # tracking failed before observe. Surface any pending commit failure.
+            bound.acknowledge()
 
 
 def deliver_guarded(owner: Authority, grant: State, candidate: Candidate, payload: bytes,
@@ -389,7 +420,7 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
     """
     if candidate != Candidate(candidate.model_id, coreml=candidate.coreml,
                               frame_plan=candidate.frame_plan, parallel_threads=candidate.parallel_threads,
-                              overlap=candidate.overlap):
+                              overlap=candidate.overlap, overlap_delivery=candidate.overlap_delivery):
         raise PermissionError("Unsupported local detector settings")
     cv2.setNumThreads(0 if candidate.parallel_threads == 1 else candidate.parallel_threads)
     cv2.ocl.setUseOpenCL(False)

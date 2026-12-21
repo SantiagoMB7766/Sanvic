@@ -4,12 +4,13 @@ Enter ``instrument`` once around run_local_archive. The caller still owns
 admission, the isolated decoder, resource limits and both custody channels.
 Only clock readings and fixed stage labels are collected here.
 """
+from bisect import bisect_right
 from collections import defaultdict
 from contextlib import ExitStack, contextmanager
 from functools import wraps
 from math import ceil
 from threading import get_ident
-from time import perf_counter_ns, process_time_ns
+from time import perf_counter_ns, process_time_ns, sleep
 from typing import Iterator, Sequence
 from unittest.mock import patch
 
@@ -20,6 +21,55 @@ from tools import visual_delivery as delivery
 # Enter/leave, stage, monotonic wall ns, process CPU ns. No cross-process
 # nesting: a decoder can execute concurrently with the host's forward.
 Event = tuple[str, str, int, int]
+_NS = 1_000_000_000
+
+
+class FrameClock:
+    """Virtual release gate for a pre-authorized local file, not a PTS resampler.
+
+    Construct at decode start. The single reader may prepare one frame ahead;
+    call wait exactly once before yielding it, never reset on a late frame.
+    """
+
+    def __init__(self, hz: int) -> None:
+        if type(hz) is not int or not 1 <= hz <= 1000:
+            raise ValueError("Invalid archive cadence")
+        self._hz = hz
+        self._start = perf_counter_ns()
+        self._next = 0
+
+    def wait(self, index: int) -> int:
+        if type(index) is not int or index != self._next:
+            raise ValueError("Unexpected release index")
+        due = self._start + index * _NS // self._hz
+        while (remaining := due - perf_counter_ns()) > 0:
+            sleep(remaining / _NS)
+        self._next += 1
+        return due
+
+
+def cadence(releases: Sequence[int], commits: Sequence[int], *, hz: int) -> dict:
+    """Account for each individual receipt, including cold start and backlog.
+
+    Outstanding = virtual releases minus completed commits, not worker queue
+    occupancy. At coincident timestamps count the commit before the next tick.
+    """
+    if (type(hz) is not int or not 1 <= hz <= 1000 or len(releases) < 2
+            or len(commits) != len(releases)):
+        raise ValueError("Incomplete cadence trace")
+    latency, jitter = [], []
+    peak = 0
+    for i, (due, end) in enumerate(zip(releases, commits)):
+        if (type(due) is not int or type(end) is not int or not 0 <= due <= end
+                or due != releases[0] + i * _NS // hz or (i and end < commits[i-1])):
+            raise ValueError("Invalid release or acknowledgement clock")
+        latency.append(end - due)
+        if i:
+            jitter.append(abs(latency[-1] - latency[-2]))
+        peak = max(peak, i + 1 - bisect_right(commits, due, hi=i))
+    return dict(latency_ns=distribution(latency), jitter_ns=distribution(jitter),
+                late=sum(t * hz > _NS for t in latency), peak_outstanding=peak,
+                drift_ns=latency[-1] - latency[0], final_ns=latency[-1])
 
 
 def resident(samples: Sequence[tuple[int, int, int, int]]) -> dict[str, int]:
