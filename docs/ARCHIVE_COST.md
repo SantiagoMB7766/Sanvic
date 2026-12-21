@@ -1,5 +1,120 @@
 # Coste por archivo en el Mac
 
+## Cadencia de detecciones en el M3
+
+21/12/2026 · [CADENCIA21](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7913114294).
+La reducción de plazos perdidos **no acredita 24 Hz**. El control de
+`6e9ec6e7` y la opción `bc6bba7` incluyen, además del archivo final, una
+transacción de entrega por cuadro. Los 25,11 FPS de FLUJO21 sin limitador
+corresponden a una sola entrega de archivo: no son el control pareado.
+
+M3 con batería, mismo entorno M321 y lector aislado. Tres rondas ABC,
+BCA, CAB de la misma sesión DEV; proceso por brazo y ronda, sesión y
+concesión por archivo. Primero conjunta en las rondas 1 y 3. Liberaciones
+desde inicio de decode, `t0 + floor(i·10⁹/24)` ns, sin mover el origen,
+sin adelantar inferencias. Misma carga, reducción y PTS. La variante
+conjunta recibe y verifica los bytes BGR de un cuadro por adelantado,
+espera su tick antes de cederlo, reutiliza un bloque por relectura completa
+del ONNX y [solapa la publicación con el híbrido](decisions/COREML.md#acuse-concurrente).
+«Preparación» mantiene el commit síncrono con las otras dos intervenciones;
+se ensayó después, no es una comparación aleatorizada.
+
+| Por brazo · 1842 cuadros | Control | Preparación | Conjunta |
+|---|---:|---:|---:|
+| Pared hasta acuse final (s) | 84,119 | 85,271 | 84,115 |
+| FPS con carga y cierre, sin conversión | 21,898 | 21,602 | 21,898 |
+| Conversión total aparte (s) | 1,535 | 1,234 | 1,495 |
+| FPS entre primer y último acuse de cada archivo¹ | 23,125 | 22,743 | 23,160 |
+| Mínimo en 24 intervalos de acuse contiguos | 18,103 | 14,976 | 18,255 |
+| Acuses tardíos (> 1/24 s) | 1697 | 1324 | 1293 |
+| Observaciones tardías | 1829 | 1719 | 1618 |
+| Liberaciones pendientes máximas² | 33 | 46 | 31 |
+| Acuse medio desde tick (ms) | 211,89 | 309,17 | 232,22 |
+| Acuse p50 / p90 (ms) | 51 / 720 | 53 / 1061 | 47 / 721 |
+| Acuse p95 / p99 / máximo (ms) | 1179 / 1484 / 1649 | 1545 / 2149 / 2331 | 1076 / 1315 / 1421 |
+| Jitter p95 (ms)³ | 11,95 | 13,86 | 12,90 |
+| CPU conjunta (100 % por núcleo) | 141,03 % | 141,69 % | 143,92 % |
+| RSS conjunto máximo observado (MiB) | 582,61 | 572,03 | 574,91 |
+
+¹ Suma de intervalos dividida por suma de duraciones, sin conectar archivos.
+² Atraso virtual incluido el cuadro actual; solo hay una entrega individual
+en curso y una lectura adelantada. ³ Cambio absoluto de latencia entre
+acuses consecutivos. Rango empírico superior. Son repeticiones correlacionadas.
+
+Control → conjunta por ronda: 576 → 414, 567 → 386 y 554 → 493 tardíos
+de 614. Baja de 92,13 % a 70,20 %. Se supera el umbral experimental de
+15 puntos de reducción o −10 % de mediana, sin más tardíos ni >2 % de
+regresión de pared, CPU <200 % y RSS <2 GiB. La mediana por sí sola no
+alcanza el −10 %. **Empeoran la media del acuse y el jitter p95**. El
+tercer p50 conjunto fue 191 ms frente a 48 y 43 ms en las otras rondas.
+No se atribuye toda la diferencia a la concurrencia. Una ronda conjunta
+libre con acuse individual dio 22,23 FPS. Los nueve primeros acuses de
+cada brazo a reloj fallaron el plazo. No procede prolongada ni 30 Hz.
+
+### Dónde se acumula el retraso
+
+Perfil separado ABC, 614 cuadros, no usado para elegir ganador. Medias
+inclusivas por llamada en ms de pared / CPU del hilo: sesión ORT 198,85
+de pared; `forward` 24,26 / 2,79, relectura 3,40 / 3,19, cotejo de diario
+1,00 / 0,85, commit SQLite 0,64 / 0,47, publicación 2,73 / 2,19.
+Decodificación 4,58 y conversión BGR 0,79 de pared, en proceso aislado.
+Preparación 0,64 (blob RGB FP32 0,25 sin normalización adicional),
+postproceso 0,39 y NMS 0,02 cuando se invoca. Un paso del seguidor tarda
+6,92 ms de media. Las etapas están anidadas o solapadas: **no sumar**.
+El `forward` síncrono incluye esperas y transferencias no desglosables
+desde ORT. No mide tiempo GPU, consumo eléctrico ni ocupación ANE.
+
+Con el cambio disminuye la espera media desde acuse hasta observación
+de 6,46 a 4,20 ms en las rondas pareadas. Aún hay que completar lector,
+red, comprobación de pesos, recibo y ambos brazos antes de la siguiente
+inferencia. El propio `forward` superó 41,67 ms 15 veces en la conjunta.
+Los excesos se arrastran: no basta con mejorar la mediana de la red.
+En un microensayo previo alterno de 40 pares sobre bytes fabricados, la
+mediana de relectura bajó de 3,67 a 3,02 ms. Conserva comparación completa
+y prueba de EOF, incluidos bloques cortos.
+
+Por brazo: 2025 detecciones, 51 llamadas vacías, cero omisiones, 1851
+entregas y 3693 recibos. Relectura externa de diarios, planes, cadenas
+y testigos. Coincidencia exacta con las salidas Core ML del control de
+composición de #467. Frente a O01/Y1, Δscore ≤0,00000468, Δcaja ≤0,000755 px,
+IoU ≥0,99999610, Δproyección 0 mm; orden, PTS, píxeles y decisiones iguales.
+Retirada en el segundo forward sobre dibujo: dos recibos, un acuse
+individual, ningún archivo final y dominio drenado. No mide eficacia.
+
+### Rejilla preparada
+
+Ensayo posterior, mismo M3, mismas guardas y tolerancias. En vez de
+liberar el BGR para **después** girar y reducir, completar también esas
+operaciones en la única lectura adelantada antes de esperar. El reloj
+arranca igual, al comenzar la decodificación. El detector no recibe la
+rejilla antes del tick. Es anticipación en archivo, no latencia de cámara.
+
+Prototipo externo en `3b71cc9`, con la espera al salir del generador de
+rejillas y antes de cederlas al consumidor. La API `run_local_archive`
+expone ahora el mismo punto con `wait_grid`, sin sustituir el generador:
+crear un `FrameClock(24)` al entrar en `decode` del lector y pasar una
+función `wait_grid(i)` que anote `clock.wait(i)` y regrese. Se llama en
+el hilo lector; el custodio comprueba de nuevo el permiso al retorno.
+No usar además una espera antes del BGR. Si se omite, no hay espera extra.
+La conexión de la API se probó con dobles, incluida retirada durante la
+espera; las cifras siguientes son del prototipo.
+
+ABC dio 241 tardíos y mediana 38,41 ms, por debajo de los dos cortes
+previos (414 y 47,86 ms). Se completaron BCA y CAB: 257 y 149 tardíos.
+Contra la conjunta de la tabla, en rondas **posteriores, no intercaladas**:
+1293 → 647 tardíos de 1842 (−35,07 puntos), p95 1076 → 578 ms, pared
+84,115 → 82,840 s. Supera la puerta exploratoria de 10 puntos sin
+regresión >2 % de p95 ni pared. El `forward` también resultó más rápido
+en estas rondas; no atribuir toda la diferencia a la espera.
+
+- 22,24 FPS integrales (conversión 1,353 s aparte), 23,46 entre acuses,
+  mínimo de 18,14 en ventanas de 24 intervalos. CPU 147,62 %, RSS 575,1 MiB.
+- Acuse p50/p90/p95/p99/máximo 38/371/578/857/1062 ms, jitter p95 12,39 ms,
+  pico de 20 pendientes virtuales. 998 observaciones tardías. Los nueve
+  primeros acuses volvieron a fallar el plazo. No admite prolongada.
+- Mismos 2025 resultados, 51 llamadas vacías y cero omisiones. Se cotejaron
+  los 3693 recibos contra [la cadena anclada](SUPPORT_AUDIT.md#acuses-individuales-de-archivo).
+
 ## Archivo solapado en el M3
 
 21/12/2026, [FLUJO21 r1](decisions/COREML.md#dec-m-flujo21-r1--archivo-solapado).

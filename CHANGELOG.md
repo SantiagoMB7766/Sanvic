@@ -1,5 +1,18 @@
 # Historial
 
+## 21/12/2026 — Verificación de acuses
+
+- [Rejilla preparada antes de la liberación](docs/ARCHIVE_COST.md#rejilla-preparada)
+  opcional y [cotejo de la secuencia completa](docs/SUPPORT_AUDIT.md#acuses-individuales-de-archivo).
+- El adaptador sintético deja el resultado incierto si un acuse HTTP
+  incluye un identificador incompatible con las rutas del backend.
+
+## 21/12/2026 — Cadencia individual de archivo
+
+- [Reloj monotónico y acuse concurrente opcional](docs/decisions/COREML.md#acuse-concurrente)
+  con nueva receta de Core ML. Comprobación completa del ONNX por bloques
+  reutilizables. Menos plazos perdidos en el M3, sin acreditar tiempo real.
+
 ## 21/12/2026 — Archivo solapado y trazabilidad DEV
 
 - [Core ML optativo](docs/ARCHIVE_COST.md#archivo-solapado-en-el-m3):

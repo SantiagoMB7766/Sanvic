@@ -78,6 +78,12 @@ print(json.dumps(audit, indent=2))
 PY
 ```
 
+El adaptador sintético solo confirma un `200` o `201` si `alert_id` tiene
+los 32 dígitos hexadecimales en minúsculas que exigen detalle y revisión.
+Un identificador técnico genérico como `test-alert` no sirve para esas rutas.
+Ante un éxito malformado informa `outcome_unknown`: consultar el estado
+antes de reintentar con la misma identidad, pues la escritura pudo completarse.
+
 Una decisión válida devuelve `state: "confirmed_observation"`, `revision: 1` y `review: {"reason_code":"visible_example","reviewed_at_ns":"…"}`. Una entrada de auditoría añade `actor: "demo-review"`, `previous_state: "pending_review"` y secuencia. Un descarte usa `dismissed` con `insufficient_evidence` o `test_discard`. Confirmar significa confirmar la observación sintética revisada.
 
 ## Inventario, límites y borrado verificable

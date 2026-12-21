@@ -144,7 +144,7 @@ def _identity(handle):
     return (meta.st_dev, meta.st_ino, meta.st_size, meta.st_mtime_ns, meta.st_ctime_ns)
 
 
-def _decoded_frames(path, profile, open_video, status):
+def _decoded_frames(path, profile, open_video, status, *, wait_grid=None):
     with path.open('rb') as handle:
         identity = _identity(handle)
         if identity[2] != profile.size_bytes:
@@ -183,6 +183,10 @@ def _decoded_frames(path, profile, open_video, status):
                 ns = profile.expected_ns[count]
                 index = count
                 count += 1
+                # Optional virtual file cadence. The gate sees only an index;
+                # neither the grid nor the native clock can be substituted.
+                if wait_grid is not None:
+                    wait_grid(index)
                 yield ObservationRef(profile.clip, ns, index), small
             if count != len(profile.native_pts):
                 raise ValueError('Incomplete native video agenda')
@@ -192,10 +196,12 @@ def _decoded_frames(path, profile, open_video, status):
     status['closed'] = True
 
 
-def run_archive(directory, profile, detector, open_video, *, observe=None, overlap_permitted=None):
+def run_archive(directory, profile, detector, open_video, *, observe=None, overlap_permitted=None,
+                wait_grid=None):
     """Caller confirms admission and stability; this is not an access gate."""
     status = {'closed': False}
-    source = _decoded_frames(directory / profile.filename, profile, open_video, status)
+    source = _decoded_frames(directory / profile.filename, profile, open_video, status,
+                             wait_grid=wait_grid)
     schedule = (nullcontext((source, detector)) if overlap_permitted is None else
                 overlap_archive(source, detector, permitted=overlap_permitted, clip=profile.clip,
                                 expected_ns=profile.expected_ns, grid=profile.projection.grid_size))

@@ -1,6 +1,7 @@
 """Private, offline delivery of #431 observations. Never emits a physical event."""
 
-from contextlib import contextmanager
+from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import contextmanager, nullcontext
 from dataclasses import asdict, dataclass
 from fractions import Fraction
 import hashlib
@@ -96,7 +97,8 @@ def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
             open_video: Callable, *, attempt: str, revision: str, decoder_version: str,
             witness_sink: Callable[[Witness], None],
             native_sink: Callable | None = None,
-            overlap_permitted: Callable[[], bool] | None = None) -> tuple[bytes, dict]:
+            overlap_permitted: Callable[[], bool] | None = None,
+            wait_grid: Callable[[int], None] | None = None) -> tuple[bytes, dict]:
     """One decode. The trusted caller supplies the code identity and a separate sink."""
     _require(_sha(attempt) and type(revision) is str and re.fullmatch("[a-f0-9]{40}", revision)
              and type(decoder_version) is str and 0 < len(decoder_version) <= 64
@@ -136,6 +138,8 @@ def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
         frames.append(row)
 
     schedule = {} if overlap_permitted is None else {"overlap_permitted": overlap_permitted}
+    if wait_grid is not None:
+        schedule["wait_grid"] = wait_grid
     report = run_archive(directory, profile, detector, open_video, observe=observe, **schedule)
     _require(report["source_closed"] is True and report["native_pts_verified"] is True
              and len(frames) == len(profile.native_pts) and report["physical_event_emitted"] is False)
@@ -274,7 +278,8 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
                     attempt: str, revision: str, decoder_version: str,
                     permitted: Callable[[], bool], witness_sink: Callable[[Witness], None],
                     native_sink: Callable | None = None,
-                    frame_pixels: tuple[str, ...] | None = None) -> tuple[bytes, dict]:
+                    frame_pixels: tuple[str, ...] | None = None,
+                    wait_grid: Callable[[int], None] | None = None) -> tuple[bytes, dict]:
     """Bind the scheduled prefix of real calls to this domain, attempt and input."""
     if permitted() is not True:
         raise PermissionError("Visual capture unavailable")
@@ -283,15 +288,25 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
     if candidate.frame_plan != plan:
         raise PermissionError("Unbound frame publication plan")
     capacity = len(profile.native_pts) * (2 if plan else 1) + 1
-    with owner.load(grant, candidate, model_path, resources=permitted,
-                    required_receipts=capacity) as host:
+    publisher = (ThreadPoolExecutor(1, "archive-commit") if candidate.overlap_delivery
+                 else nullcontext())
+    with (owner.load(grant, candidate, model_path, resources=permitted,
+                     required_receipts=capacity) as host, publisher as pool):
         class Bound:
             index = 0
+            pending: Future[bool] | None = None
+
+            def acknowledge(self) -> None:
+                if self.pending is not None:
+                    pending, self.pending = self.pending, None
+                    pending.result()
 
             def metadata(self):
                 return {**host.metadata(), "domain": grant.domain}
 
             def detect(self, frame):
+                if self.pending is not None:
+                    raise RuntimeError("Missing frame acknowledgement")
                 if permitted() is not True:
                     raise PermissionError("Visual capture withdrawn")
                 pixels = hashlib.sha256(memoryview(frame)).hexdigest()
@@ -311,12 +326,33 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
                                   ns=profile.expected_ns[i], pixels=pixels, detections=rows,
                                   grid=profile.projection.grid_size, inference=token)
                     result = _digest([grant.domain, grant.recipe, rows])
-                    owner.publish(grant, candidate, attempt=_digest([plan, token]),
-                                  payload=_encode(record), inputs=((token, result),), permitted=permitted)
+                    # Hand off only immutable, validated bytes after the inference
+                    # receipt has committed. No provisional tracking data here.
+                    key, payload = _digest([plan, token]), _encode(record)
+
+                    def publish() -> bool:
+                        return owner.publish(grant, candidate, attempt=key, payload=payload,
+                                             inputs=((token, result),), permitted=permitted)
+
+                    if pool is None:
+                        publish()
+                    else:
+                        self.pending = pool.submit(publish)
                 self.index += 1
                 return output
 
+        bound = Bound()
+
+        def release(index: int) -> None:
+            assert wait_grid is not None
+            wait_grid(index)
+            if permitted() is not True:
+                raise PermissionError("Grid release withdrawn")
+
         def observe(ref, frame, detections, baseline, hybrid):
+            # Only the private hybrid calculation may overlap publication.
+            # Neither the observer nor the next forward may cross this barrier.
+            bound.acknowledge()
             if permitted() is not True:
                 raise PermissionError("Visual capture withdrawn")
             if candidate.overlap and ref.frame_index == 0 and hybrid.segment is None:
@@ -336,9 +372,15 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
                 raise PermissionError("Visual capture withdrawn")
             witness_sink(witness)
 
-        return capture(directory, profile, Bound(), open_video, attempt=attempt, revision=revision,
-                       decoder_version=decoder_version, witness_sink=retain, native_sink=observe,
-                       overlap_permitted=permitted if candidate.overlap else None)
+        try:
+            return capture(directory, profile, bound, open_video, attempt=attempt, revision=revision,
+                           decoder_version=decoder_version, witness_sink=retain, native_sink=observe,
+                           overlap_permitted=permitted if candidate.overlap else None,
+                           wait_grid=release if wait_grid is not None else None)
+        finally:
+            # The decoder and inference workers are already joined, even if
+            # tracking failed before observe. Surface any pending commit failure.
+            bound.acknowledge()
 
 
 def deliver_guarded(owner: Authority, grant: State, candidate: Candidate, payload: bytes,
@@ -380,16 +422,19 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
                       attempt: str, revision: str, decoder_version: str,
                       permitted: Callable[[], bool], witness_sink: Callable[[Witness], None],
                       stage_private: Callable[[bytes], None] | None = None,
-                      frame_pixels: tuple[str, ...] | None = None) -> bool:
+                      frame_pixels: tuple[str, ...] | None = None,
+                      wait_grid: Callable[[int], None] | None = None) -> bool:
     """Local MVP custodian, in a dedicated process (OpenCV settings are global).
 
     Both sinks are private custody, never consumers. Staging permits retries
     with deliver_guarded after restart, without decoding the source again.
     Only the journal commit publishes; the caller receives no observations.
+    For a paced file, start the clock at decode start. The optional wait_grid
+    blocks the reader after resize and before handing off that frame.
     """
     if candidate != Candidate(candidate.model_id, coreml=candidate.coreml,
                               frame_plan=candidate.frame_plan, parallel_threads=candidate.parallel_threads,
-                              overlap=candidate.overlap):
+                              overlap=candidate.overlap, overlap_delivery=candidate.overlap_delivery):
         raise PermissionError("Unsupported local detector settings")
     cv2.setNumThreads(0 if candidate.parallel_threads == 1 else candidate.parallel_threads)
     cv2.ocl.setUseOpenCL(False)
@@ -405,7 +450,7 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
     payload, _ = capture_guarded(
         directory, profile, owner, grant, candidate, model_path, open_video,
         attempt=attempt, revision=revision, decoder_version=decoder_version,
-        permitted=permitted, witness_sink=retain, frame_pixels=frame_pixels)
+        permitted=permitted, witness_sink=retain, frame_pixels=frame_pixels, wait_grid=wait_grid)
     seal, = seals
     if stage_private is not None:
         if permitted() is not True:

@@ -30,6 +30,15 @@ incidentes en comercios.
 
 ## Estado actual — 21 de diciembre de 2026
 
+En el [contraste de entregas individuales en M3](docs/ARCHIVE_COST.md#cadencia-de-detecciones-en-el-m3),
+la preparación adelantada y el acuse concurrente redujeron los plazos
+incumplidos de 1697 a 1293 sobre 1842 cuadros. Ambos brazos alcanzaron
+21,90 FPS integrales; la latencia media del acuse empeoró. Al preparar
+también la rejilla antes del tick, otro ensayo dio 22,24 FPS y 647 tardíos
+de 1842. **No se han acreditado 24 Hz**. El [cotejo incremental](docs/SUPPORT_AUDIT.md#acuses-individuales-de-archivo)
+contrasta cada acuse con el plan y el archivo final. Prueba portable:
+`python -m pytest -q tests/test_archive_cadence.py tests/test_release_trace.py`.
+
 En el M3, [YOLOX-S con Core ML experimental](docs/decisions/COREML.md)
 procesó los tres archivos DEV a **25,11 FPS sin limitador** al solapar
 lectura, seguimiento base e inferencia (16,59 en serie en las mismas

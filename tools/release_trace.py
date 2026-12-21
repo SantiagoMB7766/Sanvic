@@ -3,17 +3,17 @@
 No file or model access. The caller verifies the journal/anchor and supplies
 the release inventory and the witness independently of the payload.
 """
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 import json
 import re
 
 from sanvic import coreml_detector, detection, nanodet
-from tools.mvp16 import fingerprint
+from tools.mvp16 import canonical, fingerprint
 from tools.support_provenance import digest
 from tools.visual_crossing_execute import ArchiveProfile
-from tools.visual_delivery import _MAX_BYTES, Witness, verify
+from tools.visual_delivery import _MAX_BYTES, Witness, frame_plan_digest, verify
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,3 +88,68 @@ def archive_trace(
     if permitted(approved_seal) is not True:
         raise PermissionError("DEV review withdrawn")
     return result
+
+
+def frame_receipt_trace(
+    link: DevLink, *, approved_seal: str, approved_plan: str, anchored_chain: str,
+    payload: bytes, profile: ArchiveProfile, witness: Witness, receipt: tuple[str, int, str],
+    journal: Iterable[tuple[str, int, str, bytes | None]], permitted: Callable[[str], bool],
+) -> dict:
+    """Audit a whole, single-archive DEV journal, including every individual commit.
+
+    The custodian verifies the anchor, domain and inventory separately. Supply
+    receipts in insertion order, each joined to its stored payload (None for
+    inference). Never filter, sort by frame, or rebuild missing entries first.
+    """
+    if link.converted_sha256 is None or not digest(approved_plan) or not digest(anchored_chain):
+        raise ValueError("Expected an anchored Core ML frame plan")
+    trace = archive_trace(link, approved_seal=approved_seal, payload=payload, profile=profile,
+                          witness=witness, receipt=receipt, permitted=permitted)
+    doc = json.loads(payload)
+    header, frames = doc["header"], doc["frames"]
+    plan = frame_plan_digest(profile, tuple(row["pixels"] for row in frames),
+                             attempt=witness.attempt, revision=link.revision,
+                             decoder_version=header["pyav"])
+    if plan != approved_plan:
+        raise ValueError("Frame plan differs from custody")
+
+    def authorize() -> None:
+        if permitted(approved_seal) is not True:
+            raise PermissionError("Individual DEV review withdrawn")
+
+    authorize()
+    stream = iter(journal)
+    generation = receipt[1]
+    chain = ""
+
+    def expect(key: str, result: str, stored: bytes | None) -> None:
+        nonlocal chain
+        authorize()
+        row = next(stream, None)
+        if (type(row) is not tuple or len(row) != 4 or type(row[0]) is not str
+                or type(row[1]) is not int or type(row[2]) is not str
+                or type(row[3]) is not type(stored) or row != (key, generation, result, stored)):
+            raise ValueError("Unbound or out-of-order frame receipt")
+        chain = fingerprint([chain, key, generation, result])
+
+    for frame in frames:
+        index, pts, pixels = frame["index"], frame["pts"], frame["pixels"]
+        token = fingerprint([header["kind"], link.domain, generation, witness.attempt,
+                             profile.sha256, index, pts, pixels])
+        detections = frame["detections"]
+        expect(token, fingerprint([link.domain, link.recipe, detections]), None)
+        record = dict(kind="local-detections/v1", plan=plan, domain=link.domain,
+                      generation=generation, recipe=link.recipe, model=link.model_sha256,
+                      media=profile.sha256, index=index, pts=pts, ns=frame["ns"], pixels=pixels,
+                      detections=detections, grid=profile.projection.grid_size, inference=token)
+        expected = canonical(record).encode()
+        expect("delivery:" + fingerprint([plan, token]), sha256(expected).hexdigest(), expected)
+
+    expect(receipt[0], receipt[2], payload)
+    authorize()
+    sentinel = object()
+    if next(stream, sentinel) is not sentinel or chain != anchored_chain:
+        raise ValueError("Unexpected journal suffix or anchor mismatch")
+    authorize()
+    return dict(kind="frame-receipt-trace/v1", archive=trace, plan=plan, chain=chain,
+                individual=len(frames), receipts=2 * len(frames) + 1, final_evaluation=None)
