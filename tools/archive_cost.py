@@ -110,6 +110,8 @@ class Trace:
 @contextmanager
 def instrument() -> Iterator[Trace]:
     """Temporary process-wide wrappers. No other work may run in this process."""
+    from sanvic.coreml_detector import CoreMLDetector
+
     trace = Trace()
     with ExitStack() as stack:
         def replace(target, attr, wrapper):
@@ -174,6 +176,9 @@ def instrument() -> Iterator[Trace]:
 
         adapter(detection.YoloXDetector, detection)
         adapter(nanodet.NanoDetDetector, nanodet)
+        probe(CoreMLDetector, "__init__", "model_load")
+        probe(CoreMLDetector, "detect", "adapter")
+        probe(CoreMLDetector, "_forward", "forward")
         replace(lab, "_checked_frames", frames)
         replace(delivery, "run_archive", archive)
         replace(delivery, "_encode", serialize)

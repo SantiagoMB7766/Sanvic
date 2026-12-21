@@ -1,4 +1,4 @@
-"""Opt-in local CPU detector with a revocation barrier at receipt commit.
+"""Opt-in local detector with a revocation barrier at receipt commit.
 
 The custodian owns both locations and a reliable clock. Keep the witness outside
 the replaceable host/backup. Never roll it back with the journal. This is a
@@ -20,7 +20,7 @@ from typing import Callable, Iterator
 import cv2
 import numpy as np
 
-from . import detection, nanodet
+from . import coreml_detector, detection, nanodet
 from .corpus_media import _hash_stream
 from .detection import Detection, DetectionSettings, ObjectDetector
 
@@ -69,10 +69,26 @@ class Candidate:
     model_id: str
     settings: DetectionSettings = DetectionSettings()
     max_forward_ns: int | None = None
+    coreml: coreml_detector.Program | None = None
+    frame_plan: str | None = None
+    parallel_threads: int = 1
 
     def __post_init__(self) -> None:
         if self.model_id not in _EXPORTS or type(self.settings) is not DetectionSettings:
             raise ValueError("Unsupported detector profile")
+        if self.coreml is not None and (
+            type(self.coreml) is not coreml_detector.Program or self.model_id != detection.MODEL_ID
+        ):
+            raise ValueError("Unsupported Core ML export")
+        if self.frame_plan is not None and (
+            self.coreml is None or type(self.frame_plan) is not str
+            or not re.fullmatch("[a-f0-9]{64}", self.frame_plan)
+        ):
+            raise ValueError("Invalid frame publication plan")
+        if (type(self.parallel_threads) is not int or not 1 <= self.parallel_threads <= 8
+                or (self.parallel_threads != 1 and (self.coreml is not None
+                                                   or self.model_id != detection.MODEL_ID))):
+            raise ValueError("Unsupported parallel benchmark")
         if self.max_forward_ns is not None and (
             type(self.max_forward_ns) is not int or not 0 < self.max_forward_ns < 2**63
         ):
@@ -84,7 +100,18 @@ class Candidate:
 
     @property
     def recipe(self) -> str:
-        return _seal(["offline-opencv-cpu/v1", asdict(self), self.model, cv2.__version__, np.__version__])
+        # Preserve the exact historical CPU preimage. Never serialize package bytes.
+        config = dict(model_id=self.model_id, settings=asdict(self.settings),
+                      max_forward_ns=self.max_forward_ns)
+        backend = "offline-opencv-cpu/v1"
+        if self.coreml is not None:
+            backend = "offline-ort-coreml/v1"
+            config["program"] = self.coreml.identity()
+            config["frame_plan"] = self.frame_plan
+        elif self.parallel_threads != 1:
+            backend = "offline-opencv-parallel/v1"
+            config["threads"] = self.parallel_threads
+        return _seal([backend, config, self.model, cv2.__version__, np.__version__])
 
 
 @dataclass(frozen=True, slots=True)
@@ -345,7 +372,12 @@ class Authority:
             adapter = (detection.YoloXDetector if candidate.model_id == detection.MODEL_ID
                        else nanodet.NanoDetDetector)
             try:
-                detector = adapter(path, candidate.settings)
+                if candidate.parallel_threads != 1 and cv2.getNumThreads() != candidate.parallel_threads:
+                    raise RuntimeError("Parallel benchmark unavailable")
+                if candidate.coreml is not None:
+                    detector = coreml_detector.CoreMLDetector(path, candidate.settings, candidate.coreml)
+                else:
+                    detector = adapter(path, candidate.settings)
             except Exception:
                 self.stop(grant, "degraded")
                 raise
