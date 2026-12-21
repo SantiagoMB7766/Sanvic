@@ -81,6 +81,40 @@ IoU ≥0,99999610, Δproyección 0 mm; orden, PTS, píxeles y decisiones iguales
 Retirada en el segundo forward sobre dibujo: dos recibos, un acuse
 individual, ningún archivo final y dominio drenado. No mide eficacia.
 
+### Rejilla preparada
+
+Ensayo posterior, mismo M3, mismas guardas y tolerancias. En vez de
+liberar el BGR para **después** girar y reducir, completar también esas
+operaciones en la única lectura adelantada antes de esperar. El reloj
+arranca igual, al comenzar la decodificación. El detector no recibe la
+rejilla antes del tick. Es anticipación en archivo, no latencia de cámara.
+
+Prototipo externo en `3b71cc9`, con la espera al salir del generador de
+rejillas y antes de cederlas al consumidor. La API `run_local_archive`
+expone ahora el mismo punto con `wait_grid`, sin sustituir el generador:
+crear un `FrameClock(24)` al entrar en `decode` del lector y pasar una
+función `wait_grid(i)` que anote `clock.wait(i)` y regrese. Se llama en
+el hilo lector; el custodio comprueba de nuevo el permiso al retorno.
+No usar además una espera antes del BGR. Si se omite, no hay espera extra.
+La conexión de la API se probó con dobles, incluida retirada durante la
+espera; las cifras siguientes son del prototipo.
+
+ABC dio 241 tardíos y mediana 38,41 ms, por debajo de los dos cortes
+previos (414 y 47,86 ms). Se completaron BCA y CAB: 257 y 149 tardíos.
+Contra la conjunta de la tabla, en rondas **posteriores, no intercaladas**:
+1293 → 647 tardíos de 1842 (−35,07 puntos), p95 1076 → 578 ms, pared
+84,115 → 82,840 s. Supera la puerta exploratoria de 10 puntos sin
+regresión >2 % de p95 ni pared. El `forward` también resultó más rápido
+en estas rondas; no atribuir toda la diferencia a la espera.
+
+- 22,24 FPS integrales (conversión 1,353 s aparte), 23,46 entre acuses,
+  mínimo de 18,14 en ventanas de 24 intervalos. CPU 147,62 %, RSS 575,1 MiB.
+- Acuse p50/p90/p95/p99/máximo 38/371/578/857/1062 ms, jitter p95 12,39 ms,
+  pico de 20 pendientes virtuales. 998 observaciones tardías. Los nueve
+  primeros acuses volvieron a fallar el plazo. No admite prolongada.
+- Mismos 2025 resultados, 51 llamadas vacías y cero omisiones. Se cotejaron
+  los 3693 recibos contra [la cadena anclada](SUPPORT_AUDIT.md#acuses-individuales-de-archivo).
+
 ## Archivo solapado en el M3
 
 21/12/2026, [FLUJO21 r1](decisions/COREML.md#dec-m-flujo21-r1--archivo-solapado).

@@ -146,9 +146,10 @@ el permiso de inferencia, la procedencia de la licencia ni la referencia
 de evaluación.
 
 Contraste [ACUSES21](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7913402039):
-33 archivos del banco CADENCIA21, tres agendas de un grupo repetidas
-once veces. 6754 entregas individuales, 187 llamadas vacías, cero omisiones,
-13 541 recibos con los cierres. Mismos conteos por reconstrucción independiente
+33 archivos del banco CADENCIA21 y nueve del
+[ensayo de rejilla](ARCHIVE_COST.md#rejilla-preparada), tres agendas de un grupo
+repetidas catorce veces. 8596 entregas individuales, 238 llamadas vacías,
+cero omisiones, 17 234 recibos con los cierres. Mismos conteos por reconstrucción independiente
 desde SQLite. No son muestras nuevas para medir eficacia.
 
 ## M01–02, T02–04 y O02
