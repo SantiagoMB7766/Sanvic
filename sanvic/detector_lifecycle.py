@@ -74,6 +74,7 @@ class Candidate:
     parallel_threads: int = 1
     overlap: bool = False
     overlap_delivery: bool = False
+    parallel_recovery: bool = False
 
     def __post_init__(self) -> None:
         if self.model_id not in _EXPORTS or type(self.settings) is not DetectionSettings:
@@ -93,6 +94,8 @@ class Candidate:
             self.overlap_delivery and (not self.overlap or self.frame_plan is None)
         ):
             raise ValueError("Concurrent delivery requires an overlapping frame plan")
+        if type(self.parallel_recovery) is not bool or (self.parallel_recovery and not self.overlap_delivery):
+            raise ValueError("Parallel recovery requires concurrent delivery")
         if (type(self.parallel_threads) is not int or not 1 <= self.parallel_threads <= 8
                 or (self.parallel_threads != 1 and (self.coreml is not None
                                                    or self.model_id != detection.MODEL_ID))):
@@ -120,6 +123,8 @@ class Candidate:
                 config["schedule"] = "bounded-archive/v1"
             if self.overlap_delivery:
                 config["schedule"] = "bounded-delivery/v1"
+            if self.parallel_recovery:
+                config["schedule"] = "bounded-recovery/v1"
         elif self.parallel_threads != 1:
             backend = "offline-opencv-parallel/v1"
             config["threads"] = self.parallel_threads

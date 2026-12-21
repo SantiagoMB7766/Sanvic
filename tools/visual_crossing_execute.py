@@ -5,6 +5,7 @@ PyAV is an explicit optional decoder; results are not byte-equivalent to FFmpeg.
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from dataclasses import dataclass
 from fractions import Fraction
@@ -23,7 +24,7 @@ from sanvic.nanodet import NanoDetDetector
 from sanvic.offline_visual_roi import VisualRoiProjection
 from sanvic.temporal import MAX_NS, ObservationRef
 from tools.physical_host_preflight import checkout_revision, process_memory
-from tools.archive_pipeline import overlap_archive
+from tools.archive_pipeline import _configure, overlap_archive
 from tools.visual_crossing_lab import compare_visual_crossing_lab
 
 
@@ -197,7 +198,7 @@ def _decoded_frames(path, profile, open_video, status, *, wait_grid=None):
 
 
 def run_archive(directory, profile, detector, open_video, *, observe=None, overlap_permitted=None,
-                wait_grid=None):
+                wait_grid=None, parallel_recovery=False):
     """Caller confirms admission and stability; this is not an access gate."""
     status = {'closed': False}
     source = _decoded_frames(directory / profile.filename, profile, open_video, status,
@@ -205,12 +206,14 @@ def run_archive(directory, profile, detector, open_video, *, observe=None, overl
     schedule = (nullcontext((source, detector)) if overlap_permitted is None else
                 overlap_archive(source, detector, permitted=overlap_permitted, clip=profile.clip,
                                 expected_ns=profile.expected_ns, grid=profile.projection.grid_size))
-    with schedule as (frames, adapter):
+    recovery = (ThreadPoolExecutor(2, "archive-recovery", initializer=_configure)
+                if parallel_recovery else nullcontext())
+    with schedule as (frames, adapter), recovery as pool:
         result = compare_visual_crossing_lab(
             profile.clip, frames, expected_ns=profile.expected_ns, source_closed=lambda: status['closed'],
             seed_box=profile.seed_box, projection=profile.projection,
             boundary_mm=302.5, uncertainty_mm=0, max_span_ns=2_000_000_000,
-            detector=adapter, observe=observe,
+            detector=adapter, observe=observe, recovery_pool=pool,
         )
     if overlap_permitted is not None:
         # The consumer only times its wait; this is not inference latency.

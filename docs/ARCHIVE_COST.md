@@ -1,5 +1,49 @@
 # Coste por archivo en el Mac
 
+## Recuperación con tres mapas
+
+21/12 · [MAPAS21](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7914063497).
+En el [perfil de cadencia](#dónde-se-acumula-el-retraso), 175 pasos del
+seguidor en C contenían al menos tres correlaciones de más de 1 ms; en
+A y B, cero y uno. La recuperación de las tres escalas es independiente
+hasta la reducción. En 32 pares alternos de ruido generado de 600×370,
+la mediana para el banco pasó de 11,90 a 4,52 ms, con idénticos vértices,
+score y separación. Superó la puerta del 25 % para ensayar en archivo.
+
+**Contraste específico de C**, no una comparación con las tres agendas.
+Prototipo externo en `d6083d7`, usando el mismo reductor, con la espera de
+rejilla de #471 en ambos brazos. Procesos separados, paralelo primero en
+pares 1 y 3. Mismo M3 y batería. 240 cuadros por archivo; en cada ronda
+se ejecutaron 175 bancos de tres y 242 cotejos de un mapa por brazo.
+Los dos seguidores conservan estados separados, sin reutilizar resultados.
+
+| Tres rondas (720 cuadros por brazo) | Serie de mapas | Dos auxiliares |
+|---|---:|---:|
+| Pared hasta acuse final (s) | 31,497 | 31,200 |
+| Conversión total aparte (s) | 1,188 | 1,488 |
+| FPS con carga y cierre, sin conversión | 22,86 | 23,08 |
+| FPS entre primer y último acuse | 23,94 | 24,22 |
+| Mínimo en 24 intervalos de acuse | 20,30 | 21,90 |
+| Acuses tardíos por ronda de 240 | 38 / 75 / 52 | 30 / 42 / 81 |
+| Observaciones tardías | 374 | 248 |
+| p95 hasta acuse / observación (ms) | 147,57 / 151,67 | 80,32 / 83,35 |
+| Media de acuse a observación (ms) | 4,58 | 2,75 |
+| CPU conjunta / RSS pico (MiB) | 157,25 % / 579,91 | 159,37 % / 576,97 |
+
+Se cumplieron los cortes experimentales: reducir la media tras el acuse
+≥15 % y el p95 de observación ≥10 %, sin más acuses tardíos en total
+(165 → 153), sin regresión de pared >2 %, CPU <200 % y RSS <2 GiB.
+El p95 mejoró en los tres pares, **los tardíos empeoraron en el último**.
+Incluyendo conversión apenas cambia la pared. El `forward` superó un
+periodo cuatro veces en cada brazo. No se cumplen 24 Hz protegidos.
+Por brazo: 906 detecciones, 48 llamadas vacías, cero omisiones, 723 entregas
+y 1443 recibos. Equivalencia y tolerancias como en CADENCIA21.
+
+La [opción de archivo](decisions/COREML.md#recuperación-paralela) incorpora
+el reparto con receta propia. El prototipo se contrastó en C; las pruebas
+de la implementación integrada utilizan geometría fabricada, transacciones
+reales y detector doble. No acreditan eficacia ni rendimiento en otras escenas.
+
 ## Cadencia de detecciones en el M3
 
 21/12/2026 · [CADENCIA21](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7913114294).
