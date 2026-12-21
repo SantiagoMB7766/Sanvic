@@ -78,8 +78,14 @@ con hasta 114 / 22 / 67 cuadros virtuales pendientes. Se observaron
 En cierre de archivo fueron 386/614. Las pasadas no aíslan el coste
 causal del commit incremental. El trabajo de lectura, red y seguimiento
 ya suma 53,08 ms por cuadro en la serie ML libre frente a 41,67 ms
-disponibles. Prioridad: medir solapamiento acotado de estas etapas sin
-debilitar la admisión, la entrega ni la retirada.
+disponibles. Haría falta ahorrar 22,30 ms por cuadro en promedio. Incluso
+restando todo el intervalo de lectura de la traza, quedan 50,34 ms de
+servicio medio. El bloque protegido del detector por sí solo excede el
+plazo en 816 de 1842 llamadas (807 sin contar las primeras de cada
+sesión); solo el forward lo hace en 21. Esta resta describe el presupuesto,
+no una medición de otro sistema. Para alcanzar el objetivo hacen falta
+tanto solapamiento como menor latencia en la cola de la distribución,
+sin debilitar admisión, verificación, entrega ni retirada.
 
 ### Equivalencia y alcance
 
@@ -102,6 +108,27 @@ recursos insuficientes, agendas incompletas y fallos de proveedor al
 construir la sesión. El candidato cronometrado ya rechazaba cualquier
 reparto distinto y desactivaba el reintento de ejecución. No extrapolar
 los tiempos a una nueva compilación, a vídeo en directo o a otros equipos.
+
+### Ensayo prolongado de archivo, sin limitador
+
+Se procesaron 50 bloques ABC en un proceso, 150 sesiones nuevas del
+detector y 30 700 llamadas en 1828,07 s medidos (**16,79 FPS**). El
+contraste independiente de SQLite, sellos y agenda reconstruyó 30 850
+recibos, 150 entregas y 33 750 detecciones emparejadas. Cero omisiones o
+cambios discretos. CPU media combinada 98,35 %, RSS simultáneo observado
+máximo 565,94 MiB, batería de 91 a 79 %. Sin avisos de `pmset` en los
+cortes por archivo. El mayor intervalo entre muestras RSS fue 127,41 ms.
+
+La mediana de pared de los tres últimos bloques fue 0,878 veces la de
+los tres primeros (límite 1,25). La mediana de RSS posterior subió
+7,14 MiB entre los nueve primeros y últimos archivos (límite 64 MiB).
+Se observaron 21–22 descriptores, 21 al final. El presupuesto descriptivo
+de estabilidad se cumplió, **no el de tiempo real**. La observación tardó
+50,92 / 85,88 / 106,86 ms en p50 / p95 / p99. La máxima de 1024,12 ms
+incluyó unos 429 ms hasta completar lectura y transformación y 308 ms
+en el primer seguimiento; no se atribuye la pausa al proveedor. Se conserva
+en el recuento: 30 262 de 30 700 observaciones excedieron 41,67 ms
+incluso sin simular una cola de entrada.
 
 [Plan previo PRE-M-O01-MAC r1](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894647104)
 de Miguel, DEC-M-UNICA20 r1. Criterio O01 de `santiago-mvp-v1`:
