@@ -30,6 +30,12 @@ incidentes en comercios.
 
 ## Estado actual — 21 de diciembre de 2026
 
+El [diagnóstico de plazos](docs/ARCHIVE_COST.md#diagnóstico-de-plazos)
+separa el coste propio del retraso heredado en un archivo. En el lector
+de un MOV generado, fraccionar la espera redujo el p95 de retraso del
+reloj de 9,74 a 1,00 ms. Falta medirlo con el detector real.
+`python -m pytest -q tests/test_archive_deadlines.py`.
+
 La [recuperación en tres escalas](docs/ARCHIVE_COST.md#recuperación-con-tres-mapas)
 se puede repartir entre el consumidor y dos auxiliares. Prototipo en el
 archivo C: el p95 de observación bajó de 152 a 83 ms. Hubo 153 acuses

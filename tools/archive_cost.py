@@ -31,10 +31,11 @@ class FrameClock:
     call wait exactly once before yielding it, never reset on a late frame.
     """
 
-    def __init__(self, hz: int) -> None:
-        if type(hz) is not int or not 1 <= hz <= 1000:
+    def __init__(self, hz: int, *, split_wait: bool = False) -> None:
+        if type(hz) is not int or not 1 <= hz <= 1000 or type(split_wait) is not bool:
             raise ValueError("Invalid archive cadence")
         self._hz = hz
+        self._split_wait = split_wait
         self._start = perf_counter_ns()
         self._next = 0
 
@@ -42,7 +43,13 @@ class FrameClock:
         if type(index) is not int or index != self._next:
             raise ValueError("Unexpected release index")
         due = self._start + index * _NS // self._hz
+        splits = 0
         while (remaining := due - perf_counter_ns()) > 0:
+            # A single long sleep can return several ms late. Leave some
+            # slack for that overshoot, never spin or advance the timeline.
+            if self._split_wait and splits < 4 and remaining > 500_000:
+                remaining = 3 * remaining // 4
+                splits += 1
             sleep(remaining / _NS)
         self._next += 1
         return due
@@ -167,8 +174,13 @@ class Trace:
 
 
 @contextmanager
-def instrument() -> Iterator[Trace]:
-    """Temporary process-wide wrappers. No other work may run in this process."""
+def instrument(*, detail: bool = False) -> Iterator[Trace]:
+    """Temporary process-wide wrappers. No other work may run in this process.
+
+    Detail adds nested load and postprocessing costs. Keep it off for
+    comparisons with the original probe budget.
+    """
+    from sanvic import coreml_detector
     from sanvic.coreml_detector import CoreMLDetector
 
     trace = Trace()
@@ -240,6 +252,13 @@ def instrument() -> Iterator[Trace]:
         probe(CoreMLDetector, "detect", "adapter")
         probe(CoreMLDetector, "_forward", "forward")
         probe(CoreMLDetector, "recheck", "model_check")
+        if detail:
+            probe(coreml_detector, "_session", "ort_session")
+            probe(coreml_detector, "_snapshot", "cache_read")
+            probe(coreml_detector, "_digest", "cache_digest")
+            probe(detection, "_verified_model_bytes", "model_read")
+            probe(detection, "_rank_candidates", "rank")
+            probe(detection, "_nms", "nms")
         replace(lab, "_checked_frames", frames)
         replace(delivery, "run_archive", archive)
         replace(delivery, "_encode", serialize)
