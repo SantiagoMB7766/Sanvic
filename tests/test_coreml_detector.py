@@ -75,6 +75,19 @@ def test_provider_list_is_not_assignment(tmp_path, monkeypatch):
         ml._session(b"model", tmp_path)
 
 
+def test_coreml_verifies_entire_source_at_receipt(tmp_path):
+    source = b"x" * (1024 * 1024) + b"yz"
+    adapter = object.__new__(ml.CoreMLDetector)
+    adapter._source = source
+    path = tmp_path / "source"
+    path.write_bytes(source)
+    adapter.recheck(path)
+    for changed in (source + b"z", source[:-1], source[:-2] + b"zz", b"b" + source[1:]):
+        path.write_bytes(changed)
+        with pytest.raises(ValueError):
+            adapter.recheck(path)
+
+
 @pytest.mark.parametrize("interrupt", ["active", "expire", "pixels", "staged", "none"])
 def test_guarded_frame_commits(tmp_path, candidate, monkeypatch, interrupt):
     _, profile = fixture(tmp_path)
@@ -106,7 +119,7 @@ def test_guarded_frame_commits(tmp_path, candidate, monkeypatch, interrupt):
 
     monkeypatch.setattr(ml.CoreMLDetector, "__init__", init)
     monkeypatch.setattr(ml.CoreMLDetector, "detect", detect)
-    monkeypatch.setattr("sanvic.detector_lifecycle._recheck_model", lambda *args: None)
+    monkeypatch.setattr(ml.CoreMLDetector, "recheck", lambda *args: None)
     if interrupt == "pixels":
         frames[1].pixels.fill(0)
     threads = cv2.getNumThreads()

@@ -179,6 +179,7 @@ def instrument() -> Iterator[Trace]:
         probe(CoreMLDetector, "__init__", "model_load")
         probe(CoreMLDetector, "detect", "adapter")
         probe(CoreMLDetector, "_forward", "forward")
+        probe(CoreMLDetector, "recheck", "model_check")
         replace(lab, "_checked_frames", frames)
         replace(delivery, "run_archive", archive)
         replace(delivery, "_encode", serialize)

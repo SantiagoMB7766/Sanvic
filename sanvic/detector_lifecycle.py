@@ -433,8 +433,11 @@ class _GuardedDetector:
                 limit = self._candidate.max_forward_ns
                 if elapsed < 0 or (limit is not None and elapsed > limit):
                     raise TimeoutError("Detector exceeded forward budget")
-                export = _EXPORTS[self._candidate.model_id]
-                _recheck_model(self._path, export.MODEL_SIZE_BYTES, export.MODEL_SHA256)
+                if isinstance(detector, coreml_detector.CoreMLDetector):
+                    detector.recheck(self._path)
+                else:
+                    export = _EXPORTS[self._candidate.model_id]
+                    _recheck_model(self._path, export.MODEL_SIZE_BYTES, export.MODEL_SHA256)
                 if self._resources() is not True:
                     raise PermissionError("Insufficient detector resources")
             except Exception:

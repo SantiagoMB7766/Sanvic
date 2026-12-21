@@ -92,7 +92,8 @@ class Program:
         return dict(backend=BACKEND, converted_sha256=self.sha256, ort=_ORT,
                     macos=self.macos, machine="arm64", options=dict(_OPTIONS),
                     coreml_nodes=271, cpu_nodes=["SpaceToDepth"], threads=1,
-                    precision="float32-io/native-internal", conversion="ort-mlprogram/v1")
+                    precision="float32-io/native-internal", conversion="ort-mlprogram/v1",
+                    recheck="full-byte-equality/v1")
 
 
 def convert(path: Path) -> Program:
@@ -128,7 +129,22 @@ class CoreMLDetector:
                 raise ValueError("Core ML package changed during load")
         self.settings = settings
         self._program = program
+        self._source = payload
         self.load_wall_seconds = time.perf_counter() - start
+
+    def recheck(self, path: Path) -> None:
+        """Read every byte again after each forward against the SHA-verified immutable input."""
+        path = Path(path)
+        if not path.is_file():
+            raise ValueError("Missing local model")
+        offset = 0
+        with path.open("rb", buffering=0) as stream:
+            while chunk := stream.read(1024 * 1024):
+                if not self._source.startswith(chunk, offset):
+                    raise ValueError("Model changed after load")
+                offset += len(chunk)
+        if offset != len(self._source):
+            raise ValueError("Truncated local model")
 
     def _forward(self, blob: np.ndarray) -> np.ndarray:
         output, = self._session.run(["output"], {"images": blob})
