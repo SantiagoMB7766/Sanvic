@@ -156,6 +156,25 @@ a `cadence(ticks, commits, hz=24)`; excluir el acuse del archivo de esta
 serie, incluirlo en la pared total. Mantener el PTS nativo por separado.
 [Resultados y límites](../ARCHIVE_COST.md#cadencia-de-detecciones-en-el-m3).
 
+## Recuperación paralela
+
+DEC-M-MAPAS21 r1 · [alcance y contraste](../ARCHIVE_COST.md#recuperación-con-tres-mapas).
+`Candidate(..., parallel_recovery=True)` requiere `overlap_delivery=True`
+y sus condiciones previas. La receta `bounded-recovery/v1` necesita una
+concesión nueva. Al perder el flujo visual, dos trabajadores del archivo
+calculan las correlaciones de las dos primeras escalas mientras el hilo
+del consumidor calcula la tercera. OpenCV a un hilo y OpenCL apagado
+también en los auxiliares. Esperar todos los mapas incluso tras error.
+Reducir en orden de semilla, con los mismos vetos y umbrales de siempre.
+Los dos seguidores se alternan sin compartir estado. No solapar bancos
+ni adelantar el cuadro siguiente. El cotejo de un solo mapa sigue en el
+consumidor. Cerrar el grupo de trabajo antes de abandonar el archivo.
+
+Un fallo puede dejar una detección individual ya confirmada. Interrumpe
+el seguimiento e impide el testigo y la entrega del archivo final. Ejecutar
+`python -m pytest -q tests/test_archive_maps.py` para comprobar el cierre
+y la separación entre recetas sin pesos ni medios.
+
 ## Reproducir la prueba nativa
 
 Con el entorno aislado de [SECURITY.md](../../SECURITY.md), CPython 3.12 en

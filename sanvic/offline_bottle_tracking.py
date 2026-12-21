@@ -4,6 +4,7 @@ A visual segment is not physical identity, support or a footprint. In
 particular, a label above the plane must never be projected as ground contact.
 """
 
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from math import ceil, floor, hypot, isfinite
 
@@ -63,12 +64,30 @@ def _corners(x: int, y: int, w: int, h: int) -> np.ndarray:
     return np.array(((x, y), (x+w-1, y), (x+w-1, y+h-1), (x, y+h-1)), dtype=float)
 
 
-def _peak(gray: np.ndarray, templates: tuple[np.ndarray, ...]):
+def _recovery_maps(gray: np.ndarray, templates: tuple[np.ndarray, ...],
+                   pool: ThreadPoolExecutor) -> tuple[np.ndarray, ...]:
+    """Three independent maps. Join every reader before returning even on error."""
+    if len(templates) != 3:
+        raise ValueError('Expected the entire recovery bank')
+    jobs = []
+    try:
+        for template in templates[:2]:
+            jobs.append(pool.submit(cv2.matchTemplate, gray, template, cv2.TM_CCOEFF_NORMED))
+        last = cv2.matchTemplate(gray, templates[2], cv2.TM_CCOEFF_NORMED)
+        return jobs[0].result(), jobs[1].result(), last
+    finally:
+        wait(jobs)
+
+
+def _peak(gray: np.ndarray, templates: tuple[np.ndarray, ...],
+          pool: ThreadPoolExecutor | None = None):
     # At most three response maps, independent of session length.
+    maps = _recovery_maps(gray, templates, pool) if pool is not None else None
     responses, candidates = [], []
-    for template in templates:
+    for i, template in enumerate(templates):
         h, w = template.shape
-        response = cv2.matchTemplate(gray, template, cv2.TM_CCOEFF_NORMED)
+        response = (cv2.matchTemplate(gray, template, cv2.TM_CCOEFF_NORMED)
+                    if maps is None else maps[i])
         _, score, _, (x, y) = cv2.minMaxLoc(response)
         responses.append((response, w, h))
         candidates.append((float(score), x, y, w, h))
@@ -107,7 +126,8 @@ class BottleTracker:
     """
 
     def __init__(self, session_id: str, seed_box: tuple[int, int, int, int], *,
-                 profile: TrackingProfile = TrackingProfile()) -> None:
+                 profile: TrackingProfile = TrackingProfile(),
+                 recovery_pool: ThreadPoolExecutor | None = None) -> None:
         ObservationRef(session_id, 0, 0)
         if (type(seed_box) is not tuple or len(seed_box) != 4
                 or any(type(v) is not int for v in seed_box)
@@ -116,6 +136,7 @@ class BottleTracker:
                 or type(profile) is not TrackingProfile):
             raise ValueError('Invalid visual seed')
         self._session, self._seed_box, self._profile = session_id, seed_box, profile
+        self._recovery_pool = recovery_pool
         self._last: ObservationRef | None = None
         self._shape: tuple[int, int] | None = None
         self._templates: tuple[np.ndarray, ...] = ()
@@ -124,6 +145,7 @@ class BottleTracker:
         self._closed = False
 
     def close(self) -> None:
+        self._recovery_pool = None  # The archive owns and joins this borrowed pool.
         self._previous = self._points = self._patch = self._polygon = None
         self._templates = ()
         self._closed = True
@@ -205,7 +227,7 @@ class BottleTracker:
             polygon, failure, score, inliers, residual = flow
             if polygon is None:
                 self._lose()
-                polygon, score, separation = _peak(gray, self._templates)
+                polygon, score, separation = _peak(gray, self._templates, self._recovery_pool)
                 if score < self._profile.min_ncc or separation < self._profile.min_separation:
                     return VisualTrack(ref, None, None, None, failure if failure != 'lost' else 'no_recovery',
                                        score, separation, inliers, residual,

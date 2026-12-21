@@ -1,6 +1,7 @@
 """Single-pass grayscale tracker and nominal visual crossing laboratory."""
 
 from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, replace
 from math import ceil, isfinite
 from time import perf_counter_ns, process_time_ns
@@ -199,6 +200,7 @@ def compare_visual_crossing_lab(
     detector: ObjectDetector, profile: TrackingProfile = TrackingProfile(),
     observe: Callable[[ObservationRef, np.ndarray | None, tuple[Detection, ...] | None,
                        VisualSample, VisualSample], None] | None = None,
+    recovery_pool: ThreadPoolExecutor | None = None,
 ) -> dict:
     """Compare two independent visual states on one authorized BGR stream.
 
@@ -212,7 +214,8 @@ def compare_visual_crossing_lab(
     _validate_profile(expected_ns, source_closed, projection)
     if not callable(getattr(detector, 'detect', None)):
         raise ValueError('Expected an explicit local detector')
-    trackers = tuple(BottleTracker(session_id, seed_box, profile=profile) for _ in range(2))
+    trackers = tuple(BottleTracker(session_id, seed_box, profile=profile, recovery_pool=recovery_pool)
+                     for _ in range(2))
     measured = _MeasuredDetector(detector)
     arms = (_VisualArm(trackers[0], projection, None),
             _VisualArm(trackers[1], projection, measured))
