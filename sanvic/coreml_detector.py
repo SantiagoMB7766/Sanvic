@@ -152,11 +152,16 @@ class CoreMLDetector:
         if not path.is_file():
             raise ValueError("Missing local model")
         offset = 0
+        # Local to this check: short reads cannot bring in a stale suffix.
+        block = memoryview(bytearray(1024 * 1024))
         with path.open("rb", buffering=0) as stream:
-            while chunk := stream.read(1024 * 1024):
-                if not self._source.startswith(chunk, offset):
+            while True:
+                n = stream.readinto(block)
+                if n == 0:
+                    break
+                if n is None or not self._source.startswith(block[:n], offset):
                     raise ValueError("Model changed after load")
-                offset += len(chunk)
+                offset += n
         if offset != len(self._source):
             raise ValueError("Truncated local model")
 
