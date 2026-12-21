@@ -153,6 +153,7 @@ def audit_development(
     manifest: bytes, annotations: BinaryIO, origins: tuple[Origin, ...], *,
     annotation_sha256: str, targets: tuple[int, ...],
     authorize: Callable[[Origin, str, str], bool],
+    withheld: frozenset[str] = frozenset(),
 ) -> dict:
     """Check an immutable DEV manifest and externally sealed references in custody.
 
@@ -166,6 +167,11 @@ def audit_development(
     lineage.require_isolated()
     if any("test" in family.partitions for family in lineage.families):
         raise ValueError("Development only")
+
+    if type(withheld) is not frozenset or not withheld.issubset({row.key for row in origins}):
+        raise ValueError("Unbound exclusion")
+    if any(f.partitions and not withheld.isdisjoint(f.members) for f in lineage.families):
+        raise PermissionError("Selected family includes a withheld origin")
 
     def require_access() -> None:
         for row in origins:
