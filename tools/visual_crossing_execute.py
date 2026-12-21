@@ -5,6 +5,7 @@ PyAV is an explicit optional decoder; results are not byte-equivalent to FFmpeg.
 """
 
 import argparse
+from contextlib import nullcontext
 from dataclasses import dataclass
 from fractions import Fraction
 import hashlib
@@ -22,6 +23,7 @@ from sanvic.nanodet import NanoDetDetector
 from sanvic.offline_visual_roi import VisualRoiProjection
 from sanvic.temporal import MAX_NS, ObservationRef
 from tools.physical_host_preflight import checkout_revision, process_memory
+from tools.archive_pipeline import overlap_archive
 from tools.visual_crossing_lab import compare_visual_crossing_lab
 
 
@@ -190,16 +192,24 @@ def _decoded_frames(path, profile, open_video, status):
     status['closed'] = True
 
 
-def run_archive(directory, profile, detector, open_video, *, observe=None):
+def run_archive(directory, profile, detector, open_video, *, observe=None, overlap_permitted=None):
     """Caller confirms admission and stability; this is not an access gate."""
     status = {'closed': False}
-    result = compare_visual_crossing_lab(
-        profile.clip, _decoded_frames(directory / profile.filename, profile, open_video, status),
-        expected_ns=profile.expected_ns, source_closed=lambda: status['closed'],
-        seed_box=profile.seed_box, projection=profile.projection,
-        boundary_mm=302.5, uncertainty_mm=0, max_span_ns=2_000_000_000,
-        detector=detector, observe=observe,
-    )
+    source = _decoded_frames(directory / profile.filename, profile, open_video, status)
+    schedule = (nullcontext((source, detector)) if overlap_permitted is None else
+                overlap_archive(source, detector, permitted=overlap_permitted, clip=profile.clip,
+                                expected_ns=profile.expected_ns, grid=profile.projection.grid_size))
+    with schedule as (frames, adapter):
+        result = compare_visual_crossing_lab(
+            profile.clip, frames, expected_ns=profile.expected_ns, source_closed=lambda: status['closed'],
+            seed_box=profile.seed_box, projection=profile.projection,
+            boundary_mm=302.5, uncertainty_mm=0, max_span_ns=2_000_000_000,
+            detector=adapter, observe=observe,
+        )
+    if overlap_permitted is not None:
+        # The consumer only times its wait; this is not inference latency.
+        timing = result["timing"]
+        timing["detector_wait"] = timing.pop("detector")
     if not status['closed']:
         raise RuntimeError('No complete archive comparison')
     return dict(result, native_pts_verified=True, video_sha256=profile.sha256,

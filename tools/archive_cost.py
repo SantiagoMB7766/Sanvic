@@ -8,6 +8,7 @@ from collections import defaultdict
 from contextlib import ExitStack, contextmanager
 from functools import wraps
 from math import ceil
+from threading import get_ident
 from time import perf_counter_ns, process_time_ns
 from typing import Iterator, Sequence
 from unittest.mock import patch
@@ -87,17 +88,25 @@ class Trace:
 
     def __init__(self) -> None:
         self.events: list[Event] = []
+        self.worker_events: list[Event] = []
+        self._owner = get_ident()
+        self.overlap = False
 
     @contextmanager
     def span(self, name: str) -> Iterator[None]:
-        self.events.append(("begin", name, perf_counter_ns(), process_time_ns()))
+        # A concurrent forward is not nested inside the baseline tracker.
+        # Only the main archive root measures aggregate process CPU.
+        events = self.events if get_ident() == self._owner else self.worker_events
+        if self.overlap and events is self.events and name in ("read_transform", "guarded"):
+            name = "wait_" + name
+        events.append(("begin", name, perf_counter_ns(), process_time_ns()))
         try:
             yield
         except BaseException:
-            self.events.append(("error", name, perf_counter_ns(), process_time_ns()))
+            events.append(("error", name, perf_counter_ns(), process_time_ns()))
             raise
         else:
-            self.events.append(("end", name, perf_counter_ns(), process_time_ns()))
+            events.append(("end", name, perf_counter_ns(), process_time_ns()))
 
     def timed(self, name, function):
         @wraps(function)
@@ -166,6 +175,7 @@ def instrument() -> Iterator[Trace]:
                     raise ValueError("Unexpected trailing frame")
 
         def archive(*args, observe, **kwargs):
+            trace.overlap = kwargs.get("overlap_permitted") is not None
             return run(*args, observe=trace.timed("observation", observe), **kwargs)
 
         def serialize(data):

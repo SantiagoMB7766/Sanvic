@@ -43,7 +43,13 @@ def test_cpu_preimage_and_separate_grants(tmp_path, candidate):
         replace(cpu, frame_plan="a" * 64)
     with pytest.raises(ValueError):
         replace(candidate, parallel_threads=2)
+    with pytest.raises(ValueError):
+        replace(cpu, overlap=True)
+    with pytest.raises(ValueError):
+        replace(candidate, overlap=1)
     new = owner.grant(owner.drained(owner.stop(grant, "replaced")), candidate, expires_ns=10)
+    with pytest.raises(PermissionError), owner.load(new, replace(candidate, overlap=True), tmp_path / "absent"):
+        pytest.fail("A serial grant cannot authorize concurrent reads")
     changed = replace(candidate, coreml=replace(candidate.coreml, sha256="1" * 64))
     with pytest.raises(PermissionError), owner.load(new, changed, tmp_path / "absent"):
         pytest.fail("Unapproved conversion")
@@ -115,9 +121,10 @@ def test_coreml_verifies_entire_source_at_receipt(tmp_path):
             adapter.recheck(path)
 
 
+@pytest.mark.parametrize("overlap", [False, True])
 @pytest.mark.parametrize("interrupt", ["active", "expire", "pixels", "plan", "withdraw", "invalid",
                                        "unseeded", "truncated", "staged", "none"])
-def test_guarded_frame_commits(tmp_path, candidate, monkeypatch, interrupt):
+def test_guarded_frame_commits(tmp_path, candidate, monkeypatch, interrupt, overlap):
     _, profile = fixture(tmp_path)
     now = [1]
     owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: now[0])
@@ -126,7 +133,7 @@ def test_guarded_frame_commits(tmp_path, candidate, monkeypatch, interrupt):
                    for f in frames)
     args = dict(attempt="3" * 64, revision="a" * 40, decoder_version="fixture")
     plan = frame_plan_digest(profile, pixels, **args)
-    candidate = replace(candidate, frame_plan=plan)
+    candidate = replace(candidate, frame_plan=plan, overlap=overlap)
     grant = owner.grant(owner.provision(), candidate, expires_ns=10)
     seals, staged = [], []
 

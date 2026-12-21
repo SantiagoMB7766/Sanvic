@@ -31,11 +31,12 @@ incidentes en comercios.
 ## Estado actual — 21 de diciembre de 2026
 
 En el M3, [YOLOX-S con Core ML experimental](docs/decisions/COREML.md)
-procesó los tres archivos de desarrollo a **15,63 FPS** en conjunto, frente
-a 3,98 con CPU serie y 8,32 con CPU paralela. Se incluye el commit local.
-El [ensayo a 24 Hz](docs/ARCHIVE_COST.md#core-ml-en-el-m3) acumuló retraso.
-CPU serie sigue siendo el perfil por defecto. Para comprobar los controles
-portables: `python -m pytest -q tests/test_coreml_detector.py`.
+procesó los tres archivos DEV a **25,11 FPS sin limitador** al solapar
+lectura, seguimiento base e inferencia (16,59 en serie en las mismas
+rondas). A 24 Hz, la [entrega por detección](docs/ARCHIVE_COST.md#archivo-solapado-en-el-m3)
+llegó a **20,97 FPS** y excedió 609 de 614 plazos. CPU serie sigue siendo
+el perfil por defecto. Controles portables:
+`python -m pytest -q tests/test_coreml_detector.py tests/test_archive_pipeline.py`.
 
 La [entrega visual de desarrollo](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#entrega-real-de-observaciones)
 conservó los 614 cuadros y resultados de YOLOX-S de una sesión real. Un

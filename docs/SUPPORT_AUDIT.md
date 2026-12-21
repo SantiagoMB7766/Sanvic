@@ -92,6 +92,30 @@ se limita a acciones experimentales y no interviene en la entrega de #446.
    mismo run y soporte indefinido en 0/0. Metadatos de licencia, origen y
    resultados son responsabilidad de quien aporta la evidencia.
 
+## R01: entregas de archivo DEV
+
+`tools.release_trace.archive_trace` coteja una entrega ya admitida con
+el `DevLink` del inventario de ingeniería. El custodio debe verificar el
+diario y el ancla, aportar por separado el testigo y el sello esperado y
+comprobar la autorización de lectura al entrar y al salir. El vínculo
+incluye revisión upstream, licencia, export, adaptador, revisión de código,
+receta, dominio, huella de entrega y, en Core ML, conversión. El sello no
+autentica por sí mismo la licencia, la procedencia ni la autorización.
+
+Solo se acepta el recibo final `delivery:<intento>` y su BLOB canónico.
+Se reconstruyen ambos brazos y la agenda de medio, rejilla, PTS y
+píxeles. Distinguir `omitted` (sin llamada) de `empty` (llamada sin
+detecciones). Conservar los vínculos y las huellas en custodia privada.
+Prueba portable: `python -m pytest -q tests/test_release_trace.py`.
+
+[Contraste del 21/12](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7911605385):
+282 entregas, seis revisiones y 23 recetas, pero solo tres agendas de un
+grupo DEV. 57 393 cuadros con repeticiones: 55 560 llamadas, 1536 de ellas
+vacías, y 1833 omisiones históricas de NanoDet. `final_evaluation` queda
+nulo. R01 requiere ligar el modelo y punto operativo finales al corpus
+definitivo, sus particiones y referencias, la evaluación y sus límites.
+No fabricar un `Run` final a partir de este cotejo.
+
 ## M01–02, T02–04 y O02
 
 [O02](DETECTORES.md) usa un margen predeclarado de cero para una

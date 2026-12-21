@@ -107,6 +107,31 @@ vigente de lectura. Una interrupción conserva esos registros, nunca publica
 seguimiento parcial, soporte, episodio o EOF. No servir `staging`, callbacks
 ni el recibo de inferencia en lugar de la entrega. No hay envío a Studio.
 
+## DEC-M-FLUJO21 r1 · archivo solapado
+
+21/12/2026, [mandato de Miguel y alcance](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7911147414).
+Conceder `Candidate(detection.MODEL_ID, coreml=program, overlap=True)`
+solo en el custodio dedicado. Para detecciones individuales añadir el
+mismo `frame_plan` preatestiguado descrito arriba. El campo de receta
+`schedule: bounded-archive/v1` solo existe al activar esta opción. Se
+rechaza en CPU y exige otra concesión al pasar de ML serie a solapado.
+
+El lector mantiene el descriptor, el decodificador y el cierre en un
+único hilo. Se adelanta como máximo una lectura, comprobando permiso.
+La rejilla BGR reducida del cuadro actual tiene memoria propia y se
+comparte en solo lectura. El hilo principal sigue la plantilla mientras
+un único trabajador hace la inferencia protegida. El híbrido exige el
+resultado de ese mismo array; el cuadro siguiente no entra al detector
+hasta terminar la observación actual. Si falla la semilla, se aborta
+antes de otra inferencia. Una detección ya confirmada puede subsistir.
+
+`permitted` debe admitir llamadas concurrentes y el lector debe poder
+crearse y cerrarse en su hilo. Los trabajadores usan OpenCV en serie y
+sin OpenCL. Al cancelar, cerrar el generador en el hilo del lector y
+esperar a ambos trabajadores antes de descargar el modelo. Un bloqueo
+nativo sigue requiriendo supervisión externa. No se mantiene una
+transacción abierta durante el forward. [Resultados y coste](../ARCHIVE_COST.md#archivo-solapado-en-el-m3).
+
 ## Reproducir la prueba nativa
 
 Con el entorno aislado de [SECURITY.md](../../SECURITY.md), CPython 3.12 en
