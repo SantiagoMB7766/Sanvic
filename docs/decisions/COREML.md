@@ -1,0 +1,128 @@
+# DEC-M-M321 r1 · YOLOX-S en Core ML para archivo local
+
+21/12/2026. **Experimental, optativo, solo desarrollo.** Autorización de
+Miguel, DEC-M-UNICA20 r1, [reserva y plan en #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7907106702).
+Se contrasta la ruta de [custodia de archivo](VISUAL_DELIVERY.md) en el
+M3. Solo CPU OpenCV serie es el perfil de referencia. No se modifica la
+admisión de NanoDet. Ver [resultados y límites](../ARCHIVE_COST.md#core-ml-en-el-m3).
+
+## Identidad y carga
+
+1. Partir del [export verificado](../DETECTORES.md) de 35 858 002 bytes.
+   `coreml_detector.convert` comprueba tamaño y SHA-256 antes de entregar
+   los bytes al runtime. Solo el custodio local puede preparar y conceder
+   un programa. No aceptar paquetes, cachés ni objetos `Program` externos.
+2. ONNX Runtime 1.32.0 nativo arm64, MLProgram estático, unidades `ALL`,
+   un hilo intra/inter, sin espera activa intra. Exigir asignación de **271
+   nodos a Core ML y solo SpaceToDepth a CPU** antes de inferir. No basta
+   listar los proveedores. Se desactiva el reintento automático de ORT tanto
+   en la construcción como en la ejecución. El reparto interno de Core ML
+   depende de Apple. Ni `ALL` ni el plan compilado prueban utilización de
+   GPU o ANE en un instante dado.
+3. La conversión puede cambiar de bytes. Por versión se conserva en memoria
+   un snapshot privado de ficheros, incluidos los compilados. El SHA-256
+   cubre el JSON compacto de ternas ordenadas de ruta relativa, tamaño y
+   SHA-256. Máximo 32 ficheros y 96 MiB. No subirlos ni deserializarlos.
+   Cada carga comprueba plataforma, versión, original y paquete, lo restaura
+   en un directorio temporal exclusivo, valida los tensores y el reparto,
+   vuelve a cotejar todos los bytes y elimina la caché de esa carga. El
+   programa no es una credencial. No se confía en un ámbito aportado por
+   el solicitante ni en que una licencia del runtime cubra los pesos.
+4. `offline-ort-coreml/v1` sella la identidad del programa (incluidas
+   opciones, versiones, plataforma y verificación), el plan incremental
+   o su ausencia, el modelo, ajustes, límite y versiones de OpenCV y NumPy.
+   Una nueva conversión distinta necesita otra concesión. `offline-opencv-parallel/v1`
+   sella por separado la petición de hilos OpenCV (en el ensayo, GCD
+   informa ocho; no es una medida de ocupación). El perfil serie preserva
+   la preimagen exacta de `offline-opencv-cpu/v1`, sin campos adicionales.
+5. Se usa el mismo preproceso y `decode_output`. Entrada `images`
+   FP32 `[1,3,640,640]` y salida `output` FP32 `[1,8400,85]`.
+   No se presupone la precisión interna. Tras **cada** forward de Core ML
+   se relee el archivo completo en bloques de hasta 1 MiB, incluida
+   comprobación de EOF, comparando todos los bytes con la entrada
+   inmutable validada por SHA-256. No basta con comprobar la ruta,
+   metadatos o una muestra. Se conserva una copia del ONNX por sesión.
+
+## Autorización, confirmación y retirada
+
+```python
+from sanvic import coreml_detector, detection
+from sanvic.detector_lifecycle import Candidate
+from tools.visual_delivery import run_local_archive
+
+# En el proceso dedicado del custodio. Entradas y ámbito previamente cotejados.
+program = coreml_detector.convert(onnx_path)
+candidate = Candidate(detection.MODEL_ID, coreml=program)
+grant = owner.grant(idle, candidate, expires_ns=expires_ns)
+try:
+    created = run_local_archive(
+        directory, profile, owner, grant, candidate, onnx_path, open_video,
+        attempt=attempt, revision=revision, decoder_version=decoder_version,
+        permitted=permitted, witness_sink=retain_seal,
+    )
+finally:
+    state = owner.inspect()
+    if state == grant:
+        state = owner.stop(grant, "replaced")
+    if (state.domain == grant.domain and state.generation == grant.generation + 1
+            and state.phase == "draining"):
+        idle = owner.drained(state)
+```
+
+Serializar la administración de la concesión con el responsable de la
+retirada. Frente a un estado ajeno, no drenar ni reclamar su dominio.
+Ante fallo de proveedor o de identidad, detener, contrastar el diario
+y el testigo y drenar. Un retorno nativo tardío no cruza la barrera de
+commit. Volver a CPU exige una concesión nueva con su propia receta; una
+retirada `retired` afecta **al SHA del ONNX**, también para otras recetas
+en ese dominio. Una sustitución admisible usa `replaced`. No recrear el
+dominio para saltar una retirada. Los límites temporales se comprueban
+en fronteras de ejecución, no cancelan una llamada nativa bloqueada.
+
+El informe completo de `visual-observations/v1` sigue necesitando cierre,
+testigo separado y confirmación de SQLite. La cabecera distingue el
+backend. `verify` permite seguir cotejando entregas históricas. Un
+consumidor exclusivo de CPU debe rechazar perfiles experimentales.
+Para Core ML una omisión impide cerrar el archivo como válido, también
+si falla la semilla. Una lista vacía es una llamada real.
+
+### Detecciones individuales opcionales
+
+Solo sobre una agenda **ya atestiguada** en custodia, con los SHA-256 de
+píxeles BGR finales en orden. Antes de conceder, obtener
+`frame_plan_digest(profile, pixels, attempt=..., revision=..., decoder_version=...)`.
+Usarlo en `Candidate(..., coreml=program, frame_plan=plan)` y proporcionar
+la misma tupla como `frame_pixels` a `run_local_archive`. El plan vincula
+los metadatos de fuente, reloj, rejilla, píxeles, intento, revisión y lector.
+Se admiten de 2 a 2047 cuadros: `2n + 1` recibos dentro del tope de 4096,
+con comprobación del espacio real y presupuesto global de 64 MiB al publicar.
+
+`local-detections/v1` es una unidad terminada distinta. Contiene plan,
+dominio, generación, receta, modelo, medio, índice, PTS, ns, SHA de píxeles,
+rejilla, detecciones y token de inferencia. Tras validar el cuadro y sus
+cajas, `Authority.publish` comprueba el recibo y la autorización y escribe
+la fila y su recibo en la misma transacción. Intento = SHA-256 del JSON
+canónico `[plan, token]`. Solo se puede leer tras commit y bajo permiso
+vigente de lectura. Una interrupción conserva esos registros, nunca publica
+seguimiento parcial, soporte, episodio o EOF. No servir `staging`, callbacks
+ni el recibo de inferencia en lugar de la entrega. No hay envío a Studio.
+
+## Reproducir la prueba nativa
+
+Con el entorno aislado de [SECURITY.md](../../SECURITY.md), CPython 3.12 en
+Apple silicon y el ONNX local aprobado:
+
+```sh
+python -m pip install --require-hashes --only-binary=:all: -r tools/coreml_requirements.txt
+python -m pip check
+SANVIC_TEST_COREML=/ruta/privada/yolox_s.onnx python -m pytest -q tests/test_coreml_detector.py
+```
+
+Repetir la auditoría estricta de todas las distribuciones instaladas.
+Para el lector aislado y las sondas usar también `tools/o03_requirements.txt`.
+ORT (MIT), FlatBuffers (Apache-2.0) y protobuf (BSD-3-Clause) se fijan
+aparte para evaluar el proveedor nativo sin introducir dependencias en
+CPU. El coste incluye compilación y el snapshot privado. Revisar versiones,
+licencias, partición, contrato numérico y recursos antes de cambiar el
+lock. Los controles portables usan entradas fabricadas: CI ordinaria no
+certifica la aceleración ni descarga modelos.

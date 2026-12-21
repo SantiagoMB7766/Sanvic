@@ -1,0 +1,9 @@
+# Optional, CPython 3.12 on Apple silicon. Install after requirements-dev.lock.
+# The OpenCV CPU path does not import these packages. See docs/decisions/COREML.md.
+onnxruntime==1.32.0 \
+    --hash=sha256:d52510bbbcc880c13b826f7d75cdf33ac5cf0bb864d960000fc29ce73f0cb83e
+protobuf==7.37.1 \
+    --hash=sha256:e68478a816f168492354ee05fea56fd114ecf3d19014a9e8bd2afb15ecb82713 \
+    --hash=sha256:4bd055200f6efc2ce1a7bdfc73c9849092b2c12b3a3f6be4d39cc1d1c4a7331d
+flatbuffers==26.12.11 \
+    --hash=sha256:d66fbef33012bcb895eed8254f91ced8c3d5ef4ed6019ae3fe96195edd53e6b3
