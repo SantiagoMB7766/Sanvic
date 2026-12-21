@@ -1,4 +1,107 @@
-# Coste por archivo en el Mac CPU
+# Coste por archivo en el Mac
+
+## Core ML en el M3
+
+**15,63 FPS** de archivo hasta el acuse local. Es 3,93 veces la
+capacidad de CPU serie de este contraste, pero no alcanza 24 FPS.
+La tasa aislada de red no representa la del sistema. [Receta, barreras
+y reproducción](decisions/COREML.md). Autorización de Miguel, 21/12/2026.
+
+### Comparación emparejada
+
+Base `40364555`, código medido `065322fa`. Mac M3 arm64 con batería,
+macOS 27.2.1, Python 3.12.15, NumPy 2.5.5, OpenCV 4.14.0 sin OpenCL,
+lector PyAV 19.1.0 aislado y ORT 1.32.0. Misma fuente, giro, dos
+reducciones, píxeles, PTS nativos y doble seguimiento del estudio CPU.
+Un grupo DEV, tres archivos, 614 cuadros por ronda. Orden ABC/BCA/CAB;
+orden de perfiles ML/GCD/serie, GCD/serie/ML y serie/ML/GCD. Cada
+perfil de cada ronda arranca en un proceso nuevo. Conversión previa a la
+concesión, carga de sesión por archivo, diario nuevo y testigo externo.
+Tres repeticiones correlacionadas; el rango describe la variación
+observada, no un intervalo de confianza poblacional.
+
+| Ruta | FPS por ronda | FPS total | CPU total¹ | Pico RSS² MiB | Observación p50 / p95 ms |
+|---|---|---:|---:|---:|---:|
+| Serie | 3,95 / 3,98 / 4,01 | 3,98 | 106,98 % | 604,92 | 242,82 / 275,43 |
+| GCD, 8 declarados | 8,34 / 8,15 / 8,46 | 8,32 | 315,39 % | 609,27 | 112,60 / 147,73 |
+| Core ML ALL | 17,33 / 15,49 / 14,36 | 15,63 | 93,88 % | 573,45 | 63,71 / 82,20 |
+
+¹ Custodio y lector; 100 % es un núcleo. GCD supera el presupuesto
+orientativo de dos núcleos. No se midió consumo eléctrico. ² Máximo
+simultáneo observado, muestreo nominal de 25 ms, puede omitir ráfagas o
+contar páginas compartidas. Latencia desde petición al lector ya abierto
+hasta observación interna. FPS = suma de cuadros / suma de tiempos desde
+`run_local_archive` hasta retorno tras el commit, incluida la carga.
+La preparación de ML costó 0,423 / 0,536 / 0,513 s; al sumarla a la
+pared el resultado es **15,44 FPS**. La mediana del primer forward por
+sesión fue 91,09 ms, frente a 24,22 ms en los sucesivos (p95 38,18 ms).
+No se vaciaron cachés del sistema. La caída entre rondas no permite
+atribuir una causa térmica.
+
+| Tiempo propio medio, ms/cuadro | Serie | GCD | Core ML |
+|---|---:|---:|---:|
+| Lectura y transformación | 12,14 | 10,18 | 12,05 |
+| Preparación | 0,59 | 0,40 | 0,58 |
+| Forward | 203,56 | 73,58 | 27,94 |
+| Decodificación de salida | 0,44 | 0,47 | 0,42 |
+| Verificación del original | 16,14 | 16,44 | 3,94 |
+| Seguimiento | 13,16 | 13,95 | 13,09 |
+| Transacciones | 3,46 | 3,45 | 3,20 |
+
+Tiempos de etapas seleccionadas sin sumar periodos anidados. En el
+piloto con SHA tras cada llamada se obtuvieron 614 cuadros en 53,77 s.
+En 15 pares alternos de relectura completa, la comparación de todos los
+bytes con la copia inmutable pasó de 14,36 a 2,95 ms de mediana, cociente
+mediano 0,196 (límite previo 0,8). Solo se aplica a la receta ML.
+Un anticipo de lectura acotado a un cuadro tardó 40,97 s frente a la
+mediana de 39,63 s: no alcanzó el 5 % de mejora exigido y se descartó.
+
+### Plazo y publicación
+
+Agenda virtual a partir de la apertura del lector, `t0 + floor(i·10⁹/24)`
+ns, sin reiniciar al retrasarse. El archivo conserva su PTS variable.
+Cada fila es una pasada completa de los tres archivos en orden ABC. El
+acuse por cuadro solo corresponde a una **detección**. El acuse de archivo
+incluye el cierre; no hay una decisión física en ninguno de los dos modos.
+
+| Modo a 24 Hz | FPS de proceso | Primer acuse mediano¹ | Latencia de entrega p50 / p95 / máx.² | Plazos incumplidos |
+|---|---:|---:|---:|---:|
+| Cierre de archivo | 14,27 | 17,933 s | 11,204 / 16,965 / 17,620 s | 614/614 |
+| Acuse por cuadro | 15,33 | 0,505 s | 1,995 / 6,008 / 6,469 s | 614/614 |
+
+¹ Desde el comienzo de la llamada, incluida la sesión. ² Desde cada
+liberación virtual, rango empírico `ceil(q·n)`. No confundir primer
+resultado, tiempo de servicio, retraso acumulado ni commit. En modo
+incremental, el último retraso de observación fue 6,475 / 1,166 / 5,757 s
+con hasta 114 / 22 / 67 cuadros virtuales pendientes. Se observaron
+411/614 antes de vencer la agenda de su archivo; se procesaron los 614.
+En cierre de archivo fueron 386/614. Las pasadas no aíslan el coste
+causal del commit incremental. El trabajo de lectura, red y seguimiento
+ya suma 53,08 ms por cuadro en la serie ML libre frente a 41,67 ms
+disponibles. Prioridad: medir solapamiento acotado de estas etapas sin
+debilitar la admisión, la entrega ni la retirada.
+
+### Equivalencia y alcance
+
+Guardas anteriores al piloto: mismas admisiones, orden, clases, agenda,
+píxeles, segmentos, pérdidas, decisiones y cierres, Δscore ≤0,0001,
+Δcoordenada de caja ≤0,01 px, IoU ≥0,999, Δproyección ≤0,01 mm.
+Con Core ML, 1842/1842 llamadas y 2025 detecciones emparejadas con el
+control serie histórico de O01. Máximos 0,000004679 y 0,000755 px,
+IoU mínimo 0,9999961 y proyecciones idénticas. 1908 scores cambiaron;
+un umbral situado en el mayor valor de cada par desigual separaría
+esos dos scores. Cinco pares por pasada quedaron a menos de 0,01 del
+umbral 0,4. Es sensibilidad aritmética, no un nuevo barrido de NMS.
+Sin cambios discretos. A conserva el cambio visual de lado; B y C, la
+abstención. Los tres se abstienen sobre el hecho físico. En los dibujos
+con la misma custodia se procesaron 192 cuadros en 8,28 s; no son los
+archivos DEV ni acreditan eficacia.
+
+El candidato publicado refuerza el rechazo previo de cachés no canónicas,
+recursos insuficientes, agendas incompletas y fallos de proveedor al
+construir la sesión. El candidato cronometrado ya rechazaba cualquier
+reparto distinto y desactivaba el reintento de ejecución. No extrapolar
+los tiempos a una nueva compilación, a vídeo en directo o a otros equipos.
 
 [Plan previo PRE-M-O01-MAC r1](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894647104)
 de Miguel, DEC-M-UNICA20 r1. Criterio O01 de `santiago-mvp-v1`:

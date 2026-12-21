@@ -1,5 +1,13 @@
 # Detección local de objetos
 
+## Core ML opcional en Apple silicon
+
+El [adaptador de YOLOX-S](decisions/COREML.md) conserva la preparación y
+decodificación de OpenCV, comprueba los proveedores efectivos y requiere
+una concesión propia para la conversión exacta. La [medición de archivo](ARCHIVE_COST.md#core-ml-en-el-m3)
+incluye lector, seguimiento, recibos y publicación. La equivalencia se
+limita a los controles observados. El motor habitual sigue en CPU serie.
+
 ## O02 · Postproceso exacto de YOLOX-S en Mac
 
 [Plan previo](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7894941682),

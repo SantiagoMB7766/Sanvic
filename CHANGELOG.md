@@ -1,5 +1,14 @@
 # Historial
 
+## 21/12/2026 — Archivo con Core ML experimental
+
+- [Receta opcional de YOLOX-S](docs/decisions/COREML.md) en Mac arm64.
+  Conversión verificada, concesión separada y acuse por detección solo con
+  agenda de píxeles atestiguada. Se mantiene la receta CPU de referencia.
+- [Comparación en el M3](docs/ARCHIVE_COST.md#core-ml-en-el-m3) a entrada
+  libre y 24 Hz. Sin acreditar tiempo real. Actualizada la evidencia
+  documental de C03/C04; 14/25 criterios integrados.
+
 ## 21/12/2026 — O03 · Contraste nativo del motor
 
 - [O03 integrado](docs/O03.md#resultados-del-archivo), 14/25 (56 %).
