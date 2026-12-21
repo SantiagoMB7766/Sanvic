@@ -1,5 +1,9 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-PAIR21 · cerrada y liberada · Santiago · 21/12 · [#472 integrada](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7915398659).** Main `bd81b719`, árbol idéntico `4e824301` a head `e0f452f5` sobre #474. CI 5/5, Linux 5088/50 y 40 subpruebas; postmerge en curso.
+
+- **RES-S-EVALDOC21 · #475 lista para revisión; reserva limitada a cierre · Santiago · 21/12 · [evidencia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7915398659).** Base `bd81b719`, head `e26382b0`, árbol `b4c0f308`; cuatro blobs documentales preservados. Fusionable, CI pendiente. Sin edición activa. Mandato de datos pendiente, no repetir búsquedas ni QA11.
+
 - **RES-S-EVALDOC21 · publicación en borrador; reserva limitada a cierre de #475 · Santiago · 21/12 · [evidencia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7915324137).** Head `98082bee`, base `13ff2f9e`, cuatro rutas; secuenciar tras #472. Sin edición activa; conservar aportes Miguel. No modificar datos ni criterios.
 
 - **REQ-S-DEV-PAIR21 r1 · respondida y cerrada la búsqueda de par existente · Santiago · 21/12.** [Respuesta Miguel](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7914696349): no consta par habilitado en expedientes vigentes; no prueba ausencia universal. No reabrir auditoría REF20. Bloqueo de ensayo real subsiste hasta mandato específico de diagnóstico Bottle 39, derechos, acceso y permisos efectivos por copia/versión y modelo si requiere inferencia. #475 documenta la ruta. No repetir búsqueda rutinaria ni solicitar nuevas grabaciones.
