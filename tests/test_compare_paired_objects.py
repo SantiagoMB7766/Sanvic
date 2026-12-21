@@ -9,6 +9,7 @@ import pytest
 
 from sanvic.compare_paired_objects import compare_paired_objects, main
 from sanvic.evaluate_objects import evaluate_streams
+from sanvic.negative_group_support import compare_negative_groups
 from sanvic.object_evaluation import ObjectEvaluator
 
 
@@ -212,3 +213,137 @@ def test_cli_exclusive_publication(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as exc:
         main()
     assert exc.value.code == 1 and not report.exists()
+
+
+def _focal_fixture():
+    m = _inventory(_session("a", "g", 3), _session("b", "h", 3))
+    refs = [_frame("a", 0, (39,)), _frame("a", 1), _frame("a", 2),
+            _frame("b", 0, (39, 39)), _frame("b", 1), _frame("b", 2)]
+    a = [_frame("a", 0, (39, 41), True), _frame("a", 1, (41,), True),
+         _frame("a", 2, (39, 41), True), _frame("b", 1, predicted=True)]
+    b = [_frame("a", 0, (41,), True), _frame("a", 1, (39,), True),
+         _frame("b", 0, (39,), True), _frame("b", 2, (39,), True)]
+    b[-1]["objects"][0]["score"] = .2
+    return m, refs, a, b
+
+
+def _focal_oracle(m, refs, a, b, result):
+    def projected(rows):
+        return [dict(row, objects=[o for o in row["objects"] if o["class_id"] == 39])
+                for row in rows]
+
+    # Rebuild independent JSONL projections; no call to the focal implementation.
+    expected = _run(m, _dataset(refs), _dataset(projected(a), True),
+                    _dataset(projected(b), True))
+    for label in ("full_agenda", "common_export_keys"):
+        assert result[label] == expected[label]
+    negative = compare_negative_groups(
+        BytesIO(m), BytesIO(_dataset(refs)), BytesIO(_dataset(a, True)),
+        BytesIO(_dataset(b, True)), partition="validation", class_id=39, score_threshold=.4,
+    )
+    for key in ("overall", "groups", "negative_groups", "common_observed_groups"):
+        assert result["target_negative_support"][key] == negative[key]
+
+
+def test_focal_one_pass_retains_original_coverage_and_negative_support(monkeypatch):
+    m, refs, a, b = _focal_fixture()
+    calls = []
+    update = ObjectEvaluator.update
+
+    def counted(self, reference, predictions):
+        calls.append(1)
+        return update(self, reference, predictions)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ObjectEvaluator, "update", counted)
+        raw = (m, _dataset(refs), _dataset(a, True), _dataset(b, True))
+        result = _run(*raw, class_id=39)
+    assert len(calls) == 2 * len(refs)
+    assert result["class_id"] == 39 and result["all_class_evaluation"] is False
+    assert result["scope"] == "dev_paired_single_class_export_quality"
+    assert result["target_negative_support"]["reference_empty_scope"] == "selected_class_only"
+    assert result["admissions"] == dict(both_present=2, baseline_only=2, candidate_only=2,
+                                        neither_present=0, baseline_explicit_empty=1,
+                                        candidate_explicit_empty=0)
+    assert result["source_projection"]["baseline"] == dict(
+        target_explicit_empty=2, ignored_other_class_objects=3, retained_target_objects=2)
+    assert result["source_projection"]["candidate"] == dict(
+        target_explicit_empty=1, ignored_other_class_objects=1, retained_target_objects=3)
+    assert _counts(result["full_agenda"]["baseline"]) == (1, 1, 2)
+    assert _counts(result["full_agenda"]["candidate"]) == (1, 1, 2)
+    assert _counts(result["common_export_keys"]["baseline"]) == (1, 0, 0)
+    assert _counts(result["common_export_keys"]["candidate"]) == (0, 1, 1)
+    for key, payload in zip(("manifest", "reference", "baseline_prediction", "candidate_prediction"), raw):
+        assert result[key + "_sha256"] == sha256(payload).hexdigest()
+    _focal_oracle(m, refs, a, b, result)
+
+
+def test_focal_randomized_against_existing_projection_and_negatives():
+    m, refs, _, _ = _focal_fixture()
+    rng = random.Random(39)
+    for _ in range(48):
+        arms = []
+        for _ in range(2):
+            rows = []
+            for ref in refs:
+                if rng.randrange(2):
+                    row = _frame(*_key(ref), [rng.choice((39, 40, 41)) for _ in range(rng.randrange(4))], True)
+                    for obj in row["objects"]:
+                        obj["score"] = rng.choice((.2, .4, .9))
+                    rows.append(row)
+            arms.append(rows)
+        a, b = arms
+        result = _run(m, _dataset(refs), _dataset(a, True), _dataset(b, True), class_id=39)
+        _focal_oracle(m, refs, a, b, result)
+
+
+@pytest.mark.parametrize("class_id", [True, -1, 80, 39.0])
+def test_focal_invalid_class_id(class_id):
+    m, refs, a, b = _focal_fixture()
+    with pytest.raises(ValueError, match="COCO class"):
+        _run(m, _dataset(refs), _dataset(a, True), _dataset(b, True), class_id=class_id)
+
+
+@pytest.mark.parametrize("kind", ["other_reference", "other_invalid_box", "other_invalid_score",
+                                  "other_invalid_class", "test"])
+def test_focal_never_hides_invalid_discarded_inputs(kind):
+    m, refs, a, b = _focal_fixture()
+    options = dict(class_id=39)
+    if kind == "other_reference":
+        refs[1] = _frame("a", 1, (41,))
+    elif kind == "other_invalid_box":
+        a[0]["objects"][1]["box"] = [.8, .2, .5, .6]
+    elif kind == "other_invalid_score":
+        a[0]["objects"][1]["score"] = .01
+    elif kind == "other_invalid_class":
+        a[0]["objects"][1]["class_id"] = 80
+    else:
+        options["partition"] = "test"
+    with pytest.raises(ValueError):
+        _run(m, _dataset(refs), _dataset(a, True), _dataset(b, True), **options)
+
+
+def test_focal_empty_reference_support_and_cli(tmp_path, monkeypatch):
+    m = _inventory(_session("a", "g"))
+    refs = [_frame("a", 0, (39,))]
+    a = [_frame("a", 0, (41,), True)]
+    b = []
+    raw = (m, _dataset(refs), _dataset(a, True), _dataset(b, True))
+    args = ["compare_paired_objects", "--partition", "validation", "--seed", "21",
+            "--resamples", "41", "--class-id", "39"]
+    for name, payload in zip(("manifest", "annotations", "baseline", "candidate"), raw):
+        path = tmp_path / name
+        path.write_bytes(payload)
+        args.extend([f"--{name}", str(path)])
+    report = tmp_path / "report.json"
+    args.extend(["--report", str(report)])
+    monkeypatch.setattr("sys.argv", args)
+    main()
+    result = json.loads(report.read_bytes())
+    assert result["target_negative_support"]["overall"]["negative_frames"] == 0
+    assert result["target_negative_support"]["overall"]["baseline"]["coverage"] is None
+    assert result["source_projection"]["baseline"]["target_explicit_empty"] == 1
+    assert result["admissions"]["baseline_explicit_empty"] == 0
+    assert result["common_export_keys"]["statistics"] is None
+    assert result == _run(*raw, class_id=39)
+    assert "class_id" not in _run(*raw)

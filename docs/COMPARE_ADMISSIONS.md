@@ -97,3 +97,29 @@ incompletas, claves sobrantes y finales incorrectos. Publicación exclusiva
 y privada, sin sobrescribir; los IDs de grupo no se publican en Git.
 
 Pruebas: `python -m pytest -q tests/test_compare_paired_objects.py`.
+
+
+### Diagnóstico focal en una sola pasada
+
+Añadir `--class-id 39` (o `class_id=39` en la función) únicamente si la
+referencia es exhaustiva para Bottle y contiene **solo** esa clase.
+El lector valida las cajas y scores de todas las clases de los exports
+originales, conserva sus claves y huellas, y proyecta las detecciones
+en memoria por fila. No crea dos JSONL temporales ni repite el matching.
+El modo general sin clase mantiene su informe anterior.
+
+El ámbito `dev_paired_single_class_export_quality` distingue los vacíos
+originales en `admissions` de los vacíos de clase y objetos ignorados en
+`source_projection`. `full_agenda` y `common_export_keys` puntúan solo
+la clase objetivo. `target_negative_support` reutiliza las nueve celdas
+pareadas del [diagnóstico de negativos](COMPARE_GROUPED_OBJECTS.md#falsas-detecciones-sobre-negativos-dev-con-cobertura-explícita),
+sus cotas de omisión y deltas por grupo. La referencia vacía es negativa
+solo de la clase declarada; no certifica ausencia global. Los grupos sin
+negativos siguen visibles, con tasas sin denominador null.
+
+Se preservan los umbrales en cada resumen, las huellas originales y los
+límites existentes. El presupuesto adicional es de contadores por grupo;
+no hay nuevas lecturas, modelos, proyecciones en disco ni autorización de
+datos. No se afirma mejora de latencia medida ni eficacia. Contrastar con
+el comparador general sobre proyección independiente y con
+`compare_negative_groups` sobre exports originales. No admite TEST.
