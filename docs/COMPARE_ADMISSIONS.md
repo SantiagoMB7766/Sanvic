@@ -45,3 +45,55 @@ Adaptación propia al contrato Sanvic, sin incorporar código ni dependencia de
 MLPerf. No se afirma conformidad MLPerf. Mantener la validación del corpus,
 las huellas de medios, la política de admisión, los parámetros, la comparación
 de informes y el análisis agrupado como comprobaciones complementarias.
+
+
+## Calidad sobre la agenda y sobre claves comunes (DEV)
+
+`sanvic.compare_paired_objects` añade un diagnóstico optativo sin cambiar
+los informes anteriores. Requiere manifiesto completo de una única
+partición train o validation y referencias exhaustivas revisadas para
+todo el vocabulario evaluado, con una fila por frame de la agenda. Se
+exige permiso externo antes de abrir cualquier flujo. No admite TEST.
+
+```bash
+python -m sanvic.compare_paired_objects \
+  --manifest private/manifest.jsonl --annotations private/references.jsonl \
+  --baseline private/yolox.jsonl --candidate private/nanodet.jsonl \
+  --partition validation --seed 31 --resamples 1000 \
+  --report private/paired-quality.json
+```
+
+- `full_agenda`: conserva todas las referencias; una predicción omitida
+  aporta cero cajas y sus objetos anotados siguen contando como FN.
+- `common_export_keys`: puntúa solamente las claves presentes en los
+  dos exports, incluidas las filas explícitamente vacías. No significa
+  que sean píxeles idénticos o que las inferencias estén autenticadas.
+- `admissions` y `groups`: los cuatro estados disjuntos, vacíos explícitos
+  y soporte de instancias de referencia completo y común por grupo.
+  Un grupo sin claves comunes no entra en el remuestreo común, pero
+  sigue apareciendo en el informe y en el análisis de agenda completa.
+
+Ambos ámbitos conservan TP/FP/FN, precisión, recall y F1 micro y por
+clase, además de deltas micro, exclusión de un grupo y bootstrap pareado
+descriptivo cuando hay soporte. Se usa el evaluador existente, el mismo
+IoU y umbral para ambos modelos y los presupuestos del núcleo agrupado.
+Si no existe intersección, sus métricas sin denominador y sus estadísticas
+agrupadas son null. Las métricas sobre claves comunes no sustituyen la
+evaluación de agenda ni acreditan independencia, selección representativa,
+derechos, exhaustividad de referencia, eficacia real o equivalencia
+del detector aislado.
+
+El recorrido consume una vez cada flujo. Por grupo acumula pares de
+evaluadores para claves comunes y restantes; suma conteos disjuntos
+sin repetir matching. Máximo 100.000 frames, 10.000 sesiones y un
+millón de extracciones por ámbito (hasta dos millones conjuntamente).
+Memoria de conteos O(G × C), además de las filas y los objetos por frame,
+los contadores de cobertura y la salida agrupada. No se retienen imágenes
+ni se generan informes intermedios. No es una medición de mejora de
+rendimiento: el análisis agrupado adicional tiene un coste. Se conservan
+las cuatro huellas, la versión Python y los pisos de exportación; se
+rechazan agendas mixtas, huellas de vídeo duplicadas, referencias
+incompletas, claves sobrantes y finales incorrectos. Publicación exclusiva
+y privada, sin sobrescribir; los IDs de grupo no se publican en Git.
+
+Pruebas: `python -m pytest -q tests/test_compare_paired_objects.py`.
