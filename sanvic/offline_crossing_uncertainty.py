@@ -1,5 +1,6 @@
 """Bounded diagnostic sensitivity of crossing metrics to whole-group resampling."""
 
+from bisect import bisect_left
 from collections.abc import Mapping
 from dataclasses import dataclass
 from random import Random
@@ -101,3 +102,67 @@ def group_sensitivity(groups: Mapping[str, Metrics], *, replicates: int, seed: i
                         values[(39*executed + 39)//40 - 1])
         result[name] = Sensitivity(_ratio(n, d), loo, len(values), missing, interval)
     return GroupSensitivity(len(rows), replicates, executed, seed, result)
+
+
+@dataclass(frozen=True, slots=True)
+class DelayQuantiles:
+    """Signed video time. Missing positives rank after every matched delay."""
+
+    matched: int
+    missed: int
+    conditional_ns: int | None
+    including_missed_ns: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class DelaySensitivity:
+    percentile: int
+    point: DelayQuantiles
+    leave_one_out: dict[str, DelayQuantiles]
+
+
+def delay_sensitivity(groups: Mapping[str, Metrics], *, percentile: int) -> DelaySensitivity:
+    """Pool delays once, then remove each whole group without sorting again."""
+    if type(percentile) is not int or not 1 <= percentile <= 100:
+        raise ValueError('Invalid delay percentile')
+    if not isinstance(groups, Mapping) or any(type(k) is not str or not k for k in groups):
+        raise ValueError('Invalid delay groups')
+
+    rows = sorted(groups.items())
+    ordered: list[tuple[int, str]] = []
+    missed = 0
+    for key, metrics in rows:
+        if (type(metrics) is not Metrics or type(metrics.delay_upper_ns) is not tuple
+                or any(type(n) is not int or n < 0 for n in
+                       (metrics.tp, metrics.fn, metrics.positive_windows))
+                or metrics.tp + metrics.fn != metrics.positive_windows
+                or len(metrics.delay_upper_ns) != metrics.tp
+                or any(type(d) is not int or not -_MAX <= d <= _MAX
+                       for d in metrics.delay_upper_ns)):
+            raise ValueError('Inconsistent crossing delays')
+        missed += metrics.fn
+        ordered.extend((delay, key) for delay in metrics.delay_upper_ns)
+
+    ordered.sort()
+    # For each excluded hit store how many retained hits precede it.
+    # This sequence stays sorted even for ties and consecutive exclusions.
+    before: dict[str, list[int]] = {key: [] for key, _ in rows}
+    for position, (_, key) in enumerate(ordered):
+        offsets = before[key]
+        offsets.append(position - len(offsets))
+
+    def summarize(offsets: list[int], omissions: int) -> DelayQuantiles:
+        hits = len(ordered) - len(offsets)
+
+        def quantile(count: int) -> int | None:
+            rank = (percentile * count + 99) // 100
+            if not rank or rank > hits:
+                return None
+            skipped = bisect_left(offsets, rank)
+            return ordered[rank - 1 + skipped][0]
+
+        return DelayQuantiles(hits, omissions, quantile(hits), quantile(hits + omissions))
+
+    return DelaySensitivity(percentile, summarize([], missed), {
+        key: summarize(before[key], missed - m.fn) for key, m in rows
+    })

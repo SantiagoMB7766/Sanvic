@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from .offline_crossing import CrossingDecision
 from .offline_crossing_evaluation import Emission, Metrics, Span, Trial, evaluate_windows
+from .offline_crossing_uncertainty import DelaySensitivity, delay_sensitivity
 from .offline_physical_decision import PhysicalDecision
 from .temporal import MAX_NS, Interval
 
@@ -26,6 +27,10 @@ class PhysicalAssessment:
     incomplete_sessions: int
     abstaining_sessions: int
     abstaining_observations: int
+
+    def delay_by_group(self, *, percentile: int) -> DelaySensitivity:
+        """Compare pooled and leave-one-group-out delays, retaining omissions."""
+        return delay_sensitivity(self.by_group, percentile=percentile)
 
 
 def _trial(plan: Trial, run: PhysicalRun) -> Trial:
