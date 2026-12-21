@@ -88,8 +88,27 @@ la familia. Una reserva con exposición o historial desconocido no pasa.
 El límite de 10.000 registros incluye históricos; hasta 64 vínculos de cada
 tipo por fila. Para distancia Hamming ≤3, al menos uno de cuatro bloques de 16 bits
 coincide. El índice busca por esos bloques y verifica la distancia completa.
-Agrupa firmas idénticas antes de comparar. En el peor caso, muchas firmas
-distintas con un bloque común aún requieren trabajo cuadrático.
+Agrupa firmas idénticas antes de comparar. Si algún bloque contiene más de
+128 firmas previas, el índice secundario se construye bajo demanda. Para
+distancia ≤3, al menos una de dos mitades de 32 bits difiere en como máximo
+un bit: se consultan 33 claves por mitad y se verifica la distancia completa.
+Se conservan los enlaces transitivos y las retenciones, sin aproximación.
+Si también hay colisiones densas en una mitad, el peor caso sigue siendo
+cuadrático. El índice adicional ocupa O(N) entradas y no abre medios.
+
+Contraste aislado, Python 3.13.5 en Linux, firmas generadas (no corpus real):
+24 secuencias mezcladas cotejadas con búsqueda exhaustiva y 43.744 máscaras
+de distancia 1–3 verificadas por la propiedad de las dos mitades. En 1.292
+firmas uniformes, 54 candidatos en ambos índices; en 1.292 con un bloque
+común, 833.986 frente a 8.483; en 10.000 con un bloque común, 49.995.000
+frente a 22.790. Medianas de CPU de 3 pares en este último caso:
+6.244 frente a 154 ms, alternando orden. En firmas uniformes el banco
+introdujo un sobrecoste de unos 0,15 ms (1.292) y 2,34 ms (10.000).
+Con dos palabras constantes en la misma mitad no disminuyó el número
+de candidatos (control de 2.000 firmas). Sin estimación de RAM real ni
+del tiempo integral de auditoría. El banco aislado no sustituye CI ni
+acredita procedencia, exposición o representatividad.
+
 Los miembros de `families` son privados. Comprobar `manifest_sha256` contra
 la auditoría posterior y conservar el sello del índice aparte. No detecta
 relaciones omitidas ni valida permisos, vigencia o referencias.
