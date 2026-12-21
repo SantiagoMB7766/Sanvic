@@ -116,6 +116,41 @@ nulo. R01 requiere ligar el modelo y punto operativo finales al corpus
 definitivo, sus particiones y referencias, la evaluación y sus límites.
 No fabricar un `Run` final a partir de este cotejo.
 
+### Acuses individuales de archivo
+
+Para un dominio DEV de **un solo archivo** con plan incremental Core ML,
+`tools.release_trace.frame_receipt_trace` comprueba además cada inferencia
+y cada entrega individual contra el archivo confirmado. El custodio debe
+comprobar antes la integridad del diario completo y su ancla independiente
+en un estado estable, verificar la ficha y recuperar el plan concedido.
+Usar una conexión privada de solo lectura y conservar la misma instantánea.
+No usar una cadena calculada solo desde las filas como `anchored_chain`.
+
+```python
+rows = db.execute(
+    "SELECT r.attempt, generation, result, payload FROM receipts r "
+    "LEFT JOIN local_delivery USING(attempt) ORDER BY r.rowid"
+)
+audit = frame_receipt_trace(
+    link, approved_seal=inventory_seal, approved_plan=granted_plan,
+    anchored_chain=verified_record.chain, journal=rows, permitted=can_read,
+    payload=confirmed_archive, profile=profile, witness=witness, receipt=final_receipt,
+)
+```
+
+Incluir la última entrega, sin filtrar ni reordenar un prefijo. Se recorren
+`2n+1` recibos y se exige fin de secuencia. No completar por deducción
+la cola de una ejecución interrumpida. El control de permiso se repite
+antes de consumir cada fila y tras la comprobación de fin. No sustituye
+el permiso de inferencia, la procedencia de la licencia ni la referencia
+de evaluación.
+
+Contraste [ACUSES21](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7913402039):
+33 archivos del banco CADENCIA21, tres agendas de un grupo repetidas
+once veces. 6754 entregas individuales, 187 llamadas vacías, cero omisiones,
+13 541 recibos con los cierres. Mismos conteos por reconstrucción independiente
+desde SQLite. No son muestras nuevas para medir eficacia.
+
 ## M01–02, T02–04 y O02
 
 [O02](DETECTORES.md) usa un margen predeclarado de cero para una
