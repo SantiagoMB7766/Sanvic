@@ -1,4 +1,4 @@
-import { Activity, History, LayoutDashboard, ListChecks, LogOut, ScanLine } from 'lucide-react'
+import { Activity, History, LayoutDashboard, ListChecks, MousePointerClick, LogOut, ScanLine } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alerts } from './alerts/Alerts'
 import { Actions } from './actions/Actions'
@@ -22,7 +22,7 @@ const MENU = {
   dashboard: { title: 'Panel de control', icon: LayoutDashboard },
   studio: { title: 'Analizar vídeo', icon: ScanLine },
   alerts: { title: 'Alertas sintéticas', icon: ListChecks },
-  actions: { title: 'Acciones observables', icon: ScanLine },
+  actions: { title: 'Acciones observables', icon: MousePointerClick },
   audit: { title: 'Auditoría', icon: History },
   technical: { title: 'Estado y ajustes', icon: Activity },
 }
@@ -45,6 +45,7 @@ function Workspace({ session, leave }: { session: Session; leave: () => void }) 
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
+  const [pendingOnly, setPendingOnly] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
   const [density, setDensity] = useState(readDensity)
   const main = useRef<HTMLElement>(null)
@@ -96,8 +97,8 @@ function Workspace({ session, leave }: { session: Session; leave: () => void }) 
       <main className="content" id="content" ref={main} tabIndex={-1}>
         {enabled && scope !== 'audit' && <Studio active={view === 'studio'} request={session.studio}
           actions={nav.includes('actions') && scope === 'reviewer' ? target => { setReplay(target); setView('actions') } : undefined} />}
-        {view === 'dashboard' && <Dashboard client={client} open={open} goAlerts={() => setView('alerts')} />}
-        {view === 'alerts' && <Alerts client={client} open={open}
+        {view === 'dashboard' && <Dashboard client={client} open={open} goAlerts={pending => { setPendingOnly(pending); setView('alerts') }} />}
+        {view === 'alerts' && <Alerts client={client} open={open} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly}
           notice={unavailable && <Notice>La alerta ya no está disponible. Se actualizó la cola.</Notice>} />}
         {view === 'detail' && <AlertDetail key={id} client={client} id={id} mayReview={scope === 'reviewer'}
           onMissing={onMissing} back={() => setView('alerts')} />}

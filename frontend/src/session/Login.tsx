@@ -64,11 +64,17 @@ export function Login({ onLogin, message }: { onLogin: (token: string, scope: Sc
   return <main className="login-layout">
     <div className="login-brand">
       <header className="brand"><span className="logo"><ScanLine size={23} aria-hidden="true" /></span><div>Sanvic<small>Consola local</small></div></header>
-      <div><DemoBadge /><h1>Observa, revisa<br />y verifica.</h1>
+      <div><DemoBadge /><h1>Revisión de alertas</h1>
         <p>{studio ? 'Sanvic Studio · Entra en Revisión para probar la demo con material generado.' :
-          'Un espacio local para probar la revisión de alertas con datos sintéticos y trazabilidad.'}</p>
+          'Consulta los eventos de prueba, revisa cada observación y registra tus decisiones.'}</p>
       </div>
-      <p className="login-footer">Sanvic · Revisión humana · Entorno de desarrollo</p>
+      <svg className="trajectory" viewBox="0 0 400 112" fill="none" aria-hidden="true">
+        <path stroke="currentColor" opacity=".3" strokeDasharray="3 5" d="M0 56h400M200 0v112"/>
+        <path stroke="currentColor" strokeWidth="2" d="M14 91C92 91 108 23 173 48S245 88 300 44L356 22"/>
+        <g fill="currentColor">{[[14,91],[173,48],[300,44],[356,22]].map(([x,y]) =>
+          <circle key={x} cx={x} cy={y} r={4} />)}</g>
+        <path stroke="currentColor" strokeWidth="2" d="M345 5h-6v6m28-6h6v6m0 22v6h-6m-22 0h-6v-6"/>
+      </svg>
     </div>
     <section className="login-form panel" aria-labelledby="access-title" onDragOver={e => e.preventDefault()}
       onDrop={e => { e.preventDefault(); if (!busy) void access(e.dataTransfer.files[0]) }}>
