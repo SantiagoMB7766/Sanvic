@@ -208,6 +208,11 @@ dos ejemplos independientes, nunca detecciones convertidas en alertas.
    Ejecuta ambos y activa **Comparar**: exige mismo reloj, índices y vistas
    JPEG dentro de la misma sesión de la fuente fija. Las cajas conservan
    coordenadas del dibujo 640×640. Los scores no son probabilidades calibradas.
+   Antes de contar el cuadro, el lector comprueba cada caja: etiqueta no vacía,
+   score finito en [0, 1] y cuatro coordenadas finitas `x1, y1, x2, y2` con
+   `0 ≤ x1 < x2 ≤ 640` y `0 ≤ y1 < y2 ≤ 640`. Admite decimales y listas
+   vacías. Si una caja o su control opcional es incompatible, se interrumpe
+   la lectura sin mostrar un resultado parcial ni omitir esa detección.
    Opcional: con el ONNX `mobilenetv3_small_100_Opset17.onnx` de
    `offline_object_recognition` en ese directorio, **+MobileNet** compara
    recortes exactos del generador y propuestas redondeadas hacia fuera.

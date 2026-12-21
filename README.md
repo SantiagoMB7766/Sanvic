@@ -30,6 +30,10 @@ incidentes en comercios.
 
 ## Estado actual — 21 de diciembre de 2026
 
+El [lector de Studio](docs/STUDIO.md) valida las cajas y el control
+opcional antes de contar el cuadro. Una caja incompleta interrumpe la
+lectura. Prueba: `npm --prefix frontend run test -- src/studio/stream.test.ts`.
+
 En el [contraste de entregas individuales en M3](docs/ARCHIVE_COST.md#cadencia-de-detecciones-en-el-m3),
 la preparación adelantada y el acuse concurrente redujeron los plazos
 incumplidos de 1697 a 1293 sobre 1842 cuadros. Ambos brazos alcanzaron

@@ -1,5 +1,11 @@
 # Historial
 
+## 21/12/2026 — Validación del reproductor de Studio
+
+- Rechazar al leer la respuesta una caja sin coordenadas utilizables,
+  una etiqueta vacía o un score o control incompatible. Conservar los
+  cuadros sin detecciones, los bordes y las coordenadas fraccionarias.
+
 ## 21/12/2026 — Verificación de acuses
 
 - [Rejilla preparada antes de la liberación](docs/ARCHIVE_COST.md#rejilla-preparada)
