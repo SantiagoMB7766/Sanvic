@@ -83,3 +83,52 @@ proyección; no se retienen imágenes ni el conjunto de cajas en RAM. La
 salida es privada y exclusiva. No habilita test reservado ni sustituye
 la revisión de derechos, anotaciones y grupos. Pruebas focales en
 `tests/test_compare_class_projection.py`.
+
+
+## Falsas detecciones sobre negativos DEV, con cobertura explícita
+
+La función opt-in `sanvic.negative_group_support.compare_negative_groups`
+complementa la evaluación de objetos, sin cambiar su informe ni repetir
+matching. Requiere manifiesto completo de **una sola partición train o
+validation**, referencias exhaustivas para la clase objetivo y exports
+originales completos con filas ordenadas. No admite TEST, mezcla de
+particiones, medios duplicados, huecos de referencia ni predicciones
+fuera de agenda. Máximo 100.000 frames y 10.000 sesiones. El operador
+debe comprobar autoridad y alineación de los cuatro flujos antes de abrirlos.
+
+```python
+from sanvic.negative_group_support import compare_negative_groups
+
+# Flujos binarios autorizados, desde byte cero, mantenidos en custodia.
+result = compare_negative_groups(
+    manifest, annotations, baseline, candidate,
+    partition="validation", class_id=39, score_threshold=0.4,
+)
+```
+
+Por grupo declarado y en total, cada referencia sin la clase objetivo
+se clasifica por modelo como omitida, observada sin detección objetivo
+o con al menos una detección objetivo por encima o igual al umbral.
+Se conservan los nueve estados pareados, las cajas falsas (pueden ser
+varias por frame), los negativos con otras cajas anotadas y las filas
+sin cajas. Las últimas no certifican ausencia global. Las referencias
+positivas también validan la agenda, pero no puntúan aquí.
+
+Si hay N negativos revisados, O omitidos y A con alguna falsa detección:
+cobertura = (N−O)/N, tasa observada = A/(N−O), cotas descriptivas
+[A/N, (A+O)/N] si todas las omisiones pudieran resultar limpias o con
+alarma. No son intervalos estadísticos ni tasas de eventos por hora.
+El delta pareado usa solo negativos presentes en ambos exports:
+(alarma solo candidato − alarma solo base) / observaciones comunes.
+Con denominador cero se conserva null. No seleccionar un modelo por
+una tasa condicionada a cobertura diferente; conservar las cotas,
+el soporte común y el informe general de TP/FP/FN.
+
+El recorrido consume cada flujo una vez, conserva una fila por export
+y nueve contadores por grupo más contadores auxiliares. Sin pesos,
+temporales ni red. Se devuelven huellas de los cuatro flujos completos;
+no se certifican permisos, independencia, revisión humana ni que el
+export proceda de una inferencia nativa. El informe y sus IDs son privados.
+No confundir detecciones de objetos con alertas físicas.
+
+Pruebas: `python -m pytest -q tests/test_negative_group_support.py`.
