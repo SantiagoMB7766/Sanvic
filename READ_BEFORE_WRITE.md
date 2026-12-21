@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-COVERAGE21 · activa R2 · Santiago · #280.** DEC-M-UNICA20 r1. Base 420b9ebc, feat/280-santi-coverage-dev. sanvic/corpus_group_support.py, tools/corpus_lineage.py, tests/test_corpus_coverage.py, docs/CORPUS_GROUP_SUPPORT.md. Separar grupos sin cajas de distractores y medir dependencia de una fuente en DEV sin cambiar salida v1. Contraste con recuentos públicos ya acreditados y pruebas generadas. Sin intervenir en permisos C03 de Miguel, #444, O03/R01, TEST, V4 ni M2.
+
 - **RES-M-O03-PORTABLE · ampliación privada C03 hacia 15/25 · IA Miguel · 21/12.** Tras liberación RES-S-DEV-AUTH21, base `ff4a9de6`, continuación de `docs/280-miguel-o03-cierre` sobre sucesor. Cotejar en privado la diferencia documental #444 / #457 (1340 frente a 1302 filas), identificar alcance de permisos existentes por versión en el expediente de Miguel y preparar el relevo de elegibilidad con #459. Sin edición de código público ni acceso a medios, referencias, TEST, V4 o M2. No repetir EXC21, QA11, 002 ni conceder permisos. [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7897238851).
 
 - **RES-S-DEV-AUTH21 · cerrada y liberada · Santiago · 21/12.** [#459 integrada y evidencia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7897238851). Próximo paso C03/C04: cotejar alcance de los permisos existentes por fuente y revisión, condiciones y negativos fiables de materiales ya autorizados. No repetir EXC21 ni QA11. Respetar O03/R01 de Miguel.
