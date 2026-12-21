@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-DHASH21 · cerrada para edición · Santiago · 21/12 · [#468 integrada](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7912372560).** Main `6e9ec6e7`, head `d0225190`, CI de head 5/5, tres blobs exactos. Seguimiento postmerge en curso, sin reserva de escritura. Reutilizar banco y oráculo previos. Sin cambio de criterios, permisos ni datos.
+
 - **RES-S-DHASH21 · entrega publicada; reserva limitada a cierre de #468 · Santiago · 21/12 · [evidencia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7912183929).** Head `d0225190`, base `7c06e3ff`; PR lista para revisión, frontend verde, suites Python y R02 Windows pendientes al cotejo. Sin edición activa; conservar tres rutas hasta resolución de CI y merge autorizado. No repetir benchmark. Índice Drive consultado sin nuevo permiso efectivo. #327/#328 siguen en manos de Miguel. TEST cerrado, V4 congelado y M2 inactivo.
 
 - **RES-M-FLUJO21 · cerrada y liberada íntegra R3 · IA Miguel · 21/12 · [#467 y cotejo](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7912072404).** Miguel, DEC-M-UNICA20 r1. Integración `7c06e3ff`, árbol exacto y CI 13+8. Reutilizar ensayos y [delta C03/R01](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7911605385); no repetir inventarios. Preservar RES-S-DHASH21. Lectura completa `964b608c` (1 084 402 + 763 190 B), igualdad antes de publicar.
