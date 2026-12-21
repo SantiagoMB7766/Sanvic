@@ -360,8 +360,9 @@ def test_equal_group_statistics_reused_without_mutable_aliases(monkeypatch):
         return original(groups, **kwargs)
 
     monkeypatch.setattr(module, "compare_group_counts", counted)
-    m, refs, _, _ = _fixture()
-    preds = [_frame(*_key(r), tuple(o["class_id"] for o in r["objects"]), True) for r in refs]
+    m = _inventory(_session("a", "g"), _session("b", "h"))
+    refs = [_frame("a", 0, (39,)), _frame("b", 0, (39,))]
+    preds = [_frame("a", 0, (39,), True), _frame("b", 0, (39,), True)]
     result = _run(m, _dataset(refs), _dataset(preds, True), _dataset(preds, True))
     assert len(calls) == 1
     full = result["full_agenda"]["statistics"]
