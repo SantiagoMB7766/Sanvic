@@ -42,6 +42,14 @@ compitiendo, incluso a escalas distintas. Antes, dos copias idénticas de
 que separarlas un píxel la impedía. El veto se aplica en serie y con los
 mapas paralelos del archivo. No distingue sustituciones por una copia única.
 
+El ranking reutiliza el máximo de cada mapa cuando queda fuera de la
+máscara de exclusión. Si la cota del mapa no supera el competidor ya
+observado, tampoco necesita una segunda búsqueda del máximo: la máscara
+solo introduce -2 y el competidor parte de -1. Se conserva la máscara de
+cada mapa, el desempate y el resultado exacto, tanto para mapas completos
+como locales. Los mapas se generan por separado y se consumen en el
+ranking. No se acorta la búsqueda ni se cambian umbrales o hilos.
+
 El banco de recuperación se crea solo si la selección inicial supera
 los controles de borde, unicidad y puntos de interés. Si el primer parche
 es ambiguo o tiene pocos puntos, los fotogramas posteriores conservan

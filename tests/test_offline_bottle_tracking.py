@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 import pytest
 
-from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile
+from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile, _rank_maps
 from sanvic.temporal import ObservationRef
 
 
@@ -229,3 +229,74 @@ def test_rejected_seed_cannot_start_a_later_segment(cause, monkeypatch):
     assert not tracker._templates and tracker._previous is None
     with pytest.raises(ValueError, match='shape changed'):
         tracker.update(ref(4), scene()[:-1])
+
+
+def _reference_rank(maps):
+    from math import ceil, floor
+
+    peaks = []
+    for response, w, h, ox, oy in maps:
+        _, maximum, _, (px, py) = cv2.minMaxLoc(response)
+        peaks.append((maximum, px+ox, py+oy, w, h))
+    score, x, y, w, h = max(peaks)
+    competitor = -1.
+    for response, tw, th, ox, oy in maps:
+        # Independent pixel membership oracle: overlap AND local window.
+        cols = np.arange(response.shape[1]) + ox
+        rows = np.arange(response.shape[0]) + oy
+        horizontal = ((cols >= floor(x+w/2-tw/2-w))
+                      & (cols < ceil(x+w/2-tw/2+w+1))
+                      & (cols < x+w) & (cols+tw > x))
+        vertical = ((rows >= floor(y+h/2-th/2-h))
+                    & (rows < ceil(y+h/2-th/2+h+1))
+                    & (rows < y+h) & (rows+th > y))
+        response[vertical[:, None] & horizontal[None, :]] = -2
+        competitor = max(competitor, float(cv2.minMaxLoc(response)[1]))
+    polygon = np.array(((x, y), (x+w-1, y), (x+w-1, y+h-1), (x, y+h-1)), dtype=float)
+    return polygon, score, score-competitor
+
+
+@pytest.mark.parametrize('ties', [False, True])
+def test_rank_cached_maxima_match_pixel_oracle(ties):
+    rng = np.random.default_rng(1322)
+    for _ in range(200):
+        maps = []
+        for _ in range(int(rng.integers(1, 16))):
+            h, w = rng.integers(1, 24, size=2)
+            tw, th = map(int, rng.integers(1, 80, size=2))
+            ox, oy = map(int, rng.integers(0, 100, size=2))
+            scores = (rng.choice([-1., -.5, 0., .5, 1.], (h, w)) if ties
+                      else rng.uniform(-1, 1, (h, w)))
+            maps.append((scores.astype(np.float32), tw, th, ox, oy))
+        reference = [(response.copy(), *geometry) for response, *geometry in maps]
+        expected = _reference_rank(reference)
+        observed = _rank_maps(maps)
+        np.testing.assert_array_equal(observed[0], expected[0])
+        assert observed[1:] == expected[1:]
+        for actual, baseline in zip(maps, reference):
+            np.testing.assert_array_equal(actual[0], baseline[0])
+
+
+def test_rank_reuses_surviving_and_bounded_maxima(monkeypatch):
+    winner = np.array([[1., .2]], np.float32)
+    disjoint = np.array([[.9, .8]], np.float32)
+    bounded = np.array([[.7, .6]], np.float32)
+    maps = [(winner, 20, 20, 20, 20), (disjoint, 10, 10, 40, 20),
+            (bounded, 10, 10, 20, 20)]
+    original = cv2.minMaxLoc
+    scanned = []
+
+    def count(response):
+        scanned.append(response)
+        return original(response)
+
+    monkeypatch.setattr(cv2, 'minMaxLoc', count)
+    polygon, score, separation = _rank_maps(maps)
+    assert len(scanned) == 4  # Three initial maxima, only the winner rescanned.
+    assert scanned[-1] is winner
+    np.testing.assert_array_equal(polygon, [[20, 20], [39, 20], [39, 39], [20, 39]])
+    assert score == 1.
+    assert separation == pytest.approx(.1)
+    np.testing.assert_array_equal(winner, [[-2., -2.]])
+    np.testing.assert_array_equal(bounded, [[-2., -2.]])
+    np.testing.assert_array_equal(disjoint, np.array([[.9, .8]], np.float32))

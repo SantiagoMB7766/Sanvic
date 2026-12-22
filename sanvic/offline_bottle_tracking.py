@@ -102,7 +102,7 @@ def _rank_maps(responses):
     score, x, y, w, h = max(candidates)
     cx, cy = x+w/2, y+h/2
     competitor = -1.
-    for response, tw, th, ox, oy in responses:
+    for (response, tw, th, ox, oy), (upper, px, py, _, _) in zip(responses, candidates):
         # Keep the original local window for larger templates, but never
         # suppress a placement that shares no pixels with the winner.
         # Clip in local coordinates; a refinement ROI may be wholly disjoint.
@@ -112,7 +112,13 @@ def _rank_maps(responses):
         bottom = min(response.shape[0], ceil(cy-th/2+h+1)-oy, y+h-oy)
         if left < right and top < bottom:
             response[top:bottom, left:right] = -2
-        competitor = max(competitor, float(cv2.minMaxLoc(response)[1]))
+        # All maps are distinct, and the mask only inserts -2. If the
+        # previous maximum survives, it is still the maximum (above -1).
+        if upper <= competitor:
+            continue
+        if left <= px-ox < right and top <= py-oy < bottom:
+            upper = float(cv2.minMaxLoc(response)[1])
+        competitor = max(competitor, upper)
     return _corners(x, y, w, h), score, score-competitor
 
 
