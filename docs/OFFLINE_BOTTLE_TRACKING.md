@@ -1,8 +1,7 @@
 # Seguimiento visual offline de la botella
 
-R2 experimental sobre main `d763f9bc`, 16/12/2026. Esta pieza mejora las
-hipótesis de imagen; **no completa el proveedor físico ni T02**. El progreso
-oficial sigue en 8/25 (32 %), con TEST cerrado.
+El seguimiento produce hipótesis visuales. El [registro](SANTIAGO_PROGRESS.json)
+separa el desarrollo de T02 de la validación independiente de T03 y T04.
 
 ## Algoritmo y límites
 
@@ -34,6 +33,14 @@ comparación con una plantilla inicial fija. La adaptación puede derivar
 gradualmente. Un ciclo corto o un residuo pequeño no certifican identidad,
 ausencia de oclusión ni incertidumbre física. La unicidad del parche actual
 es un veto de competidores; su autocorrelación no prueba apariencia.
+
+Al buscar una segunda coincidencia se descartan únicamente posiciones
+de la ventana local anterior que comparten al menos un píxel con la caja
+ganadora. Dos parches que se tocan por el borde o la esquina siguen
+compitiendo, incluso a escalas distintas. Antes, dos copias idénticas de
+50 × 40 píxeles juntas podían dar una recuperación tras un hueco, mientras
+que separarlas un píxel la impedía. El veto se aplica en serie y con los
+mapas paralelos del archivo. No distingue sustituciones por una copia única.
 
 Tras pérdida, hueco o índice ausente, la recuperación comienza otro segmento
 visual. No rellena observaciones desconocidas con predicciones. La sesión,
