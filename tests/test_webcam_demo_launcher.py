@@ -100,3 +100,55 @@ def test_fast_remains_explicit(tmp_path):
     args = demo.parser().parse_args(["--model", str(model), "--fast"])
     command = demo.build_command(args, tmp_path, "python")
     assert command[command.index("--preview-contour-profile") + 1] == "fast"
+
+
+def test_label_mode_needs_no_model_and_preserves_child_status(monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.chdir(tmp_path)
+
+    def launch(command, *, cwd):
+        calls.append((command, cwd))
+        return 9
+
+    monkeypatch.setattr(demo.subprocess, "call", launch)
+    assert demo.main(["etiqueta", "--no-mirror", "--camera", "1"]) == 9
+    assert calls == [([demo.sys.executable, "-m", "tools.visual_live",
+                       "--camera", "1", "--no-mirror"], demo.ROOT)]
+    assert demo.label_command([], tmp_path, "python") == [
+        "python", "-m", "tools.visual_live", "--camera", "0"]
+
+
+@pytest.mark.parametrize("flag", ["--botella", "--check-model"])
+def test_label_model_is_explicit_local_and_probe_never_opens_camera(tmp_path, flag):
+    root = tmp_path / "Sanvic local"
+    with pytest.raises(FileNotFoundError):
+        demo.label_command([flag], root)
+    model = root / "models/public/yolox_s.onnx"
+    model.parent.mkdir(parents=True)
+    model.touch()
+    args = demo.label_command([flag], root, "python")
+    options = ["--check-model"] if flag == "--check-model" else ["--camera", "0"]
+    assert args == ["python", "-m", "tools.visual_live", "--model", str(model), *options]
+
+
+@pytest.mark.parametrize("flags", [
+    ["--camera", "-1"], ["--camera", "2147483648"], ["--fps", "3"],
+    ["--check-model", "--botella"], ["--bot"], ["--model", "file.onnx"],
+])
+def test_bad_label_options_never_launch(monkeypatch, flags):
+    monkeypatch.setattr(demo.subprocess, "call", lambda *a, **k: pytest.fail("unexpected launch"))
+    with pytest.raises(SystemExit) as exc:
+        demo.main(["etiqueta", *flags])
+    assert exc.value.code == 2
+
+
+def test_windows_label_shortcut_passes_help_without_opening_a_camera(tmp_path):
+    import os
+    import subprocess
+
+    shortcut = demo.ROOT / "tools/webcam/Seguir-Etiqueta.cmd"
+    assert shortcut.read_text().splitlines()[-1] == '"%~dp0Run-Webcam.cmd" etiqueta %*'
+    if os.name == "nt" and (demo.ROOT / ".venv/Scripts/python.exe").is_file():
+        result = subprocess.run([str(shortcut), "--help"], cwd=tmp_path, stdin=subprocess.DEVNULL,
+                                capture_output=True, timeout=15, check=True)
+        assert b"--botella" in result.stdout and b"--check-model" in result.stdout

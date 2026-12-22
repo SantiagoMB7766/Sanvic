@@ -26,7 +26,10 @@ def bounded_float(lower, upper):
 
 
 def parser():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Use 'etiqueta --help' to track a label locally without a model.",
+    )
     p.add_argument("--detector", choices=tuple(MODELS), default="yolox-s")
     p.add_argument("--model", type=Path, help="Local approved ONNX; relative to checkout")
     p.add_argument("--seconds", type=bounded_float(1, 3600), default=3600)
@@ -58,12 +61,44 @@ def build_command(args, root=ROOT, python=sys.executable):
     return command
 
 
-def main(argv=None):
-    p = parser()
+def label_command(argv, root=ROOT, python=sys.executable):
+    p = argparse.ArgumentParser(
+        prog="run_demo.py etiqueta", allow_abbrev=False,
+        description="Seguimiento visual local de una etiqueta. Sin grabacion ni descargas.",
+    )
+    p.add_argument("--camera", type=int, default=0, help="Indice de la camara")
+    p.add_argument("--no-mirror", action="store_true", help="Mostrar la imagen sin reflejo")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--botella", action="store_true", help="Comprobar extremos con YOLOX-S local")
+    mode.add_argument("--check-model", action="store_true", help="Verificar YOLOX-S sin abrir la camara")
     args = p.parse_args(argv)
+    if not 0 <= args.camera <= 2**31 - 1:
+        p.error("Indice de camara fuera de rango")
+    command = [python, "-m", "tools.visual_live"]
+    if args.botella or args.check_model:
+        model = root / "models/public" / MODELS["yolox-s"]
+        if not model.is_file():
+            raise FileNotFoundError(f"Falta {model}. Consulta docs/WEBCAM_DEMO.md")
+        command.extend(["--model", str(model)])
+    if args.check_model:
+        return command + ["--check-model"]
+    command.extend(["--camera", str(args.camera)])
+    if args.no_mirror:
+        command.append("--no-mirror")
+    return command
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    p = parser()
     try:
-        command = build_command(args)
-        print("Sanvic local demo. Press Q in the preview to stop.", flush=True)
+        if argv and argv[0] == "etiqueta":
+            command = label_command(argv[1:])
+            if "--check-model" not in command:
+                print("Selecciona la etiqueta con un clic. R reinicia y Q cierra.", flush=True)
+        else:
+            command = build_command(p.parse_args(argv))
+            print("Sanvic local demo. Press Q in the preview to stop.", flush=True)
         return subprocess.call(command, cwd=ROOT)
     except OSError as exc:
         p.exit(1, f"Sanvic demo: {exc}\n")
