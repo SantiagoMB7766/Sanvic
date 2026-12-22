@@ -1,5 +1,10 @@
 # Historial
 
+## 22/12/2026 — Fallos de cierre
+
+- Conservar `outcome_unknown` tras un 503 de ingesta sin confirmación posterior.
+- Propagar la cancelación de lectura temporal con el fallo de cierre como causa.
+
 ## 22/12/2026 — Picos del archivo
 
 - [Perfil de CPU en los máximos de pared](docs/ARCHIVE_COST.md#cpu-en-el-cuadro-del-pico)

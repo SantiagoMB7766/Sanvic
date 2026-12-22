@@ -305,6 +305,11 @@ def _deliver(entry: PreparedEvent, port: int, token: str) -> Sent | DeliveryFail
             uncertain = True
             break
         if status in (408, 503):
+            # The local API times out a request body before submission (408),
+            # but a storage error (503) can also occur on close after commit.
+            # Only a matching success can resolve a previous uncertain write.
+            if status == 503:
+                uncertain = True
             continue
         if status == 409:
             code = "id_conflict"

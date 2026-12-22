@@ -212,7 +212,10 @@ def test_clock_reset_and_exact_int64_translation(vector):
 
 
 @pytest.mark.parametrize(("statuses", "expected"), [
-    ((408, 503, 200), "sent"), ((503, 408, 503), "http_rejected"),
+    ((408, 503, 200), "sent"), ((503, 408, 503), "outcome_unknown"),
+    ((408, 408, 408), "http_rejected"), ((503, 503, 503), "outcome_unknown"),
+    ((503, 403), "outcome_unknown"), ((503, 507), "outcome_unknown"),
+    ((408, 503, 409), "outcome_unknown"), ((503, 200), "sent"),
     ((409,), "id_conflict"), ((507,), "capacity"), ((401,), "http_rejected"),
     ((403,), "http_rejected"), ((307,), "http_rejected"), ((500,), "http_rejected"),
     ((None, 401), "outcome_unknown"), ((None, 507), "outcome_unknown"),

@@ -1,3 +1,5 @@
+from asyncio import CancelledError
+
 import pytest
 
 from sanvic.offline_physical_decision import (
@@ -81,6 +83,40 @@ def test_negative_multiple_and_cancelled():
     assert run((POS, POS, POS)).reason == 'no_candidate'
     assert run((POS, TOUCH, NEG, TOUCH, POS)).reason == 'multiple_candidates'
     assert run((POS, TOUCH, NEG), close_reason='cancelled').candidate is None
+
+
+@pytest.mark.parametrize("cancel,fail_close", [(True, False), (False, True), (True, True)])
+def test_close_failure_cannot_mask_cancellation_after_candidate(cancel, fail_close):
+    cancelled = CancelledError("source cancelled")
+    cleanup = OSError("close failed")
+    rows = observations((POS, TOUCH, NEG))
+
+    class Source:
+        closed = 0
+
+        def __iter__(self):
+            return self
+
+        def __next__(self):
+            row = next(rows, None)
+            if row is not None:
+                return row
+            if cancel:
+                raise cancelled
+            raise StopIteration
+
+        def close(self):
+            self.closed += 1
+            if fail_close:
+                raise cleanup
+
+    source = Source()
+    with pytest.raises(CancelledError if cancel else OSError) as exc:
+        evaluate_physical_evidence(CLOCK, source, expected_ns=(0, 40, 80), **PROFILE)
+    assert source.closed == 1
+    assert exc.value is (cancelled if cancel else cleanup)
+    if cancel and fail_close:
+        assert exc.value.__cause__ is cleanup
 
 
 def test_bad_schedule_source_and_cleanup():
