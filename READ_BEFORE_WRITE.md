@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-EXT22 activa R3 · Santiago · 22/12 · [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7943304687).** Autorización de Santiago, DEC-M-UNICA20 r1. Base d0a04640, fix/280-santi-ext22. tools/visual_live.py, tests/test_visual_live.py y docs/WEBCAM_DEMO.md. Extremos del intervalo visual para YOLOX y evitar barrido en gris uniforme. Cotejar ambos sentidos, pérdidas y coste, sin tocar archivo, modelo, captura ni criterios.
+
 - **RES-S-LAT22 y ampliación cerradas y liberadas · Santiago · 22/12 · [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7943224497).** #486 integrada en d0a04640, autorización de Santiago DEC-M-UNICA20 r1. CI 5/5 y 3/3. Sin rutas pendientes ni intervención de Miguel.
 
 - **RES-S-LAT22 · ampliación R3 · Santiago · 22/12 · [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7942861852).** Mismas rutas. Evitar la segunda inferencia de una pareja descartada en la interfaz, sin tocar el modelo ni el detector. DEC-M-UNICA20 r1.
