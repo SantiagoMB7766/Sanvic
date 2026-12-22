@@ -279,6 +279,25 @@ en una franja que incluye la etiqueta y hasta tres filas extra por lado.
 Conserva el ancho de la imagen para mantener el orden en texturas repetidas.
 La comprobación de copias sigue cubriendo toda la imagen.
 
+### Contraste local de recuperación (candidato #489)
+
+En la rama candidata, comparar el reparto anterior de dos trabajadores con
+el método `_recover` de esa rama, sin abrir cámara ni cargar modelos:
+
+```sh
+python -m tools.preview_recovery_bench --size 640x480 --size 640x360 --size 240x160 --samples 54 --seed 1722
+python -m tools.preview_recovery_bench --size 640x480 --samples 54 --seed 8722
+```
+
+La salida JSON conserva cada pareja, el orden AB/BA, tamaños, presencia de
+copia, p50 y p95 de pared y CPU y recuento estrictamente superior a 80 ms.
+La semilla se admite antes de medir; se calientan ambos caminos y se exige
+igualdad exacta de polígono, puntuación y separación, sin mutar el cuadro.
+No se mide captura, flujo óptico, inicialización, cámara ni inferencia. Las
+pruebas no fijan umbrales de tiempo dependientes del host. No activar los
+tres trabajadores por estos resultados aislados: repetir en un destino
+representativo, con carga comparable y más de una semilla.
+
 La recuperación exige tres observaciones consecutivas. En las dos siguientes
 a la primera coincidencia, el mejor candidato debe seguir dentro del contorno
 seguido por flujo óptico y distinguirse de las demás posiciones, incluso si
