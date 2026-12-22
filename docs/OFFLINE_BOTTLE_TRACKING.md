@@ -42,6 +42,12 @@ compitiendo, incluso a escalas distintas. Antes, dos copias idénticas de
 que separarlas un píxel la impedía. El veto se aplica en serie y con los
 mapas paralelos del archivo. No distingue sustituciones por una copia única.
 
+El banco de recuperación se crea solo si la selección inicial supera
+los controles de borde, unicidad y puntos de interés. Si el primer parche
+es ambiguo o tiene pocos puntos, los fotogramas posteriores conservan
+su referencia temporal sin posición ni segmento. Aunque luego quede
+una sola copia, hace falta otra selección explícita en un intento nuevo.
+
 Tras pérdida, hueco o índice ausente, la recuperación comienza otro segmento
 visual. No rellena observaciones desconocidas con predicciones. La sesión,
 el índice global y los enteros temporales permanecen intactos, también al
