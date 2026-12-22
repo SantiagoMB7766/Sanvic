@@ -146,9 +146,10 @@ def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
     report = run_archive(directory, profile, detector, open_video, observe=observe, **schedule)
     _require(report["source_closed"] is True and report["native_pts_verified"] is True
              and len(frames) == len(profile.native_pts) and report["physical_event_emitted"] is False)
+    detector_key = "detector_wait" if overlap_permitted is not None else "detector"
     closure = dict(eof=True, physical="abstain", physical_reason="missing_external_evidence",
                    hybrid_support=_support(supported),
-                   detector_calls=report["timing"]["detector_wait" if schedule else "detector"]["calls"],
+                   detector_calls=report["timing"][detector_key]["calls"],
                    **{name: report[name] for name in _ARMS})
     witness = Witness(attempt, header_seal, native.hexdigest(), _digest(closure))
     payload = _encode(dict(header=header, frames=frames, closure=closure))
