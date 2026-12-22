@@ -257,6 +257,9 @@ previa busca la etiqueta entre 31 y 57 píxeles de lado. Si al destaparla
 la has acercado o alejado, mantenla visible a un lado de la línea hasta
 que aparezca el contorno verde.
 
+Si el cuadro es completamente uniforme en gris, se omite el barrido y se
+espera al siguiente sin reiniciar el plazo de búsqueda.
+
 La búsqueda recorre toda la imagen a resolución nativa en cinco tamaños
 (31, 37, 44, 51 y 57 píxeles). Para los 22 tamaños intermedios busca en una
 copia suavizada a un tercio de ancho y alto. Por tamaño propone hasta dos
@@ -288,8 +291,10 @@ El margen visual es de dos píxeles y el intervalo de paso admite hasta dos segu
 tiempos de lectura del equipo. No se estiman milímetros ni tiempos del sensor.
 
 Con modelo, un trabajador comprueba si una única botella contiene la marca
-al inicio del tramo y al completarlo. El último extremo inicia el siguiente
-tramo. Solo se mantienen en RAM los extremos necesarios para la comprobación
+en los dos fotogramas del intervalo mostrado. Se usa el último fotograma
+con la marca entera en el lado de origen y el primero con la marca entera
+en el opuesto. Si la mantienes quieta antes de cruzar, se descarta la imagen
+antigua. Solo se mantienen en RAM los extremos necesarios para la comprobación
 y el seguimiento. Si llega otro paso durante la inferencia, se indica que ha
 quedado sin verificar. La salida espera a que termine el trabajo en curso.
 Si reinicias el intento o llega otro paso con el detector ocupado, la

@@ -178,6 +178,18 @@ def test_model_probe_does_not_open_camera(monkeypatch):
     assert factory.return_value.detect.call_count == 2
 
 
+def _assert_first_pair(detector, images, direction):
+    # The mock clock advances twice per frame. The first read precedes SPACE.
+    label = next(c.args[1] for c in cv2.putText.call_args_list
+                 if c.args[1].startswith(f'Paso visual hacia la {direction} ['))
+    times = label.split('[')[1].split(']')[0].split(', ')
+    start, end = [1 + round(float(t)/.032) for t in times]
+    assert 1 < start < end
+    for call, i in zip(detector.detect.call_args_list[:2], (start, end), strict=True):
+        np.testing.assert_array_equal(call.args[0], images[i])
+    return start, end
+
+
 def test_camera_keeps_tracking_after_crossing_with_model(monkeypatch):
     camera = Mock()
     xs = [60, *range(60, 181, 4), *range(176, 59, -4)]
@@ -196,8 +208,8 @@ def test_camera_keeps_tracking_after_crossing_with_model(monkeypatch):
     assert cv2.polylines.call_count == len(xs)-1
     assert any('Pasos: 2' in c.args[1] for c in cv2.putText.call_args_list)
     assert detector.detect.call_count in (2, 4)
-    np.testing.assert_array_equal(detector.detect.call_args_list[0].args[0], frame(60))
-    assert np.count_nonzero(detector.detect.call_args_list[1].args[0]) == np.count_nonzero(frame(60))
+    start, end = _assert_first_pair(detector, [frame(x) for x in xs], 'derecha')
+    assert xs[start] < 120 < xs[end]
 
 
 def test_missing_model_reports_installer_before_capture(monkeypatch, tmp_path, capsys):
@@ -268,7 +280,9 @@ def test_camera_check_never_pairs_across_occlusion(monkeypatch):
     monkeypatch.setattr(cv2, 'waitKey', Mock(side_effect=keys))
     preview(camera, detector, mirror=False)
     assert detector.detect.call_count == 2
-    np.testing.assert_array_equal(detector.detect.call_args_list[0].args[0], frame(180))
+    start, end = _assert_first_pair(detector, images, 'izquierda')
+    assert start > 5  # after loss and all three recovery frames
+    assert np.any(images[start][:, 120:]) and np.any(images[end][:, :120])
     assert any('nuevo tramo' in c.args[1] for c in cv2.putText.call_args_list)
 
 
@@ -597,3 +611,53 @@ def test_parallel_preview_drains_failed_confirmation(monkeypatch, fault):
         assert attempt.count == 0
     finally:
         tracker.close()
+
+
+def test_detector_frames_match_displayed_brackets_after_pause_and_return(monkeypatch):
+    camera = Mock()
+    xs = [60]*80 + list(range(64, 181, 4)) + [180]*8 + list(range(176, 59, -4))
+    images = [frame(x) for x in xs]
+    for i, image in enumerate(images):
+        image[0, 0] = i
+    camera.read.side_effect = [(True, frame(60))] + [(True, im.copy()) for im in images]
+    monkeypatch.setattr('tools.visual_live.monotonic_ns',
+                        Mock(side_effect=(i*20_000_000 for i in range(500))))
+    for name in ('namedWindow', 'imshow', 'destroyAllWindows', 'putText'):
+        monkeypatch.setattr(cv2, name, Mock())
+    monkeypatch.setattr(cv2, 'getWindowProperty', Mock(return_value=1))
+    monkeypatch.setattr(cv2, 'waitKey', Mock(side_effect=[32] + [-1]*(len(xs)-1) + [ord('q')]))
+    checks = BottleChecks(Mock())
+    monkeypatch.setattr(checks, 'submit', Mock())
+    preview(camera, checks, mirror=False)
+    assert checks.submit.call_count == 2
+    labels = [call.args[1] for call in cv2.putText.call_args_list]
+    for call, direction in zip(checks.submit.call_args_list, ('derecha', 'izquierda')):
+        (start, p), (end, q) = call.args
+        i, j = int(start[0, 0, 0]), int(end[0, 0, 0])
+        assert i >= 80 and i < j
+        assert f'Paso visual hacia la {direction} [{i*.04:.2f}, {j*.04:.2f}] s' in labels
+        np.testing.assert_array_equal(start, images[i])
+        np.testing.assert_array_equal(end, images[j])
+        assert p[:, 0].mean() == pytest.approx(xs[i]-.5, abs=1.)
+        assert q[:, 0].mean() == pytest.approx(xs[j]-.5, abs=1.)
+
+
+@pytest.mark.parametrize('shape', [(160, 240), (360, 640)])
+def test_uniform_loss_skips_search_until_texture_returns(monkeypatch, shape):
+    image = np.zeros((*shape, 3), np.uint8)
+    image[:160, :240] = frame(60)
+    attempt = Pass((38, 58, 82, 102), shape[1]//2, 0)
+    try:
+        attempt.step(image, 0)
+        with monkeypatch.context() as patch:
+            patch.setattr(cv2, 'matchTemplate', Mock(side_effect=AssertionError('uniform')))
+            for i, gray in enumerate((0, 97, 255), 1):
+                assert attempt.step(np.full_like(image, gray), i*33_000_000)[0] is None
+                assert attempt.tracker._workers is None
+                assert not attempt.samples and not attempt.streak
+        for i in (4, 5, 6):
+            points, _ = attempt.step(image, i*33_000_000)
+            assert (points is not None) == (i == 6)
+        assert not attempt.count
+    finally:
+        attempt.tracker.close()

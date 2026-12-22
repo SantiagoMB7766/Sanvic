@@ -169,6 +169,10 @@ class _PreviewTracker(BottleTracker):
                     yield cv2.matchTemplate(roi, template, cv2.TM_CCOEFF_NORMED), side, side, left, top
 
     def _recover(self, gray):
+        # A constant frame cannot supply the six corners needed for recovery.
+        low, high, _, _ = cv2.minMaxLoc(gray)
+        if low == high:
+            return None, 0., 0.
         # At smaller sizes the serial search avoids disproportionate CPU cost.
         if gray.size < 640*360:
             return _peak(gray, self._templates, local_maps=self._local_maps(gray))
@@ -205,7 +209,7 @@ class Pass:
     def __init__(self, seed, line, start):
         self.count = 0
         self.frames = 0
-        self.last = None
+        self.last = self.bracket = None
         self.tracker = _PreviewTracker('preview', seed)
         self.start = start
         self.line = line
@@ -216,6 +220,8 @@ class Pass:
         self.streak = 0
 
     def step(self, frame, now):
+        self.bracket = None
+        self.definite = False
         elapsed = now - self.start
         index = self.frames
         if index and elapsed <= self.previous_ns:
@@ -244,6 +250,7 @@ class Pass:
         points = np.array(track.corners)
         xs = points[:, 0]
         interval = float(xs.min()), float(xs.max())
+        self.definite = interval[1] < self.line - 2 or interval[0] > self.line + 2
         recovered = self.searching
         if recovered:
             # The first reacquired frame has already passed the whole bank.
@@ -253,7 +260,7 @@ class Pass:
             self.streak += 1
             if self.streak < CONFIRM_FRAMES:
                 return None, 'Comprobando coincidencia...'
-            if not (interval[1] < self.line - 2 or interval[0] > self.line + 2):
+            if not self.definite:
                 return None, 'Mueve la etiqueta a un lado de la linea'
             self.searching = False
         self.last_seen_ns = elapsed
@@ -280,7 +287,7 @@ class Pass:
             self.last = 'Sin paso confirmado'
             return points, self.last
         self.count += 1
-        b = result.bracket
+        b = self.bracket = result.bracket
         direction = 'derecha' if b.direction == 1 else 'izquierda'
         self.last = (f'Paso visual hacia la {direction} '
                      f'[{b.first_ns/1e9:.2f}, {b.last_ns/1e9:.2f}] s')
@@ -359,13 +366,17 @@ def preview(camera, detector=None, *, mirror=True):
                         checks.reset()
                 else:
                     status = message or attempt.last or 'Seguimiento visual'
-                    if checks and checks.detector is not None and (first is None or message):
+                    if checks and checks.detector is not None and attempt.definite:
+                        # Keep only the last definite side before the ambiguous interval.
+                        # Copy before drawing overlays or reusing the camera buffer.
                         endpoint = frame.copy(), points
-                        if attempt.count > count:
-                            checks.submit(first, endpoint)
+                        bracket = attempt.bracket
+                        if (bracket and first is not None and first[0] == bracket.first_ns
+                                and attempt.previous_ns == bracket.last_ns):
+                            checks.submit(first[1], endpoint)
                         elif message:
                             checks.reset()
-                        first = endpoint
+                        first = attempt.previous_ns, endpoint
                         del endpoint
                     count = attempt.count
                 if (points is None and not attempt.searching) or attempt.frames >= LIMIT:
