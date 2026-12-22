@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 
 from sanvic.detection import YoloXDetector
-from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile, _inside
+from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile, _inside, _peak
 from sanvic.offline_visual_crossing_trial import VisualSample, visual_crossing_trial
 from sanvic.synthetic import stop_sign_frame
 from sanvic.temporal import ObservationRef
@@ -116,6 +116,22 @@ class BottleChecks:
         self.pool.shutdown(wait=True, cancel_futures=True)
 
 
+class _PreviewTracker(BottleTracker):
+    """Search two extra sizes after loss, only in the bounded serial preview."""
+
+    _recovery_scales = BottleTracker._recovery_scales + (.70, 1.30)
+
+    def confirm_flow(self, gray, points):
+        # Flow alone can follow one copy when another appears at a different scale.
+        candidate, score, separation = _peak(gray, self._templates)
+        center = tuple(candidate.mean(axis=0))
+        if (score >= self._profile.min_ncc and separation >= self._profile.min_separation
+                and cv2.pointPolygonTest(points.astype(np.float32), center, False) >= 0):
+            return True
+        self._lose()
+        return False
+
+
 class Pass:
     """One bounded attempt. Never link across a loss or a restart."""
 
@@ -123,7 +139,7 @@ class Pass:
         self.count = 0
         self.frames = 0
         self.last = None
-        self.tracker = BottleTracker('preview', seed)
+        self.tracker = _PreviewTracker('preview', seed)
         self.start = start
         self.line = line
         self.samples = []
@@ -163,6 +179,10 @@ class Pass:
         interval = float(xs.min()), float(xs.max())
         recovered = self.searching
         if recovered:
+            # The first reacquired frame has already passed the whole bank.
+            if track.reason == 'flow' and not self.tracker.confirm_flow(gray, points):
+                self.streak = 0
+                return None, 'Buscando etiqueta...'
             self.streak += 1
             if self.streak < CONFIRM_FRAMES:
                 return None, 'Comprobando coincidencia...'
