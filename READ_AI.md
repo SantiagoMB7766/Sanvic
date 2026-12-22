@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · 22/12 · main 08d7fb20.** Vista previa desde tools/webcam/Seguir-Etiqueta.cmd. Recuperación entre 31 y 57 px y veto de copias durante la confirmación. 176/176 recuperaciones y 0/176 confirmaciones con copia en secuencias generadas intermedias. Reducir picos de confirmación (p95 de una tanda 107,28 ms) sin relajar el límite de 80 ms. Sin identidad física acreditada, 14/25, TEST cerrado. [Evidencia #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7932296560).
+
 - **Santiago · 22/12 · [Seguimiento y entrega de archivo](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7931693286).** Main 4af99a90. #480 conserva el veto de copias adyacentes y #481 impide adquirir tras una selección inicial rechazada. La recuperación válida inicia otro tramo. #482 restaura el cierre en serie con wait_grid de #478. MOV generado con detector simulado, cuatro entregas idénticas. 5131 aprobadas, 50 omitidas y 40 subpruebas locales. Sin identidad física, cadencia sostenida ni permisos nuevos. 14/25, TEST cerrado, V4 congelado y M2 inactivo.
 
 - **Santiago · 22/12 · [#477 integrada y revisión de #327 y #328](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7931216361).** Main 59bc2f32, árbol 1c048973 del head 55806616. Reutilización estadística exacta, 120 informes generados idénticos. Dos borradores sin promover. En composición aislada, 31 pruebas del reloj y 128 Studio/MVP16, 39 frontend y 2 de navegador sin V4. TEST cerrado, 14/25.
