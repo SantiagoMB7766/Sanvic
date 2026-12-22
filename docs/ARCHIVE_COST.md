@@ -199,6 +199,12 @@ individual, ningún archivo final y dominio drenado. No mide eficacia.
 
 ### Rejilla preparada
 
+Al cerrar un archivo se cuentan las llamadas del detector en serie bajo
+`detector`. Solo el solapamiento de inferencia cambia esa clave a
+`detector_wait`, que mide la espera del consumidor. Activar el reloj de
+rejilla o paralelizar la recuperación visual por sí solos conserva el
+contador de serie. Un cuadro sin llamada no incrementa el contador.
+
 Ensayo posterior, mismo M3, mismas guardas y tolerancias. En vez de
 liberar el BGR para **después** girar y reducir, completar también esas
 operaciones en la única lectura adelantada antes de esperar. El reloj

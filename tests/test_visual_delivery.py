@@ -354,3 +354,50 @@ def test_guarded_yolox_tracks_drawn_label_until_removal(tmp_path):
     with closing(sqlite3.connect(owner.journal)) as db:
         assert db.execute("SELECT payload FROM local_delivery").fetchall() == [(raw,)]
         assert db.execute("SELECT generation FROM receipts").fetchall() == [(1,)] * 5
+
+
+@pytest.mark.parametrize("withdraw", [False, True])
+def test_serial_grid_delivery_and_withdrawal(tmp_path, isolated_cpu, local_detector, withdraw):
+    _, profile = fixture(tmp_path)
+    owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)
+    grant = owner.grant(owner.provision(), local_detector, expires_ns=100)
+    ticks, events, seals = [], [], []
+
+    def permitted():
+        return not withdraw or len(ticks) < 2
+
+    def run():
+        return run_local_archive(
+            tmp_path, profile, owner, grant, local_detector, tmp_path / "model",
+            opener([Frame(i * 4, i * 24) for i in range(3)], events),
+            attempt="1" * 64, revision="a" * 40, decoder_version="fixture",
+            permitted=permitted, witness_sink=seals.append, wait_grid=ticks.append)
+
+    if withdraw:
+        with pytest.raises(PermissionError, match="Grid release withdrawn"):
+            run()
+        assert ticks == [0, 1] and not seals
+    else:
+        assert run() is True
+        assert ticks == [0, 1, 2] and len(seals) == 1
+    assert events == ["verified", "opened", "closed"]
+    with closing(sqlite3.connect(owner.journal)) as db:
+        if withdraw:
+            assert db.execute("SELECT count(*) FROM receipts").fetchone() == (1,)
+            assert not db.execute("SELECT 1 FROM sqlite_master WHERE name='local_delivery'").fetchall()
+        else:
+            ((payload,),) = db.execute("SELECT payload FROM local_delivery").fetchall()
+            assert verify(payload, profile, seals[0])["detector_calls"] == 3
+
+
+def test_recovery_pool_alone_keeps_serial_detector_timing(tmp_path, isolated_cpu):
+    _, profile = fixture(tmp_path)
+    detector = Model([()])
+    seals = []
+    raw, report = capture(
+        tmp_path, profile, detector, opener([Frame(i * 4, i * 24) for i in range(3)], []),
+        attempt="1" * 64, revision="a" * 40, decoder_version="fixture",
+        witness_sink=seals.append, parallel_recovery=True)
+    assert "detector_wait" not in report["timing"]
+    assert report["timing"]["detector"]["calls"] == 1
+    assert verify(raw, profile, seals[0])["detector_calls"] == 1
