@@ -116,15 +116,17 @@ def test_continuous_roundtrip_and_loss():
 
 
 @pytest.mark.parametrize('reset', [True, False])
-def test_slow_verification_has_no_backlog_or_stale_result(reset):
+@pytest.mark.parametrize('valid_first', [True, False])
+def test_slow_verification_has_no_backlog_or_stale_result(reset, valid_first):
     release = Event()
     started = Event()
 
     def detect(image):
         started.set()
         assert release.wait(5)
-        return ()
+        return bottle if valid_first else ()
 
+    bottle = (Detection(COCO_LABELS.index('bottle'), 'bottle', .9, (28, 10, 92, 150)),)
     detector = Mock(detect=Mock(side_effect=detect))
     checks = BottleChecks(detector)
     endpoint = (frame(60), np.array([[38, 58], [81, 101]]))
@@ -137,11 +139,18 @@ def test_slow_verification_has_no_backlog_or_stale_result(reset):
             checks.submit(endpoint, endpoint)
         label = checks.status()
         assert label == ('YOLOX-S listo' if reset else 'YOLOX ocupado: paso sin verificar')
+        release.set()
+        assert not checks.pending.result(timeout=5)
+        assert checks.status() == label
+        detector.detect.assert_called_once()
+        detector.detect.side_effect = [bottle, bottle]
+        checks.submit(endpoint, endpoint)
+        assert checks.pending.result(timeout=5)
+        assert checks.status() == 'Botella en ambos extremos'
+        assert detector.detect.call_count == 3
     finally:
         release.set()
         checks.close()
-    assert checks.status() == label
-    detector.detect.assert_called_once()
 
 
 def test_mirror_default_and_switch(monkeypatch):
@@ -505,3 +514,86 @@ def test_competing_intermediate_scales_do_not_confirm(left, right):
     for i in range(2, 6):
         assert attempt.step(pair, i*33_000_000)[0] is None
         assert attempt.streak == 0 and not attempt.samples
+
+
+def _wide_frame(side, duplicate=False):
+    image = np.zeros((360, 640, 3), np.uint8)
+    image[100:260, 400:] = resized_label(120, side)
+    if duplicate:
+        image[100:260, :240] = frame(60)
+    return image
+
+
+def test_parallel_preview_matches_serial_scores_and_reuses_workers():
+    from sanvic.offline_bottle_tracking import _peak
+
+    attempt = Pass((498, 158, 542, 202), 320, 0)
+    tracker = attempt.tracker
+    try:
+        seed = _wide_frame(44)
+        assert attempt.step(seed, 0)[0] is not None
+        assert tracker._workers is None
+        for i, image in enumerate([_wide_frame(32, True), _wide_frame(39), _wide_frame(57)]):
+            gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+            original = gray.copy()
+            expected = _peak(gray, tracker._templates, local_maps=tracker._local_maps(gray))
+            observed = tracker._recover(gray)
+            np.testing.assert_array_equal(observed[0], expected[0])
+            assert observed[1:] == expected[1:]
+            np.testing.assert_array_equal(gray, original)
+            if i == 0:
+                pool = tracker._workers
+                assert pool is not None and observed[2] < tracker._profile.min_separation
+            assert tracker._workers is pool
+    finally:
+        tracker.close()
+        tracker.close()
+    assert tracker._workers is None and not tracker._templates
+    with pytest.raises(RuntimeError):
+        pool.submit(lambda: None)
+
+
+@pytest.mark.parametrize('fault', ['submit', 'worker', 'local'])
+def test_parallel_preview_drains_failed_confirmation(monkeypatch, fault):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import current_thread
+
+    attempt = Pass((498, 158, 542, 202), 320, 0)
+    tracker = attempt.tracker
+    image = _wide_frame(44)
+    attempt.step(image, 0)
+    attempt.step(np.zeros_like(image), 33_000_000)
+    assert attempt.step(image, 66_000_000)[0] is None
+    pool = tracker._workers
+    seen = set()
+    original = cv2.matchTemplate
+    submit = ThreadPoolExecutor.submit
+    calls = []
+
+    def match(gray, template, method):
+        if current_thread() is not owner:
+            seen.add(current_thread())
+            if fault == 'worker':
+                raise RuntimeError('worker')
+        return original(gray, template, method)
+
+    def push(*args):
+        if calls and fault == 'submit':
+            raise RuntimeError('submit')
+        calls.append(True)
+        return submit(*args)
+
+    owner = current_thread()
+    monkeypatch.setattr(cv2, 'matchTemplate', match)
+    monkeypatch.setattr(ThreadPoolExecutor, 'submit', push)
+    if fault == 'local':
+        monkeypatch.setattr(tracker, '_local_maps', Mock(side_effect=RuntimeError('local')))
+    try:
+        with pytest.raises(RuntimeError, match=fault):
+            attempt.step(image, 99_000_000)
+        assert seen and all(not worker.is_alive() for worker in seen)
+        assert pool is not None and tracker._workers is None
+        assert not tracker._templates and not tracker._intermediate
+        assert attempt.count == 0
+    finally:
+        tracker.close()

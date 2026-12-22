@@ -83,13 +83,19 @@ def _peak(gray: np.ndarray, templates: tuple[np.ndarray, ...],
           pool: ThreadPoolExecutor | None = None, *, local_maps=()):
     # One response map per fixed scale. Compare competitors across the whole bank.
     maps = _recovery_maps(gray, templates, pool) if pool is not None else None
-    responses, candidates = [], []
+    responses = []
     for i, template in enumerate(templates):
         h, w = template.shape
         response = (cv2.matchTemplate(gray, template, cv2.TM_CCOEFF_NORMED)
                     if maps is None else maps[i])
         responses.append((response, w, h, 0, 0))
     responses.extend(local_maps)
+    return _rank_maps(responses)
+
+
+def _rank_maps(responses):
+    """Rank complete and local maps in image coordinates, consuming their scores."""
+    candidates = []
     for response, w, h, ox, oy in responses:
         _, score, _, (x, y) = cv2.minMaxLoc(response)
         candidates.append((float(score), x+ox, y+oy, w, h))

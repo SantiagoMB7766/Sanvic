@@ -265,6 +265,12 @@ Solo las puntuaciones a resolución nativa deciden la coincidencia.
 La búsqueda reducida puede pasar por alto una copia, especialmente con
 varios distractores. Durante el seguimiento normal no se hace este barrido.
 
+A partir de 230 400 píxeles (por ejemplo, 640 × 360), dos hilos calculan
+los cinco mapas completos mientras el hilo principal busca las zonas
+intermedias. Se comparan en el mismo orden y se termina el cuadro antes de
+pasar al siguiente. Esto puede reducir la espera a costa de más CPU. En
+imágenes menores el cálculo sigue en serie.
+
 La recuperación exige tres observaciones consecutivas. En las dos siguientes
 a la primera coincidencia, el mejor candidato debe seguir dentro del contorno
 seguido por flujo óptico y distinguirse de las demás posiciones, incluso si
@@ -286,6 +292,10 @@ al inicio del tramo y al completarlo. El último extremo inicia el siguiente
 tramo. Solo se mantienen en RAM los extremos necesarios para la comprobación
 y el seguimiento. Si llega otro paso durante la inferencia, se indica que ha
 quedado sin verificar. La salida espera a que termine el trabajo en curso.
+Si reinicias el intento o llega otro paso con el detector ocupado, la
+inferencia en curso puede terminar. Si aún queda por comprobar el segundo
+extremo de la pareja descartada, se omite. No se encolan pasos.
+
 El contador es visual, incluso cuando YOLOX-S no confirma la botella.
 No se graba, exporta ni transmite vídeo. La comprobación de dos cuadros no
 demuestra identidad continua, apoyo o cruce físico. Este modo es independiente

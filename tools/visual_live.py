@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 
 from sanvic.detection import YoloXDetector
-from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile, _inside, _peak
+from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile, _inside, _peak, _rank_maps
 from sanvic.offline_visual_crossing_trial import VisualSample, visual_crossing_trial
 from sanvic.synthetic import stop_sign_frame
 from sanvic.temporal import ObservationRef
@@ -55,6 +55,8 @@ class BottleChecks:
         self.reset()
 
     def reset(self):
+        if self.pending is not None:
+            self.retired.set()
         self.current = False
         self.label = 'YOLOX-S listo' if self.detector is not None else 'Solo etiqueta'
 
@@ -88,9 +90,11 @@ class BottleChecks:
         if self.detector is None:
             return
         if self.pending is not None and not self.pending.done():
-            self.current = False
+            self.reset()
             self.label = 'YOLOX ocupado: paso sin verificar'
             return
+        # A discarded pair keeps its own stop signal until its forward returns.
+        self.retired = Event()
         self.pending = self.pool.submit(check_bottle, self.detector, first, last, self.retired)
         self.current = True
         self.label = 'Verificando botella...'
@@ -117,13 +121,17 @@ class BottleChecks:
 
 
 class _PreviewTracker(BottleTracker):
-    """Refine scale after loss, only in the bounded serial preview."""
+    """Refine scale after loss, only in the bounded preview."""
 
     _recovery_scales = BottleTracker._recovery_scales + (.70, 1.30)
 
     _intermediate = ()
+    _workers = None
 
     def close(self):
+        if self._workers is not None:
+            self._workers.shutdown(wait=True)
+            self._workers = None
         self._intermediate = ()
         super().close()
 
@@ -161,7 +169,24 @@ class _PreviewTracker(BottleTracker):
                     yield cv2.matchTemplate(roi, template, cv2.TM_CCOEFF_NORMED), side, side, left, top
 
     def _recover(self, gray):
-        return _peak(gray, self._templates, local_maps=self._local_maps(gray))
+        # At smaller sizes the serial search avoids disproportionate CPU cost.
+        if gray.size < 640*360:
+            return _peak(gray, self._templates, local_maps=self._local_maps(gray))
+        if self._workers is None:
+            self._workers = ThreadPoolExecutor(2, thread_name_prefix='preview-scale')
+        jobs = []
+        try:
+            for patch in self._templates:
+                jobs.append(self._workers.submit(cv2.matchTemplate, gray, patch, cv2.TM_CCOEFF_NORMED))
+            local = list(self._local_maps(gray))
+            maps = [(job.result(), patch.shape[1], patch.shape[0], 0, 0)
+                    for job, patch in zip(jobs, self._templates)]
+            maps.extend(local)
+            return _rank_maps(maps)
+        except BaseException:
+            # Drain even a partially submitted frame before releasing its pixels.
+            self.close()
+            raise
 
     def confirm_flow(self, gray, points):
         # Flow alone can follow one copy when another appears at a different scale.
