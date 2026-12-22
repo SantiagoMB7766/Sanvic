@@ -7,7 +7,10 @@ from sanvic.offline_action_comparison import (
     PairedReviewedCoverage, ReferenceHits, _common_reviewed_ns,
     compare_action_trials, compare_reference_outcomes,
 )
-from sanvic.offline_action_evaluation import ActionTrial, PredictedAction, ReferenceAction
+from sanvic.offline_action_evaluation import (
+    ActionTrial, PredictedAction, ReferenceAction, evaluate_action_trials, partition_action_trial,
+)
+from sanvic.offline_action_negative import evaluate_negative_exposure
 from sanvic.temporal import Interval
 
 
@@ -210,3 +213,61 @@ def test_reference_hits_reject_incompatible_inputs(kind):
     with pytest.raises(ValueError):
         compare_reference_outcomes((a,), (b,), cuts_by_session=cuts,
                                    iou_numerator=numerator, iou_denominator=2)
+
+
+def test_incremental_comparison_matches_materialized_report():
+    # Interleave groups in original-session order; preserve all delay tuples,
+    # including different classes in a block and omissions in one method.
+    refs = (ReferenceAction(1, Interval(10, 20)), ReferenceAction(0, Interval(20, 30)),
+            ReferenceAction(1, Interval(50, 60)))
+    left, right, cuts = [], [], {}
+    for i in range(24):
+        predictions = tuple(PredictedAction(r.label, r.span, r.span.start_ns + i % 9)
+                            for r in refs)
+        extra = (PredictedAction(0, Interval(70, 75), 71),
+                 PredictedAction(1, Interval(95, 99), 96))
+        a = trial(session=f"s{i:02}", group=f"g{i % 3}", reviewed=(Interval(0, 90),),
+                  reference=refs, observed=(Interval(0, 40), Interval(50, 100)),
+                  predicted=(predictions if i % 3 else predictions[:1]) + extra)
+        b = replace(a, observed=(Interval(10, 30), Interval(40, 90)) if i % 4 else (),
+                    predicted=predictions[1:] if i % 4 else ())
+        left.append(a)
+        right.append(b)
+        cuts[a.session] = (40, 80) if i % 2 else ()
+    actual = compare(tuple(reversed(left)), tuple(right), cuts)
+
+    def materialized(originals):
+        return [block.trial for t in originals
+                for block in partition_action_trial(t, cuts[t.session])]
+
+    aa, bb = materialized(left), materialized(right)
+    at, ag = evaluate_action_trials(aa)
+    bt, bg = evaluate_action_trials(bb)
+    assert actual.total.baseline == at and actual.total.candidate == bt
+    assert actual.total.baseline_negative == evaluate_negative_exposure(aa)
+    assert actual.total.candidate_negative == evaluate_negative_exposure(bb)
+
+    def covered(t):
+        return {ns for span in t.observed for ns in range(span.start_ns, span.end_ns)}
+
+    def coverage(group=None):
+        both = a_only = b_only = neither = 0
+        for a, b in zip(left, right):
+            if group is not None and a.group != group:
+                continue
+            reviewed = set(range(90))
+            x, y = covered(a) & reviewed, covered(b) & reviewed
+            both += len(x & y)
+            a_only += len(x - y)
+            b_only += len(y - x)
+            neither += len(reviewed - (x | y))
+        return PairedReviewedCoverage(both, a_only, b_only, neither)
+
+    assert actual.session_count == len(left)
+    assert actual.total.reviewed_coverage == coverage()
+    assert tuple(actual.by_group) == tuple(sorted(ag))
+    for name, result in actual.by_group.items():
+        assert result.baseline == ag[name] and result.candidate == bg[name]
+        assert result.baseline_negative == evaluate_negative_exposure(t for t in aa if t.group == name)
+        assert result.candidate_negative == evaluate_negative_exposure(t for t in bb if t.group == name)
+        assert result.reviewed_coverage == coverage(name)
