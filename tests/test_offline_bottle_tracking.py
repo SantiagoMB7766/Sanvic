@@ -160,3 +160,51 @@ def test_backward_inconsistency_cannot_be_filled_with_a_prediction(monkeypatch):
     monkeypatch.setattr(cv2, 'calcOpticalFlowPyrLK', lambda *args, **kwargs: next(calls))
     result = tracker.update(ref(1), np.full(scene().shape, 80, np.uint8))
     assert result.center is None and result.reason == 'insufficient_flow'
+
+
+@pytest.mark.parametrize('dx,dy', [(50, 0), (0, 40), (50, 40), (-50, 0), (0, -40)])
+@pytest.mark.parametrize('parallel', [False, True])
+def test_touching_copies_veto_recovery_until_unique(dx, dy, parallel):
+    from concurrent.futures import ThreadPoolExecutor
+    from contextlib import nullcontext
+
+    seed = scene()
+    pair = seed.copy()
+    pair[55+dy:95+dy, 55+dx:105+dx] = seed[55:95, 55:105]
+    with ThreadPoolExecutor(2) if parallel else nullcontext() as pool:
+        tracker = BottleTracker('bottle', BOX, recovery_pool=pool)
+        tracker.update(ref(0), seed)
+        tracker.update(ref(1), None)
+        ambiguous = tracker.update(ref(2), pair)
+        assert ambiguous.center is None and ambiguous.segment is None
+        assert ambiguous.reason == 'no_recovery'
+        unique = tracker.update(ref(3), seed)
+        assert unique.reason == 'reacquired' and unique.segment == 2
+        assert unique.center == (79.5, 74.5)
+        assert not unique.physical_observation().continuous
+
+
+@pytest.mark.parametrize('size,offset,expected', [
+    (16, -16, .05),  # smaller template touches the left edge
+    (16, 20, .05),   # smaller template touches the right edge
+    (28, 18, .05),   # larger template overlaps but was already a competitor
+    (16, 19, 1.),   # one shared column within the local window
+])
+def test_multiscale_competitor_window(monkeypatch, size, offset, expected):
+    from sanvic.offline_bottle_tracking import _peak
+
+    gray = np.zeros((80, 100), np.uint8)
+    templates = (gray[:20, :20], gray[:size, :size])
+
+    def response(image, template, method):
+        side = template.shape[0]
+        scores = np.zeros((81-side, 101-side), np.float32)
+        if side == 20:
+            scores[30, 40] = 1.
+        else:
+            scores[30, 40+offset] = .95
+        return scores
+
+    monkeypatch.setattr(cv2, 'matchTemplate', response)
+    _, _, separation = _peak(gray, templates)
+    assert separation == pytest.approx(expected)

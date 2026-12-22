@@ -95,8 +95,12 @@ def _peak(gray: np.ndarray, templates: tuple[np.ndarray, ...],
     cx, cy = x+w/2, y+h/2
     competitor = -1.
     for response, tw, th in responses:
-        left, right = max(0, floor(cx-tw/2-w)), min(response.shape[1], ceil(cx-tw/2+w+1))
-        top, bottom = max(0, floor(cy-th/2-h)), min(response.shape[0], ceil(cy-th/2+h+1))
+        # Keep the original local window for larger templates, but never
+        # suppress a placement that shares no pixels with the winner.
+        left = max(0, floor(cx-tw/2-w), x-tw+1)
+        right = min(response.shape[1], ceil(cx-tw/2+w+1), x+w)
+        top = max(0, floor(cy-th/2-h), y-th+1)
+        bottom = min(response.shape[0], ceil(cy-th/2+h+1), y+h)
         response[top:bottom, left:right] = -2
         competitor = max(competitor, float(cv2.minMaxLoc(response)[1]))
     return _corners(x, y, w, h), score, score-competitor
