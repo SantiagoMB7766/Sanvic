@@ -6,7 +6,7 @@ import pytest
 from sanvic.temporal import Interval, MAX_NS
 from sanvic.offline_action_evaluation import (
     ActionTrial, Counts, ReferenceAction, PredictedAction,
-    evaluate_action_trial, evaluate_action_trials,
+    evaluate_action_trial, evaluate_action_trials, partition_action_trial,
 )
 
 
@@ -259,3 +259,36 @@ def test_streamed_aggregate_preserves_session_and_class_delay_order():
     assert groups['z'].counts.delays_ns == (5, 1, 7, 3)
     assert total.transitions == Counts(tp=3)
     assert total.scheduled_ns == total.reviewed_observed_ns == 300
+
+
+@pytest.mark.parametrize('origin', [0, 2**53 + 17])
+def test_partition_without_cuts_reuses_values_and_preserves_exact_report(origin):
+    reviewed = (Interval(origin, origin + 10), Interval(origin + 10, origin + 20))
+    observed = (Interval(origin, origin + 8), Interval(origin + 12, origin + 30))
+    t = trial([r(2, origin, origin + 10), r(0, origin + 10, origin + 20)],
+              [p(2, origin, origin + 8, origin + 7),
+               p(0, origin + 12, origin + 20, origin + 19),
+               p(1, origin + 25, origin + 30)],
+              duration=origin + 30, reviewed=reviewed, observed=observed,
+              session='original:block:0', group='group')
+    (block,) = partition_action_trial(t, ())
+    assert block.clip_span == Interval(0, t.duration_ns)
+    local = block.trial
+    assert local.session == 'original:block:0:block:0' and local.group == t.group
+    assert local.duration_ns == t.duration_ns
+    assert local.reviewed == t.reviewed and local.observed == t.observed
+    assert local.reference == t.reference and local.predicted == t.predicted
+    assert evaluate_action_trial(local) == evaluate_action_trial(t)
+    # Adjacent review intervals are retained rather than canonicalized away.
+    assert len(local.reviewed) == 2
+
+
+def test_partition_without_cuts_keeps_empty_original_and_strict_end_guard():
+    t = trial(reviewed=(), observed=())
+    (block,) = partition_action_trial(t, ())
+    assert block.trial.session == 's:block:0'
+    assert block.trial.reviewed == block.trial.observed == ()
+    assert evaluate_action_trial(block.trial) == evaluate_action_trial(t)
+    invalid = trial(pred=[p(0, 0, 10, 5), p(1, 10, 20, 20)])
+    with pytest.raises(ValueError, match='Prediction index 1 lacks a strict exclusive end'):
+        partition_action_trial(invalid, ())
