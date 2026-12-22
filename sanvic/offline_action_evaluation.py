@@ -414,6 +414,15 @@ def partition_action_trial(trial: ActionTrial, cuts_ns: tuple[int, ...]) -> tupl
     """
     if type(trial) is not ActionTrial or type(cuts_ns) is not tuple:
         raise ValueError('Expected an action trial and explicit cuts tuple')
+    if not cuts_ns:
+        # A zero-origin block needs no coordinate conversion. Keep the r1
+        # exclusive-end guard and the same validated, block-local identity.
+        for index, item in enumerate(trial.predicted):
+            if item.confirmation_ns >= item.span.end_ns:
+                raise ValueError(f'Prediction index {index} lacks a strict exclusive end')
+        local = ActionTrial(f'{trial.session}:block:0', trial.group, trial.duration_ns,
+                            trial.reviewed, trial.observed, trial.reference, trial.predicted)
+        return (ActionBlock(Interval(0, trial.duration_ns), local),)
     previous = 0
     for cut in cuts_ns:
         if not _ns(cut) or not previous < cut < trial.duration_ns:
