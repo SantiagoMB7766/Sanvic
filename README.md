@@ -30,6 +30,11 @@ incidentes en comercios.
 
 ## Estado actual — 22 de diciembre de 2026
 
+Un [503 de ingesta](docs/BACKEND.md) puede llegar después de guardar la
+alerta. Sin confirmación válida, el adaptador informa de un resultado
+incierto. El [evaluador offline](docs/OFFLINE_PHYSICAL_DECISION.md#cancelación-durante-la-lectura)
+conserva una cancelación aunque falle también el cierre de la fuente.
+
 El [perfil de picos](docs/ARCHIVE_COST.md#cpu-en-el-cuadro-del-pico) permite
 localizar el cuadro más lento del cotejo y de cada transacción, con CPU
 de proceso y, en mediciones detalladas, del hilo que hizo el trabajo.

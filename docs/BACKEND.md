@@ -84,6 +84,14 @@ Un identificador técnico genérico como `test-alert` no sirve para esas rutas.
 Ante un éxito malformado informa `outcome_unknown`: consultar el estado
 antes de reintentar con la misma identidad, pues la escritura pudo completarse.
 
+Un `503` tampoco descarta una escritura: SQLite puede confirmar la alerta
+y fallar al cerrar la conexión. El adaptador conserva la incertidumbre
+durante los reintentos previstos en el [ADR 0033](decisions/0033-synthetic-adapter-contract-proposal.md).
+Si no recibe confirmación válida para ese evento, devuelve `outcome_unknown`
+incluso tras un rechazo posterior. Un `408` de esta API local ocurre al
+leer el cuerpo antes de la ingesta y por sí solo no implica esa ambigüedad.
+Un resultado incierto no autoriza reenvíos adicionales.
+
 ### Cotejar una alerta sintética antes de revisar
 
 En un fixture, cada evento tiene una identidad diferente. Si dos acuses

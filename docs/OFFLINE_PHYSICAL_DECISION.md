@@ -2,6 +2,14 @@
 
 Preparación R3, 11/12/2026. Reutiliza el OfflineCrossing integrado; no sustituye #235 ni el productor exclusivamente sintético de #230/#231. No captura, inferencia, persistencia, fixture ni HTTP. El resultado candidate es interno, no evento wire aprobado. Las banderas de evidencia son afirmaciones de un proveedor externo de confianza, no verificadas por este núcleo; no admitir datos arbitrarios como prueba. El productor físico completo deberá derivar sus predicciones independientemente y contrastarlas con referencias reservadas, no usar las referencias como predicciones.
 
+## Cancelación durante la lectura
+
+Si la lectura propaga `asyncio.CancelledError`, se cierra la fuente y
+se conserva la cancelación, incluso si ya se había observado un candidato.
+Si el cierre lanza además una excepción ordinaria, se conserva como causa
+explícita de la cancelación. El fallo aislado de cierre se propaga por sí
+solo. Ninguno de estos casos devuelve una decisión o una sesión completa.
+
 ## Geometría e incertidumbre
 
 Se requiere una huella conectada del objeto sobre el plano de apoyo, una normal a la frontera y escala positiva S en milímetros, calibración y continuidad corroboradas por separado. Sean los extremos reales l y h con l en [a,b], h en [c,d], l<=h. La envolvente exterior [a,d] contiene todas las proyecciones posibles; la interior [b,c], si existe, es común a ellas bajo hipótesis de proyección conectada. Para lado, usar la exterior si excluye cero; para contacto con la frontera, exigir b<=0<=c y usar la interior. Si la exterior incluye cero pero la interior no lo garantiza, abstención. No atribuir contacto al solapamiento de silueta, ni a un intervalo de confianza estadística, ni a una declaración de apoyo. Normalizar por S con redondeo exterior para el lado e interior para contacto; si el redondeo de un lado alcanza cero, abstenerse para no fabricar contacto. No clipping de huella fuera de la extensión calibrada. El identificador de calibración no valida autenticidad, suficiencia ni alineación espacial.

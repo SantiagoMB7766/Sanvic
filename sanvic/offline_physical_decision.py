@@ -1,5 +1,6 @@
 """Offline physical evidence gate; no capture, persistence or wire event."""
 
+from asyncio import CancelledError
 from collections.abc import Iterable
 from dataclasses import dataclass
 from math import isfinite, nextafter
@@ -152,6 +153,7 @@ def _evaluate_physical_evidence(
     coverage: list[Interval] = []
     failure = None
     source = iter(observations)
+    cancellation = None
     try:
         while True:
             try:
@@ -192,11 +194,21 @@ def _evaluate_physical_evidence(
                 candidate = decision if candidates == 1 else None
             previous_trusted = trusted
             count += 1
+    except CancelledError as exc:
+        cancellation = exc
+        raise
     finally:
-        model.close()
-        close = getattr(source, 'close', None)
-        if close is not None:
-            close()
+        try:
+            model.close()
+            close = getattr(source, 'close', None)
+            if close is not None:
+                close()
+        except Exception as cleanup:
+            # A caller handling ordinary source errors must not accidentally
+            # swallow a task cancellation because cleanup also failed.
+            if cancellation is not None:
+                raise cancellation from cleanup
+            raise
     complete = failure is None and count == len(expected_ns) and close_reason == 'source_closed'
     reason = (failure or (close_reason if close_reason != 'source_closed' else None)
               or ('count_mismatch' if not complete else None)
