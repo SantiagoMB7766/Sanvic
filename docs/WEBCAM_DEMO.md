@@ -274,6 +274,11 @@ intermedias. Se comparan en el mismo orden y se termina el cuadro antes de
 pasar al siguiente. Esto puede reducir la espera a costa de más CPU. En
 imágenes menores el cálculo sigue en serie.
 
+Para elegir los puntos de seguimiento, la vista previa calcula las esquinas
+en una franja que incluye la etiqueta y hasta tres filas extra por lado.
+Conserva el ancho de la imagen para mantener el orden en texturas repetidas.
+La comprobación de copias sigue cubriendo toda la imagen.
+
 La recuperación exige tres observaciones consecutivas. En las dos siguientes
 a la primera coincidencia, el mejor candidato debe seguir dentro del contorno
 seguido por flujo óptico y distinguirse de las demás posiciones, incluso si

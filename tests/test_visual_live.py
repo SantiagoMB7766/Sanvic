@@ -661,3 +661,32 @@ def test_uniform_loss_skips_search_until_texture_returns(monkeypatch, shape):
         assert not attempt.count
     finally:
         attempt.tracker.close()
+
+
+@pytest.mark.parametrize('texture', ['random', 'repeated', 'flat'])
+def test_preview_features_match_full_frame_at_edges_and_half_pixels(texture, monkeypatch):
+    from sanvic.offline_bottle_tracking import BottleTracker
+
+    tracker = Pass((38, 58, 82, 102), 120, 0).tracker
+    gray = np.random.default_rng(8822).integers(0, 256, (160, 240), np.uint8)
+    if texture == 'repeated':
+        gray[:] = (np.indices(gray.shape) // 5).sum(axis=0) % 2 * 255
+    if texture == 'flat':
+        gray.fill(97)
+    extract = Mock(wraps=cv2.goodFeaturesToTrack)
+    monkeypatch.setattr(cv2, 'goodFeaturesToTrack', extract)
+    try:
+        for x, y in [(2, 2), (192, 112), (38.5, 58.5), (72.5, 81.5)]:
+            polygon = np.array([[x, y], [x+43, y+6], [x+37, y+43], [x, y+36]])
+            expected = BottleTracker._features(tracker, gray, polygon)
+            actual = tracker._features(gray, polygon)
+            band = extract.call_args.args[0]
+            assert band.shape[0] <= 51 and band.shape[1] == gray.shape[1]
+            assert np.shares_memory(gray, band)
+            if texture == 'flat':
+                assert actual is expected is None
+            else:
+                assert expected is not None and actual.dtype == expected.dtype
+                np.testing.assert_array_equal(actual, expected)
+    finally:
+        tracker.close()
