@@ -12,7 +12,9 @@ JPEG acotado en memoria. Usar solo una cámara y espacio autorizados.
 Si todavía no tienes el repositorio, clónalo. Si ya lo tienes, actualízalo
 sin descartar modificaciones locales. Para probar una rama no integrada,
 usar un checkout separado. Los lanzadores requieren el entorno Python
-3.12 y el modelo local; no reutilices una .venv creada para otro SO.
+3.12. La demo de contornos necesita el modelo local. El [seguimiento de una
+etiqueta](#paso-visual-de-una-etiqueta) funciona sin pesos. No reutilices
+una .venv creada para otro SO.
 
 ### Windows: preparación en una sola acción
 
@@ -206,23 +208,29 @@ Siguiente comprobación, solo cuando se autorice y haya disponibilidad: repetir 
 
 ## Paso visual de una etiqueta
 
-Con la cámara fija en un espacio autorizado, abre PowerShell desde la raíz de
-Sanvic. El seguimiento de la etiqueta requiere NumPy y OpenCV de escritorio.
-Puedes probarlo sin modelo con `python -m tools.visual_live` en el entorno
-activado. Para comprobar también la botella, usa el modelo local aprobado.
+Con la cámara fija en un espacio autorizado, abre **`tools/webcam/Seguir-Etiqueta.cmd`**
+con doble clic en Windows. Usa el entorno `.venv` del repositorio con NumPy
+y OpenCV de escritorio. No hace falta activar el entorno ni instalar pesos.
+En un entorno activado también puedes ejecutar `python -m tools.visual_live`.
+
+Desde PowerShell, en la raíz del repositorio, puedes elegir otra cámara o
+desactivar el espejo. Este ejemplo selecciona la segunda cámara.
 
 ```powershell
-.\tools\webcam\Prepare-Webcam.cmd --no-pause
-if ($LASTEXITCODE -ne 0) { throw "Preparación incompleta" }
-.\.venv\Scripts\python.exe -m tools.visual_live --model .\models\public\yolox_s.onnx --check-model
-if ($LASTEXITCODE -ne 0) { throw "YOLOX-S no verificado" }
-.\.venv\Scripts\python.exe -m tools.visual_live --model .\models\public\yolox_s.onnx
+.\tools\webcam\Run-Webcam.cmd etiqueta --camera 1 --no-mirror
 ```
 
-El preparador requiere Python 3.12 y red. Comprueba el modelo existente o
-descarga el ONNX fijado si falta. El segundo comando valida tamaño y SHA-256
-y prueba un fondo negro y una señal STOP generada sin abrir la cámara. No mide
-la calidad de detección. La demo y la comprobación no descargan nada.
+Para comprobar también la botella, usa el modelo YOLOX-S aprobado. Si falta,
+`Prepare-Webcam.cmd` requiere Python 3.12 y red para preparar el entorno y
+descargar el modelo. Los comandos de ejecución no descargan nada.
+`--check-model` comprueba tamaño y SHA-256 y prueba un fondo negro y una
+señal STOP generada sin abrir la cámara. No mide calidad de detección.
+
+```powershell
+.\tools\webcam\Run-Webcam.cmd etiqueta --check-model
+if ($LASTEXITCODE -ne 0) { throw "YOLOX-S no verificado" }
+.\tools\webcam\Run-Webcam.cmd etiqueta --botella
+```
 
 1. Elige la vista antes de empezar. La imagen se muestra en espejo. M alterna
    con la vista directa, también disponible con `--no-mirror`. La dirección se
