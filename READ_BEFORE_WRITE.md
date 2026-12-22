@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-ROI22 · ampliación documental · Santiago · 22/12 · [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7943834547).** Añadir CHANGELOG.md para registrar la mejora de vista previa y el enlace a la guía. Mismas condiciones R3, sin interfaces nuevas.
+
 - **RES-S-ROI22 activa R3 · Santiago · 22/12 · [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7943834547).** Autorización de Santiago, DEC-M-UNICA20 r1. Base 22ed93a0, perf/280-santi-roi22. tools/visual_live.py, tests/test_visual_live.py y docs/WEBCAM_DEMO.md. Perfilar y acotar el cálculo de esquinas en la vista previa. Verificar paridad, bordes y coste. Sin tocar archivo, captura ni criterios.
 
 - **RES-S-EXT22 cerrada y liberada · Santiago · 22/12 · [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7943768173).** #487 integrada en 22ed93a0, autorización de Santiago DEC-M-UNICA20 r1. CI 5/5 y 3/3. Sin rutas pendientes ni intervención de Miguel.
