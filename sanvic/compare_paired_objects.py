@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+from copy import deepcopy
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
@@ -146,12 +147,21 @@ def compare_paired_objects(
         }
         totals.update(group.states)
 
-    def evaluation(pair, counts):
+    def evaluation(pair, statistics):
         return {
             "baseline": pair[0].summary(), "candidate": pair[1].summary(),
-            "statistics": compare_group_counts(counts, seed=seed, resamples=resamples)
-            if counts else None,
+            "statistics": statistics,
         }
+
+    full_statistics = compare_group_counts(full_counts, seed=seed, resamples=resamples)
+    if common_counts == full_counts:
+        # Same group IDs, exact integer pairs, seed and replicate count.
+        # Keep independent mutable reports, including the nested intervals.
+        common_statistics = deepcopy(full_statistics)
+    elif common_counts:
+        common_statistics = compare_group_counts(common_counts, seed=seed, resamples=resamples)
+    else:
+        common_statistics = None
 
     report = {
         "schema_version": 1, "scope": "dev_paired_export_quality",
@@ -165,8 +175,8 @@ def compare_paired_objects(
         "reference_frames": refs.records,
         "admissions": {s: totals[s] for s in (*_STATES, "baseline_explicit_empty",
                                               "candidate_explicit_empty")},
-        "groups": coverage, "full_agenda": evaluation(overall, full_counts),
-        "common_export_keys": evaluation(common, common_counts),
+        "groups": coverage, "full_agenda": evaluation(overall, full_statistics),
+        "common_export_keys": evaluation(common, common_statistics),
         "native_inference_verified": False, "pixel_identity_verified": False,
         "target_review_verified": False, "group_independence_verified": False,
         "representativeness_verified": False,

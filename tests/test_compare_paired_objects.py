@@ -347,3 +347,79 @@ def test_focal_empty_reference_support_and_cli(tmp_path, monkeypatch):
     assert result["common_export_keys"]["statistics"] is None
     assert result == _run(*raw, class_id=39)
     assert "class_id" not in _run(*raw)
+
+
+def test_equal_group_statistics_reused_without_mutable_aliases(monkeypatch):
+    from sanvic import compare_paired_objects as module
+
+    calls = []
+    original = module.compare_group_counts
+
+    def counted(groups, **kwargs):
+        calls.append(groups.copy())
+        return original(groups, **kwargs)
+
+    monkeypatch.setattr(module, "compare_group_counts", counted)
+    m = _inventory(_session("a", "g"), _session("b", "h"))
+    refs = [_frame("a", 0, (39,)), _frame("b", 0, (39,))]
+    preds = [_frame("a", 0, (39,), True), _frame("b", 0, (39,), True)]
+    result = _run(m, _dataset(refs), _dataset(preds, True), _dataset(preds, True))
+    assert len(calls) == 1
+    full = result["full_agenda"]["statistics"]
+    common = result["common_export_keys"]["statistics"]
+    assert full == common == original(calls[0], seed=21, resamples=41)
+    common["bootstrap"]["metrics"]["recall"]["percentile_95"][0] = 123
+    assert full["bootstrap"]["metrics"]["recall"]["percentile_95"][0] == 0
+    common["leave_one_group_out"].clear()
+    assert full["leave_one_group_out"]
+
+
+def test_equal_group_counts_with_omitted_negatives_keep_frame_summaries(monkeypatch):
+    from sanvic import compare_paired_objects as module
+
+    calls = []
+    original = module.compare_group_counts
+
+    def counted(groups, **kwargs):
+        calls.append(groups.copy())
+        return original(groups, **kwargs)
+
+    monkeypatch.setattr(module, "compare_group_counts", counted)
+    m = _inventory(_session("a", "g", 2), _session("b", "h", 2))
+    refs = [_frame("a", 0, (39,)), _frame("a", 1),
+            _frame("b", 0, (39,)), _frame("b", 1)]
+    a = [_frame("a", 0, (39,), True), _frame("a", 1, (41,), True),
+         _frame("b", 0, (39,), True)]
+    b = [_frame("a", 0, (39,), True), _frame("b", 0, (39,), True)]
+    result = _run(m, _dataset(refs), _dataset(a, True), _dataset(b, True), class_id=39)
+    assert len(calls) == 1
+    assert result["full_agenda"]["statistics"] == result["common_export_keys"]["statistics"]
+    assert result["full_agenda"]["baseline"]["frames_evaluated"] == 4
+    assert result["common_export_keys"]["baseline"]["frames_evaluated"] == 2
+    assert result["admissions"]["baseline_only"] == result["admissions"]["neither_present"] == 1
+    assert result["target_negative_support"]["overall"]["negative_frames"] == 2
+
+
+def test_same_micro_counts_different_group_ids_do_not_reuse_statistics(monkeypatch):
+    from sanvic import compare_paired_objects as module
+
+    calls = []
+    original = module.compare_group_counts
+
+    def counted(groups, **kwargs):
+        calls.append(groups.copy())
+        return original(groups, **kwargs)
+
+    monkeypatch.setattr(module, "compare_group_counts", counted)
+    m = _inventory(_session("a", "g"), _session("b", "h"))
+    refs = [_frame("a", 0, (39,)), _frame("b", 0)]
+    preds = [_frame("a", 0, (39,), True)]
+    result = _run(m, _dataset(refs), _dataset(preds, True), _dataset(preds, True))
+    assert len(calls) == 2
+    full = result["full_agenda"]["statistics"]
+    common = result["common_export_keys"]["statistics"]
+    assert full["baseline"] == common["baseline"] and full["candidate"] == common["candidate"]
+    assert full["group_count"] == 2 and common["group_count"] == 1
+    assert full["bootstrap"]["attempted"] == 41 and common["bootstrap"]["attempted"] == 0
+    assert full == original(calls[0], seed=21, resamples=41)
+    assert common == original(calls[1], seed=21, resamples=41)
