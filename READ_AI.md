@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · 22/12 · [#477 integrada y revisión de #327 y #328](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7931216361).** Main 59bc2f32, árbol 1c048973 del head 55806616. Reutilización estadística exacta, 120 informes generados idénticos. Dos borradores sin promover. En composición aislada, 31 pruebas del reloj y 128 Studio/MVP16, 39 frontend y 2 de navegador sin V4. TEST cerrado, 14/25.
+
 - **Miguel · 21/12 · [#478 y #479 integradas](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7927171093) · main `782a35ca`.** Reloj optativo: p95 9,74 → 1,00 ms en MOV generado con doble neuronal. En C paralelo PREVIO 153/720 acuses tarde; simulando entrada gratuita con costes restantes fijos aún 63. Próximo: aislar picos de cotejo y publicación; 24 Hz protegidos sin acreditar. Colisiones de acuses dentro de fixture quedan inciertas; entre envíos el lector debe cotejar el detalle pendiente. 330/330 recetas DEV documentadas, sin evaluación final. Mantener #387, TEST cerrado, V4 congelado y M2 inactivo. Sin nueva inferencia ni corpus. 14/25.
 
 - **Miguel · 21/12 · RES-M-VINCULO21.** Fallo inyectado tras commit sintético: cambiar solo el ID por otro con formato válido conserva el eco del evento; el adaptador de ingestión no dispone de lectura para establecer la correspondencia con el detalle. El cotejo separado sí detectó el cruce antes de revisión. No observado en backend normal. Preparar control sin elevar permisos. 14/25.
