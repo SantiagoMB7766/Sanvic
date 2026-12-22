@@ -81,7 +81,7 @@ def _recovery_maps(gray: np.ndarray, templates: tuple[np.ndarray, ...],
 
 def _peak(gray: np.ndarray, templates: tuple[np.ndarray, ...],
           pool: ThreadPoolExecutor | None = None):
-    # At most three response maps, independent of session length.
+    # One response map per fixed scale. Compare competitors across the whole bank.
     maps = _recovery_maps(gray, templates, pool) if pool is not None else None
     responses, candidates = [], []
     for i, template in enumerate(templates):
@@ -128,6 +128,9 @@ class BottleTracker:
     immutable initial seed bank and starts a new visual segment. No predicted
     points are returned during loss. No camera-motion or occlusion certificate.
     """
+
+    # The archive pool uses these three maps. Index 1 is the native patch.
+    _recovery_scales = (.85, 1., 1.15)
 
     def __init__(self, session_id: str, seed_box: tuple[int, int, int, int], *,
                  profile: TrackingProfile = TrackingProfile(),
@@ -219,7 +222,9 @@ class BottleTracker:
             if support_box is not None and not _inside(polygon, support_box):
                 return VisualTrack(ref, None, None, None, 'detector_disagreement')
             seed = gray[y0:y1, x0:x1].copy()
-            if round(seed.shape[1]*1.15) > gray.shape[1] or round(seed.shape[0]*1.15) > gray.shape[0]:
+            largest = max(self._recovery_scales)
+            if (round(seed.shape[1]*largest) > gray.shape[1]
+                    or round(seed.shape[0]*largest) > gray.shape[0]):
                 raise ValueError('Seed recovery bank exceeds frame')
             if float(seed.std()) < 2:
                 raise ValueError('Insufficient seed texture')
@@ -264,7 +269,7 @@ class BottleTracker:
             self._templates = tuple(
                 cv2.resize(seed, (round(seed.shape[1]*scale), round(seed.shape[0]*scale)),
                            interpolation=cv2.INTER_LINEAR)
-                for scale in (.85, 1., 1.15)
+                for scale in self._recovery_scales
             )
         if reason != 'flow':
             self._segment += 1

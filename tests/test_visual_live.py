@@ -408,3 +408,74 @@ def test_reload_requires_negative_and_positive_controls(monkeypatch, results):
         assert checks.detector is None and checks.retired.is_set()
     finally:
         checks.close()
+
+
+def resized_label(x, side):
+    image = np.zeros_like(frame(60))
+    left, top = x - side//2, 80 - side//2
+    image[top:top+side, left:left+side] = cv2.resize(frame(60)[58:102, 38:82], (side, side))
+    return image
+
+
+@pytest.mark.parametrize('side', [31, 37, 44, 51, 57])
+def test_recover_resized_label_then_count_only_visible_pass(side):
+    attempt = Pass((38, 58, 82, 102), 120, 0)
+    attempt.step(frame(60), 0)
+    assert attempt.step(np.zeros_like(frame(60)), 33_000_000)[0] is None
+    for i in range(2, 5):
+        points, message = attempt.step(resized_label(180, side), i*33_000_000)
+        if i < 4:
+            assert points is None
+    assert points is not None and 'nuevo tramo' in message
+    assert np.ptp(points[:, 0]) == pytest.approx(side-1, abs=.2)
+    assert len(attempt.samples) == 1 and attempt.count == 0
+    for i, x in enumerate(range(176, 59, -4), 5):
+        attempt.step(resized_label(x, side), i*33_000_000)
+    assert attempt.count == 1 and 'izquierda' in attempt.last
+
+
+@pytest.mark.parametrize('left,right', [(31, 44), (44, 57), (57, 31)])
+def test_resized_lookalike_vetoes_recovery_until_unique(left, right):
+    attempt = Pass((38, 58, 82, 102), 120, 0)
+    attempt.step(frame(60), 0)
+    attempt.step(np.zeros_like(frame(60)), 33_000_000)
+    pair = resized_label(60, left) + resized_label(180, right)
+    for i in range(2, 6):
+        assert attempt.step(pair, i*33_000_000)[0] is None
+        assert attempt.searching and not attempt.samples and not attempt.streak
+    for i in range(6, 9):
+        points, _ = attempt.step(resized_label(180, right), i*33_000_000)
+        assert (points is not None) == (i == 8)
+    assert attempt.count == 0
+
+
+@pytest.mark.parametrize('delay', [1, 2])
+def test_new_competitor_during_confirmation_restarts_search(delay):
+    attempt = Pass((38, 58, 82, 102), 120, 0)
+    attempt.step(frame(60), 0)
+    attempt.step(np.zeros_like(frame(60)), 33_000_000)
+    single = resized_label(180, 57)
+    for i in range(2, 2+delay):
+        assert attempt.step(single, i*33_000_000)[0] is None
+    pair = single + resized_label(60, 31)
+    assert attempt.step(pair, (2+delay)*33_000_000)[0] is None
+    assert attempt.streak == 0 and not attempt.samples
+    for i in range(3):
+        points, _ = attempt.step(single, (3+delay+i)*33_000_000)
+        assert (points is not None) == (i == 2)
+    assert attempt.count == 0
+
+
+def test_webcam_scales_stay_local_and_close_releases_the_bank():
+    from sanvic.offline_bottle_tracking import BottleTracker
+    from sanvic.temporal import ObservationRef
+
+    seed = (38, 58, 82, 102)
+    preview_tracker = Pass(seed, 120, 0).tracker
+    archive = BottleTracker('preview', seed)
+    gray = cv2.cvtColor(frame(60), cv2.COLOR_BGR2GRAY)
+    for tracker, sizes in [(archive, [37, 44, 51]), (preview_tracker, [31, 37, 44, 51, 57])]:
+        tracker.update(ObservationRef('preview', 0, 0), gray)
+        assert sorted(t.shape[0] for t in tracker._templates) == sizes
+        tracker.close()
+        assert not tracker._templates

@@ -244,9 +244,19 @@ la calidad de detección. La demo y la comprobación no descargan nada.
 La vista se limita a 640 × 480 y cinco minutos. Cada intento admite 600
 lecturas en total. Una pérdida o un hueco de lectura superior a 80 ms rompe el
 tramo. La vista busca la plantilla inicial durante un máximo de cinco segundos
-desde la última observación válida, dentro del límite del intento. Exige una
-coincidencia diferenciada, tres observaciones consecutivas y el recuadro entero
-a un lado de la línea. La primera posición recuperada inicia un tramo nuevo.
+desde la última observación válida, dentro del límite del intento. La vista
+previa compara el parche original en cinco tamaños (31, 37, 44, 51 y 57 píxeles
+de lado). Si al destapar la etiqueta la has acercado o alejado, mantenla
+visible a un lado de la línea hasta que aparezca el contorno verde.
+
+La recuperación exige tres observaciones consecutivas. En las dos siguientes
+a la primera coincidencia, el mejor candidato debe seguir dentro del contorno
+seguido por flujo óptico y distinguirse de las demás posiciones, incluso si
+aparece otra copia a distinta escala. Si falla el contraste, la confirmación
+vuelve a empezar. El recuadro debe quedar entero a un lado de la línea antes
+de reanudar el seguimiento. La primera posición confirmada inicia otro tramo.
+La búsqueda añade coste durante la pérdida y la confirmación. El archivo
+mantiene su banco de tres escalas y su ejecución en paralelo opcional.
 No se unen extremos de YOLOX-S ni se infieren pasos durante el hueco.
 Si no reaparece, pulsa espacio de nuevo. El parecido no garantiza identidad
 física. Una etiqueta idéntica puede confundirse con la original y un giro o
