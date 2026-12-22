@@ -78,3 +78,30 @@ completa/CLI/auditoría locales no ejecutadas; CI integral requerida.
 
 Sin datos, inferencia ni evaluación real: V4 sigue pendiente de recuperación y
 compatibilidad. TEST no autorizado. No se acredita un nuevo criterio oficial.
+
+## Aciertos emparejados por referencia
+
+El diagnóstico optativo `compare_reference_outcomes` separa las acciones
+de referencia en cuatro celdas: detectadas por ambos métodos, solo por
+la línea base, solo por el candidato o por ninguno. Aplica la misma
+admisibilidad (cobertura revisada y observada), IoU entera, matching uno
+a uno y cortes explícitos del evaluador. No compara meros solapamientos.
+
+```python
+from sanvic.offline_action_comparison import compare_reference_outcomes
+
+hits = compare_reference_outcomes(
+    baseline_trials, candidate_trials, cuts_by_session=independent_cuts,
+    iou_numerator=1, iou_denominator=2,
+)
+```
+
+Las celdas suman todas las referencias independientes, incluso los
+originales omitidos. Los marginales son los TP y FN de cada método
+sobre esas mismas referencias. Se conservan totales, grupos (incluidos
+los que no contienen referencias) y clases de referencia. Los FP,
+desconocidos, retardos y exposición siguen en `compare_action_trials`;
+no se sustituyen con este diagnóstico ni se modifican sus resultados.
+El contraste es descriptivo: no implica independencia entre acciones,
+significación estadística, calibración, elección de modelo ni permisos
+de evaluación. Para TEST se mantiene la autorización específica previa.

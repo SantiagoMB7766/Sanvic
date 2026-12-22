@@ -1,9 +1,12 @@
 """Paired offline action evaluation on the same independent reference clock."""
 
+from collections import defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from .offline_action_evaluation import (
-    ActionReport, ActionTrial, evaluate_action_trials, partition_action_trial,
+    ActionReport, ActionTrial, _Coverage, _match, _threshold,
+    evaluate_action_trials, partition_action_trial,
 )
 from .offline_action_negative import NegativeExposure, evaluate_negative_exposure
 
@@ -44,6 +47,22 @@ def _index(trials: tuple[ActionTrial, ...]) -> dict[str, ActionTrial]:
             raise ValueError("Invalid or repeated original session")
         result[trial.session] = trial
     return result
+
+
+def _aligned_originals(
+    baseline: tuple[ActionTrial, ...], candidate: tuple[ActionTrial, ...],
+    cuts_by_session: dict[str, tuple[int, ...]],
+) -> Iterator[tuple[ActionTrial, ActionTrial, tuple[int, ...]]]:
+    left, right = _index(baseline), _index(candidate)
+    if (type(cuts_by_session) is not dict or left.keys() != right.keys()
+            or left.keys() != cuts_by_session.keys()):
+        raise ValueError("Require the same sessions and one explicit cut tuple per session")
+    for session in sorted(left):
+        a, b = left[session], right[session]
+        if (a.group != b.group or a.duration_ns != b.duration_ns
+                or a.reviewed != b.reviewed or a.reference != b.reference):
+            raise ValueError("Paired group, duration, review or reference differs")
+        yield a, b, cuts_by_session[session]
 
 
 def _common_reviewed_ns(left: ActionTrial, right: ActionTrial) -> int:
@@ -98,21 +117,14 @@ def compare_action_trials(
     observed/predicted tuples, not removed. Coverage may differ by candidate;
     it is never restricted to the common intersection. No inference or fit.
     """
-    left, right = _index(baseline), _index(candidate)
-    if (type(cuts_by_session) is not dict or left.keys() != right.keys()
-            or left.keys() != cuts_by_session.keys()):
-        raise ValueError("Require the same sessions and one explicit cut tuple per session")
     left_blocks: list[ActionTrial] = []
     right_blocks: list[ActionTrial] = []
     left_groups: dict[str, list[ActionTrial]] = {}
     right_groups: dict[str, list[ActionTrial]] = {}
     common: dict[str, int] = {}
-    for session in sorted(left):
-        a, b = left[session], right[session]
-        if (a.group != b.group or a.duration_ns != b.duration_ns
-                or a.reviewed != b.reviewed or a.reference != b.reference):
-            raise ValueError("Paired group, duration, review or reference differs")
-        cuts = cuts_by_session[session]
+    sessions = 0
+    for a, b, cuts in _aligned_originals(baseline, candidate, cuts_by_session):
+        sessions += 1
         # Partition even when cuts is empty: r1 requires strict exclusive ends.
         aa = [block.trial for block in partition_action_trial(a, cuts)]
         bb = [block.trial for block in partition_action_trial(b, cuts)]
@@ -135,5 +147,75 @@ def compare_action_trials(
     total = _pair_report(at, bt, _sum_negative(tuple(p.baseline_negative for p in pairs.values())),
                          _sum_negative(tuple(p.candidate_negative for p in pairs.values())),
                          sum(common.values()))
-    return ActionComparison(total, pairs, len(left), iou_numerator, iou_denominator,
+    return ActionComparison(total, pairs, sessions, iou_numerator, iou_denominator,
                             max_transition_gap_ns)
+
+
+@dataclass(frozen=True, slots=True)
+class ReferenceHits:
+    both: int
+    baseline_only: int
+    candidate_only: int
+    neither: int
+
+    @property
+    def references(self) -> int:
+        return self.both + self.baseline_only + self.candidate_only + self.neither
+
+
+@dataclass(frozen=True, slots=True)
+class PairedReferenceOutcomes:
+    total: ReferenceHits
+    by_group: dict[str, ReferenceHits]
+    by_class: dict[int, ReferenceHits]
+    session_count: int
+    iou_numerator: int
+    iou_denominator: int
+
+
+def _matched_references(trial: ActionTrial, numerator: int, denominator: int) -> set[int]:
+    reviewed = _Coverage(trial.reviewed, trial.duration_ns)
+    observed = _Coverage(trial.observed, trial.duration_ns)
+    eligible = [
+        reviewed.contains(p.span.start_ns, p.span.end_ns, p.confirmation_ns)
+        and observed.contains(p.span.start_ns, p.span.end_ns, p.confirmation_ns)
+        for p in trial.predicted
+    ]
+    matches, _ = _match(trial.reference, trial.predicted, eligible, numerator, denominator)
+    return set(matches.values())
+
+
+def compare_reference_outcomes(
+    baseline: tuple[ActionTrial, ...], candidate: tuple[ActionTrial, ...], *,
+    cuts_by_session: dict[str, tuple[int, ...]], iou_numerator: int, iou_denominator: int,
+) -> PairedReferenceOutcomes:
+    """Count common and discordant reference hits on the same independent clock.
+
+    Reuse the evaluator's eligibility, one-to-one matching and physical cuts.
+    Keep all references, including those omitted by both methods. This is a
+    descriptive complement, not a significance test, calibration or permission.
+    """
+    _threshold(iou_numerator, iou_denominator, 0)
+    total = [0, 0, 0, 0]
+    groups: defaultdict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
+    classes: defaultdict[int, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
+    sessions = 0
+    for a, b, cuts in _aligned_originals(baseline, candidate, cuts_by_session):
+        sessions += 1
+        group = groups[a.group]
+        left = partition_action_trial(a, cuts)
+        right = partition_action_trial(b, cuts)
+        for aa, bb in zip(left, right):
+            hits_a = _matched_references(aa.trial, iou_numerator, iou_denominator)
+            hits_b = _matched_references(bb.trial, iou_numerator, iou_denominator)
+            for i, reference in enumerate(aa.trial.reference):
+                cell = (0 if i in hits_a else 2) + (0 if i in hits_b else 1)
+                total[cell] += 1
+                group[cell] += 1
+                classes[reference.label][cell] += 1
+    return PairedReferenceOutcomes(
+        ReferenceHits(*total),
+        {key: ReferenceHits(*value) for key, value in sorted(groups.items())},
+        {key: ReferenceHits(*value) for key, value in sorted(classes.items())},
+        sessions, iou_numerator, iou_denominator,
+    )
