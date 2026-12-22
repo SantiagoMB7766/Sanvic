@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-RECUP22B activa R3 · Santiago · 22/12 · #280.** Base `5a0e357960b57e98e911f07ec00bdca6d7d35e05`, rama `perf/280-santi-recuperacion22b`. Mandato Santiago: continuar y superar cuello de recuperación. Solo `tools/visual_live.py`, `tests/test_visual_live.py`. Candidato experimental: repartir 22 escalas intermedias entre hilo principal y trabajadores, limitado a 640×480; conservar orden, puntuaciones nativas, duplicados, límites y drenaje. PR borrador si paridad y contraste focal; no integrar sin contraste reproducible de p95/CPU, CI y revisión R3. Sin tocar archivo, captura, permisos, modelos, criterios ni ramas Miguel; #327/#328 disjuntas. TEST cerrado, V4 congelado y M2 inactivo.
+
 - **RES-S-ROI22 y ampliación cerradas y liberadas · Santiago · 22/12 · [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7944490740).** #488 en 5a0e3579, autorización Santiago DEC-M-UNICA20 r1. CI 5/5 y 3/3 tras reintento de Windows. Sin rutas pendientes ni intervención de Miguel.
 
 - **RES-S-ROI22 · ampliación documental · Santiago · 22/12 · [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7943834547).** Añadir CHANGELOG.md para registrar la mejora de vista previa y el enlace a la guía. Mismas condiciones R3, sin interfaces nuevas.
