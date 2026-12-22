@@ -49,8 +49,27 @@ def plan_segments(ticks: list[int], unit: Fraction, end_tick: int) -> dict:
     if not ticks or len(ticks) > 4352 or unit <= 0 or end_tick <= ticks[-1]:
         raise ValueError("Agenda fuera de perfil o sin límite exclusivo")
     ns = unit * 10**9
-    times = [round(tick * ns) for tick in ticks]
-    duration = round(end_tick * ns)
+    if type(ns) is Fraction and type(end_tick) is int and all(type(t) is int for t in ticks):
+        numerator, denominator = ns.numerator, ns.denominator
+        even_denominator = 2 * denominator
+
+        def rounded(tick):
+            q, r = divmod(tick * numerator, denominator)
+            # Exact ties-to-even, including negative ticks, without temporary Fractions.
+            twice = 2 * r
+            return q + (twice > denominator or (twice == denominator and q % 2 == 1))
+
+        def aligned(tick):
+            return tick * numerator % even_denominator == 0
+    else:
+        def rounded(tick):
+            return round(tick * ns)
+
+        def aligned(tick):
+            return not (tick * ns) % 2
+
+    times = [rounded(tick) for tick in ticks]
+    duration = rounded(end_tick)
     if times[0] < 0 or not times[-1] < duration < 2**63 or any(
         b <= a for a, b in zip(times, times[1:])
     ):
@@ -60,12 +79,12 @@ def plan_segments(ticks: list[int], unit: Fraction, end_tick: int) -> dict:
     size = len(ticks)
     next_cut = {size: size}
     for first in range(min(size - 1, 4096), -1, -1):
-        if first and (ticks[first] * ns) % 2:
+        if first and not aligned(ticks[first]):
             continue
         limit = min(first + 256, size)
         if first == 0:
             limit = next((i for i in range(1, limit)
-                          if round((ticks[i] - ticks[0]) * ns) != times[i] - times[0]), limit)
+                          if rounded(ticks[i] - ticks[0]) != times[i] - times[0]), limit)
         for end in range(limit, first, -1):
             if end in next_cut:
                 next_cut[first] = end

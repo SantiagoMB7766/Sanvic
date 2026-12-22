@@ -313,3 +313,36 @@ conserva exactamente los cinco blobs funcionales de lector, pruebas y workflow.
 Pendiente cotejo independiente de Miguel sobre el head sincronizado y checks
 vigentes antes de integrar. Linux no acredita el comportamiento de Windows.
 No repetir el transporte de originales ya verificado.
+
+
+## Planificación VFR: aritmética exacta (23/12/2026)
+
+Para ticks enteros y escala Fraction, el planificador usa divmod del
+numerador por el denominador, con empate al entero par. La condición
+de origen par usa el resto módulo dos veces el denominador. Se conserva
+la ruta aritmética anterior para otras entradas numéricas. No cambia la
+búsqueda de cortes, el límite de inicio 4096, la cota 256 por segmento
+ni la contabilidad de prefijo, costuras y cola. Una agenda de 4352 cuadros
+sin origen final válido sigue rechazándose.
+
+Contraste aislado de la función extraída del blob base 157fdf81 y
+la variante candidata, Linux/Python 3.13.5. 11888/11888 agendas generadas
+con informe o error idéntico al anterior; 9 pruebas focales nuevas
+(0,14 s), incluidas enumeración independiente de aristas, relojes de
+25/26 ticks a 1/600, empates, enteros grandes y límite inviable.
+compileall del extracto y pruebas correcto. No checkout integral por DNS;
+sin PyAV local. CI integral requerida.
+
+Medianas de 20 pares alternados AB/BA por perfil (ms, solo planificación):
+
+| Agenda generada | Antes | Después |
+| --- | ---: | ---: |
+| 140, VFR | 0,592 | 0,081 |
+| 4352, VFR | 15,885 | 2,409 |
+| 4352, reloj disperso admitido | 16,691 | 2,807 |
+| 4352, reloj disperso rechazado | 13,478 | 1,329 |
+| 4352, reloj entero denso | 14,578 | 2,594 |
+
+La variante inicial de ventana monótona no mejoró de forma relevante
+el coste VFR y se descartó. No se mide decodificación, derivación,
+entrenamiento, inferencia ni FPS. No se incluyen datos reales.
