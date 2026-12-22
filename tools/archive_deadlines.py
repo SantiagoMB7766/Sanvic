@@ -7,7 +7,7 @@ from itertools import groupby
 from statistics import pstdev
 from typing import Sequence
 
-from tools.archive_cost import Event, cadence, distribution, summarize
+from tools.archive_cost import Event, ThreadMark, cadence, distribution, summarize
 
 _SECOND = 1_000_000_000
 
@@ -31,13 +31,81 @@ def _deadlines(report: dict, ticks: Sequence[int], ends: list[int], starts: list
                 worst_window=worst)
 
 
-def _spans(events: Sequence[Event], label: str, count: int) -> list[tuple[int, int]]:
-    marks = [(op, t) for op, name, t, _ in events if name == label]
+def _pairs(events: Sequence[Event], label: str, count: int) -> list[tuple[int, int]]:
+    marks = [i for i, e in enumerate(events) if e[1] == label]
     if len(marks) != count * 2 or any(
-        op != ("end" if i % 2 else "begin") for i, (op, _) in enumerate(marks)
+        events[j][0] != ("end" if i % 2 else "begin") for i, j in enumerate(marks)
     ):
         raise ValueError(f"Unexpected {label} spans")
-    return [(marks[i][1], marks[i + 1][1]) for i in range(0, len(marks), 2)]
+    return list(zip(marks[::2], marks[1::2]))
+
+
+def _spans(events: Sequence[Event], label: str, count: int) -> list[tuple[int, int]]:
+    return [(events[a][2], events[b][2]) for a, b in _pairs(events, label, count)]
+
+
+def pressure_report(events: Sequence[Event], worker: Sequence[Event],
+                    releases: Sequence[int], *, hz: int,
+                    worker_thread: Sequence[ThreadMark] | None = None) -> dict:
+    """Locate worker wall peaks and pair each with CPU from the *same* interval.
+
+    Process CPU includes concurrent work. Optional thread CPU measures only
+    the executing thread. Clocks are sampled sequentially; neither
+    difference identifies an I/O stall or a particular scheduling decision.
+    """
+    deadline_report(events, worker, releases, hz=hz)
+    if worker_thread is not None:
+        previous: dict[int, int] = {}
+        stack: list[int] = []
+        for mark, side in zip(worker, worker_thread, strict=True):
+            lane, op, label, wall, cpu = side
+            if ((op, label, wall) != tuple(mark[:3]) or type(wall) is not int
+                    or type(lane) is not int or lane < 0
+                    or type(cpu) is not int or cpu < previous.get(lane, 0)):
+                raise ValueError("Inconsistent worker thread clock")
+            # The publisher can be a separate thread. Its CPU clock is
+            # unrelated to the detector's, even on adjacent wall marks.
+            if stack and stack[-1] != lane:
+                raise ValueError("Worker changed inside a stage")
+            if op == "begin":
+                stack.append(lane)
+            else:
+                stack.pop()
+            previous[lane] = cpu
+
+    def paired(spans: list[tuple[int, int]]) -> dict:
+        series = {
+            "wall_ns": [worker[b][2] - worker[a][2] for a, b in spans],
+            "process_cpu_ns": [worker[b][3] - worker[a][3] for a, b in spans],
+        }
+        if worker_thread is not None:
+            series["thread_cpu_ns"] = [worker_thread[b][4] - worker_thread[a][4]
+                                       for a, b in spans]
+        ix = max(range(len(spans)), key=series["wall_ns"].__getitem__)
+        peak = {key: values[ix] for key, values in series.items()}
+        return {"peak": dict(frame=ix, **peak),
+                **{key: distribution(values) for key, values in series.items()}}
+
+    count = len(releases)
+    result = {name: paired(_pairs(worker, name, count))
+              for name in ("forward", "model_check", "publish")}
+    tx = _pairs(worker, "transaction", 3 * count)
+    bodies = _pairs(worker, "transaction_body", 3 * count) if any(
+        e[1] == "transaction_body" for e in worker
+    ) else None
+    for i, phase in enumerate(("admission", "receipt", "publication")):
+        spans = tx[i::3]
+        item = {"total": paired(spans)}
+        if bodies is not None:
+            body = bodies[i::3]
+            edges = [(a, b, c, d) for (a, d), (b, c) in zip(spans, body, strict=True)]
+            if any(not a < b < c < d for a, b, c, d in edges):
+                raise ValueError("Transaction body outside its transaction")
+            item.update(enter=paired([(a, b) for a, b, _, _ in edges]),
+                        body=paired(body),
+                        commit_close=paired([(c, d) for _, _, c, d in edges]))
+        result[phase] = item
+    return result
 
 
 def deadline_report(events: Sequence[Event], worker: Sequence[Event],

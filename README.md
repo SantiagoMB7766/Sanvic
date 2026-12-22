@@ -28,7 +28,11 @@ incidentes en comercios.
 <details>
 <summary><strong>Estado técnico, resultados de rendimiento y límites de validación</strong></summary>
 
-## Estado actual — 21 de diciembre de 2026
+## Estado actual — 22 de diciembre de 2026
+
+El [perfil de picos](docs/ARCHIVE_COST.md#cpu-en-el-cuadro-del-pico) permite
+localizar el cuadro más lento del cotejo y de cada transacción, con CPU
+de proceso y, en mediciones detalladas, del hilo que hizo el trabajo.
 
 Antes de revisar una alerta sintética se puede [cotejar el detalle con
 el evento original](docs/BACKEND.md#cotejar-una-alerta-sintética-antes-de-revisar).
