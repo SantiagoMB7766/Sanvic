@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-LAT22 · ampliación R3 · Santiago · 22/12 · [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7942861852).** Mismas rutas. Evitar la segunda inferencia de una pareja descartada en la interfaz, sin tocar el modelo ni el detector. DEC-M-UNICA20 r1.
+
 - **RES-S-LAT22 activa R3 · Santiago · 22/12/2026 08:12 UTC · [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7942750464).** Autorización de Santiago, DEC-M-UNICA20 r1. Base 08d7fb20, perf/280-santi-lat22. tools/visual_live.py, sanvic/offline_bottle_tracking.py (extraer ranking común), tests/test_visual_live.py, docs/WEBCAM_DEMO.md. Paralelizar solo dentro del cuadro durante la recuperación de vista previa. Antes de integrar exigir paridad exacta, drenaje y cierre ante errores, mejora de latencia medida y revisión de CPU. Sin tocar permisos, captura, archivo, YOLOX ni umbrales.
 
 - **RES-S-ESCALA22, RES-S-LANZA22 y RES-S-REFINA22 cerradas y liberadas · Santiago · 22/12.** #483 adb7ac75, #484 924d27a0 y #485 08d7fb20 integradas con autorización de Santiago, DEC-M-UNICA20 r1. Sin rutas pendientes ni solicitud a Miguel. [Evidencia #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7932296560).
