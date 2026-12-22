@@ -5,8 +5,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 from .offline_action_evaluation import (
-    ActionReport, ActionTrial, _Coverage, _match, _threshold,
-    evaluate_action_trials, partition_action_trial,
+    ActionReport, ActionTrial, _Coverage, _match, _ReportAccumulator, _threshold,
+    evaluate_action_trial, partition_action_trial,
 )
 from .offline_action_negative import NegativeExposure, evaluate_negative_exposure
 
@@ -104,6 +104,18 @@ def _sum_negative(values: tuple[NegativeExposure, ...]) -> NegativeExposure:
     )
 
 
+def _accumulate_original(
+    original: ActionTrial, cuts: tuple[int, ...], total: _ReportAccumulator,
+    group: _ReportAccumulator, options: dict[str, int],
+) -> NegativeExposure:
+    blocks = tuple(block.trial for block in partition_action_trial(original, cuts))
+    for block in blocks:
+        report = evaluate_action_trial(block, **options)
+        total.add(report)
+        group.add(report)
+    return evaluate_negative_exposure(blocks)
+
+
 def compare_action_trials(
     baseline: tuple[ActionTrial, ...], candidate: tuple[ActionTrial, ...], *,
     cuts_by_session: dict[str, tuple[int, ...]], iou_numerator: int,
@@ -117,34 +129,35 @@ def compare_action_trials(
     observed/predicted tuples, not removed. Coverage may differ by candidate;
     it is never restricted to the common intersection. No inference or fit.
     """
-    left_blocks: list[ActionTrial] = []
-    right_blocks: list[ActionTrial] = []
-    left_groups: dict[str, list[ActionTrial]] = {}
-    right_groups: dict[str, list[ActionTrial]] = {}
+    _threshold(iou_numerator, iou_denominator, max_transition_gap_ns)
+    left_total, right_total = _ReportAccumulator(), _ReportAccumulator()
+    left_groups: defaultdict[str, _ReportAccumulator] = defaultdict(_ReportAccumulator)
+    right_groups: defaultdict[str, _ReportAccumulator] = defaultdict(_ReportAccumulator)
+    left_negative: defaultdict[str, NegativeExposure] = defaultdict(NegativeExposure)
+    right_negative: defaultdict[str, NegativeExposure] = defaultdict(NegativeExposure)
     common: dict[str, int] = {}
     sessions = 0
-    for a, b, cuts in _aligned_originals(baseline, candidate, cuts_by_session):
-        sessions += 1
-        # Partition even when cuts is empty: r1 requires strict exclusive ends.
-        aa = [block.trial for block in partition_action_trial(a, cuts)]
-        bb = [block.trial for block in partition_action_trial(b, cuts)]
-        left_blocks.extend(aa)
-        right_blocks.extend(bb)
-        left_groups.setdefault(a.group, []).extend(aa)
-        right_groups.setdefault(a.group, []).extend(bb)
-        common[a.group] = common.get(a.group, 0) + _common_reviewed_ns(a, b)
-
     options = dict(iou_numerator=iou_numerator, iou_denominator=iou_denominator,
                    max_transition_gap_ns=max_transition_gap_ns)
-    at, ag = evaluate_action_trials(left_blocks, **options)
-    bt, bg = evaluate_action_trials(right_blocks, **options)
+    for a, b, cuts in _aligned_originals(baseline, candidate, cuts_by_session):
+        sessions += 1
+        # Original session IDs are unique; their partition IDs are injective.
+        # Release each original's blocks before processing the next one.
+        for original, total, groups, negative in (
+            (a, left_total, left_groups, left_negative),
+            (b, right_total, right_groups, right_negative),
+        ):
+            exposure = _accumulate_original(original, cuts, total, groups[original.group], options)
+            negative[original.group] = _sum_negative((negative[original.group], exposure))
+        common[a.group] = common.get(a.group, 0) + _common_reviewed_ns(a, b)
+
     pairs = {
-        group: _pair_report(ag[group], bg[group],
-                            evaluate_negative_exposure(left_groups[group]),
-                            evaluate_negative_exposure(right_groups[group]), common[group])
+        group: _pair_report(left_groups[group].finish(), right_groups[group].finish(),
+                            left_negative[group], right_negative[group], common[group])
         for group in sorted(common)
     }
-    total = _pair_report(at, bt, _sum_negative(tuple(p.baseline_negative for p in pairs.values())),
+    total = _pair_report(left_total.finish(), right_total.finish(),
+                         _sum_negative(tuple(p.baseline_negative for p in pairs.values())),
                          _sum_negative(tuple(p.candidate_negative for p in pairs.values())),
                          sum(common.values()))
     return ActionComparison(total, pairs, sessions, iou_numerator, iou_denominator,

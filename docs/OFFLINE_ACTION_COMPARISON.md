@@ -62,8 +62,14 @@ confianza ni una elección automática del candidato.
 
 La intersección triple avanza todos los intervalos que terminan en el menor
 extremo, O(R+A+B) tiempo y O(1) memoria auxiliar para ese barrido; las restantes
-operaciones conservan costes del evaluador/segmentador y materializan bloques.
-No se afirma ahorro de inferencia, memoria del motor, energía o FPS.
+operaciones conservan los costes del evaluador/segmentador. La comparación
+acumula informes en orden de sesión y conserva solo la partición de un original
+por vez, sin retener todos los bloques de ambos métodos. Los originales de
+entrada, los acumuladores por grupo y los retardos de cada acierto siguen en
+memoria; no es una cota constante para el informe entero. El contraste con la
+versión materializada incluye informes completos, negativos, cortes, grupos
+intercalados y orden exacto de retardos. No se afirma ahorro de inferencia,
+memoria del motor, energía o FPS.
 
 ## Comprobaciones y límites
 
