@@ -9,7 +9,7 @@ from test_visual_crossing_execute import Frame, fixture, opener
 from test_visual_crossing_lab import bottle
 from tools import archive_cost
 from tools.archive_cost import FrameClock, instrument, summarize
-from tools.archive_deadlines import deadline_report
+from tools.archive_deadlines import deadline_report, pressure_report
 from tools.visual_delivery import frame_plan_digest, run_local_archive
 
 
@@ -97,6 +97,27 @@ def test_exact_deadline_and_debt_reset():
     assert report["backlog_ns"]["sum"] == 99_000_000
 
 
+def test_pair_cpu_at_wall_peak_not_at_cpu_peak():
+    host, worker, ticks = _trace()
+    # Most CPU is spent after the slowest forward.
+    host[-1] = (*host[-1][:3], 800)
+    worker = [(op, name, t, 3 if t < 10**9 else 700) for op, name, t, _ in worker]
+    legacy = pressure_report(host, worker, ticks, hz=2)
+    assert legacy["forward"]["peak"] == dict(frame=0, wall_ns=640_000_000, process_cpu_ns=0)
+    assert legacy["forward"]["process_cpu_ns"]["max"] == 697
+    assert set(legacy["receipt"]) == {"total"}
+    side = [(0, *e[:3], i + 1) for i, e in enumerate(worker)]
+    report = pressure_report(host, worker, ticks, hz=2, worker_thread=side)
+    assert report["forward"]["peak"]["thread_cpu_ns"] == 1
+    assert report["publish"]["peak"]["thread_cpu_ns"] == 3
+    assert report["publication"]["total"]["peak"]["thread_cpu_ns"] == 1
+    for bad in (side[:-1], side[::-1], [side[0], (*side[1][:4], 0), *side[2:]],
+                [(1, *side[0][1:]), *side[1:]],
+                [(*side[0][:4], True), *side[1:]], [(*side[0][:3], 0, 1), *side[1:]]):
+        with pytest.raises(ValueError):
+            pressure_report(host, worker, ticks, hz=2, worker_thread=bad)
+
+
 def test_reject_incomplete_failed_or_misaligned_streams():
     host, worker, ticks = _trace()
     no_check = [e for e in worker if e[1] != "model_check"]
@@ -155,6 +176,20 @@ def test_real_archive_probes_reconcile_with_generated_frames(tmp_path, monkeypat
         cv2.setNumThreads(threads)
         cv2.ocl.setUseOpenCL(opencl)
     report = deadline_report(trace.events, trace.worker_events, ticks, hz=24)
+    costs = pressure_report(trace.events, trace.worker_events, ticks, hz=24,
+                            worker_thread=trace.worker_thread)
+    for stage in ("admission", "receipt", "publication"):
+        for clock in ("wall_ns", "process_cpu_ns", "thread_cpu_ns"):
+            total = costs[stage]["total"][clock]
+            assert total["n"] == 3
+            assert total["sum"] == sum(costs[stage][s][clock]["sum"]
+                                       for s in ("enter", "body", "commit_close"))
+    assert costs["model_check"]["wall_ns"]["sum"] == (
+        report["first_ns"]["recheck"] + report["subsequent_ns"]["recheck"]["sum"])
+    incomplete = list(trace.worker_events)
+    incomplete.pop(next(i for i, mark in enumerate(incomplete) if mark[1] == "transaction_body"))
+    with pytest.raises(ValueError):
+        pressure_report(trace.events, incomplete, ticks, hz=24)
     assert summarize(trace.events)["ort_session"]["wall_ns"]["n"] == 1
     assert report["confirmation"]["worst_window"] is None
     for label, stream, key in [("publish", trace.worker_events, "confirmation"),

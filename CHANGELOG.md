@@ -1,5 +1,10 @@
 # Historial
 
+## 22/12/2026 — Picos del archivo
+
+- [Perfil de CPU en los máximos de pared](docs/ARCHIVE_COST.md#cpu-en-el-cuadro-del-pico)
+  con desglose optativo de entrada, cuerpo y salida de las transacciones.
+
 ## 22/12/2026 — Seguimiento de etiquetas en la vista previa
 
 - El [seguimiento local](docs/WEBCAM_DEMO.md) calcula las esquinas solo en las

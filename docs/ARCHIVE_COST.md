@@ -36,6 +36,34 @@ lectura y resumen de caché, lectura del modelo, ranking y NMS. Separar
 estas ejecuciones al comparar costes. Percentiles por rango superior y
 desviación poblacional. El diagnóstico no autentica entregas.
 
+### CPU en el cuadro del pico
+
+```python
+from tools.archive_deadlines import pressure_report
+
+peaks = pressure_report(trace.events, trace.worker_events, ticks, hz=24,
+                        worker_thread=trace.worker_thread)
+print(peaks["model_check"]["peak"], peaks["publication"]["total"]["peak"])
+```
+
+Mismos requisitos que `deadline_report`. Con trazas antiguas omitir
+`worker_thread`: se conserva la CPU de proceso sin estimar la del hilo.
+`peak` elige el primer máximo de pared (índice desde cero) y muestra la
+CPU **del mismo intervalo**, incluso si el máximo de CPU ocurrió en otro
+cuadro. `forward`, `model_check` y `publish` son inclusivos. La transacción
+`publication` está dentro de `publish`; `admission` y `receipt` son las
+otras dos transacciones por cuadro.
+
+Con `instrument(detail=True)` se distinguen `enter` (conexión, testigo,
+PRAGMA e inicio), `body` y `commit_close` (incluye salida de contexto y
+cierre, no solo sincronización a disco). Suman `total` por reloj; no
+sumar percentiles ni máximos de distintos cuadros. Conservar también
+`trace.worker_thread`: cada marca incluye un número local de hilo, acción,
+etiqueta, pared y CPU del hilo en ns. Inferencia y publicación pueden usar
+relojes de CPU distintos. La CPU de proceso incluye trabajo concurrente
+y puede superar la pared. Las lecturas no son simultáneas: una diferencia
+no permite identificar por sí sola disco, GIL, carga térmica o planificador.
+
 ### Contraste del reloj
 
 21/12/2026 · [INTEGRAL21](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7926091076).

@@ -10,7 +10,7 @@ from contextlib import ExitStack, contextmanager
 from functools import wraps
 from math import ceil
 from threading import get_ident
-from time import perf_counter_ns, process_time_ns, sleep
+from time import perf_counter_ns, process_time_ns, sleep, thread_time_ns
 from typing import Iterator, Sequence
 from unittest.mock import patch
 
@@ -21,6 +21,8 @@ from tools import visual_delivery as delivery
 # Enter/leave, stage, monotonic wall ns, process CPU ns. No cross-process
 # nesting: a decoder can execute concurrently with the host's forward.
 Event = tuple[str, str, int, int]
+# Local lane number, then an event with thread CPU instead of process CPU.
+ThreadMark = tuple[int, str, str, int, int]
 _NS = 1_000_000_000
 
 
@@ -143,9 +145,13 @@ def summarize(events: Sequence[Event]) -> dict:
 class Trace:
     """Process-local event stream; failed attempts cannot become samples."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, detail: bool = False) -> None:
         self.events: list[Event] = []
         self.worker_events: list[Event] = []
+        # Sidecar aligned by action, label and wall mark. Process CPU stays
+        # in the original streams, including on older serialized traces.
+        self.worker_thread: list[ThreadMark] | None = [] if detail else None
+        self._lanes: dict[int, int] = {}
         self._owner = get_ident()
         self.overlap = False
 
@@ -157,6 +163,10 @@ class Trace:
         if self.overlap and events is self.events and name in ("read_transform", "guarded"):
             name = "wait_" + name
         events.append(("begin", name, perf_counter_ns(), process_time_ns()))
+        thread_marks = self.worker_thread if events is self.worker_events else None
+        if thread_marks is not None:
+            lane = self._lanes.setdefault(get_ident(), len(self._lanes))
+            thread_marks.append((lane, "begin", name, events[-1][2], thread_time_ns()))
         try:
             yield
         except BaseException:
@@ -164,6 +174,10 @@ class Trace:
             raise
         else:
             events.append(("end", name, perf_counter_ns(), process_time_ns()))
+        finally:
+            if thread_marks is not None:
+                action, _, wall, _ = events[-1]
+                thread_marks.append((lane, action, name, wall, thread_time_ns()))
 
     def timed(self, name, function):
         @wraps(function)
@@ -183,7 +197,7 @@ def instrument(*, detail: bool = False) -> Iterator[Trace]:
     from sanvic import coreml_detector
     from sanvic.coreml_detector import CoreMLDetector
 
-    trace = Trace()
+    trace = Trace(detail=detail)
     with ExitStack() as stack:
         def replace(target, attr, wrapper):
             stack.enter_context(patch.object(target, attr, wrapper))
@@ -218,7 +232,11 @@ def instrument(*, detail: bool = False) -> Iterator[Trace]:
         def persist(owner):
             with trace.span("transaction"):
                 with transaction(owner) as db:
-                    yield db
+                    if detail:
+                        with trace.span("transaction_body"):
+                            yield db
+                    else:
+                        yield db
 
         def frames(*args, **kwargs):
             iterator = checked(*args, **kwargs)
