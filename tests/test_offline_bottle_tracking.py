@@ -208,3 +208,24 @@ def test_multiscale_competitor_window(monkeypatch, size, offset, expected):
     monkeypatch.setattr(cv2, 'matchTemplate', response)
     _, _, separation = _peak(gray, templates)
     assert separation == pytest.approx(expected)
+
+
+@pytest.mark.parametrize('cause', ['ambiguous', 'weak_features'])
+def test_rejected_seed_cannot_start_a_later_segment(cause, monkeypatch):
+    tracker = BottleTracker('bottle', BOX)
+    first = scene()
+    with monkeypatch.context() as patch:
+        if cause == 'ambiguous':
+            first[55:95, 105:155] = first[55:95, 55:105]
+        else:
+            patch.setattr(tracker, '_features', lambda *_: None)
+        assert tracker.update(ref(0), first).reason == cause
+    assert tracker.update(ref(1), None).reason == 'missing_frame'
+    for i in (2, 3):
+        track = tracker.update(ref(i), scene(), support_box=(40, 40, 120, 110))
+        assert track.ref == ref(i)
+        assert track.center is track.corners is track.segment is None
+        assert track.reason == 'no_recovery'
+    assert not tracker._templates and tracker._previous is None
+    with pytest.raises(ValueError, match='shape changed'):
+        tracker.update(ref(4), scene()[:-1])

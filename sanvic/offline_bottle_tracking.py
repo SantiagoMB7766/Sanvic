@@ -206,6 +206,10 @@ class BottleTracker:
         if self._shape is not None and gray.shape != self._shape:
             raise ValueError('Visual frame shape changed')
         if not self._templates:
+            # A frame was validated but the selected patch failed its vetoes.
+            # Keep consuming the timeline without seeding on a later image.
+            if self._shape is not None:
+                return VisualTrack(ref, None, None, None, 'no_recovery')
             if ref.frame_index != 0:
                 raise ValueError('Missing initial seed frame')
             x0, y0, x1, y1 = self._seed_box
@@ -219,8 +223,6 @@ class BottleTracker:
                 raise ValueError('Seed recovery bank exceeds frame')
             if float(seed.std()) < 2:
                 raise ValueError('Insufficient seed texture')
-            self._templates = tuple(cv2.resize(seed, (round(seed.shape[1]*s), round(seed.shape[0]*s)),
-                                               interpolation=cv2.INTER_LINEAR) for s in (.85, 1., 1.15))
             self._shape = gray.shape
             reason, score, separation, inliers, residual = 'seed', 1., None, 0, None
         else:
@@ -258,6 +260,12 @@ class BottleTracker:
         if points is None or len(points) < 6:
             self._lose()
             return VisualTrack(ref, None, None, None, 'weak_features', score, unique_delta)
+        if reason == 'seed':
+            self._templates = tuple(
+                cv2.resize(seed, (round(seed.shape[1]*scale), round(seed.shape[0]*scale)),
+                           interpolation=cv2.INTER_LINEAR)
+                for scale in (.85, 1., 1.15)
+            )
         if reason != 'flow':
             self._segment += 1
         self._previous, self._points, self._polygon = gray.copy(), points, polygon
