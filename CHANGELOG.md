@@ -1,5 +1,10 @@
 # Historial
 
+## 22/12/2026 — Seguimiento de etiquetas en la vista previa
+
+- El [seguimiento local](docs/WEBCAM_DEMO.md) calcula las esquinas solo en las
+  filas próximas a la etiqueta. Se mantiene la búsqueda de copias en todo el cuadro.
+
 ## 21/12/2026 — Correspondencia de alertas sintéticas
 
 - Detectar acuses cruzados con el mismo ID dentro de un fixture y

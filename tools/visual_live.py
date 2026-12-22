@@ -135,6 +135,19 @@ class _PreviewTracker(BottleTracker):
         self._intermediate = ()
         super().close()
 
+    def _features(self, gray, polygon):
+        # Round before translating: half-pixel ties depend on absolute parity.
+        vertices = np.rint(polygon).astype(np.int32)
+        _, y, _, h = cv2.boundingRect(vertices)
+        # One pixel each for Sobel, the 3x3 covariance and local maxima.
+        top = max(0, y-3)
+        # Keep the full width: changing column alignment can break tied scores.
+        patch = gray[top:y+h+3]
+        points = super()._features(patch, vertices - (0, top))
+        if points is not None:
+            points[:, :, 1] += top
+        return points
+
     @staticmethod
     def _proposal_template(seed, side):
         template = cv2.resize(seed, (side, side))
