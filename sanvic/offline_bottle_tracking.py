@@ -80,7 +80,7 @@ def _recovery_maps(gray: np.ndarray, templates: tuple[np.ndarray, ...],
 
 
 def _peak(gray: np.ndarray, templates: tuple[np.ndarray, ...],
-          pool: ThreadPoolExecutor | None = None):
+          pool: ThreadPoolExecutor | None = None, *, local_maps=()):
     # One response map per fixed scale. Compare competitors across the whole bank.
     maps = _recovery_maps(gray, templates, pool) if pool is not None else None
     responses, candidates = [], []
@@ -88,20 +88,24 @@ def _peak(gray: np.ndarray, templates: tuple[np.ndarray, ...],
         h, w = template.shape
         response = (cv2.matchTemplate(gray, template, cv2.TM_CCOEFF_NORMED)
                     if maps is None else maps[i])
+        responses.append((response, w, h, 0, 0))
+    responses.extend(local_maps)
+    for response, w, h, ox, oy in responses:
         _, score, _, (x, y) = cv2.minMaxLoc(response)
-        responses.append((response, w, h))
-        candidates.append((float(score), x, y, w, h))
+        candidates.append((float(score), x+ox, y+oy, w, h))
     score, x, y, w, h = max(candidates)
     cx, cy = x+w/2, y+h/2
     competitor = -1.
-    for response, tw, th in responses:
+    for response, tw, th, ox, oy in responses:
         # Keep the original local window for larger templates, but never
         # suppress a placement that shares no pixels with the winner.
-        left = max(0, floor(cx-tw/2-w), x-tw+1)
-        right = min(response.shape[1], ceil(cx-tw/2+w+1), x+w)
-        top = max(0, floor(cy-th/2-h), y-th+1)
-        bottom = min(response.shape[0], ceil(cy-th/2+h+1), y+h)
-        response[top:bottom, left:right] = -2
+        # Clip in local coordinates; a refinement ROI may be wholly disjoint.
+        left = max(0, floor(cx-tw/2-w)-ox, x-tw+1-ox)
+        right = min(response.shape[1], ceil(cx-tw/2+w+1)-ox, x+w-ox)
+        top = max(0, floor(cy-th/2-h)-oy, y-th+1-oy)
+        bottom = min(response.shape[0], ceil(cy-th/2+h+1)-oy, y+h-oy)
+        if left < right and top < bottom:
+            response[top:bottom, left:right] = -2
         competitor = max(competitor, float(cv2.minMaxLoc(response)[1]))
     return _corners(x, y, w, h), score, score-competitor
 
@@ -238,7 +242,7 @@ class BottleTracker:
             polygon, failure, score, inliers, residual = flow
             if polygon is None:
                 self._lose()
-                polygon, score, separation = _peak(gray, self._templates, self._recovery_pool)
+                polygon, score, separation = self._recover(gray)
                 if score < self._profile.min_ncc or separation < self._profile.min_separation:
                     return VisualTrack(ref, None, None, None, failure if failure != 'lost' else 'no_recovery',
                                        score, separation, inliers, residual,
@@ -279,6 +283,9 @@ class BottleTracker:
         return VisualTrack(ref, center, tuple(tuple(float(v) for v in p) for p in polygon),
                            self._segment, reason, score, min(unique_delta, separation) if separation is not None else unique_delta,
                            inliers, residual, 'recovery_break' if reason == 'reacquired' else None)
+
+    def _recover(self, gray: np.ndarray):
+        return _peak(gray, self._templates, self._recovery_pool)
 
     def _flow(self, gray: np.ndarray):
         profile = self._profile

@@ -479,3 +479,29 @@ def test_webcam_scales_stay_local_and_close_releases_the_bank():
         assert sorted(t.shape[0] for t in tracker._templates) == sizes
         tracker.close()
         assert not tracker._templates
+
+
+@pytest.mark.parametrize('side', sorted(set(range(31, 58)) - {31, 37, 44, 51, 57}))
+def test_intermediate_sizes_use_native_coordinates_and_scores(side):
+    attempt = Pass((38, 58, 82, 102), 120, 0)
+    attempt.step(frame(60), 0)
+    attempt.step(np.zeros_like(frame(60)), 33_000_000)
+    for i in range(3):
+        points, _ = attempt.step(resized_label(179+i, side), (2+i)*33_000_000)
+        assert (points is not None) == (i == 2)
+    assert points[:, 0].min() == pytest.approx(181-side//2, abs=.2)
+    assert np.ptp(points[:, 0]) == pytest.approx(side-1, abs=.2)
+    assert attempt.count == 0
+    attempt.tracker.close()
+    assert not attempt.tracker._intermediate
+
+
+@pytest.mark.parametrize('left,right', [(32, 32), (44, 39), (46, 44), (54, 35), (56, 56)])
+def test_competing_intermediate_scales_do_not_confirm(left, right):
+    attempt = Pass((38, 58, 82, 102), 120, 0)
+    attempt.step(frame(60), 0)
+    attempt.step(np.zeros_like(frame(60)), 33_000_000)
+    pair = resized_label(60, left) + resized_label(180, right)
+    for i in range(2, 6):
+        assert attempt.step(pair, i*33_000_000)[0] is None
+        assert attempt.streak == 0 and not attempt.samples

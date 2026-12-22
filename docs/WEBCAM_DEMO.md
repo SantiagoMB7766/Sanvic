@@ -253,9 +253,17 @@ La vista se limita a 640 × 480 y cinco minutos. Cada intento admite 600
 lecturas en total. Una pérdida o un hueco de lectura superior a 80 ms rompe el
 tramo. La vista busca la plantilla inicial durante un máximo de cinco segundos
 desde la última observación válida, dentro del límite del intento. La vista
-previa compara el parche original en cinco tamaños (31, 37, 44, 51 y 57 píxeles
-de lado). Si al destapar la etiqueta la has acercado o alejado, mantenla
-visible a un lado de la línea hasta que aparezca el contorno verde.
+previa busca la etiqueta entre 31 y 57 píxeles de lado. Si al destaparla
+la has acercado o alejado, mantenla visible a un lado de la línea hasta
+que aparezca el contorno verde.
+
+La búsqueda recorre toda la imagen a resolución nativa en cinco tamaños
+(31, 37, 44, 51 y 57 píxeles). Para los 22 tamaños intermedios busca en una
+copia suavizada a un tercio de ancho y alto. Por tamaño propone hasta dos
+zonas y comprueba hasta 7 × 7 posiciones por zona en la imagen original.
+Solo las puntuaciones a resolución nativa deciden la coincidencia.
+La búsqueda reducida puede pasar por alto una copia, especialmente con
+varios distractores. Durante el seguimiento normal no se hace este barrido.
 
 La recuperación exige tres observaciones consecutivas. En las dos siguientes
 a la primera coincidencia, el mejor candidato debe seguir dentro del contorno

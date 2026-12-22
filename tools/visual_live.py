@@ -117,13 +117,55 @@ class BottleChecks:
 
 
 class _PreviewTracker(BottleTracker):
-    """Search two extra sizes after loss, only in the bounded serial preview."""
+    """Refine scale after loss, only in the bounded serial preview."""
 
     _recovery_scales = BottleTracker._recovery_scales + (.70, 1.30)
 
+    _intermediate = ()
+
+    def close(self):
+        self._intermediate = ()
+        super().close()
+
+    @staticmethod
+    def _proposal_template(seed, side):
+        template = cv2.resize(seed, (side, side))
+        # Drop the three pixels affected by the blur at each patch edge.
+        reduced = cv2.GaussianBlur(template, (7, 7), 1.5)[3:-3:3, 3:-3:3].copy()
+        return template, reduced
+
+    def _local_maps(self, gray):
+        seed = self._templates[1]
+        if seed.shape != (44, 44) or min(gray.shape) < 57:
+            return
+        if not self._intermediate:
+            full = {t.shape[0] for t in self._templates}
+            self._intermediate = tuple(
+                self._proposal_template(seed, side)
+                for side in range(31, 58) if side not in full
+            )
+        small = cv2.GaussianBlur(gray, (7, 7), 1.5)[::3, ::3].copy()
+        for template, reduced in self._intermediate:
+            side = len(template)
+            scores = cv2.matchTemplate(small, reduced, cv2.TM_CCOEFF_NORMED)
+            # Keep two spatially distinct proposals so a copy can veto the first.
+            for _ in range(2):
+                _, _, _, (u, v) = cv2.minMaxLoc(scores)
+                radius = side//6
+                scores[max(0, v-radius):v+radius+1, max(0, u-radius):u+radius+1] = -2
+                # Undo the stride and crop. Only native scores enter the ranking.
+                x, y = 3*u-3, 3*v-3
+                left, top = max(0, x-3), max(0, y-3)
+                roi = gray[top:y+side+3, left:x+side+3]
+                if min(roi.shape) >= side:
+                    yield cv2.matchTemplate(roi, template, cv2.TM_CCOEFF_NORMED), side, side, left, top
+
+    def _recover(self, gray):
+        return _peak(gray, self._templates, local_maps=self._local_maps(gray))
+
     def confirm_flow(self, gray, points):
         # Flow alone can follow one copy when another appears at a different scale.
-        candidate, score, separation = _peak(gray, self._templates)
+        candidate, score, separation = self._recover(gray)
         center = tuple(candidate.mean(axis=0))
         if (score >= self._profile.min_ncc and separation >= self._profile.min_separation
                 and cv2.pointPolygonTest(points.astype(np.float32), center, False) >= 0):
