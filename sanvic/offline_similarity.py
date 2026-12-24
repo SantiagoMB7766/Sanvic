@@ -34,6 +34,14 @@ def _errors(x: np.ndarray, y: np.ndarray, m: np.ndarray) -> np.ndarray:
     return np.linalg.norm(x @ m[:, :2].T + m[:, 2] - y, axis=1)
 
 
+def _has_duplicate_points(points: np.ndarray) -> bool:
+    # The validated float64 rows are finite, and there are at most 16.
+    # Python float tuples compare signed zeros equally, just like np.unique.
+    if type(points) is np.ndarray and points.dtype == np.dtype(float):
+        return len(set(map(tuple, points.tolist()))) != len(points)
+    return len(np.unique(points, axis=0)) != len(points)
+
+
 def fit_similarity(source: np.ndarray, target: np.ndarray, *, tolerance_px: float,
                    min_span_px: float, robust: bool = True) -> SimilarityFit:
     """Fit 2D translation, rotation and uniform scale to paired visual points.
@@ -57,7 +65,7 @@ def fit_similarity(source: np.ndarray, target: np.ndarray, *, tolerance_px: floa
     n = len(x)
     if n < 3:
         return SimilarityFit(None, (), 'insufficient_support')
-    if len(np.unique(x, axis=0)) != n or len(np.unique(y, axis=0)) != n:
+    if _has_duplicate_points(x) or _has_duplicate_points(y):
         return SimilarityFit(None, (), 'duplicate_points')
     pairs = ((i, j) for i, j in combinations(range(n), 2)
              if np.linalg.norm(x[i] - x[j]) >= min_span_px)
