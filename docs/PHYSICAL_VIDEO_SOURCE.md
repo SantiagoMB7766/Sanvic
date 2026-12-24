@@ -61,3 +61,30 @@ proveedor/proyección/decisión sin modificar contrato ni confundir
 agenda completa con prueba de EOF. No ejecutar nueva escena sin
 acuerdo conjunto; preservar preflight, matemáticas, códec y #254.
 No cambia T02–T04, O01–O03 ni otros criterios.
+
+
+## Regresión de reloj VFR nativo (23/12/2026)
+
+```sh
+python -m pytest -q tests/test_physical_video_vfr.py
+```
+
+Con FFmpeg y ffprobe locales disponibles, se generan exclusivamente
+patrones de 64×48, MPEG4, 12 y 140 cuadros (sin y con cuadros B,
+respectivamente), con base de tiempo 1/600 y saltos alternos de 25/26
+ticks. El oráculo racional se coteja primero con los PTS y tipos de
+cuadro de ffprobe, después con PhysicalVideoSource. No se usa un
+FPS nominal como reloj. Se comprueba entrega de los 152 PTS exactos,
+sin omisiones, un único intento de cierre, y rechazo de la agenda
+uniforme desde el tercer cuadro y de una cola omitida. Se conservan
+los indicadores de EOF no certificado y presupuesto físico no validado.
+
+6/6 regresiones locales (1,34 s) con Linux, Python 3.13.5, OpenCV
+4.13.0, NumPy 2.3.5 y FFmpeg 7.1.5. Lector recuperado íntegro y hash
+Git `cae28b3e6501db896e50b9995b24522f59c693cb` cotejado; compileall
+correcto. Sin checkout integral por DNS. Sin ejecutables externos
+locales las nuevas pruebas se omiten explícitamente; no se instalan
+dependencias ni se cambia CI. Los archivos de prueba son generados
+en carpetas temporales. No se abre material privado ni se ejecutan
+modelos, PyAV o la derivación completa; no es prueba de calidad de
+detección ni de coste del motor.
