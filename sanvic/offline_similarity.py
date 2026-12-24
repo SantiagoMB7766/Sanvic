@@ -17,17 +17,30 @@ class SimilarityFit:
 
 
 def _fit(x: np.ndarray, y: np.ndarray) -> np.ndarray | None:
-    xm, ym = x.mean(axis=0), y.mean(axis=0)
+    pair = (type(x) is np.ndarray and x.shape == (2, 2)
+            and type(y) is np.ndarray and y.shape == (2, 2)
+            and x.dtype == y.dtype == np.dtype(float))
+    if pair:
+        # Same NumPy reduction and in-place division as mean, with known count.
+        xm, ym = x.sum(axis=0), y.sum(axis=0)
+        xm /= 2
+        ym /= 2
+    else:
+        xm, ym = x.mean(axis=0), y.mean(axis=0)
     u, v = x - xm, y - ym
-    denom = float(np.sum(u * u))
+    sum_values = np.ndarray.sum if pair else np.sum
+    denom = float(sum_values(u * u))
     if denom < 1e-8:
         return None
-    a = float(np.sum(u * v)) / denom
-    b = float(np.sum(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0])) / denom
+    a = float(sum_values(u * v)) / denom
+    b = float(sum_values(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0])) / denom
     if not .25 <= hypot(a, b) <= 4:
         return None
     linear = np.array([[a, -b], [b, a]])
-    return np.column_stack((linear, ym - linear @ xm))
+    translation = ym - linear @ xm
+    if pair:
+        return np.array([[a, -b, translation[0]], [b, a, translation[1]]])
+    return np.column_stack((linear, translation))
 
 
 def _errors(x: np.ndarray, y: np.ndarray, m: np.ndarray) -> np.ndarray:
