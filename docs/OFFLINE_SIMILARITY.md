@@ -105,3 +105,43 @@ perfil, ms por ajuste:
 Solo coste del ajuste offline, no latencia del motor ni FPS; la variación
 en casos contaminados es menor y requiere más perfiles para generalizar.
 No se mide RSS ni se abre vídeo real, ni se cambian criterios.
+
+
+## Hipótesis de dos puntos (24/12/2026)
+
+Para dos filas de arrays ordinarios float64 se conserva la reducción
+NumPy por eje seguida de división in-place entre dos (no se sustituye
+por suma escalar de filas, que difiere con ceros negativos). Se usan
+las sumas de ndarray sin despacho genérico y se construye directamente
+la matriz final de 2×3, manteniendo el producto matricial original.
+La ruta general y la de subclases conserva el ajuste anterior.
+No se cambian normas, orden de hipótesis, umbrales, inliers, refit,
+abstenciones ni límites. No se añade paralelismo o dependencias.
+
+Contraste aislado Linux/Python 3.13.5, NumPy 2.3.5, OpenBLAS 1 hilo,
+base exacta b3168470 y candidato 0fd6292a: 6000 ajustes internos
+(2/3/8/16 puntos; escalas, ruido, degeneración y disposiciones variadas),
+1875 casos de ceros con signo, subnormal y escalas límite, 1080 informes
+completos robustos/LS: matrices byte a byte, razones, inliers y residuos
+iguales en todos. 13 regresiones nuevas aisladas (0,07 s), incluidos
+layouts C/F, strides, subclases y excepción underflow; compileall
+correcto. Sin checkout ni suite integral locales; CI requerida.
+
+Medianas de nueve tandas alternadas AB/BA por perfil (ms por ajuste
+completo, 30 llamadas por tanda contaminada, 150 en limpio y LS):
+
+| Puntos | Variante | Antes | Después |
+| --- | --- | ---: | ---: |
+| 8 | consenso limpio | 0,096309 | 0,091952 |
+| 8 | consenso contaminado | 1,117258 | 0,951489 |
+| 8 | LS | 0,057088 | 0,057976 |
+| 16 | consenso limpio | 0,102986 | 0,098464 |
+| 16 | consenso contaminado | 4,638643 | 3,853863 |
+| 16 | LS | 0,060959 | 0,060617 |
+
+Delta mediano por par en contaminados −14,99/−16,79 %, con una
+entrada generada fija por tamaño. En LS la diferencia no es relevante.
+No se mide FPS, RSS, energía, calidad en vídeo ni rendimiento integral.
+La optimización anterior explorada en la construcción de cobertura
+no se integra: no aportó mejora relevante del evaluador completo.
+Sin medios privados, inferencia ni cambios de criterio.

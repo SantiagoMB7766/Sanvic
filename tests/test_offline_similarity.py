@@ -164,3 +164,62 @@ def test_array_layout_and_subclass():
     x = np.array([[0., 1.], [2., 3.], [0., 1.], [2., 4.]])
     for a in (np.asfortranarray(x), x[::-1], x.view(type("ArraySubclass", (np.ndarray,), {}))):
         assert _has_duplicate_points(a) == (len(np.unique(a, axis=0)) != len(a))
+
+
+def _reference_pair_fit(x, y):
+    # The original centered fit, including reduction order and signed zeros.
+    from math import hypot
+
+    xm, ym = x.mean(axis=0), y.mean(axis=0)
+    u, v = x - xm, y - ym
+    denom = float(np.sum(u * u))
+    if denom < 1e-8:
+        return None
+    a = float(np.sum(u * v)) / denom
+    b = float(np.sum(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0])) / denom
+    if not .25 <= hypot(a, b) <= 4:
+        return None
+    linear = np.array([[a, -b], [b, a]])
+    return np.column_stack((linear, ym - linear @ xm))
+
+
+@pytest.mark.parametrize('layout', ['c', 'f', 'strided', 'subclass'])
+@pytest.mark.parametrize('scale', [.25, 1., 4.])
+def test_two_point_fit_preserves_original_matrix(layout, scale):
+    from sanvic.offline_similarity import _fit
+
+    rng = np.random.default_rng(20261224)
+    cases = [np.array([[-0., 0.], [-0., 20.]]),
+             np.array([[0., -0.], [20., -0.]]),
+             np.array([[np.nextafter(0., 1.), 0.], [0., 20.]]),
+             np.array([[0., 0.], [1e-8, 0.]])]
+    cases += [rng.uniform(-1e5, 1e5, (2, 2)) for _ in range(40)]
+    for x in cases:
+        y = x * scale
+        if layout == 'f':
+            x, y = np.asfortranarray(x), np.asfortranarray(y)
+        elif layout == 'strided':
+            x, y = x[:, ::-1], y[:, ::-1]
+        elif layout == 'subclass':
+            class ArraySubclass(np.ndarray):
+                pass
+            x, y = x.view(ArraySubclass), y.view(ArraySubclass)
+        expected, actual = _reference_pair_fit(x, y), _fit(x, y)
+        if expected is None:
+            assert actual is None
+        else:
+            assert actual is not None
+            assert actual.dtype == expected.dtype and actual.shape == expected.shape
+            assert actual.tobytes() == expected.tobytes()
+
+
+def test_two_point_fit_preserves_underflow_error():
+    from sanvic.offline_similarity import _fit
+
+    tiny = np.nextafter(0., 1.)
+    x = np.array([[tiny, 0.], [0., 20.]])
+    with np.errstate(under='raise'):
+        with pytest.raises(FloatingPointError):
+            _reference_pair_fit(x, x)
+        with pytest.raises(FloatingPointError):
+            _fit(x, x)
