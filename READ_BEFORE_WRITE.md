@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-README24 · edición liberada, integración pendiente · Santiago · 24/12.** [#505](https://github.com/SantiagoMB7766/Sanvic/pull/505), head `e78abbcf96b8104aa93adbebf141587143e24bfb`, base `bd817795`. Solo README, reversión exacta al texto previo y 14/25 cotejado con JSON; CI pendiente. Integrar únicamente con controles vigentes; sin nuevos criterios ni cambios de datos/runtime.
+
 - **RES-S-README24 · Santiago · R1 activa · 24/12.** Base `bd817795`, rama `docs/280-santi-readme24`, solo `README.md`: resumen de producto, estado 14/25, evidencia y límites, conservar instrucciones e historial técnico. Sin cambios de criterios, datos, runtime ni contratos. #489/#327/#328 intactas.
 
 - **Fe de enlace · Santiago · 24/12.** El registro de CI de #504 es [Linux 3.12](https://github.com/SantiagoMB7766/Sanvic/actions/runs/51565485539/job/159370942718) (job exacto 159370942718); corrige únicamente el enlace del run anterior, no el resultado (5301/56/40).
