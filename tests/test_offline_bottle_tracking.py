@@ -300,3 +300,78 @@ def test_rank_reuses_surviving_and_bounded_maxima(monkeypatch):
     np.testing.assert_array_equal(winner, [[-2., -2.]])
     np.testing.assert_array_equal(bounded, [[-2., -2.]])
     np.testing.assert_array_equal(disjoint, np.array([[.9, .8]], np.float32))
+
+
+def _full_frame_features(gray, polygon):
+    # Independent reference: the previous complete-frame extraction.
+    mask = np.zeros(gray.shape, np.uint8)
+    cv2.fillConvexPoly(mask, np.rint(polygon).astype(np.int32), 255)
+    mask = cv2.erode(mask, np.ones((3, 3), np.uint8))
+    return cv2.goodFeaturesToTrack(gray, 16, .01, 4, mask=mask, blockSize=3)
+
+
+@pytest.mark.parametrize('texture', ['random', 'repeated', 'flat'])
+@pytest.mark.parametrize('strided', [False, True])
+def test_archive_feature_band_matches_full_frame(texture, strided, monkeypatch):
+    rng = np.random.default_rng(20261224)
+    gray = rng.integers(0, 256, (159, 478 if strided else 239), np.uint8)
+    if strided:
+        gray = gray[:, ::2]
+    if texture == 'repeated':
+        gray[:] = (np.indices(gray.shape) // 5).sum(axis=0) % 2 * 255
+    elif texture == 'flat':
+        gray.fill(97)
+    tracker = BottleTracker('bottle', BOX)
+    original = cv2.goodFeaturesToTrack
+    seen = []
+
+    def recorded(image, *args, **kwargs):
+        seen.append((image, kwargs['mask'].shape))
+        return original(image, *args, **kwargs)
+
+    monkeypatch.setattr(cv2, 'goodFeaturesToTrack', recorded)
+    for x, y in [(2, 2), (192, 112), (38.5, 58.5), (72.5, 81.5), (0, 0), (12, -5)]:
+        polygon = np.array([[x, y], [x+43, y+6], [x+37, y+43], [x, y+36]])
+        expected = _full_frame_features(gray, polygon)
+        actual = tracker._features(gray, polygon)
+        band, mask_shape = seen[-1]
+        assert band.shape == mask_shape and band.shape[1] == gray.shape[1]
+        assert np.shares_memory(gray, band)
+        assert band.shape[0] <= 51 if y >= 0 else band.shape == gray.shape
+        if expected is None:
+            assert actual is None
+        else:
+            assert actual is not None and actual.dtype == expected.dtype
+            np.testing.assert_array_equal(actual, expected)
+    tracker.close()
+
+
+@pytest.mark.parametrize('height,width', [(160, 240), (480, 640), (640, 480)])
+def test_archive_band_preserves_tracking_trace(height, width):
+    class FullFrameTracker(BottleTracker):
+        def _features(self, gray, polygon):
+            return _full_frame_features(gray, polygon)
+
+    seed = np.full((height, width), 80, np.uint8)
+    seed[55:95, 55:105] = np.random.default_rng(42).integers(0, 256, (40, 50), np.uint8)
+    duplicate = seed.copy()
+    duplicate[height-45:height-5, width-55:width-5] = seed[55:95, 55:105]
+    shifted = cv2.warpAffine(seed, np.float32([[1, 0, 2], [0, 1, 1]]),
+                             (width, height), borderValue=80)
+    reference, candidate = FullFrameTracker('bottle', BOX), BottleTracker('bottle', BOX)
+    reasons = []
+    try:
+        for i, frame in enumerate((seed, shifted, seed, duplicate, None, seed, shifted)):
+            expected = reference.update(ref(i), frame)
+            actual = candidate.update(ref(i), frame)
+            assert actual == expected
+            assert not actual.physical_observation().continuous
+            reasons.append(actual.reason)
+            if reference._points is None:
+                assert candidate._points is None
+            else:
+                np.testing.assert_array_equal(candidate._points, reference._points)
+        assert reasons == ['seed', 'flow', 'flow', 'ambiguous', 'missing_frame', 'reacquired', 'flow']
+    finally:
+        reference.close()
+        candidate.close()
