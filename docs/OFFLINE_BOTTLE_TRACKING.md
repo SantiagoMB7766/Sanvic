@@ -223,3 +223,57 @@ El caso de cinco sesiones distingue dos sentidos, permanencia, un contacto
 desconocido y un positivo sin calibración. El último permanece como omisión.
 Esto prueba la conexión de componentes. No mide eficacia neuronal ni
 acredita contacto físico en DEV, T03, T04 o I02.
+
+
+## Extracción por filas en el rastreador base (24/12/2026)
+
+Se traslada la idea de #488 de la vista previa al archivo: redondear
+las coordenadas absolutas, recortar la franja vertical de los vértices
+con tres filas de halo a cada lado, conservar todo el ancho y devolver
+las coordenadas a la imagen. Si el polígono no cabe en ella se mantiene
+la extracción íntegra. La máscara es local a la franja; la vista gris
+comparte memoria con el cuadro. No se restringen LK, la búsqueda de
+competidores, el banco de recuperación o las comprobaciones físicas.
+La vista previa existente puede llamar a la extracción sobre su franja
+sin una segunda reducción efectiva. No se edita visual_live ni #489.
+
+Linux, Python 3.13.5, NumPy 2.3.5, OpenCV 4.13.0. Blobs exactos del
+rastreador base db7a1356 y candidato 49a4a5d5, similitud 0fd6292a.
+1610/1610 extracciones exactas (1600 en diez dimensiones, texturas
+aleatorias, repetidas, planas y vistas strided, bordes y medios píxeles,
+1/4 hilos OpenCV; diez casos adicionales fuera del cuadro o junto al
+borde). 1600/1600 cotejos del método override de vista previa transcrito
+sobre ambas versiones. Comparación de forma, dtype y bytes en orden.
+240 filas únicas de trazas visuales completas y bytes de puntos iguales
+en ocho perfiles y en cada tanda cronometrada. 9/9 nuevas pruebas
+aisladas en 0,35 s y compileall; extracto de ObservationRef/validadores
+y sustituto de datos PhysicalObservation, no evaluación física ni
+checkout integral por DNS. CI completa requerida.
+
+Medianas de siete tandas alternadas AB/BA por perfil, 30 cuadros
+generados por tanda, ms por cuadro, incluida construcción del tracker,
+update, extracción de traza y cierre, OpenCV 1 hilo y OpenCL apagado,
+OpenBLAS 1. Los perfiles de movimiento no tienen pérdidas inyectadas,
+aunque aparece un rechazo de apariencia y recuperación; los mixtos
+incluyen ausencias, cuadro plano y copias distantes. El último perfil
+vertical mixto se midió en una llamada separada tras el límite temporal
+del primer ensayo; no se usan tandas incompletas.
+
+| Ancho × alto | Perfil | Antes | Después |
+| --- | --- | ---: | ---: |
+| 240 × 160 | movimiento | 1,577738 | 1,469395 |
+| 240 × 160 | mixto | 1,385401 | 1,318169 |
+| 640 × 360 | movimiento | 5,069196 | 4,302292 |
+| 640 × 360 | mixto | 5,728808 | 5,376946 |
+| 640 × 480 | movimiento | 6,658725 | 5,573232 |
+| 640 × 480 | mixto | 8,074670 | 7,533060 |
+| 720 × 1280 | movimiento | 20,089953 | 15,301704 |
+| 720 × 1280 | mixto | 29,540384 | 23,687455 |
+
+En extracción aislada (nueve tandas de 30, misma política AB/BA y
+44×44 píxeles de ROI) a 640×480: 1,674070→0,207194 ms. La máscara
+nominal pasa de 307200 a 32000 bytes en ese ejemplo; no es RSS.
+Medidas descriptivas sobre dibujos en el mismo host, sin inferencia,
+decodificación, hardware real, calidad neuronal ni latencia de alertas.
+Sin medios privados, cambios de criterio, nuevos procesos, hilos o
+dependencias. No acredita continuidad ni identidad física.

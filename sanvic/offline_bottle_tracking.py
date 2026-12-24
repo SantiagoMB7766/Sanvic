@@ -177,10 +177,25 @@ class BottleTracker:
         self._previous = self._points = self._patch = self._polygon = None
 
     def _features(self, gray: np.ndarray, polygon: np.ndarray):
+        # Round before translating: half-pixel ties depend on absolute parity.
+        vertices = np.rint(polygon).astype(np.int32)
+        x, y, w, h = cv2.boundingRect(vertices)
+        top = 0
+        if (w and h and 0 <= x and x+w <= gray.shape[1]
+                and 0 <= y and y+h <= gray.shape[0]):
+            # Three rows cover Sobel, the 3x3 covariance and local maxima.
+            # Keep the entire width to preserve the order of tied responses.
+            top = max(0, y-3)
+            gray = gray[top:min(gray.shape[0], y+h+3)]
+            if top:
+                vertices[..., 1] -= top
         mask = np.zeros(gray.shape, np.uint8)
-        cv2.fillConvexPoly(mask, np.rint(polygon).astype(np.int32), 255)
+        cv2.fillConvexPoly(mask, vertices, 255)
         mask = cv2.erode(mask, np.ones((3, 3), np.uint8))
-        return cv2.goodFeaturesToTrack(gray, 16, .01, 4, mask=mask, blockSize=3)
+        points = cv2.goodFeaturesToTrack(gray, 16, .01, 4, mask=mask, blockSize=3)
+        if top and points is not None:
+            points[:, :, 1] += top
+        return points
 
     def update(
         self, ref: ObservationRef, gray: np.ndarray | None, *,
