@@ -66,3 +66,42 @@ por ajuste en ms. Dos atípicos desplazados (30,25) en casos contaminados.
 Diferencias pequeñas en contaminados no acreditan mejora. No se
 midieron RSS, energía, calidad en vídeo ni latencia end-to-end.
 No se usaron anotaciones humanas para ajuste. CI exigida.
+
+
+## Duplicados en grupos pequeños (24/12/2026)
+
+Para arrays ordinarios ya convertidos a float64 y validados como finitos,
+hasta 16 pares, se comprueba unicidad con un conjunto de tuplas de
+coordenadas en vez de ordenar filas con np.unique. Se conserva la igualdad
+numérica de ceros con signo, las colisiones por conversión y la ruta
+anterior para subclases u otros tipos. No se altera el orden de los pares,
+ajuste, selección, umbrales, residuos, razones ni abstención. No se añade
+paralelismo, procesos ni dependencias.
+
+Contraste local Linux, Python 3.13.5, NumPy 2.3.5, OPENBLAS_NUM_THREADS=1:
+base recuperada íntegra (blob 0c8087b2), candidato b3168470. 1200/1200
+ajustes robustos/LS iguales (600 entradas de semilla 20261224, 0–16
+puntos, limpios, contaminados, duplicados, escala pequeña, targets
+aleatorios, float32, int16, ceros con signo), incluida matriz byte a
+byte y todos los campos. 4000/4000 cotejos de duplicados contra np.unique.
+13 regresiones nuevas aisladas aprobadas (0,04 s), compileall correcto.
+No checkout integral ni suite completa local; CI requerida.
+
+Medianas de siete tandas alternadas AB/BA por perfil; 25 llamadas por
+tanda contaminada y 150 para las demás, una entrada generada fija por
+perfil, ms por ajuste:
+
+| Puntos | Variante | Antes | Después |
+| --- | --- | ---: | ---: |
+| 8 | consenso limpio | 0,169980 | 0,102697 |
+| 8 | consenso contaminado | 1,343143 | 1,164347 |
+| 8 | LS | 0,120235 | 0,060005 |
+| 8 | duplicado | 0,053723 | 0,014194 |
+| 16 | consenso limpio | 0,175588 | 0,102699 |
+| 16 | consenso contaminado | 4,893363 | 4,660559 |
+| 16 | LS | 0,120516 | 0,061807 |
+| 16 | duplicado | 0,058899 | 0,014250 |
+
+Solo coste del ajuste offline, no latencia del motor ni FPS; la variación
+en casos contaminados es menor y requiere más perfiles para generalizar.
+No se mide RSS ni se abre vídeo real, ni se cambian criterios.

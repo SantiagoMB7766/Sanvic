@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from sanvic.offline_similarity import fit_similarity
+from sanvic.offline_similarity import fit_similarity, _has_duplicate_points
 
 
 X = np.array([[0., 0.], [20., 0.], [0., 20.], [20., 20.], [10., 8.]])
@@ -130,3 +130,37 @@ def test_consensus_tie_and_stronger_replacement(monkeypatch, case, expected, inl
     result = fit()
     assert result.reason == expected
     assert result.inliers == inliers
+
+
+@pytest.mark.parametrize('dtype', [np.float16, np.float32, np.float64, np.int32, np.uint32])
+@pytest.mark.parametrize('robust', [True, False])
+def test_duplicate_after_conversion(dtype, robust):
+    x = np.array([[0, 0], [20, 0], [0, 20], [20, 20]], dtype=dtype)
+    y = x.copy()
+    y[-1] = y[0]
+    opts = dict(tolerance_px=1., min_span_px=5., robust=robust)
+    assert fit_similarity(x, y, **opts).reason == 'duplicate_points'
+    assert fit_similarity(y, x, **opts).reason == 'duplicate_points'
+    assert fit_similarity(x, x, **opts).reason == 'visual_fit'
+
+
+def test_signed_zero_and_distinct_neighbours():
+    x = np.array([[0., -0.], [-0., 0.], [1., 1.]])
+    assert _has_duplicate_points(x)
+    x[1, 0] = np.nextafter(0., 1.)
+    assert not _has_duplicate_points(x)
+
+
+def test_float64_conversion_collision():
+    x = np.array([[0., 0.], [0., 0.], [20., 20.]], dtype=np.longdouble)
+    x[1, 0] = np.nextafter(np.longdouble(0), np.longdouble(1))
+    r = fit_similarity(x, x, tolerance_px=1., min_span_px=5.)
+    # longdouble can equal float64 on some hosts.
+    expected = 'duplicate_points' if float(x[1, 0]) == 0 else 'visual_fit'
+    assert r.reason == expected
+
+
+def test_array_layout_and_subclass():
+    x = np.array([[0., 1.], [2., 3.], [0., 1.], [2., 4.]])
+    for a in (np.asfortranarray(x), x[::-1], x.view(type("ArraySubclass", (np.ndarray,), {}))):
+        assert _has_duplicate_points(a) == (len(np.unique(a, axis=0)) != len(a))
