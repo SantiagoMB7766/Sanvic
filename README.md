@@ -12,6 +12,51 @@ incidentes en comercios.
 [Consola web](docs/FRONTEND.md) · [Evaluación](#evaluación-con-anotaciones) ·
 [Arquitectura](docs/ARCHITECTURE.md) · [Privacidad](#privacidad-y-propiedad-intelectual)
 
+## Estado del MVP — 24 de diciembre de 2026
+
+**14 de 25 criterios integrados (56 %)** según el [registro oficial](docs/SANTIAGO_PROGRESS.json).
+Este porcentaje mide entregables acreditados, no precisión del modelo ni preparación comercial.
+
+| Área | Integrados | Pendientes |
+| --- | ---: | --- |
+| Fundamentos matemáticos y herramientas | 5/5 | — |
+| Corpus y datos | 2/5 | C03–C05 |
+| Evaluación de modelos | 0/3 | M01–M03 |
+| Análisis temporal | 2/4 | T03–T04 |
+| Rendimiento | 3/3 | — |
+| Integración y piloto | 1/3 | I02, I03 |
+| Trazabilidad y liberación | 1/2 | R01 |
+
+### Qué funciona actualmente
+
+- Motor local con detección YOLOX-S por defecto, NanoDet como alternativa explícita y experimentos DINOv2 separados; seguimiento, geometría, asociación y análisis temporal con abstención ante evidencia insuficiente.
+- Entrega de observaciones reales con reloj nativo, persistencia y reintentos sin duplicación (I01).
+- Retirada y sustitución controlada del detector en archivo local (R02).
+- Studio y consola web de revisión; la demostración de alertas utiliza datos sintéticos.
+
+### Evidencia medida y alcance
+
+| Ensayo | Resultado | Límite |
+| --- | --- | --- |
+| [Entrega visual DEV](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#entrega-real-de-observaciones) | 614 PTS, tres entregas y tres reintentos reconocidos | No certifica cruce físico |
+| [Archivo Mac CPU](docs/ARCHIVE_COST.md) | 1842 inferencias, 4,014 FPS | No acredita tiempo real |
+| [Postproceso YOLOX-S](docs/DETECTORES.md) | CPU −38,49 %, 1842 filas idénticas | No equivale a mejora global de FPS |
+| [Estabilidad y portabilidad](docs/O03.md) | 144 entregas, 14 702 inferencias en tres campañas | Diferencias numéricas entre arquitecturas; no piloto |
+| [Seguimiento #504](https://github.com/SantiagoMB7766/Sanvic/pull/504) | 6,66 → 5,57 ms/cuadro a 640×480; 20,09 → 15,30 ms a 720×1280 | Imágenes generadas, movimiento; no latencia neuronal integral |
+| [CI de #504](https://github.com/SantiagoMB7766/Sanvic/actions/runs/51565485539/job/159370942718) | 5301 pruebas superadas, 56 omitidas, 40 subpruebas | Calidad de ingeniería, no precisión en comercios |
+
+### Ruta crítica hacia un MVP validado
+
+1. **C03–C05:** corpus final autorizado, grupos independientes, referencias representativas y auditoría.
+2. **M01–M03:** comparación real de candidatos, negativos y condiciones difíciles; selección congelada y TEST reservado.
+3. **T03–T04:** validación temporal independiente, omisiones, falsos avisos, cobertura e incertidumbre.
+4. **I02 y R01:** integración física de extremo a extremo y trazabilidad final de modelos, datos y evaluaciones.
+5. **I03:** aceptación en piloto expresamente autorizado.
+
+El próximo entregable es la [evaluación focal DEV pareada](docs/IMAGE_CORPUS_INFERENCE.md#ruta-de-diagnóstico-dev-focal-2112), condicionada a admisión efectiva de medios, referencias y exports. No consta un par habilitado en el expediente revisado. La reserva independiente tampoco está acreditada. TEST permanece cerrado, V4 congelado y M2 inactivo.
+
+Santiago lidera evaluación independiente, geometría, seguimiento, temporalidad e integración; Miguel lidera corpus y entrenamiento experimental. Véase [equipo](docs/TEAM.md), [roadmap](docs/ROADMAP.md) y [continuación](docs/CONTINUAR.md).
+
 ## Primeros pasos
 
 | Objetivo | Punto de partida |
@@ -28,7 +73,7 @@ incidentes en comercios.
 <details>
 <summary><strong>Estado técnico, resultados de rendimiento y límites de validación</strong></summary>
 
-## Estado actual — 22 de diciembre de 2026
+## Historial técnico — corte del 22 de diciembre de 2026
 
 Un [503 de ingesta](docs/BACKEND.md) puede llegar después de guardar la
 alerta. Sin confirmación válida, el adaptador informa de un resultado
