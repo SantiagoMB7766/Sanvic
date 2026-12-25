@@ -423,3 +423,83 @@ def test_same_micro_counts_different_group_ids_do_not_reuse_statistics(monkeypat
     assert full["bootstrap"]["attempted"] == 41 and common["bootstrap"]["attempted"] == 0
     assert full == original(calls[0], seed=21, resamples=41)
     assert common == original(calls[1], seed=21, resamples=41)
+
+
+def test_positive_support_separates_omissions_from_observed_errors():
+    m, refs, a, b = _focal_fixture()
+    raw = (m, _dataset(refs), _dataset(a, True), _dataset(b, True))
+    original = _run(*raw, class_id=39)
+    result = _run(*raw, class_id=39, positive_support=True)
+    support = result.pop("positive_reference_support")
+    assert result == original
+    overall = support["overall"]
+    assert overall["reference_instances_by_admission"] == {
+        "both_present": 1, "baseline_only": 0, "candidate_only": 2, "neither_present": 0,
+    }
+    assert overall["baseline"] == {
+        "omitted_reference_instances": 2, "observed_reference_instances": 1,
+        "false_negatives_omitted": 2, "false_negatives_observed": 0,
+        "true_positives": 1, "reference_coverage": 1 / 3, "recall_observed": 1.0,
+    }
+    assert overall["candidate"] == {
+        "omitted_reference_instances": 0, "observed_reference_instances": 3,
+        "false_negatives_omitted": 0, "false_negatives_observed": 2,
+        "true_positives": 1, "reference_coverage": 1.0, "recall_observed": 1 / 3,
+    }
+    assert support["positive_groups"] == 2
+    assert support["common_positive_groups"] == 1
+    assert support["groups"]["h"]["baseline"]["recall_observed"] is None
+
+
+def test_positive_support_no_positive_and_no_observed_instances():
+    m = _inventory(_session("a", "g", 2), _session("b", "h"))
+    refs = [_frame("a", 0), _frame("a", 1, (39, 39)), _frame("b", 0)]
+    a = [_frame("a", 0, predicted=True)]
+    result = _run(m, _dataset(refs), _dataset(a, True), _dataset([], True),
+                  positive_support=True)
+    support = result["positive_reference_support"]
+    for arm in ("baseline", "candidate"):
+        assert support["overall"][arm]["false_negatives_omitted"] == 2
+        assert support["overall"][arm]["recall_observed"] is None
+        assert support["groups"]["h"][arm]["reference_coverage"] is None
+    assert support["common_positive_groups"] == 0
+
+
+def test_positive_support_randomized_against_observed_row_oracle():
+    m, refs, _, _ = _focal_fixture()
+    rng = random.Random(25)
+    for _ in range(64):
+        arms = []
+        for _arm in range(2):
+            rows = []
+            for ref in refs:
+                if rng.randrange(2):
+                    rows.append(_frame(*_key(ref), (39,) * rng.randrange(4), True))
+            arms.append(rows)
+        result = _run(m, _dataset(refs), *(_dataset(rows, True) for rows in arms),
+                      class_id=39, positive_support=True)
+        for group, sessions in (("g", {"a"}), ("h", {"b"}), (None, {"a", "b"})):
+            scope = [ref for ref in refs if _key(ref)[0] in sessions]
+            summary = result["positive_reference_support"]
+            support = summary["overall"] if group is None else summary["groups"][group]
+            total = sum(len(ref["objects"]) for ref in scope)
+            for name, rows in zip(("baseline", "candidate"), arms):
+                keyed = {_key(row): row for row in rows}
+                observed = sum(len(ref["objects"]) for ref in scope if _key(ref) in keyed)
+                # All boxes in this fixture coincide exactly, so cardinality
+                # is the minimum of the two independently counted multiplicities.
+                tp = sum(min(len(ref["objects"]), len(keyed[_key(ref)]["objects"]))
+                         for ref in scope if _key(ref) in keyed)
+                actual = support[name]
+                assert actual["omitted_reference_instances"] == total - observed
+                assert actual["observed_reference_instances"] == observed
+                assert actual["true_positives"] == tp
+                assert actual["false_negatives_observed"] == observed - tp
+                assert actual["recall_observed"] == (tp / observed if observed else None)
+
+
+def test_positive_support_requires_boolean():
+    m, refs, a, b = _focal_fixture()
+    with pytest.raises(ValueError, match="boolean"):
+        _run(m, _dataset(refs), _dataset(a, True), _dataset(b, True),
+             positive_support=1)
