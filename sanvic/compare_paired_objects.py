@@ -27,6 +27,7 @@ class _Group:
     pairs: dict[bool, tuple[ObjectEvaluator, ObjectEvaluator]] = field(default_factory=dict)
     negatives: Counter = field(default_factory=Counter)
     projection: Counter = field(default_factory=Counter)
+    positive_instances: Counter = field(default_factory=Counter)
 
 
 def _micro(evaluator: ObjectEvaluator) -> Counts:
@@ -34,10 +35,39 @@ def _micro(evaluator: ObjectEvaluator) -> Counts:
     return Counts(counts["true_positives"], counts["false_positives"], counts["false_negatives"])
 
 
+def _positive_summary(instances: Counter, a: Counts, b: Counts) -> dict:
+    """Decompose reference support; absent rows are not detector observations."""
+    total = sum(instances[state] for state in _STATES)
+    result = {
+        "reference_instances": total,
+        "reference_instances_by_admission": {state: instances[state] for state in _STATES},
+    }
+    for arm, counts, states in (
+        ("baseline", a, ("candidate_only", "neither_present")),
+        ("candidate", b, ("baseline_only", "neither_present")),
+    ):
+        omitted = sum(instances[state] for state in states)
+        observed = total - omitted
+        observed_fn = counts.false_negatives - omitted
+        if observed_fn < 0 or counts.true_positives + observed_fn != observed:
+            raise ValueError("Inconsistent positive reference support")
+        result[arm] = {
+            "omitted_reference_instances": omitted,
+            "observed_reference_instances": observed,
+            "false_negatives_omitted": omitted,
+            "false_negatives_observed": observed_fn,
+            "true_positives": counts.true_positives,
+            "reference_coverage": observed / total if total else None,
+            "recall_observed": counts.true_positives / observed if observed else None,
+        }
+    return result
+
+
 def compare_paired_objects(
     manifest: BinaryIO, annotations: BinaryIO, baseline: BinaryIO, candidate: BinaryIO,
     *, partition: str, seed: int, resamples: int, min_iou: float = .5,
     score_threshold: float = .4, class_id: int | None = None,
+    positive_support: bool = False,
 ) -> dict:
     """Compare exhaustive reviewed DEV references on full and common support.
 
@@ -52,6 +82,8 @@ def compare_paired_objects(
             or type(seed) is not int or not 0 <= seed < 2**64
             or type(resamples) is not int or not 1 <= resamples <= _MAX_RESAMPLES):
         raise ValueError("Invalid DEV paired comparison profile")
+    if type(positive_support) is not bool:
+        raise ValueError("Expected boolean positive support option")
     if class_id is not None and (type(class_id) is not int or not 0 <= class_id < 80):
         raise ValueError("Expected a COCO class ID from 0 to 79")
 
@@ -90,6 +122,8 @@ def compare_paired_objects(
             both = left and right
             state = _STATES[0 if both else 1 if left else 2 if right else 3]
             group.states[state] += 1
+            if positive_support:
+                group.positive_instances[state] += len(ref.reference)
             if both not in group.pairs:
                 group.pairs[both] = new_pair()
             pair = group.pairs[both]
@@ -124,6 +158,8 @@ def compare_paired_objects(
     full_counts, common_counts = {}, {}
     coverage = {}
     totals = Counter()
+    positive_totals = Counter()
+    positive_by_group = {}
     for key, group in sorted(groups.items()):
         a, b = Counts(), Counts()
         common_support = 0
@@ -146,6 +182,9 @@ def compare_paired_objects(
             "common_reference_instances": common_support,
         }
         totals.update(group.states)
+        if positive_support:
+            positive_totals.update(group.positive_instances)
+            positive_by_group[key] = _positive_summary(group.positive_instances, a, b)
 
     def evaluation(pair, statistics):
         return {
@@ -181,6 +220,17 @@ def compare_paired_objects(
         "target_review_verified": False, "group_independence_verified": False,
         "representativeness_verified": False,
     }
+    if positive_support:
+        report["positive_reference_support"] = {
+            "overall": _positive_summary(positive_totals, _micro(overall[0]), _micro(overall[1])),
+            "groups": positive_by_group,
+            "positive_groups": sum(g["reference_instances"] > 0
+                                   for g in positive_by_group.values()),
+            "common_positive_groups": sum(
+                g["reference_instances_by_admission"]["both_present"] > 0
+                for g in positive_by_group.values()
+            ),
+        }
     if class_id is not None:
         projection = Counter()
         negatives = Counter()
@@ -219,6 +269,8 @@ def main() -> None:
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--resamples", type=int, required=True)
     parser.add_argument("--class-id", type=int, help="Evaluate only this exhaustively reviewed class")
+    parser.add_argument("--positive-support", action="store_true",
+                        help="Separate omitted and observed false negatives")
     parser.add_argument("--min-iou", type=float, default=.5)
     parser.add_argument("--score-threshold", type=float, default=.4)
     args = parser.parse_args()
@@ -229,6 +281,7 @@ def main() -> None:
                 manifest, refs, baseline, candidate, partition=args.partition,
                 seed=args.seed, resamples=args.resamples, min_iou=args.min_iou,
                 score_threshold=args.score_threshold, class_id=args.class_id,
+                positive_support=args.positive_support,
             )
         with new_output(args.report) as report:
             json.dump(result, report, indent=2, allow_nan=False)
