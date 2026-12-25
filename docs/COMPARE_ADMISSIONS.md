@@ -153,3 +153,33 @@ Son medidas de la etapa estadística, no del comparador integral ni del
 motor, GPU, consumo energético o RSS. La copia mantiene las dos salidas
 sin alias; no se afirma reducción del tamaño del informe. Se conservan
 los presupuestos previos y no se cambia el algoritmo de remuestreo.
+
+
+### Soporte positivo por brazo (optativo)
+
+Añadir `--positive-support` al comando DEV anterior para obtener
+`positive_reference_support` en la misma pasada. La salida por defecto
+no cambia. Por grupo y en el total, separa las instancias de referencia
+según las cuatro admisiones disjuntas; por brazo informa:
+
+- Cobertura de instancias de referencia y recall condicionado a filas
+  observadas; ambos conservan null sin denominador.
+- FN por ausencia de fila (todas sus instancias anotadas) y FN en filas
+  presentes, incluso cuando la fila está vacía o los scores no alcanzan
+  el umbral. La suma coincide con los FN de la agenda completa.
+- Grupos con instancias positivas y grupos con soporte positivo común.
+
+Un FN observado no demuestra por sí solo un fallo de la red: puede
+proceder de preprocesado, filtrado o de la referencia. La cobertura de
+instancias no es cobertura temporal ni prueba de ejecución nativa.
+El recall condicionado puede ser mayor por selección de cuadros
+fáciles; no sustituye al recall de agenda completa. No se repite
+matching ni decodificación, no se incorporan pesos, no se concede
+permiso para datos y no se cambia ningún criterio de aceptación.
+
+Ejemplo generado: tres instancias positivas, una procesada por ambos
+brazos y dos solo por el candidato. El baseline acierta una, omite dos
+y no falla en la fila observada: recall condicionado 1/1, recall de
+agenda 1/3. El candidato acierta una de tres observadas: mismo recall
+de agenda, pero cero omisiones de admisión y dos FN observados. No
+atribuir esta diferencia a un modelo real sin la evaluación autorizada.
