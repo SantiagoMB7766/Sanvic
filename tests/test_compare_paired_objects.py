@@ -503,3 +503,27 @@ def test_positive_support_requires_boolean():
     with pytest.raises(ValueError, match="boolean"):
         _run(m, _dataset(refs), _dataset(a, True), _dataset(b, True),
              positive_support=1)
+
+
+def test_positive_support_cli_counts_filtered_prediction_as_observed(tmp_path, monkeypatch):
+    manifest = _inventory(_session("a", "g"))
+    refs = [_frame("a", 0, (39,))]
+    preds = [_frame("a", 0, (39,), True)]
+    preds[0]["objects"][0]["score"] = .2
+    args = ["compare_paired_objects", "--partition", "validation", "--seed", "25",
+            "--resamples", "4", "--class-id", "39", "--positive-support"]
+    for name, raw in zip(("manifest", "annotations", "baseline", "candidate"),
+                         (manifest, _dataset(refs), _dataset(preds, True), _dataset([], True))):
+        path = tmp_path / name
+        path.write_bytes(raw)
+        args.extend([f"--{name}", str(path)])
+    report = tmp_path / "report.json"
+    monkeypatch.setattr("sys.argv", args + ["--report", str(report)])
+    main()
+    support = json.loads(report.read_bytes())["positive_reference_support"]["overall"]
+    assert support["baseline"]["false_negatives_observed"] == 1
+    assert support["baseline"]["false_negatives_omitted"] == 0
+    assert support["baseline"]["recall_observed"] == 0
+    assert support["candidate"]["false_negatives_observed"] == 0
+    assert support["candidate"]["false_negatives_omitted"] == 1
+    assert support["candidate"]["recall_observed"] is None
