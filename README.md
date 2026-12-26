@@ -10,7 +10,8 @@ incidentes en comercios.
 
 Para preparar la revisión de imágenes de desarrollo: [cuadros autorizados por
 PTS](docs/REVIEWED_FRAMES.md), [cotejo por copia](docs/CORPUS_BINDING.md)
-y [entrega focal Bottle 39](docs/BOTTLE_HANDOFF.md). Se mantienen 14/25
+y [entrega focal Bottle 39](docs/BOTTLE_HANDOFF.md). El [productor local](docs/BOTTLE_HANDOFF.md#producción-local-de-un-brazo)
+registra por separado las entradas de cada modelo autorizado. Se mantienen 14/25
 criterios de visión. Quedan pendientes el corpus definitivo y la comparación
 real con referencias y permisos específicos.
 

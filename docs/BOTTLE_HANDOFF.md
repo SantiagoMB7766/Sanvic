@@ -90,7 +90,7 @@ identificadores y huellas fuera de Git. Aplicar las puertas de
    (por defecto 1.000) y `--environment` (objeto JSON en una línea con los
    campos de `predict_image_partition`: `python`, `numpy`, `opencv`, `os`,
    `architecture`, `opencv_threads_reported: 1`, `opencl: false`). Usar el
-   perfil CPU de la CLI, sin calentamiento, con `DetectionSettings()` y OpenCV
+   perfil CPU sin calentamiento, con `DetectionSettings()` y OpenCV
    ≥4.10. La receta CPU de `Candidate` se reconstruye con las versiones
    declaradas del productor. El plan incluye la identidad y los metadatos
    estables de YOLOX-S y NanoDet FP32, y las huellas de las cuatro entradas.
@@ -98,6 +98,72 @@ identificadores y huellas fuera de Git. Aplicar las puertas de
    de sus bytes exactos, incluido LF, en custodia separada (`--plan-pin`).
    `prepare` genera un borrador. Calcular el compromiso a partir de una copia
    recibida junto con las predicciones no acredita su origen.
+
+## Producción local de un brazo
+
+`tools.bottle_production.produce` ejecuta el predictor de imágenes y registra
+el BGR que recibe cada adaptador. Requiere un proceso dedicado, checkout
+limpio en la revisión fijada y rutas locales absolutas de confianza. No
+cambia la configuración global de OpenCV. Antes de crear el plan y en
+cada proceso de producción, comprobar el entorno real:
+
+```python
+import cv2
+from tools.bottle_production import environment
+
+cv2.setNumThreads(0)  # desactivar regiones paralelas, también en GCD
+cv2.ocl.setUseOpenCL(False)
+producer_environment = environment()
+```
+
+En un M3 con GCD, `setNumThreads(1)` devolvió 8 al consultar el entorno
+y se rechazó antes de inferir. Desactivar las regiones paralelas dio 1.
+Conservar la solicitud y el valor observado por separado. El valor informado
+no acredita ocupación real de CPU.
+
+El custodio debe autenticar al operador, código, configuración, selección
+íntegra, referencias, raíz y destino, autorizar explícitamente la inferencia
+del modelo sobre **cada** copia y su versión, y resolver vigencia, retirada y
+retención antes de toda lectura. Pasar una función `current` de ese sistema;
+recibe la solicitud exacta en cada control y debe devolver `True` solo si
+continúa íntegramente autorizada. Un plan firmado por sí solo no confiere
+permiso. No hay CLI de concesión. Ejemplo de integración en ese host:
+
+```python
+from tools.bottle_production import Request, produce
+
+request = Request(corpus, plan_path, external_plan_sha256, schedule_path,
+                  prepared_root, role, weights_path, new_private_folder)
+production = produce(request, current=custody.current)
+delivery = production.delivery
+```
+
+Usar `role="baseline"` para YOLOX-S y `"candidate"` para NanoDet FP32,
+un proceso y una carpeta nueva por ejecución. Los adaptadores rechazan
+pesos distintos de los públicos previstos. El destino debe estar fuera
+del repositorio y de la raíz de medios, con un único escritor, sin enlaces ni
+montajes compartidos. Cada una de las cuatro entradas comunes tiene un
+límite adicional de 32 MiB para la copia en memoria. Siguen vigentes los
+límites del predictor para el conjunto de PNG. La agenda canónica requiere
+filas de hasta 32 KiB.
+
+El productor verifica entorno, plan y agenda, fija los cuatro flujos del
+predictor y coteja cada BGR antes de llamar a la red. Registra el recibo
+solo tras la llamada y controla que la entrada no haya cambiado. Si
+falla una lectura posterior puede haber ejecutado forwards anteriores.
+La retirada se comprueba por etapas y antes y después de cada llamada;
+no interrumpe lecturas, decodificación o ejecución nativa ya iniciadas.
+Tras una terminación abrupta el custodio retira los temporales `.bottle-*`.
+
+El cierre comprueba el export y los recibos y publica conjuntamente
+`predictions.jsonl` y `receipts.jsonl`. Registrar `delivery.seal` en custodia
+autenticada separada **antes** de transferir nada. Si falla ese registro,
+retener la salida. Los tiempos individuales `detect_wall_ns` y `detect_cpu_ns`
+miden la llamada al adaptador, incluido pre/postprocesado. El informe del
+predictor incluye además comprobaciones, recibos y normalización; el pico RSS
+cubre el proceso. Estos tiempos no miden energía o latencia de alertas.
+
+Pruebas sin pesos: `python -m pytest -q tests/test_bottle_production.py`.
 
 ## Cierre por modelo y comprobación
 
