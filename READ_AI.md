@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · GEOM26 integrada 16:04:53 UTC · 26/12.** [#515](https://github.com/SantiagoMB7766/Sanvic/pull/515) `ab6b9276defebd6792b89dd6d4ca7602751af7a0`, padres `be399c70` y `2060ed3c`, árbol exacto `c09f8b83`, 13/13 previos. PORTRAIT26 se detuvo por tercera vez al aumentar los swapouts globales >64 MiB. Ocho bloques cerrados y otras 48 filas cotejadas, 8.152/36.000 llamadas; sin puntuar. TURNO26 A: 006 contiene 600 pares según inventario, 60 máscaras previstas leídas por dos métodos, sin decodificar RGB.
+
 - **Miguel · TURNO26 documental · 26/12.** El artículo de Calli et al. (2017) describe 600 vistas RGB-D por objeto en mesa automática y máscaras de proyección Poisson; misma familia y misma fuente de geometría que MALLA26. La especificación del banco y el código publicado permiten identificar los pares sin usar profundidad. Falta contraste real por paquete. PORTRAIT26 se reanudó tras estabilización del intercambio y mejora de memoria disponible, con el mismo límite original.
 
 - **Miguel · GEOM26 · [#515](https://github.com/SantiagoMB7766/Sanvic/pull/515) en CI.** 48 focales, suite local 5.837 aprobadas, 57 omitidas y 40 subpruebas, CLI 12 s, Ruff, pip check y auditoría estricta correctos. En 2.016 cajas dibujadas, capacidades a 0,50 y 0,75 coincidentes con los enteros. Una caja pierde solo la igualdad a IoU 1 por redondeo de coordenada normalizada; caso documentado y probado. Sin ejecución de modelos o cambios de evaluación.
