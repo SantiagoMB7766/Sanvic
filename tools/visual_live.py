@@ -155,7 +155,7 @@ class _PreviewTracker(BottleTracker):
         reduced = cv2.GaussianBlur(template, (7, 7), 1.5)[3:-3:3, 3:-3:3].copy()
         return template, reduced
 
-    def _local_maps(self, gray):
+    def _local_maps(self, gray, *, parallel=False):
         seed = self._templates[1]
         if seed.shape != (44, 44) or min(gray.shape) < 57:
             return
@@ -166,7 +166,18 @@ class _PreviewTracker(BottleTracker):
                 for side in range(31, 58) if side not in full
             )
         small = cv2.GaussianBlur(gray, (7, 7), 1.5)[::3, ::3].copy()
-        for template, reduced in self._intermediate:
+        if not parallel:
+            yield from self._scale_maps(gray, small, self._intermediate)
+            return
+        split = len(self._intermediate)//2
+        # Both halves read the same pixels. Join in scale order, not completion order.
+        tail = self._workers.submit(list, self._scale_maps(gray, small, self._intermediate[split:]))
+        yield from self._scale_maps(gray, small, self._intermediate[:split])
+        yield from tail.result()
+
+    @staticmethod
+    def _scale_maps(gray, small, bank):
+        for template, reduced in bank:
             side = len(template)
             scores = cv2.matchTemplate(small, reduced, cv2.TM_CCOEFF_NORMED)
             # Keep two spatially distinct proposals so a copy can veto the first.
@@ -189,13 +200,18 @@ class _PreviewTracker(BottleTracker):
         # At smaller sizes the serial search avoids disproportionate CPU cost.
         if gray.size < 640*360:
             return _peak(gray, self._templates, local_maps=self._local_maps(gray))
+        # The extra worker is a candidate only for the largest preview with
+        # the 22 intermediate scales; smaller previews retain their two workers.
+        parallel_local = gray.size >= 640*480 and self._templates[1].shape == (44, 44)
         if self._workers is None:
-            self._workers = ThreadPoolExecutor(2, thread_name_prefix='preview-scale')
+            self._workers = ThreadPoolExecutor(
+                3 if parallel_local else 2, thread_name_prefix='preview-scale')
+
         jobs = []
         try:
             for patch in self._templates:
                 jobs.append(self._workers.submit(cv2.matchTemplate, gray, patch, cv2.TM_CCOEFF_NORMED))
-            local = list(self._local_maps(gray))
+            local = list(self._local_maps(gray, parallel=parallel_local))
             maps = [(job.result(), patch.shape[1], patch.shape[0], 0, 0)
                     for job, patch in zip(jobs, self._templates)]
             maps.extend(local)

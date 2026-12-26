@@ -530,24 +530,29 @@ def test_competing_intermediate_scales_do_not_confirm(left, right):
         assert attempt.streak == 0 and not attempt.samples
 
 
-def _wide_frame(side, duplicate=False):
-    image = np.zeros((360, 640, 3), np.uint8)
-    image[100:260, 400:] = resized_label(120, side)
+def _wide_frame(side, duplicate=False, *, height=360):
+    image = np.zeros((height, 640, 3), np.uint8)
+    top = (height-160)//2
+    image[top:top+160, 400:] = resized_label(120, side)
     if duplicate:
-        image[100:260, :240] = frame(60)
+        image[top:top+160, :240] = frame(60)
     return image
 
 
-def test_parallel_preview_matches_serial_scores_and_reuses_workers():
+@pytest.mark.parametrize('height', [360, 480])
+def test_parallel_preview_matches_serial_scores_and_reuses_workers(height):
     from sanvic.offline_bottle_tracking import _peak
 
-    attempt = Pass((498, 158, 542, 202), 320, 0)
+    center = height//2
+    attempt = Pass((498, center-22, 542, center+22), 320, 0)
     tracker = attempt.tracker
     try:
-        seed = _wide_frame(44)
+        seed = _wide_frame(44, height=height)
         assert attempt.step(seed, 0)[0] is not None
         assert tracker._workers is None
-        for i, image in enumerate([_wide_frame(32, True), _wide_frame(39), _wide_frame(57)]):
+        for i, image in enumerate([_wide_frame(32, True, height=height),
+                                   _wide_frame(39, height=height),
+                                   _wide_frame(57, height=height)]):
             gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
             original = gray.copy()
             expected = _peak(gray, tracker._templates, local_maps=tracker._local_maps(gray))
@@ -567,14 +572,17 @@ def test_parallel_preview_matches_serial_scores_and_reuses_workers():
         pool.submit(lambda: None)
 
 
-@pytest.mark.parametrize('fault', ['submit', 'worker', 'local'])
-def test_parallel_preview_drains_failed_confirmation(monkeypatch, fault):
+@pytest.mark.parametrize('height,fault', [(360, 'submit'), (360, 'worker'), (360, 'local'),
+                                          (480, 'submit'), (480, 'worker'), (480, 'local'),
+                                          (480, 'local_worker')])
+def test_parallel_preview_drains_failed_confirmation(monkeypatch, height, fault):
     from concurrent.futures import ThreadPoolExecutor
     from threading import current_thread
 
-    attempt = Pass((498, 158, 542, 202), 320, 0)
+    center = height//2
+    attempt = Pass((498, center-22, 542, center+22), 320, 0)
     tracker = attempt.tracker
-    image = _wide_frame(44)
+    image = _wide_frame(44, height=height)
     attempt.step(image, 0)
     attempt.step(np.zeros_like(image), 33_000_000)
     assert attempt.step(image, 66_000_000)[0] is None
@@ -589,6 +597,8 @@ def test_parallel_preview_drains_failed_confirmation(monkeypatch, fault):
             seen.add(current_thread())
             if fault == 'worker':
                 raise RuntimeError('worker')
+            if fault == 'local_worker' and gray.shape != image.shape[:2]:
+                raise RuntimeError('local_worker')
         return original(gray, template, method)
 
     def push(*args):
