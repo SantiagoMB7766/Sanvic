@@ -8,6 +8,12 @@ intervalo observado, la incertidumbre declarada y el motivo de la decisión.
 Las pruebas con vídeo de desarrollo aún no acreditan la detección de
 incidentes en comercios.
 
+Para preparar la revisión de imágenes de desarrollo: [cuadros autorizados por
+PTS](docs/REVIEWED_FRAMES.md), [cotejo por copia](docs/CORPUS_BINDING.md)
+y [entrega focal Bottle 39](docs/BOTTLE_HANDOFF.md). Se mantienen 14/25
+criterios de visión. Quedan pendientes el corpus definitivo y la comparación
+real con referencias y permisos específicos.
+
 [Instalación](#instalación-y-prueba-básica) · [Studio](#probar-studio) ·
 [Consola web](docs/FRONTEND.md) · [Evaluación](#evaluación-con-anotaciones) ·
 [Arquitectura](docs/ARCHITECTURE.md) · [Privacidad](#privacidad-y-propiedad-intelectual)
