@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · 26/12 · [#514](https://github.com/SantiagoMB7766/Sanvic/pull/514)** integrada `be399c70`, 13/13 antes del merge. Cotejo privado para Y16 fuera de QA11 distingue pares obligados, opcionales y excluidos de todas las soluciones máximas. Coincidencia con 259.537 soluciones enumeradas de 74.963 grafos fabricados y 14.882 comprobaciones por modificación de aristas. Sin adjudicación automática ni cambios en el evaluador. Pendientes los avisos humanos.
+
 - **Miguel · 26/12 · [#514](https://github.com/SantiagoMB7766/Sanvic/pull/514).** Cotejo de SKU por bloques con inventario de #513. 178 pruebas focales, 5789 globales aprobadas, 57 omitidas y 40 subpruebas locales. Tres recorridos de 226.612.049 B fabricados, con 113 prefijos numéricos partidos y 2.054.882 filas, CPU 9,90–10,03 s; sin repetir acceso al proveedor ni convertir etiquetas.
 
 - **Miguel · KeyPose 26/12 · [alcance](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8095210456).** Tres siluetas de demostración y calibraciones del repositorio de autores, licencia CC BY 4.0, coherencia interna: 21 matrices, siete poses únicas, seis puntos principales dentro de 0,45 píxeles de la máscara. Todos los ejemplos pertenecen al mismo montaje. Máscaras retiradas. ZIP generales 403. Sin RGB, anotación humana, inferencia ni nuevas referencias.
