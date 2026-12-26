@@ -101,8 +101,9 @@ acumulado, 128 solicitudes, máximo 16 MiB por lectura. Los límites
 configurables no superan 128 MiB y 256 solicitudes. Se exige HTTP 206,
 Content-Range, tamaño, ETag y codificación exactos; un 200, redirección
 no autorizada, cambio de versión o presupuesto agotado falla sin leer
-el cuerpo de esa respuesta. No hay reintentos, proxy ambiental,
-credenciales ni descarga completa alternativa. El servidor podría
+el cuerpo de esa respuesta. Se permiten hasta cuatro redirecciones HTTPS aprobadas por solicitud,
+se cierran sin leer el cuerpo. El contador mide rangos lógicos, no saltos HTTP.
+No hay reintentos, proxy ambiental, credenciales ni descarga completa alternativa. El servidor podría
 no soportar estas condiciones; detenerse sin relajar controles.
 
 Tras inspeccionar el índice y aprobar la copia concreta, `--member`
