@@ -14,6 +14,7 @@ from sanvic.corpus_audit import audit_corpus
 from sanvic.corpus_media import verify_media
 from sanvic.cvat_collection import convert_collection, main as import_main
 from sanvic.object_dataset import FrameReader
+from sanvic import prepare_image_corpus as preparation
 from sanvic.prepare_image_corpus import _payload, prepare_images, main
 
 
@@ -90,6 +91,133 @@ def test_maximum_valid_read_budget_does_not_overflow(corpus):
     report = run(corpus, max_file_bytes=2**63 - 1, max_total_bytes=2**63 - 1)
     assert report["images"] == 2
     assert report["source_bytes"] == sum(p.stat().st_size for p in corpus[0].iterdir())
+
+
+@pytest.mark.parametrize("value", [1, 0, None, "false", np.bool_(True)])
+def test_native_mode_requires_a_boolean(corpus, value):
+    with pytest.raises(ValueError, match="native PNG mode"):
+        run(corpus, native_png=value)
+    assert not corpus[1].exists()
+
+
+def test_native_preserves_odd_color_grid_and_original_provenance(corpus, monkeypatch):
+    source, output, sessions, entries = corpus
+    expected = []
+    for i, shape in enumerate(((129, 27, 3), (37, 97, 3))):
+        image = np.random.default_rng(i).integers(0, 256, shape, dtype=np.uint8)
+        path = source / entries[i]["relative_path"]
+        ok, data = cv2.imencode(".png" if i == 0 else ".jpg", image)
+        assert ok
+        path.write_bytes(data.tobytes())
+        sessions[i]["video_sha256"] = hashlib.sha256(data).hexdigest()
+        expected.append(cv2.imdecode(data, cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION))
+
+    monkeypatch.setattr(cv2, "resize", lambda *_a, **_kw: pytest.fail("unexpected resize"))
+    report = run(corpus, max_side=129, native_png=True)
+    assert report["native_bgr_verified"] is True and report["png_compression"] == 3
+    assert not report["annotations_reviewed"] and not report["rights_verified"]
+    assert json.loads((output / "preparation.json").read_bytes()) == report
+    rows = (output / "provenance.jsonl").read_bytes().splitlines()[1:-1]
+    for i, (frame, raw) in enumerate(zip(expected, rows, strict=True)):
+        row = json.loads(raw)
+        payload = (output / f"images/frame_{i:012d}.png").read_bytes()
+        assert row["source_size"] == row["png_size"] == [frame.shape[1], frame.shape[0]]
+        assert row["source_sha256"] == sessions[i]["video_sha256"]
+        assert row["png_sha256"] == hashlib.sha256(payload).hexdigest()
+        assert np.array_equal(cv2.imdecode(np.frombuffer(payload, np.uint8), -1), frame)
+
+
+def test_default_preserves_legacy_bytes_and_report(corpus):
+    source, output, _, entries = corpus
+    report = run(corpus)
+    assert "native_bgr_verified" not in report and "png_compression" not in report
+    for i, entry in enumerate(entries):
+        expected = (source / entry["relative_path"]).read_bytes()
+        assert (output / f"images/frame_{i:012d}.png").read_bytes() == expected
+
+
+def test_native_rejects_last_image_instead_of_resizing(corpus, monkeypatch):
+    source, output, sessions, entries = corpus
+    ok, raw = cv2.imencode(".png", np.zeros((1281, 1, 3), np.uint8))
+    assert ok
+    (source / entries[-1]["relative_path"]).write_bytes(raw.tobytes())
+    sessions[-1]["video_sha256"] = hashlib.sha256(raw).hexdigest()
+    monkeypatch.setattr(cv2, "resize", lambda *_a, **_kw: pytest.fail("unexpected resize"))
+    with pytest.raises(ValueError, match="side limit"):
+        run(corpus, native_png=True)
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("fault", ["wrong-codec", "truncated", "size", "one-pixel", "grayscale"])
+def test_native_fails_closed_on_round_trip_change(corpus, monkeypatch, fault):
+    original = cv2.imencode
+
+    def corrupt(extension, image, options):
+        assert options == [cv2.IMWRITE_PNG_COMPRESSION, 3]
+        if image[0, 0, 0] == 180:
+            if fault == "wrong-codec":
+                return original(".bmp", image)
+            if fault == "truncated":
+                return True, original(extension, image, options)[1][:20]
+            if fault == "size":
+                image = image[:-1]
+            elif fault == "grayscale":
+                image = image[:, :, 0]
+            else:
+                image = image.copy()
+                image[-1, -1, 1] ^= 1
+        return original(extension, image, options)
+
+    monkeypatch.setattr(cv2, "imencode", corrupt)
+    with pytest.raises((ValueError, cv2.error)):
+        run(corpus, native_png=True)
+    assert not corpus[1].exists()
+
+
+@pytest.mark.parametrize("budget", ["PNG_FILE_BYTES", "PNG_TOTAL_BYTES", "PNG_PIXELS", "user"])
+@pytest.mark.parametrize("short", [True, False])
+def test_native_budget_edges_including_encoded_output(corpus, monkeypatch, budget, short):
+    source, output, _, entries = corpus
+    lengths = [
+        cv2.imencode(".png", cv2.imread(str(source / e["relative_path"])),
+                     [cv2.IMWRITE_PNG_COMPRESSION, 3])[1].nbytes for e in entries
+    ]
+    options = dict(native_png=True, max_output_bytes=2**40, max_pixels=2**40)
+    if budget == "user":
+        options["max_output_bytes"] = sum(lengths) - short
+    else:
+        limit = {"PNG_FILE_BYTES": max(lengths), "PNG_TOTAL_BYTES": sum(lengths),
+                 "PNG_PIXELS": 600}[budget]
+        monkeypatch.setattr(preparation, budget, limit - short)
+    if short:
+        with pytest.raises(ValueError, match="budget"):
+            run(corpus, **options)
+        assert not output.exists()
+    else:
+        assert run(corpus, **options)["png_bytes"] == sum(lengths)
+
+
+def test_preparation_and_prediction_keep_the_same_limits():
+    from sanvic import predict_image_corpus as predictor
+
+    assert preparation.PNG_PIXELS == predictor._MAX_PIXELS == 20_000_000
+    assert preparation.PNG_FILE_BYTES == predictor._MAX_FILE_BYTES == 16 * 1024**2
+    assert preparation.PNG_TOTAL_BYTES == predictor._MAX_TOTAL_BYTES == 256 * 1024**2
+
+
+def test_native_cli_reports_verification(corpus, monkeypatch, capsys):
+    source, output, sessions, entries = corpus
+    manifest, index = source / "manifest", source / "index"
+    manifest.write_bytes(inventory(sessions))
+    index.write_bytes(jsonl({"kind": "media_index", "schema_version": 1}, *entries,
+                             {"kind": "end", "sessions": len(entries)}))
+    monkeypatch.setattr(sys, "argv", ["prepare_image_corpus", "--manifest", str(manifest),
+        "--media-index", str(index), "--source-root", str(source), "--output", str(output),
+        "--native-png", "--max-side", "30"])
+    monkeypatch.setattr(cv2, "setNumThreads", lambda _: None)
+    main()
+    report = json.loads(capsys.readouterr().out)
+    assert report["native_bgr_verified"] is True and report["max_side"] == 30
 
 
 @pytest.mark.parametrize("delta", [-1, 1])

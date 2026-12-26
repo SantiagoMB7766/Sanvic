@@ -19,6 +19,26 @@ from .images import bgr_frame_size
 from .object_dataset import _write_json
 
 
+# A native preparation must fit the same limits as the image predictor.
+PNG_FILE_BYTES = 16 * 1024**2
+PNG_TOTAL_BYTES = 256 * 1024**2
+PNG_PIXELS = 20_000_000
+_NATIVE_COMPRESSION = 3
+
+
+def _check_native_png(encoded: np.ndarray, image: np.ndarray) -> None:
+    """Check the exact encoded payload before publication, one image at a time."""
+    if encoded[:8].tobytes() != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("Expected a native PNG payload")
+    restored = cv2.imdecode(encoded, cv2.IMREAD_UNCHANGED)
+    if bgr_frame_size(restored) != image.shape[:2]:
+        raise ValueError("Native PNG dimensions changed")
+    # Avoid a frame-sized temporary comparison mask at camera resolutions.
+    for row in range(0, image.shape[0], 64):
+        if not np.array_equal(restored[row:row+64], image[row:row+64]):
+            raise ValueError("Native PNG pixels changed")
+
+
 def image_sessions(stream: BinaryIO, limit: int = 1000) -> tuple[list[CorpusSession], str]:
     """Validate complete one-frame sessions, including duplicates and group leakage."""
     if type(limit) is not int or not 1 <= limit <= 1000:
@@ -62,14 +82,16 @@ def _payload(root: Path, relative: str, expected: str, limit: int) -> bytes:
 
 def prepare_images(
     manifest: BinaryIO, media_index: BinaryIO, source_root: Path, output: Path, *,
-    max_images: int = 1000, max_file_bytes: int = 16 * 1024**2,
-    max_total_bytes: int = 256 * 1024**2, max_output_bytes: int = 512 * 1024**2,
-    max_pixels: int = 20_000_000, max_side: int = 1280,
+    max_images: int = 1000, max_file_bytes: int = PNG_FILE_BYTES,
+    max_total_bytes: int = PNG_TOTAL_BYTES, max_output_bytes: int = 512 * 1024**2,
+    max_pixels: int = PNG_PIXELS, max_side: int = 1280, native_png: bool = False,
 ) -> dict:
     """Write new PNGs and v1 inventories; never create negative annotations.
 
     Source directories must be trusted and stable. Byte limits apply before
     decoding; pixel limits apply afterwards, not to the native decoder's RAM.
+    With native_png, max_side is a rejection limit. Preserve the decoded BGR
+    and require the prepared set to fit the image predictor's PNG budgets.
     The collection has no temporal meaning. No downloads or inference occur.
     """
     for n in (max_images, max_file_bytes, max_total_bytes, max_output_bytes,
@@ -78,6 +100,11 @@ def prepare_images(
             raise ValueError("Expected positive integer image budgets")
     if max_images > 1000 or max_side > 8192:
         raise ValueError("Image or output dimension budget too large")
+    if type(native_png) is not bool:
+        raise ValueError("Expected an explicit native PNG mode")
+    if native_png:
+        max_pixels = min(max_pixels, PNG_PIXELS)
+        max_output_bytes = min(max_output_bytes, PNG_TOTAL_BYTES)
     sessions, manifest_sha = image_sessions(manifest, max_images)
     index = _MediaIndex(media_index)
     paths = []
@@ -115,20 +142,32 @@ def prepare_images(
                 # Orientation is deliberately ignored; annotation uses the PNG
                 # pixels produced here, not EXIF-dependent display coordinates.
                 image = cv2.imdecode(np.frombuffer(payload, np.uint8),
-                                    cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
+                                     cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
+                del payload
                 height, width = bgr_frame_size(image)
                 if height * width > max_pixels:
                     raise ValueError("Decoded image pixel budget exceeded")
                 source_size = [width, height]
                 if max(height, width) > max_side:
+                    if native_png:
+                        raise ValueError("Native image exceeds the side limit")
                     scale = max_side / max(height, width)
                     image = cv2.resize(image, (max(1, round(width * scale)),
                                               max(1, round(height * scale))),
                                        interpolation=cv2.INTER_AREA)
                 height, width = bgr_frame_size(image)
-                ok, encoded = cv2.imencode(".png", image)
+                if native_png:
+                    ok, encoded = cv2.imencode(
+                        ".png", image, [cv2.IMWRITE_PNG_COMPRESSION, _NATIVE_COMPRESSION],
+                    )
+                else:
+                    ok, encoded = cv2.imencode(".png", image)
                 if not ok or encoded.nbytes > max_output_bytes - written_bytes:
                     raise ValueError("PNG encoding or byte budget failure")
+                if native_png:
+                    if encoded.nbytes > PNG_FILE_BYTES:
+                        raise ValueError("Native PNG exceeds the per-image byte budget")
+                    _check_native_png(encoded, image)
                 digest = hashlib.sha256(memoryview(encoded)).hexdigest()
                 if digest in encoded_fingerprints:
                     raise ValueError("Different source files produced duplicate PNG bytes")
@@ -150,7 +189,7 @@ def prepare_images(
                     "source_size": source_size, "png_size": [width, height],
                 })
                 # Release large buffers before decoding the next photograph.
-                del payload, image, encoded
+                del image, encoded
             for sink in (inventory, media, provenance):
                 _write_json(sink, {"kind": "end", "sessions": len(sessions)})
         # An empty reference is incomplete, not a list of negative frames.
@@ -166,6 +205,8 @@ def prepare_images(
             "temporal_sequence": False, "annotations_reviewed": False,
             "rights_verified": False, "group_independence_verified": False,
         }
+        if native_png:
+            report.update(native_bgr_verified=True, png_compression=_NATIVE_COMPRESSION)
         with (output / "preparation.json").open("x", encoding="utf-8") as sink:
             json.dump(report, sink, indent=2, allow_nan=False)
             sink.write("\n")
@@ -182,10 +223,12 @@ def main() -> None:
     parser.add_argument("--source-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--opencv-threads", type=int, default=1)
-    for name, default in (("max-images", 1000), ("max-file-bytes", 16 * 1024**2),
-                          ("max-total-bytes", 256 * 1024**2),
+    parser.add_argument("--native-png", action="store_true",
+                        help="Verify decoded BGR, reject resizing and enforce predictor PNG budgets")
+    for name, default in (("max-images", 1000), ("max-file-bytes", PNG_FILE_BYTES),
+                          ("max-total-bytes", PNG_TOTAL_BYTES),
                           ("max-output-bytes", 512 * 1024**2),
-                          ("max-pixels", 20_000_000), ("max-side", 1280)):
+                          ("max-pixels", PNG_PIXELS), ("max-side", 1280)):
         parser.add_argument("--" + name, type=int, default=default)
     args = parser.parse_args()
     try:
@@ -198,7 +241,7 @@ def main() -> None:
             report = prepare_images(manifest, index, args.source_root, args.output,
                 **{name: getattr(args, name) for name in (
                     "max_images", "max_file_bytes", "max_total_bytes", "max_output_bytes",
-                    "max_pixels", "max_side")})
+                    "max_pixels", "max_side", "native_png")})
     except (ValueError, OSError, cv2.error):
         parser.exit(1, "Image preparation failed; check inputs, budgets and new destination\n")
     print(json.dumps(report, indent=2, allow_nan=False))
