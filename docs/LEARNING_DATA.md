@@ -191,3 +191,58 @@ Verificar espacio y autorización para ese temporal antes de usarlo.
 Se exige fin de un único flujo BZIP2, longitud exacta y CRC antes de
 ofrecer el contenido con su SHA-256. No se decodifican imágenes ni se
 interpretan etiquetas. El formato ZIP y el ETag no autentican derechos.
+
+### Cotejo local de las tablas SKU
+
+`tools.shelfwise_audit.audit_skus` recibe el flujo binario de `annotations.json`
+desde el byte cero. En una operación autorizada, sustituir la llamada de
+inspección del ejemplo anterior por:
+
+```python
+from tools.shelfwise_audit import audit_skus
+
+# Dentro del contexto de open_member. El índice completo y el permiso
+# para este uso proceden de la custodia, fuera del documento inspeccionado.
+report = audit_skus(stream, entries, sha, current=custodian.current)
+```
+
+Entregar el índice de `inventory` íntegro, en orden físico, estable y
+autenticado para la misma revisión. La función comprueba continuidad y
+consistencia de las entradas recibidas. Solo el custodio puede acreditar
+que no falta una sección del índice, que el SHA se obtuvo del miembro
+autorizado y que se mantiene la autorización de lectura y tratamiento.
+El informe contiene la huella del documento y recuentos. Conservarlo
+en privado. No se leen imágenes ni se abren rutas indicadas en el JSON.
+
+Perfil cerrado para este proveedor:
+
+- Objeto UTF-8 con `images` y `categories` antes de `annotations`,
+  `licenses` con una única declaración de CC BY 4.0 (ID 0), e `info`
+  opcional de hasta ocho niveles bajo la raíz de ese campo. Sin otras
+  tablas ni claves duplicadas. Cada fila o valor `info` admite 65.536
+  caracteres como máximo, incluida su sintaxis. Enteros de hasta 24
+  caracteres; decimales finitos de hasta 32 con exponente decimal efectivo
+  entre −24 y 24. Las coordenadas se contrastan en decimal exacto.
+- Una fila por JPEG, nombre único y licencia 0. Dimensiones enteras
+  entre 1 y 65.535. IDs enteros únicos por tabla en `[0, 2⁶³)`; para
+  anotaciones, en `[0, 3.000.000)`. Hasta 100.000 miembros y 100.000
+  categorías. Se exigen las dos categorías auxiliares de `N/A`.
+  Cada anotación debe enlazar una imagen y una categoría existentes.
+- `invalid_boxes` cuenta rectángulos xywh sin área positiva o fuera del
+  lienzo. `invalid_segmentations` cuenta filas con al menos un polígono
+  de menos de tres pares, longitud impar o coordenadas inválidas o fuera
+  de rango. Las alertas pueden coincidir; `images_with_alerts` cuenta
+  cada imagen afectada una sola vez. No se comprueba topología, adecuación
+  de la caja al producto ni exhaustividad. Los defectos de estructura,
+  licencia o vínculo abortan el informe. Ni una segmentación vacía ni una
+  imagen sin filas acreditan ausencia de botella.
+
+Una pasada, bloques de hasta 64 KiB, sin almacenar las filas de anotación.
+El estado crece con imágenes y categorías, más 3.000.000 bytes para los
+IDs de anotación y la ventana de lectura. El flujo debe ser bloqueante
+y entregar lecturas completas. `current` se consulta antes y después
+de cada lectura y antes de devolver el resultado; una operación en curso
+puede terminar. Se exige EOF, longitud, CRC y SHA-256 coincidentes. El host
+cierra el flujo. Pruebas sin red: `python -m pytest -q tests/test_shelfwise_audit.py`.
+El contraste de volumen usa datos fabricados. No se ha repetido el acceso
+al JSON del proveedor con este módulo.
