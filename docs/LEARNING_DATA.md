@@ -344,3 +344,60 @@ de conflictos `targets` es la salida de `supervise` sin cambios. Rigen los
 mismos límites, con un recorrido adicional acotado por el mismo número de
 pares. Este diagnóstico carece de acceso a imágenes y no modifica la evaluación.
 Pruebas: `python -m pytest -q tests/test_bottle_pixels.py`.
+
+### Entrenar un clasificador experimental de propuestas
+
+`tools.bottle_fit.fit_pixels` ajusta en memoria una regresión logística
+binaria para ordenar propuestas. Usar una única agenda TRAIN completa con
+cajas originalmente enteras. Congelar el significado, orden y escala de los
+descriptores y la penalización antes de contrastar el resultado. Una propuesta
+no generada no se puede recuperar cambiando su orden.
+
+El custodio autentica la autorización para el ajuste, vincula el proveedor
+a las vistas, propuestas y versiones exactas, y comprueba la vigencia durante
+la operación. `active()` debe confirmar ese mismo alcance con `True`. La
+función lo consulta antes y después del cotejo geométrico, antes y después de
+pedir cada descriptor, durante la minimización y antes de devolver el resultado.
+El proveedor debe comprobar el alcance dentro de sus propias lecturas. Una
+clave local coincidente no demuestra que los datos suministrados sean auténticos.
+
+Ejemplo **exclusivamente con dos propuestas inventadas**:
+
+```python
+from sanvic.object_evaluation import Box, ObjectBox
+from tools.bottle_fit import Features, fit_pixels
+from tools.bottle_supervision import TrainingFrame
+
+left, right = Box(0, 0, 0.5, 1), Box(0.5, 0, 1, 1)
+view = TrainingFrame(13, 1, "train", "exhaustive",
+                     (ObjectBox(39, left),), (), (left, right))
+samples = {(13, 0): Features(13, 0, (0.8,)), (13, 1): Features(13, 1, (-0.8,))}
+result = fit_pixels(
+    (view,), ((10, 20),), dimensions=1, penalty=0.01,
+    features=lambda key, i: samples[key, i], active=lambda: True,
+)
+assert result.positives == result.negatives == 1
+assert result.coefficients[0] > 0 and result.gradient_inf <= 1e-9
+```
+
+La función pide `Features(view, proposal, values)` en orden de entrada,
+una vez por propuesta de peso positivo. `view` es la clave local de la
+vista y `proposal` el índice original desde cero dentro de ella. `values`
+es una tupla de 1 a 96 `float` de Python entre −1 y 1. Se rechazan conflictos
+de `supervise_pixels`, falta de cualquiera de los signos o exceso de carga
+antes de pedir el primer descriptor. Límites adicionales: 65.536 filas
+activas y 1.048.576 elementos en la matriz incluyendo el intercepto.
+
+Con `y` en {−1, +1} y `s = intercept + coefficients · values`, se minimiza
+la suma de `weight * log(1 + exp(-y*s))` más `penalty/2` por la norma
+cuadrática de todos los parámetros, incluido el intercepto. `penalty` es un
+`float` entre 0,0001 y 1. Se usan los pesos originales de `supervise`. Newton
+en doble precisión comienza en cero y admite hasta 32 pasos con búsqueda
+por retroceso acotada. Si la norma máxima del gradiente no baja hasta 10⁻⁹
+o se retira el acceso, se interrumpe sin devolver un ajuste parcial.
+
+El objetivo y el gradiente describen la optimización en TRAIN. Los
+coeficientes son derivados sujetos a custodia; no se guardan automáticamente.
+El valor `s` sirve para ordenar. La calibración, la elección de umbral,
+la evaluación independiente y la promoción exigen evidencia propia.
+Pruebas: `python -m pytest -q tests/test_bottle_fit.py`.
