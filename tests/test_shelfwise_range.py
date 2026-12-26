@@ -6,7 +6,8 @@ import zipfile
 import pytest
 
 from tools.shelfwise_range import (
-    RangeReader, _read_response, _trusted_url, inventory, read_member, shelfwise_reader,
+    RangeReader, _fetch_range, _read_response, _trusted_url, inventory, read_member,
+    shelfwise_reader,
 )
 
 
@@ -115,6 +116,16 @@ class _Response:
         }
         self.payload = payload
         self.read_calls = []
+        self.closed = False
+
+    def geturl(self):
+        return "https://huggingface.co/a"
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.closed = True
 
     def read(self, count):
         self.read_calls.append(count)
@@ -171,3 +182,46 @@ def test_pin_validation_without_network():
         shelfwise_reader("a" * 40, 100, 'W/"abc"')
     with shelfwise_reader("a" * 40, 100, '"abc"') as reader:
         assert reader.requests == 0
+
+
+def test_redirect_does_not_read_body_and_keeps_range():
+    first = _Response(302, {"Location": "https://cas-bridge.xethub.hf.co/file"})
+    second = _Response()
+
+    class Opener:
+        def open(self, request, timeout):
+            assert request.get_header("Range") == "bytes=7-9"
+            assert request.get_header("If-match") == '"abc"'
+            return first if request.full_url == "https://huggingface.co/a" else second
+
+    assert _fetch_range(Opener(), "https://huggingface.co/a", 7, 9, 100, '"abc"') == b"abc"
+    assert first.read_calls == [] and first.closed and second.closed
+
+
+def test_redirect_to_other_host_fails_without_read_or_second_request():
+    response = _Response(302, {"Location": "https://evil.example/a"})
+    calls = []
+
+    class Opener:
+        def open(self, request, timeout):
+            calls.append(request.full_url)
+            return response
+
+    with pytest.raises(ValueError, match="endpoint"):
+        _fetch_range(Opener(), "https://huggingface.co/a", 7, 9, 100, '"abc"')
+    assert calls == ["https://huggingface.co/a"]
+    assert response.read_calls == [] and response.closed
+
+
+def test_redirect_limit():
+    calls = []
+    response = _Response(302, {"Location": "/a"})
+
+    class Opener:
+        def open(self, request, timeout):
+            calls.append(request.full_url)
+            return response
+
+    with pytest.raises(ValueError, match="redirect limit"):
+        _fetch_range(Opener(), "https://huggingface.co/a", 7, 9, 100, '"abc"')
+    assert len(calls) == 5 and response.read_calls == []
