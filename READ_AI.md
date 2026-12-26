@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · 26/12 · [#517](https://github.com/SantiagoMB7766/Sanvic/pull/517) integrada y PLANTA26 cerrada.** `1191336b` árbol idéntico al head `5ec59b1`, CI 13/13, 5948 pruebas locales, herramienta de recortes y fusión offline con límites explícitos y 15.232 contrastes de cobertura ideal. RealDirt v1: solo TXT TRAIN, 500 miembros por dos vías. Bajo convención condicional centro y tamaño normalizados, 2398 filas, 101 exceden medio millonésimo en 84 textos. ID 0: 751 filas en 499 textos, 68 cajas de altura ≤1/8 con margen en 67 textos. No equivale a COCO, negativos, separación o exhaustividad. Sin abrir fotografías; discrepancia de cantidades sigue sin explicar.
+
 - **Miguel · 26/12 · PLANTA26 A/B.** [RealDirt v1, Ershov et al.](https://doi.org/10.5281/zenodo.12517610) CC BY 4.0, licencia de datos, versión estable. Índice y ontología, dos lecturas coincidentes. El archivo declara 500 parejas JPEG/TXT en TRAIN frente a 2000 imágenes en la ficha. Falta explicación. Tres nombres de origen: botella de plástico, bolsa de plástico y cartón. Sin abrir fotografías ni transferir el significado a COCO. MVTec D2S y SpectralWaste fuera por licencia y clases respectivamente.
 
 - **Miguel · 26/12 · ZONAS26.** Verificadas 3.214/10.120 llamadas por sus marcas, dos de cuatro escalas completas. Cuatro interrupciones por intercambio del sistema. Se cierra sin puntuar. Sigue sin medirse el beneficio combinado de las ventanas.
