@@ -1,5 +1,9 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · 26/12 · ZONAS26.** Verificadas 3.214/10.120 llamadas por sus marcas, dos de cuatro escalas completas. Cuatro interrupciones por intercambio del sistema. Se cierra sin puntuar. Sigue sin medirse el beneficio combinado de las ventanas.
+
+- **Miguel · 26/12 · UNION26.** Control posterior a adjudicación de tres agendas focales (18+3+9 posiciones TRAIN), con autorización de conversión y condiciones por lote y una conjunta. Comprobados 300 casos simulados, 16.200 cruces, 635 contrastes CVAT, 175 rechazos incluidos enlaces históricos de longitud 100. Regresiones previas conformes. Sin datos reales, referencias nuevas ni concesiones. La variante individual de Y16 sigue separada.
+
 - **Miguel · 26/12 · ENVASES26 C.** Nueve candidatos de una única familia TRAIN, licencia de imágenes y anotaciones CC BY 4.0 en [v1.0.0 de Rewak, Zygadło y Jackowski](https://doi.org/10.5281/zenodo.18834288). Nueve rangos exactos, 15.751.957 B, versión estable y doble descompresión conforme. Visor local preparado y comunicado, 144 rechazos de copia simulada, 85 de estado y cotejo, once de transporte y pruebas Chromium con dibujos. Falta revisión humana de alcance y eventual anotación. No hay acceso de modelo ni referencias adjudicadas. Sin cambios en el progreso oficial.
 
 - **Miguel · 26/12 · PASO1280.** 32 dibujos verticales, 128 botellas, 80 llamadas NanoDet incluidas repeticiones exactas, umbral 0,4. A IoU 0,50 y 0,75 coincidieron ocho TP y 118 FN. El paso de `prepare_images` por 1280 añadió dos aciertos de 640 px en 3024×4032 y perdió cero. Las 64 instancias de 96/192 px, todas omitidas por ambas vías. Sin FP. Doble decodificación con error <10⁻¹² px. El coste de preparación puede superar al de `detect`. Datos sintéticos correlacionados, sin evidencia para cambiar defaults o adjudicar las referencias nativas sobre copias reducidas.
