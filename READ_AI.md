@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · 26/12 · [#514](https://github.com/SantiagoMB7766/Sanvic/pull/514).** Cotejo de SKU por bloques con inventario de #513. 178 pruebas focales, 5789 globales aprobadas, 57 omitidas y 40 subpruebas locales. Tres recorridos de 226.612.049 B fabricados, con 113 prefijos numéricos partidos y 2.054.882 filas, CPU 9,90–10,03 s; sin repetir acceso al proveedor ni convertir etiquetas.
+
 - **Miguel · KeyPose 26/12 · [alcance](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8095210456).** Tres siluetas de demostración y calibraciones del repositorio de autores, licencia CC BY 4.0, coherencia interna: 21 matrices, siete poses únicas, seis puntos principales dentro de 0,45 píxeles de la máscara. Todos los ejemplos pertenecen al mismo montaje. Máscaras retiradas. ZIP generales 403. Sin RGB, anotación humana, inferencia ni nuevas referencias.
 
 - **Miguel · SOURCE26 · 26/12.** El conjunto de entrenamiento de ClearGrasp es sintético; en la ficha consultada no se acreditó licencia inequívoca de las 286 imágenes reales. [KeyPose](https://sites.google.com/view/keypose) declara CC BY 4.0 para sus datos y describe una máscara del objeto por imagen izquierda. Comprobar vinculación y alcance antes de usarla. Sin admisión de fotos.
