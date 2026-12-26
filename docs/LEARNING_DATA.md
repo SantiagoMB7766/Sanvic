@@ -82,16 +82,19 @@ modelo. Checkout local bloqueado por DNS; pruebas propuestas para CI.
 [SKUs on shelves PL](https://huggingface.co/datasets/shelfwise-by-form/SKUs_on_shelves_PL)
 declara CC BY 4.0, 27.247 imágenes y anotaciones de SKU en formato COCO.
 El fundador aprueba explorar esta alternativa; aún no hay admisión de
-copias ni entrenamiento. El ZIP de 11,4 GB no se descarga entero. El visor
-del proveedor falla y la sesión de preparación no resuelve el dominio.
+copias para entrenamiento. El ZIP de 11,4 GB no se descarga entero.
+El visor del proveedor y la resolución del dominio fallaron en la primera
+sesión. Una consulta posterior desde otro equipo permitió contrastar el
+índice y la licencia declarada por imagen.
 
 La herramienta aislada `tools.shelfwise_range` no descarga nada al
 importarse. Requiere revisión completa de 40 caracteres, tamaño exacto
 en bytes y ETag fuerte entre comillas, registrados independientemente.
 La revisión completa publicada del README es
-`38c0bf53dcc6cd7c0ea18559596eec0daea38fc5`. El tamaño exacto y el
-ETag del ZIP todavía no se han recuperado. Obtenerlos en un paso separado
-mediante una solicitud de un byte (sin fallback a descarga completa):
+`38c0bf53dcc6cd7c0ea18559596eec0daea38fc5`. Conservar el tamaño exacto
+y el ETag del ZIP en custodia. Para un expediente nuevo autorizado,
+obtenerlos en un paso separado mediante una solicitud de un byte
+(sin fallback a descarga completa):
 
 ```bash
 python -m tools.shelfwise_range --revision 38c0bf53dcc6cd7c0ea18559596eec0daea38fc5 \
@@ -132,3 +135,59 @@ corpus previos. Los IDs SKU no son IDs COCO; `unknown_product` y
 `unreadable` no son negativos de Bottle. Mantener el lote explorado en
 TRAIN, fuera de TEST y sin promoción automática. Pruebas CI usan ZIP
 fabricado y transporte en memoria, nunca acceso de red.
+
+### Perfil BZIP2 para el archivo observado
+
+El [contraste de la revisión](https://github.com/SantiagoMB7766/Sanvic/pull/508#issuecomment-8092617952)
+encontró **27.244 JPEG**, tres menos que la ficha, y `annotations.json`.
+Los 27.245 miembros usan el método 12 (BZIP2). La opción `--member`
+anterior los rechaza. La [comprobación documental en custodia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8094178748)
+vinculó las 27.244 filas a miembros del archivo y a la declaración CC BY
+4.0 del proveedor. Hubo alertas geométricas en 4.712 imágenes. La [selección
+de tres fotos](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8094297540)
+se preparó con un lector privado para revisión humana del alcance y posible
+anotación. Sus 24 cajas SKU no se trasladaron a Bottle. No hay motivo para
+repetir esa adquisición.
+
+Para una operación nueva, `tools.shelfwise_bzip2` separa la lectura del
+directorio y la de **un solo miembro aprobado**. Cada operación inicia
+su propio lector de rangos de #508. El host registra y limita el acumulado
+de operaciones, valida previamente el origen y conserva el índice asociado
+a la revisión, tamaño y ETag. Un cambio de método, perfil o estructura
+requiere una nueva revisión. Ejemplo de integración; las llamadas a
+`inventory` y `open_member` implican red:
+
+```python
+from tools.shelfwise_bzip2 import Archive, inventory, open_member
+
+# Fase documental: identidad del sondeo autenticada por el custodio.
+source = Archive(revision, archive_size, etag)
+entries = inventory(source)
+# El custodio archiva el índice y decide por separado el alcance exacto.
+
+# Fase de lectura: el host recupera la fila del índice ya autorizada.
+item = custodian.resolve_member()
+with open_member(item, current=custodian.current, scratch=private_directory) as (stream, sha):
+    custodian.inspect_verified_stream(stream, sha)
+```
+
+`current(item)` debe comprobar contra el registro externo el miembro
+completo, identidad del archivo, operador, finalidad, vigencia y retirada.
+Solo `True` habilita continuar. Se consulta antes de iniciar la lectura,
+entre bloques y antes de entregar el flujo. El host controla la revocación
+durante el consumo, las copias retenidas y el directorio privado. Una
+operación nativa o de red ya iniciada puede terminar antes de parar.
+
+El índice exige entradas consecutivas, sin cifrado, descriptor de datos
+ni extras locales; admite el desplazamiento ZIP64 del directorio. La
+cabecera local debe coincidir con la fila. El presupuesto de transferencia
+es `item.transfer_bytes` en `item.requests` rangos: cabecera y nombre
+ASCII, luego bloques de hasta 1 MiB. Los JPEG numéricos admiten hasta
+2 MiB comprimidos y 2 MiB expandidos, en memoria. Solo `annotations.json`
+admite hasta 24 MiB comprimidos y 224 MiB expandidos (observados
+23.177.473 y 223.141.102 bytes). Requiere un temporal en el directorio
+privado elegido; se cierra al salir sin garantía de borrado seguro.
+Verificar espacio y autorización para ese temporal antes de usarlo.
+Se exige fin de un único flujo BZIP2, longitud exacta y CRC antes de
+ofrecer el contenido con su SHA-256. No se decodifican imágenes ni se
+interpretan etiquetas. El formato ZIP y el ETag no autentican derechos.
