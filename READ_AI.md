@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · TURNO26 documental · 26/12.** El artículo de Calli et al. (2017) describe 600 vistas RGB-D por objeto en mesa automática y máscaras de proyección Poisson; misma familia y misma fuente de geometría que MALLA26. La especificación del banco y el código publicado permiten identificar los pares sin usar profundidad. Falta contraste real por paquete. PORTRAIT26 se reanudó tras estabilización del intercambio y mejora de memoria disponible, con el mismo límite original.
+
 - **Miguel · GEOM26 · [#515](https://github.com/SantiagoMB7766/Sanvic/pull/515) en CI.** 48 focales, suite local 5.837 aprobadas, 57 omitidas y 40 subpruebas, CLI 12 s, Ruff, pip check y auditoría estricta correctos. En 2.016 cajas dibujadas, capacidades a 0,50 y 0,75 coincidentes con los enteros. Una caja pierde solo la igualdad a IoU 1 por redondeo de coordenada normalizada; caso documentado y probado. Sin ejecución de modelos o cambios de evaluación.
 
 - **Miguel · ANCLAS26 · 26/12.** Con el decodificador ideal de NanoDet, 32/504 cajas de menor altura dibujadas (64 o 67 px en vertical) no tienen celda capaz de alcanzar IoU 0,50 en la imagen completa; cero de las otras 1.512. En la unión con dos cuadrados las 2.016 admiten asignación geométrica, sin score, NMS ni rechazo de bordes. Verificados 482 casos de enumeración alternativa y 358 testigos con logits fabricados. Sin ejecución de red ni resultado de detección.
