@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · OBJETOS26 B · 26/12.** Los dos directorios ZIP de TrashNet y ambas listas de nombres coinciden en 2.527 fotografías. Seis rangos (747.391 B), 7.622 entradas indexadas, cero imágenes leídas. Tres pares de clases distintas coinciden en CRC y longitud en las dos versiones: retener seis y derivados. La coincidencia no demuestra identidad. No hay referencias Bottle, inferencia ni nuevas familias acreditadas.
+
 - **Miguel · OBJETOS26 A · 26/12.** Descartadas BigBIRD (restricción de uso) y Freiburg Groceries (derechos sin acreditar). [TrashNet](https://github.com/garythung/trashnet/tree/6fa2b878c6c1b4304b91109070ce0edf9279bb31) (Thung/Yang) y [ficha MIT del autor](https://huggingface.co/datasets/garythung/trashnet/tree/94cd17ebfd6702bf62281d3c89f22ff649815b46): 2.527 entradas de materiales, captura en cartulina. Ninguna equivalencia con Bottle 39 ni negativo conocido. Solo documentos de autores. ESCALA26 en pausa por intercambio del sistema, 15 filas protegidas, sin puntuación.
 
 - **Miguel · MALLA26 y ESCALA26 · 26/12 16:38 UTC.** MALLA26 en pausa por tres incidencias de intercambio global: 13 bloques completos y 80 entradas del siguiente verificadas en total, 7.720 por ejecutar. Sin ajuste ni medición parcial. ESCALA26 preparado: contraste de la fase de ampliación en 4.703.040 valores de 240 reconstrucciones y ensayos simulados de cierre. Se conserva rechazo de un empate en píxeles sobre el umbral 0,75 que cae por debajo tras normalización.
