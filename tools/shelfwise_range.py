@@ -115,13 +115,20 @@ class _NoRedirect(HTTPRedirectHandler):
     http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
 
 
+def _valid_etag(value):
+    return isinstance(value, str) and len(value) <= 256 and bool(_ETAG.fullmatch(value))
+
+
 def _fetch_range(opener, url, start, end, size, etag):
+    probe = size is None and etag is None
+    if probe and (start, end) != (0, 0):
+        raise ValueError("Metadata probe must request exactly one byte")
     for hop in range(5):
         _trusted_url(url)
-        req = Request(url, headers={
-            "Range": f"bytes={start}-{end}", "If-Match": etag,
-            "Accept-Encoding": "identity",
-        })
+        headers = {"Range": f"bytes={start}-{end}", "Accept-Encoding": "identity"}
+        if not probe:
+            headers["If-Match"] = etag
+        req = Request(url, headers=headers)
         try:
             response = opener.open(req, timeout=20)
         except URLError as exc:
@@ -137,6 +144,17 @@ def _fetch_range(opener, url, start, end, size, etag):
                     raise ValueError("Archive redirect limit or missing location")
                 url = urljoin(url, location)
                 continue
+            if probe:
+                content_range = response.headers.get("Content-Range", "")
+                match = re.fullmatch(r"bytes 0-0/([1-9][0-9]{0,18})", content_range)
+                tag = response.headers.get("ETag")
+                if not match or not _valid_etag(tag):
+                    raise ValueError("Missing strong validator or exact archive size")
+                length = int(match.group(1))
+                if not 1 <= length < 2**63:
+                    raise ValueError("Unsupported archive size")
+                _read_response(response, 0, 0, length, tag)
+                return {"archive_size": length, "etag": tag}
             return _read_response(response, start, end, size, etag)
     raise AssertionError("Unreachable redirect state")
 
@@ -155,13 +173,24 @@ def _read_response(response, start, end, size, etag):
     return data
 
 
+def _source_url(revision):
+    if not isinstance(revision, str) or not _REVISION.fullmatch(revision):
+        raise ValueError("Expected full source revision")
+    return f"{_ROOT}/resolve/{revision}/SKUs_on_shelves_PL.zip"
+
+
+def probe_shelfwise(revision):
+    """Read one byte to record the provider's size and validator; not a full hash."""
+    url = _source_url(revision)
+    opener = build_opener(ProxyHandler({}), _NoRedirect())
+    return {"revision": revision, **_fetch_range(opener, url, 0, 0, None, None)}
+
+
 def shelfwise_reader(revision, size, etag, *, budget=32 * _MIB, max_requests=128):
     """No credentials, redirects outside approved HTTPS hosts or 200 fallback."""
-    if (not isinstance(revision, str) or not _REVISION.fullmatch(revision)
-            or not isinstance(etag, str) or len(etag) > 256 or not _ETAG.fullmatch(etag)):
-        raise ValueError("Expected full revision and quoted strong ETag")
-    url = f"{_ROOT}/resolve/{revision}/SKUs_on_shelves_PL.zip"
-    _trusted_url(url)
+    if not _valid_etag(etag):
+        raise ValueError("Expected quoted strong ETag")
+    url = _source_url(revision)
     opener = build_opener(ProxyHandler({}), _NoRedirect())
 
     def fetch(start, end):
@@ -216,8 +245,9 @@ def read_member(reader, name, *, max_bytes=_MAX_RANGE):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--revision", required=True)
-    parser.add_argument("--size", type=int, required=True)
-    parser.add_argument("--etag", required=True)
+    parser.add_argument("--size", type=int)
+    parser.add_argument("--etag")
+    parser.add_argument("--probe", action="store_true", help="Record a one-byte metadata probe")
     parser.add_argument("--budget", type=int, default=32 * _MIB)
     parser.add_argument("--max-requests", type=int, default=128)
     parser.add_argument("--member", help="Exact member name; separate approval required for images")
@@ -225,6 +255,16 @@ def main():
     args = parser.parse_args()
     if args.output.exists() or args.output.is_symlink():
         parser.error("Output must be new")
+    if args.probe:
+        if args.member is not None or args.size is not None or args.etag is not None:
+            parser.error("Probe is a separate operation")
+        result = probe_shelfwise(args.revision)
+        with args.output.open("x", encoding="utf-8") as output:
+            json.dump(result, output)
+            output.write("\n")
+        return
+    if args.size is None or args.etag is None:
+        parser.error("Supply exact size and ETag from the separate metadata record")
     with shelfwise_reader(args.revision, args.size, args.etag,
                           budget=args.budget, max_requests=args.max_requests) as reader:
         if args.member is None:
