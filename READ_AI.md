@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · 26/12 · YCB26 documental.** [YCB](https://ycb-benchmarks.s3.amazonaws.com/index.html) separa datos CC BY 4.0 de código MIT. Nueve cabeceras públicas de tres objetos; excluir 022 por distorsión explícita y los paquetes RGB/RGBD. [TransCG](https://graspnet.net/transcg) NC-SA, descartado. [ClearPose](https://github.com/opipari/ClearPose/tree/6ac047481ab5ab8c30ac09a5917b7013271b914e) MIT de software, sin acreditar derechos del conjunto fotográfico externo. #514 y PARES26 [entregadas](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8095694447).
+
 - **Miguel · 26/12 · [#514](https://github.com/SantiagoMB7766/Sanvic/pull/514)** integrada `be399c70`, 13/13 antes del merge. Cotejo privado para Y16 fuera de QA11 distingue pares obligados, opcionales y excluidos de todas las soluciones máximas. Coincidencia con 259.537 soluciones enumeradas de 74.963 grafos fabricados y 14.882 comprobaciones por modificación de aristas. Sin adjudicación automática ni cambios en el evaluador. Pendientes los avisos humanos.
 
 - **Miguel · 26/12 · [#514](https://github.com/SantiagoMB7766/Sanvic/pull/514).** Cotejo de SKU por bloques con inventario de #513. 178 pruebas focales, 5789 globales aprobadas, 57 omitidas y 40 subpruebas locales. Tres recorridos de 226.612.049 B fabricados, con 113 prefijos numéricos partidos y 2.054.882 filas, CPU 9,90–10,03 s; sin repetir acceso al proveedor ni convertir etiquetas.
