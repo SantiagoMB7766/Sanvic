@@ -20,13 +20,14 @@ from .images import bgr_frame_size
 from .nanodet import NanoDetDetector
 from .object_dataset import FrameReader, _write_json, new_output
 from .object_evaluation import Box, ObjectBox, ObjectPrediction
-from .prepare_image_corpus import _payload, image_sessions
+from .prepare_image_corpus import (
+    PNG_FILE_BYTES as _MAX_FILE_BYTES,
+    PNG_PIXELS as _MAX_PIXELS,
+    PNG_TOTAL_BYTES as _MAX_TOTAL_BYTES,
+    _payload,
+    image_sessions,
+)
 from .resources import peak_rss_bytes
-
-
-_MAX_FILE_BYTES = 16 * 1024**2
-_MAX_TOTAL_BYTES = 256 * 1024**2
-_MAX_PIXELS = 20_000_000
 
 
 def _check_png_header(payload: bytes, expected: tuple[int, int]) -> None:
