@@ -1,5 +1,13 @@
 # Historial
 
+## 26/12/2026 — Preparación privada de corpus DEV
+
+- Seleccionar cuadros por PTS nativo y recorte revisado; comprobar todos los
+  PNG antes de entregar el lote.
+- Contrastar evidencia y referencias por imagen frente a compromisos
+  independientes y verificar el par YOLOX-S/NanoDet con sus recibos.
+- Sin activación de inferencia, permisos nuevos ni apertura de TEST.
+
 ## 22/12/2026 — Fallos de cierre
 
 - Conservar `outcome_unknown` tras un 503 de ingesta sin confirmación posterior.
