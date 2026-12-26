@@ -246,3 +246,59 @@ puede terminar. Se exige EOF, longitud, CRC y SHA-256 coincidentes. El host
 cierra el flujo. Pruebas sin red: `python -m pytest -q tests/test_shelfwise_audit.py`.
 El contraste de volumen usa datos fabricados. No se ha repetido el acceso
 al JSON del proveedor con este módulo.
+
+## Propuestas para el clasificador experimental Bottle 39
+
+`tools.bottle_supervision.supervise` prepara el objetivo binario en memoria.
+Se aplica a la agenda completa de **TRAIN** de un ajuste, tras comprobar en
+custodia la adjudicación de cada caja, la cobertura de la foto, el parentesco,
+las exclusiones y la autorización para aprender de ellas. Las claves `view`
+y `family` son enteros locales de 0 a 2⁶³−1. Asignar una vista por imagen y
+transformación; conservar la familia del original en todas sus variantes.
+El programa comprueba unicidad de `view` dentro del lote. La independencia,
+la identidad de los medios y el permiso efectivo requieren evidencia externa.
+No pasar rechazos, retenciones, huecos, propuestas humanas sin adjudicar ni
+cajas de productos comerciales como si fueran referencias Bottle.
+
+```python
+from sanvic.object_evaluation import Box, ObjectBox
+from tools.bottle_supervision import TrainingFrame, supervise
+
+visible = Box(0.1, 0.1, 0.3, 0.8)
+other = Box(0.6, 0.1, 0.9, 0.9)
+frame = TrainingFrame(view=0, family=0, partition="train", coverage="partial",
+                      bottles=(ObjectBox(39, visible),), ignored=(),
+                      proposals=(visible, other))
+first, second = supervise((frame,))[0]
+assert first.index == 0 and first.weight == 0.5
+assert second.kind == "unreviewed" and second.weight == 0
+```
+
+Entregar tuplas de cajas `xyxy` normalizadas en el mismo lienzo. Para
+`partial` se requieren positivas autorizadas individualmente. Una zona
+ignorada que interseca la propuesta con área positiva veta su uso. Si la
+propuesta toca el interior de **una sola** botella y alcanza IoU ≥0,50
+según `box_iou`, recibe `positive` y el índice de esa referencia. Cualquier
+otro solape de área positiva con botellas queda como `ambiguous`. La mera
+tangencia de bordes se considera disjunta. Una propuesta disjunta solo
+recibe `negative` en `exhaustive` (con botellas) o `absent` (ausencia
+explícita de botella). Ambos estados requieren revisión completa y ninguna
+zona ignorada. La negativa se refiere exclusivamente a la clase 39; puede
+haber otros objetos. No usarla como fondo para aprender *objectness*.
+
+Una fila de salida por propuesta, en el orden recibido. **Descartar antes
+de calcular la pérdida** las de peso cero; así se evitan contribuciones de
+desconocidos, ambigüedades y exclusiones incluso con características inválidas.
+Cada signo recibe la mitad de la masa total. Dentro de cada signo se divide
+por igual entre familias con soporte y luego entre sus vistas con soporte.
+La parte positiva de la vista se divide entre las botellas representadas
+y después entre sus propuestas. La parte negativa se divide entre sus
+propuestas admitidas. La masa de un signo ausente queda sin asignar.
+Conservar los pesos al formar minilotes. Registrar aparte las referencias
+sin propuestas y los grupos sin soporte. Estos índices no definen el
+emparejamiento uno a uno de la evaluación.
+
+Límites: 4.096 vistas, 500 referencias y zonas ignoradas en conjunto por
+vista, 8.400 propuestas por vista, 262.144 por ajuste y hasta 16.800.000
+pares propuesta–referencia o zona. Si se exceden, detener el ajuste.
+Pruebas fabricadas: `python -m pytest -q tests/test_bottle_supervision.py`.
