@@ -88,6 +88,17 @@ del proveedor falla y la sesión de preparación no resuelve el dominio.
 La herramienta aislada `tools.shelfwise_range` no descarga nada al
 importarse. Requiere revisión completa de 40 caracteres, tamaño exacto
 en bytes y ETag fuerte entre comillas, registrados independientemente.
+La revisión completa publicada del README es
+`38c0bf53dcc6cd7c0ea18559596eec0daea38fc5`. El tamaño exacto y el
+ETag del ZIP todavía no se han recuperado. Obtenerlos en un paso separado
+mediante una solicitud de un byte (sin fallback a descarga completa):
+
+```bash
+python -m tools.shelfwise_range --revision 38c0bf53dcc6cd7c0ea18559596eec0daea38fc5 \
+  --probe --output private/shelfwise-pin.json
+```
+
+Conservar ese recibo; no es una verificación criptográfica de todo el ZIP.
 El siguiente comando es un ejemplo de parámetros, **no valores
 verificados ni una ejecución automática**:
 
