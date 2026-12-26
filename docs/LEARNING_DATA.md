@@ -75,3 +75,48 @@ el acuerdo pendiente en #48/#52.
 Progreso: 24% integrado, sin criterios nuevos. El selector solo prepara
 candidatos de corpus; no se ha aplicado a CSV reales ni se ha entrenado un
 modelo. Checkout local bloqueado por DNS; pruebas propuestas para CI.
+
+
+## ShelfWise: acceso parcial explícito (26/12)
+
+[SKUs on shelves PL](https://huggingface.co/datasets/shelfwise-by-form/SKUs_on_shelves_PL)
+declara CC BY 4.0, 27.247 imágenes y anotaciones de SKU en formato COCO.
+El fundador aprueba explorar esta alternativa; aún no hay admisión de
+copias ni entrenamiento. El ZIP de 11,4 GB no se descarga entero. El visor
+del proveedor falla y la sesión de preparación no resuelve el dominio.
+
+La herramienta aislada `tools.shelfwise_range` no descarga nada al
+importarse. Requiere revisión completa de 40 caracteres, tamaño exacto
+en bytes y ETag fuerte entre comillas, registrados independientemente.
+El siguiente comando es un ejemplo de parámetros, **no valores
+verificados ni una ejecución automática**:
+
+```bash
+python -m tools.shelfwise_range --revision "$REVISION" --size "$SIZE" \
+  --etag "$ETAG" --output private/shelfwise-index.json
+```
+
+Por defecto solo recupera el directorio ZIP: 32 MiB de presupuesto
+acumulado, 128 solicitudes, máximo 16 MiB por lectura. Los límites
+configurables no superan 128 MiB y 256 solicitudes. Se exige HTTP 206,
+Content-Range, tamaño, ETag y codificación exactos; un 200, redirección
+no autorizada, cambio de versión o presupuesto agotado falla sin leer
+el cuerpo de esa respuesta. No hay reintentos, proxy ambiental,
+credenciales ni descarga completa alternativa. El servidor podría
+no soportar estas condiciones; detenerse sin relajar controles.
+
+Tras inspeccionar el índice y aprobar la copia concreta, `--member`
+permite recuperar un miembro exacto a un archivo nuevo elegido por el
+operador, no una ruta del ZIP. Solo ZIP almacenado/deflate, sin cifrado,
+hasta 16 MiB descomprimidos y con comprobación CRC. Un JSON mayor no
+cabe en este perfil y requiere otro plan. El informe de índice y el
+SHA-256 del miembro no certifican el SHA del ZIP íntegro, procedencia,
+licencia ni derechos de terceros. No ejecutar sobre fuentes privadas.
+El acceso parcial no prueba independencia, exhaustividad ni pertinencia.
+
+Antes de usar anotaciones, comprobar origen, licencia por versión,
+personas ajenas, pertenencia a grupos y ausencia de solapamiento con
+corpus previos. Los IDs SKU no son IDs COCO; `unknown_product` y
+`unreadable` no son negativos de Bottle. Mantener el lote explorado en
+TRAIN, fuera de TEST y sin promoción automática. Pruebas CI usan ZIP
+fabricado y transporte en memoria, nunca acceso de red.
