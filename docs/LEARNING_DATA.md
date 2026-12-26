@@ -302,3 +302,45 @@ Límites: 4.096 vistas, 500 referencias y zonas ignoradas en conjunto por
 vista, 8.400 propuestas por vista, 262.144 por ajuste y hasta 16.800.000
 pares propuesta–referencia o zona. Si se exceden, detener el ajuste.
 Pruebas fabricadas: `python -m pytest -q tests/test_bottle_supervision.py`.
+
+### Cotejo de propuestas sobre píxeles enteros
+
+Cuando las cajas proceden de una cuadrícula entera, usar
+`tools.bottle_pixels.supervise_pixels` antes del ajuste. Conservar en custodia
+las coordenadas originales `xyxy`, con el extremo derecho e inferior excluidos.
+Normalizar cada entero con `/` por el tamaño de su eje en Python. Pasar una
+pareja `(alto, ancho)` por vista en el orden de la agenda. Cada dimensión
+debe estar entre 1 y 2³¹−1. El control reconstruye la cuadrícula y exige
+igualdad al normalizar de nuevo. Una caja subpíxel que no coincide exactamente
+se rechaza; no redondearla para hacerla pasar. La coincidencia con una rejilla
+no acredita identidad, dimensiones reales ni origen de la anotación.
+
+```python
+from tools.bottle_pixels import supervise_pixels
+from tools.bottle_supervision import TrainingFrame
+from sanvic.object_evaluation import Box, ObjectBox
+
+ref = ObjectBox(39, Box(1 / 3, 0, 1, 1))
+view = TrainingFrame(0, 0, "train", "partial", (ref,), (),
+                     (Box(1 / 3, 0, 2 / 3, 1),))
+check = supervise_pixels((view,), ((1, 3),))
+assert check.ties == ((0,),) and check.conflicts == ((0,),)
+assert check.targets is None
+```
+
+En este ejemplo la propuesta cubre un píxel de dos. La división en binario
+de las coordenadas hace que `box_iou` quede por debajo de 0,50. El cotejo usa
+áreas enteras y compara el doble de la intersección con la unión. `ties`
+registra igualdades exactas cuando hay una sola referencia solapada y ninguna
+zona de exclusión. `conflicts` registra diferencias de decisión o índice de
+referencia con `supervise`. Ambas tuplas contienen índices de propuestas desde
+cero por vista, conservando el orden, las repeticiones y las vistas vacías.
+
+Si existe alguna discrepancia, se retienen los objetivos y pesos de **todo**
+el ajuste: un cambio de soporte puede redistribuir pesos entre familias.
+Conservar los índices para revisión en custodia. No cambiar el corte, desplazar
+una caja, eliminar filas ni recomponer los pesos por minilotes. En ausencia
+de conflictos `targets` es la salida de `supervise` sin cambios. Rigen los
+mismos límites, con un recorrido adicional acotado por el mismo número de
+pares. Este diagnóstico carece de acceso a imágenes y no modifica la evaluación.
+Pruebas: `python -m pytest -q tests/test_bottle_pixels.py`.
