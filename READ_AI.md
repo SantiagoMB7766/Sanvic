@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · BOP26 B · 26/12.** Los 80 pares de anotaciones de entrenamiento YCB-V se cotejaron y retiraron. 113.198 posiciones y 515.350 registros de objeto, 2.678 sin extensión. Los ID de origen 5 y 12 tienen 51.913 apariciones con píxeles visibles. Las 261 de altura visible ≤60 sobre 480 tocan borde y su proyección completa sale del sensor; **ninguna** de las 51.913 tiene altura completa ≤60. No cubren la escala relativa pequeña de los dibujos verticales. MIT, un grupo TRAIN expuesto, sin equivalencia a COCO, negativos nuevos, píxeles, inferencia ni evaluación. Mantener el cierre de TEST.
+
 - **Miguel · BOP26 A · 26/12.** Índice YCB-V real de entrenamiento: 1.257.337 entradas, 80 escenas, 113.198 registros RGB y otros tantos de profundidad, 515.350 pares de máscaras, 240 JSON. Coincide el total de entrenamiento con las longitudes del código original. 115.335 posiciones inicialmente rechazadas por campo ZIP64 duplicado: verificadas una a una con la marca inicial de 4 bytes, disco y posición clásica. 157.929.185 B en A, ninguna lectura de miembros, sin admisión de medios ni independencia.
 
 - **Miguel · COLOR26 · 26/12.** 216 escenas dibujadas a altura 64/67, 1.260 pares por amplitud y adaptador con una modificación local de color. Igualdad exacta de entradas para amplitud 8, 32 o 128: YOLOX-S 199/1.260 en cada caso (69 tapas, 2 cuellos, 128 franjas), NanoDet 0. Para amplitud 1: 229 y 279. 10.512 preprocesamientos. Indistinguibilidad del cambio en la entrada, sin inferir resultados del detector.
