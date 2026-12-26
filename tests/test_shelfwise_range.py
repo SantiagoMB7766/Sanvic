@@ -225,3 +225,41 @@ def test_redirect_limit():
     with pytest.raises(ValueError, match="redirect limit"):
         _fetch_range(Opener(), "https://huggingface.co/a", 7, 9, 100, '"abc"')
     assert len(calls) == 5 and response.read_calls == []
+
+
+def test_one_byte_probe_records_exact_size_and_validator():
+    response = _Response(headers={
+        "Content-Range": "bytes 0-0/11400000000",
+        "Content-Length": "1", "ETag": '"abc"',
+    }, payload=b"Z")
+
+    class Opener:
+        def open(self, request, timeout):
+            assert request.get_header("Range") == "bytes=0-0"
+            assert request.get_header("If-match") is None
+            return response
+
+    assert _fetch_range(Opener(), "https://huggingface.co/a", 0, 0, None, None) == {
+        "archive_size": 11400000000, "etag": '"abc"',
+    }
+    assert response.read_calls == [1] and response.closed
+
+
+@pytest.mark.parametrize("header, value", [
+    ("Content-Range", "bytes 0-0/*"),
+    ("Content-Range", "bytes 0-1/100"),
+    ("ETag", 'W/"abc"'),
+    ("Content-Length", "100"),
+])
+def test_probe_rejects_unverified_metadata_without_body(header, value):
+    headers = {"Content-Range": "bytes 0-0/100", "Content-Length": "1", "ETag": '"abc"'}
+    headers[header] = value
+    response = _Response(headers=headers)
+
+    class Opener:
+        def open(self, request, timeout):
+            return response
+
+    with pytest.raises(ValueError):
+        _fetch_range(Opener(), "https://huggingface.co/a", 0, 0, None, None)
+    assert response.read_calls == [] and response.closed
