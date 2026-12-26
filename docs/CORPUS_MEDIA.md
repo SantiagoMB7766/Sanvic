@@ -46,3 +46,45 @@ El búfer de hashing no crece con el tamaño del archivo. Se mantienen además h
 La raíz y la comprobación de metadatos ayudan a detectar errores y cambios ordinarios. No son un sandbox frente a modificaciones hostiles concurrentes, ni una garantía de plazo para E/S bloqueada. `O_NONBLOCK`/`O_NOFOLLOW` se usan donde existen; no convierten una lectura de disco o de un montaje en una operación cancelable. Ejecutar sobre archivos locales estables y de confianza.
 
 Coste reproducido sobre bytes artificiales en [EXPERIMENTO_010.md](EXPERIMENTO_010.md). Las pruebas incluyen presupuestos, corrupción/cambios, rutas, sesiones, cierres tardíos, publicación, FIFO y memoria. Esto no completa C03/#50: siguen faltando medios autorizados representativos, alineación decodificada y revisión de grupos/anotaciones.
+
+
+## Recortes revisados para derivados DEV
+
+`sanvic.offline_reviewed_crop.ReviewedCrop` prepara una región rectangular
+de un cuadro BGR **ya autorizado y orientado**, sin interpolación ni
+conservar una vista del original. Es una pieza de preparación offline
+para RETAIL26 y otros corpus; no decide privacidad, no ejecuta
+detección de personas y no abre medios. Un rectángulo no garantiza
+que los píxeles conservados carezcan de terceros.
+
+```python
+from sanvic.offline_reviewed_crop import ReviewedCrop
+
+# Ejemplo generado, no una región de una grabación real.
+region = ReviewedCrop(640, 480, 100, 80, 420, 400)
+derivative = region.extract(already_oriented_authorized_frame)
+source_box = region.to_source_box(reviewed_box_in_crop)
+```
+
+Las coordenadas son enteras, con extremos derecho/inferior exclusivos,
+sobre el cuadro en orientación de visualización. Rechaza dimensiones
+distintas, rectángulos fuera de límites, tipos no válidos y cuadros de
+más de 3840 × 2160 píxeles. La salida BGR es contigua y posee su memoria
+(incluso si el recorte cubre todo el cuadro). No conserva audio ni
+metadatos porque recibe solo un ndarray, no un archivo. No borra el
+original de la memoria del llamador.
+
+La geometría de cajas es normalizada respecto de cada marco. La vuelta
+al original y el inverso de cajas completas conservan las fronteras;
+las operaciones intermedias están sujetas al redondeo de float64.
+Se rechazan cajas que atraviesen los límites al proyectarlas al recorte
+y degeneraciones numéricas: no se inventan cajas visibles truncadas ni
+se trata una caja exterior como negativo. Anotar y revisar el derivado
+explícitamente antes de considerarlo exhaustivo.
+
+Antes del uso real, documentar alcance, permiso por copia/derivado y
+operador, origen, orientación, PTS exacto, rectángulo, receta de
+codificación, vínculo original–derivado, hashes y revisión de todos
+los píxeles retenidos. Mantener el grupo de procedencia; no distribuir
+derivados en Git. No concede permisos ni completa C03–C05/M01–M03.
+Las pruebas usan solo cuadros fabricados y no crean derivados reales.
