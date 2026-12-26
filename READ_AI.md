@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · 26/12 · PLANTA26 A/B.** [RealDirt v1, Ershov et al.](https://doi.org/10.5281/zenodo.12517610) CC BY 4.0, licencia de datos, versión estable. Índice y ontología, dos lecturas coincidentes. El archivo declara 500 parejas JPEG/TXT en TRAIN frente a 2000 imágenes en la ficha. Falta explicación. Tres nombres de origen: botella de plástico, bolsa de plástico y cartón. Sin abrir fotografías ni transferir el significado a COCO. MVTec D2S y SpectralWaste fuera por licencia y clases respectivamente.
+
 - **Miguel · 26/12 · ZONAS26.** Verificadas 3.214/10.120 llamadas por sus marcas, dos de cuatro escalas completas. Cuatro interrupciones por intercambio del sistema. Se cierra sin puntuar. Sigue sin medirse el beneficio combinado de las ventanas.
 
 - **Miguel · 26/12 · UNION26.** Control posterior a adjudicación de tres agendas focales (18+3+9 posiciones TRAIN), con autorización de conversión y condiciones por lote y una conjunta. Comprobados 300 casos simulados, 16.200 cruces, 635 contrastes CVAT, 175 rechazos incluidos enlaces históricos de longitud 100. Regresiones previas conformes. Sin datos reales, referencias nuevas ni concesiones. La variante individual de Y16 sigue separada.
