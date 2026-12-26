@@ -6,6 +6,9 @@ Lee metadatos, JSONL y compromisos locales. No abre PNG, pesos ni red, no ejecut
 detectores ni compara cajas. No concede acceso, inferencia ni evaluación.
 TEST permanece cerrado.
 
+Para comprobar la concesión del host por modelo, versión, copia y familia
+antes de producir, ver [alcance de inferencia DEV](BOTTLE_SCOPE.md).
+
 ## Ensayo reproducible sin datos reales
 
 Desde la raíz del checkout, en Bash con el entorno de desarrollo instalado:
