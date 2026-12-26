@@ -11,7 +11,8 @@ import io
 import json
 import re
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.error import URLError
+from urllib.parse import urljoin, urlsplit
 from urllib.request import (
     HTTPRedirectHandler, ProxyHandler, Request, build_opener,
 )
@@ -105,10 +106,39 @@ def _trusted_url(url):
         raise ValueError("Unapproved archive endpoint")
 
 
-class _PublicRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        _trusted_url(newurl)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+class _NoRedirect(HTTPRedirectHandler):
+    # The standard redirect handler drains the response body. Return the
+    # redirect unread instead; the bounded caller closes it before following.
+    def http_error_302(self, req, fp, code, msg, headers):
+        return fp
+
+    http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
+
+
+def _fetch_range(opener, url, start, end, size, etag):
+    for hop in range(5):
+        _trusted_url(url)
+        req = Request(url, headers={
+            "Range": f"bytes={start}-{end}", "If-Match": etag,
+            "Accept-Encoding": "identity",
+        })
+        try:
+            response = opener.open(req, timeout=20)
+        except URLError as exc:
+            # Do not expose a CDN's signed redirect URL in the traceback.
+            if hasattr(exc, "close"):
+                exc.close()
+            raise ValueError("Archive range request failed") from None
+        with response:
+            _trusted_url(response.geturl())
+            if response.status in (301, 302, 303, 307, 308):
+                location = response.headers.get("Location")
+                if hop == 4 or not location:
+                    raise ValueError("Archive redirect limit or missing location")
+                url = urljoin(url, location)
+                continue
+            return _read_response(response, start, end, size, etag)
+    raise AssertionError("Unreachable redirect state")
 
 
 def _read_response(response, start, end, size, etag):
@@ -132,16 +162,10 @@ def shelfwise_reader(revision, size, etag, *, budget=32 * _MIB, max_requests=128
         raise ValueError("Expected full revision and quoted strong ETag")
     url = f"{_ROOT}/resolve/{revision}/SKUs_on_shelves_PL.zip"
     _trusted_url(url)
-    opener = build_opener(ProxyHandler({}), _PublicRedirect())
+    opener = build_opener(ProxyHandler({}), _NoRedirect())
 
     def fetch(start, end):
-        req = Request(url, headers={
-            "Range": f"bytes={start}-{end}", "If-Match": etag,
-            "Accept-Encoding": "identity",
-        })
-        with opener.open(req, timeout=20) as response:
-            _trusted_url(response.geturl())
-            return _read_response(response, start, end, size, etag)
+        return _fetch_range(opener, url, start, end, size, etag)
 
     return RangeReader(size, fetch, budget=budget, max_requests=max_requests)
 
