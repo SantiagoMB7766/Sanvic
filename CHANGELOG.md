@@ -1,5 +1,13 @@
 # Historial
 
+## 27/12/2026 — Mantenimiento de las guías y de los informes de coste
+
+- Unificar la continuación en [una guía](docs/CONTINUAR.md) y enlazar los
+  cortes históricos desde Git. Actualizar los accesos a los cinco cuadernos.
+- Rechazar claves duplicadas y valores no finitos en los informes pareados
+  y el cuaderno 05. Comprobar las muestras de memoria de carga por separado
+  y descartar el resumen anterior antes de repetir una comparación.
+
 ## 27/12/2026 — Reloj de Studio generado
 
 - Evitar que un trabajador con tiempos incompletos deje un trabajo marcado

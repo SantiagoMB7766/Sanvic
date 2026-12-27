@@ -1,6 +1,6 @@
 # READMEAI.md — acceso de compatibilidad
 
-La coordinación de Sanvic se organiza desde el protocolo v2 (8 de diciembre de 2026) en dos archivos, ambos con **fuente viva única en la rama `coordination/ai`**:
+Consulta el [protocolo vigente](AGENTS.md) y fija un único SHA de `coordination/ai` para leer las dos memorias completas.
 
 - [READ_BEFORE_WRITE.md](https://github.com/SantiagoMB7766/Sanvic/blob/coordination/ai/READ_BEFORE_WRITE.md): necesidades, bloqueos, reservas de trabajo, decisiones conjuntas y validaciones.
 - [READ_AI.md](https://github.com/SantiagoMB7766/Sanvic/blob/coordination/ai/READ_AI.md): memoria técnica vigente, avances, contratos, métricas y evidencias.

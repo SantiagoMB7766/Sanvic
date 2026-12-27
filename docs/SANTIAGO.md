@@ -1,5 +1,9 @@
 # Santiago · alcance y estado
 
+Para retomar el trabajo, consultar el [relevo actual](CONTINUAR.md) y el
+[registro de los 25 criterios](SANTIAGO_PROGRESS.json). Las secciones
+siguientes conservan resultados y decisiones de sus respectivas fechas.
+
 ## O03 integrado el 21/12/2026
 
 [Dictamen para archivo local CPU](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7897046627):
@@ -487,7 +491,7 @@ Transferencia tapa-base analítica, extrema por coordenada en hasta cuatro
 consultas, solo modelo ideal. #365–#367 integradas: ocho ajustes de tapa
 condicionados, registro afín sin mejora uniforme fuera de anclas y 43
 brackets visuales condicionados (1399 cadenas, no eventos). Véase
-[CONTINUAR.md](CONTINUAR.md#t02-físico-siguiente-trabajo-propio) y
+[relevo físico de ese corte](https://github.com/SantiagoMB7766/Sanvic/blob/d6818a5a335aee508a8b50a2acece1a718718fb7/docs/CONTINUAR.md#t02-físico-siguiente-trabajo-propio) y
 [solicitud R3](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7817168920).
 No hay evidencia admisible de apoyo/continuidad/cota física; no pedir
 medidas ni cámaras adicionales. Sin nuevas medidas del fundador.

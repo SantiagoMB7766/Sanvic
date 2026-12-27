@@ -1,13 +1,11 @@
 # Roadmap de Sanvic
 
-19/12 · [Ventanas de contacto posible](SANTIAGO.md#t02--tiempos-compatibles-con-cero-1912) en laboratorio. Para O03, #399 permite distinguir RSS actual y pico en Linux. Los perfiles Linux y [Aorus Windows](DETECTOR_SOAK.md#resultados-del-aorus-1912) con pesos autorizados preceden al [contraste integral del archivo](O03.md#resultados-del-archivo).
-
-T02 · [Cotejo bilateral #387](SANTIAGO.md#contraste-independiente-de-a101-y-a171): una marca no sustituye al objeto; faltan cotas externas e identidad continua. Laboratorio DEV [notebook 02](../notebooks/02_paired_temporal.ipynb) y [cotas virtuales](OFFLINE_VIRTUAL_LAB.md) ya integrados, no validación física. [Arnés de estabilidad](DETECTOR_SOAK.md) #393 integrado, prueba física integral pendiente.
-
-Corte del 21/12/2026. [CONTINUAR.md](CONTINUAR.md) contiene el estado operativo
-completo y la siguiente acción por frente. Las reservas actuales están en
-[coordination/ai](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai).
-El [registro santiago-mvp-v1](SANTIAGO_PROGRESS.json) acredita 14/25 (56 %).
+**27/12/2026 · 14/25 criterios integrados (56 %).** El
+[registro oficial](SANTIAGO_PROGRESS.json) fija el estado de cada criterio.
+Consultar el [siguiente paso](CONTINUAR.md#siguiente-paso) y las
+[reservas vigentes](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai)
+antes de iniciar trabajo. Primero se concilia el lote TRAIN. En paralelo
+queda por acreditar una reserva independiente para validar los modelos.
 
 ## Orden de cierre actual
 
@@ -16,7 +14,7 @@ El [registro santiago-mvp-v1](SANTIAGO_PROGRESS.json) acredita 14/25 (56 %).
 | Base matemática y herramientas | F01–F05, C01–C02 y T01–T02 integrados | Mantener regresiones y contratos; no contar mantenimiento como criterio nuevo |
 | Corpus | MAN37 r2: 38 respuestas / 323 cajas enlazadas a medios | Miguel C03–C05: reserva final, representatividad, QA y auditoría; #372 incorporada mediante #428, sin adjudicación |
 | Temporal / V4 | #365–#367 integradas; 614 PTS y 43 brackets condicionados, sin cruce físico acreditado. Candidato histórico y traza conservados | T02 integrado con entradas externas. T03 y T04 pendientes. #387 exige abstención sin evidencia física. #412 y #416 integradas, custodia efectiva pendiente. |
-| Calidad de objetos | Evaluadores y comparadores disponibles | M01–M03 con corpus final, negativos, condiciones difíciles e incertidumbre agrupada |
+| Calidad de objetos | [Evaluación pareada y diagnóstico por instancia y grupo](BOTTLE_HANDOFF.md#evaluación-de-la-entrega) | M01–M03 con corpus final, negativos, condiciones difíciles e incertidumbre agrupada |
 | Integración | [I01: observaciones reales verificadas](SANTIAGO.md#i01-integrado-el-20122026), revisión y persistencia de replays generados | I02 con productor físico y referencias independientes |
 | Recursos | [O01 en Mac CPU](ARCHIVE_COST.md), [O02 postproceso exacto](DETECTORES.md) y [O03 estabilidad y portabilidad de archivo](O03.md) | Conservar el perfil CPU; volver a validar el alcance afectado si cambia |
 | Liberación | [R02 integrado para archivo local](R02_WINDOWS.md#cierre-en-mac-cpu) | R01 con fichas de modelos, datos y evaluaciones finales |

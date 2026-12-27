@@ -191,7 +191,7 @@ alguno para cambiar de modelo o perfil con pérdida.
   sesión totalmente ausente; la cobertura de `metrics` usa solo las ventanas
   aportadas. No decidir aceptación si falta agenda. Distinguir ambigüedad,
   censura, tiempo negativo evaluable y desconocido. Retardo en PTS no mide
-  latencia de notificación. Ver [objetivos y muestra propuesta](SANTIAGO.md#Acuerdo-T01--DEC-M-EVENT-ACCEPTANCE-r1-9-de-diciembre-de-2026).
+  latencia de notificación. Ver [objetivos y muestra propuesta](SANTIAGO.md#acuerdo-t01--dec-m-event-acceptance-r1-9-de-diciembre-de-2026).
   Una toma DEV (~100,68 s), aunque toda fuera negativa, aportaría menos
   de 0,028 h y un grupo; diez segmentos no son diez grupos.
 

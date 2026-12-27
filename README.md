@@ -8,18 +8,15 @@ intervalo observado, la incertidumbre declarada y el motivo de la decisión.
 Las pruebas con vídeo de desarrollo aún no acreditan la detección de
 incidentes en comercios.
 
-Para preparar la revisión de imágenes de desarrollo: [cuadros autorizados por
-PTS](docs/REVIEWED_FRAMES.md), [cotejo por copia](docs/CORPUS_BINDING.md)
-y [entrega focal Bottle 39](docs/BOTTLE_HANDOFF.md). El [productor local](docs/BOTTLE_HANDOFF.md#producción-local-de-un-brazo)
-registra por separado las entradas de cada modelo autorizado. Se mantienen 14/25
-criterios de visión. Quedan pendientes el corpus definitivo y la comparación
-real con referencias y permisos específicos.
+**[Siguiente paso y reparto de tareas](docs/CONTINUAR.md)** ·
+[Registro de criterios](docs/SANTIAGO_PROGRESS.json) ·
+[Cuadernos](#cuadernos-de-análisis)
 
 [Instalación](#instalación-y-prueba-básica) · [Studio](#probar-studio) ·
 [Consola web](docs/FRONTEND.md) · [Evaluación](#evaluación-con-anotaciones) ·
 [Arquitectura](docs/ARCHITECTURE.md) · [Privacidad](#privacidad-y-propiedad-intelectual)
 
-## Estado del MVP — 24 de diciembre de 2026
+## Estado del MVP — 27 de diciembre de 2026
 
 **14 de 25 criterios integrados (56 %)** según el [registro oficial](docs/SANTIAGO_PROGRESS.json).
 Este porcentaje mide entregables acreditados, no precisión del modelo ni preparación comercial.
@@ -50,7 +47,8 @@ Este porcentaje mide entregables acreditados, no precisión del modelo ni prepar
 | [Postproceso YOLOX-S](docs/DETECTORES.md) | CPU −38,49 %, 1842 filas idénticas | No equivale a mejora global de FPS |
 | [Estabilidad y portabilidad](docs/O03.md) | 144 entregas, 14 702 inferencias en tres campañas | Diferencias numéricas entre arquitecturas; no piloto |
 | [Seguimiento #504](https://github.com/SantiagoMB7766/Sanvic/pull/504) | 6,66 → 5,57 ms/cuadro a 640×480; 20,09 → 15,30 ms a 720×1280 | Imágenes generadas, movimiento; no latencia neuronal integral |
-| [CI de #504](https://github.com/SantiagoMB7766/Sanvic/actions/runs/51565485539/job/159370942718) | 5301 pruebas superadas, 56 omitidas, 40 subpruebas | Calidad de ingeniería, no precisión en comercios |
+| [Studio generado](docs/STUDIO_JOBS.md#reloj-de-los-segmentos-y-reanudación) | Reanudación en el cuadro 512 con perfiles de 600 y 1500 | Prueba del transporte y del diario, sin inferencia |
+| [Evaluación pareada](docs/BOTTLE_HANDOFF.md#evaluación-de-la-entrega) | Cotejo de cuatro flujos, ambigüedad por instancia y soporte por grupo | Falta una entrega real con permiso de evaluación |
 
 ### Ruta crítica hacia un MVP validado
 
@@ -60,7 +58,11 @@ Este porcentaje mide entregables acreditados, no precisión del modelo ni prepar
 4. **I02 y R01:** integración física de extremo a extremo y trazabilidad final de modelos, datos y evaluaciones.
 5. **I03:** aceptación en piloto expresamente autorizado.
 
-El próximo entregable es la [evaluación focal DEV pareada](docs/IMAGE_CORPUS_INFERENCE.md#ruta-de-diagnóstico-dev-focal-2112), condicionada a admisión efectiva de medios, referencias y exports. No consta un par habilitado en el expediente revisado. La reserva independiente tampoco está acreditada. TEST permanece cerrado, V4 congelado y M2 inactivo.
+**Próximo paso.** Verificar acceso al anexo ya depositado, resolver la
+revisión del fondo y cerrar las anotaciones autorizadas de Bottle 39.
+La validación necesita grupos positivos independientes.
+Las 18 botellas de [QA11](docs/CORPUS_GROUP_SUPPORT.md) en validación
+proceden de una sola imagen. TEST sigue cerrado, V4 congelado y M2 inactivo.
 
 Santiago lidera evaluación independiente, geometría, seguimiento, temporalidad e integración; Miguel lidera corpus y entrenamiento experimental. Véase [equipo](docs/TEAM.md), [roadmap](docs/ROADMAP.md) y [continuación](docs/CONTINUAR.md).
 
@@ -77,193 +79,27 @@ Santiago lidera evaluación independiente, geometría, seguimiento, temporalidad
 
 [Ver la revisión en móvil](docs/screenshots/sanvic-frontend/revision-movil.png)
 
-<details>
-<summary><strong>Estado técnico, resultados de rendimiento y límites de validación</strong></summary>
+## Cuadernos de análisis
 
-## Historial técnico — corte del 22 de diciembre de 2026
+Usa el entorno del proyecto con la raíz del repositorio como directorio
+de trabajo. Ejecuta las celdas en orden y evita guardar rutas o salidas privadas.
 
-Un [503 de ingesta](docs/BACKEND.md) puede llegar después de guardar la
-alerta. Sin confirmación válida, el adaptador informa de un resultado
-incierto. El [evaluador offline](docs/OFFLINE_PHYSICAL_DECISION.md#cancelación-durante-la-lectura)
-conserva una cancelación aunque falle también el cierre de la fuente.
+| Cuaderno | Pregunta que responde |
+| --- | --- |
+| [01 · Evaluación temporal](notebooks/01_temporal_evaluation.ipynb) | ¿Cómo se cuentan un acierto, una falsa alarma y una omisión? |
+| [02 · Comparación temporal](notebooks/02_paired_temporal.ipynb) | ¿Qué cambia entre reglas cuando los tiempos son irregulares? |
+| [03 · Comparación por grupos](notebooks/03_grouped_object_comparison.ipynb) | ¿Qué diferencia oculta el promedio al retirar un grupo? |
+| [04 · Límites temporales](notebooks/04_temporal_bounds.ipynb) | ¿Cuándo permiten las cotas físicas descartar un contacto? |
+| [05 · Coste de los detectores](notebooks/05_detector_soak.ipynb) | ¿Qué coste, dispersión y uso de memoria muestran dos informes locales? |
 
-El [perfil de picos](docs/ARCHIVE_COST.md#cpu-en-el-cuadro-del-pico) permite
-localizar el cuadro más lento del cotejo y de cada transacción, con CPU
-de proceso y, en mediciones detalladas, del hilo que hizo el trabajo.
-
-Antes de revisar una alerta sintética se puede [cotejar el detalle con
-el evento original](docs/BACKEND.md#cotejar-una-alerta-sintética-antes-de-revisar).
-Dos eventos del mismo fixture con idéntico ID de alerta quedan sin confirmar.
-Prueba: `python -m pytest -q tests/test_synthetic_reconciliation.py`.
-
-El [diagnóstico de plazos](docs/ARCHIVE_COST.md#diagnóstico-de-plazos)
-separa el coste propio del retraso heredado en un archivo. En el lector
-de un MOV generado, fraccionar la espera redujo el p95 de retraso del
-reloj de 9,74 a 1,00 ms. Falta medirlo con el detector real.
-`python -m pytest -q tests/test_archive_deadlines.py`.
-
-La [recuperación en tres escalas](docs/ARCHIVE_COST.md#recuperación-con-tres-mapas)
-se puede repartir entre el consumidor y dos auxiliares. Prototipo en el
-archivo C: el p95 de observación bajó de 152 a 83 ms. Hubo 153 acuses
-tardíos de 720. No se acredita tiempo real. Pruebas sin pesos:
-`python -m pytest -q tests/test_archive_maps.py`.
-
-El [lector de Studio](docs/STUDIO.md) valida las cajas y el control
-opcional antes de contar el cuadro. Una caja incompleta interrumpe la
-lectura. Prueba: `npm --prefix frontend run test -- src/studio/stream.test.ts`.
-
-En el [contraste de entregas individuales en M3](docs/ARCHIVE_COST.md#cadencia-de-detecciones-en-el-m3),
-la preparación adelantada y el acuse concurrente redujeron los plazos
-incumplidos de 1697 a 1293 sobre 1842 cuadros. Ambos brazos alcanzaron
-21,90 FPS integrales; la latencia media del acuse empeoró. Al preparar
-también la rejilla antes del tick, otro ensayo dio 22,24 FPS y 647 tardíos
-de 1842. **No se han acreditado 24 Hz**. El [cotejo incremental](docs/SUPPORT_AUDIT.md#acuses-individuales-de-archivo)
-contrasta cada acuse con el plan y el archivo final. Prueba portable:
-`python -m pytest -q tests/test_archive_cadence.py tests/test_release_trace.py`.
-
-En el M3, [YOLOX-S con Core ML experimental](docs/decisions/COREML.md)
-procesó los tres archivos DEV a **25,11 FPS sin limitador** al solapar
-lectura, seguimiento base e inferencia (16,59 en serie en las mismas
-rondas). A 24 Hz, la [entrega por detección](docs/ARCHIVE_COST.md#archivo-solapado-en-el-m3)
-llegó a **20,97 FPS** y excedió 609 de 614 plazos. CPU serie sigue siendo
-el perfil por defecto. Controles portables:
-`python -m pytest -q tests/test_coreml_detector.py tests/test_archive_pipeline.py`.
-
-La [entrega visual de desarrollo](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#entrega-real-de-observaciones)
-conservó los 614 cuadros y resultados de YOLOX-S de una sesión real. Un
-contraste independiente reconstruyó las tres entregas sin diferencias.
-En B se perdió una detección y el brazo híbrido se abstuvo. Para comprobar
-el contrato sin medios: `python -m pytest -q tests/test_visual_delivery.py`.
-
-El [MVP local en Mac CPU](docs/R02_WINDOWS.md#cierre-en-mac-cpu) usa
-[`run_local_archive`](docs/decisions/VISUAL_DELIVERY.md#custodio-del-mvp-local)
-con YOLOX-S y relevo autorizado NanoDet FP32. Tras retirar el titular,
-la primera entrega pendiente se rechazó incluso al reabrir el diario.
-Dos entregas válidas y ninguna indebida. Para la matriz de ciclo del
-detector, ejecutar `python -m tools.r02_matrix` con ambos archivos aprobados.
-No necesita cámara ni red. La [verificación por bloques](docs/R02_WINDOWS.md#coste-de-la-verificación-por-bloques)
-reduce las copias temporales sin saltarse la lectura íntegra de los pesos.
-
-Antes de congelar el corpus, [contrastar el manifiesto con sus derivados](docs/CORPUS_PROTOCOL.md#parentesco-antes-de-congelar).
-El control incluye vínculos transitivos a través de registros excluidos y retiene reservas con exposición desconocida.
-
-El [ejecutable local del comparador](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#ejecutable-local-sobre-el-expediente-existente-2012), `python -m tools.visual_crossing_execute`, reutiliza el perfil archivado y el modelo local verificado sin abrir datos no autorizados.
-
-El comparador pareado `compare_visual_crossing_lab` mide el seguimiento gris y el híbrido sobre una única decodificación, con decisiones y costes separados ([uso](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#comparación-pareada-sobre-la-misma-decodificación-2012)).
-
-El [flujo híbrido visual offline](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#composición-optativa-con-detector-de-objetos-2012) conecta detecciones Bottle del modelo local con el ancla visual y el consumidor temporal, sin rellenar pérdidas ni certificar física.
-
-El [laboratorio de transporte visual](docs/OFFLINE_VIRTUAL_CODEC.md), `python -m tools.virtual_codec --codec MJPG`, compara propuestas de máscara y asociación sobre vídeo comprimido; no acredita el paso físico ni cambia defaults.
-
-El [proveedor de fondo fijo](docs/OFFLINE_VIRTUAL_BACKGROUND.md) de #425 es optativo. `python -m tools.virtual_background` compara segmentación por color, luminancia y referencia vacía; no acredita identidad ni cruce físico. `python -m tools.virtual_tracking` añade [asociación temporal con LK](docs/OFFLINE_VIRTUAL_TRACKING.md) al mismo comparador generado, sin cambiar el productor ni los criterios.
-
-[Admisión histórica DEV](docs/HISTORICAL_DEV_ADMISSION.md) y [laboratorio ACCEL](docs/decisions/ACCEL_280.md): composición de #330/#350/#371 para revisión R3, sin proveedor de autoridad efectivo ni habilitación. La admisión de puntuaciones archivadas no equivale a Run nativo; no acredita el evento físico ni abre TEST.
-
-
-Ejecutar `python -m tools.virtual_passage` para [detectar pasos desde vídeo generado](docs/OFFLINE_VIRTUAL_LAB.md#paso-de-la-base-desde-vídeo). El ensayo devuelve dirección, intervalo temporal y motivo de abstención. Detecta 4 de 7 pasos previstos, incluidos ida y vuelta dentro del mismo clip. La oclusión y el muestreo a 1 FPS dejan tres omisiones. Requiere dimensiones y condiciones de escena conocidas. La [variante con pérdidas](docs/OFFLINE_VIRTUAL_LAB.md#vídeo-con-pérdidas) admite MJPG, mp4v y VP80 si están disponibles.
-
-[Resultados del Aorus](docs/DETECTOR_SOAK.md#resultados-del-aorus-1912)
-con 3600 inferencias por modelo en CPU. Las salidas coinciden con Linux en
-estos dibujos. Se detectaron dos periodos lentos de YOLOX-S.
-En el [M3](docs/DETECTOR_SOAK.md#contraste-en-mac-cpu-del-2012) los recuentos
-coinciden, pero los resultados de YOLOX-S difieren al comparar los bytes.
-El [ensayo sostenido de archivo](docs/DETECTOR_SOAK.md#archivo-sostenido-en-el-m3)
-en el M3 completó 39 entregas en más de 31 minutos con 7982 inferencias
-y sin omisiones. [Contraste nativo de O03](docs/O03.md): la diferencia
-aparece en la salida de red, antes de decodificar. Una ULP en las dos
-confianzas retenidas, sin cambio de clase ni NMS en el diagnóstico.
-[O03 integrado](docs/O03.md#resultados-del-archivo): más de 30 minutos
-por destino en M3, Linux y Windows x64, con idénticas decisiones en los
-archivos comunes. Las mediciones son de procesamiento local sin cadencia.
-
-El [cuaderno 04](notebooks/04_temporal_bounds.ipynb) calcula cuándo una coordenada podría tocar cero con una velocidad máxima conocida. Distingue entre alcanzar una recta y atravesar el [tramo finito](docs/SANTIAGO.md#t02--frontera-finita-1912), con abstención ante huecos. Sigue pendiente la validación física. El [cuaderno 05](notebooks/05_detector_soak.ipynb) compara coste y memoria de las [3600 inferencias por detector en Linux](docs/DETECTOR_SOAK.md#comparación-linux-del-1912). NanoDet no dio detecciones en los dibujos. Se mantiene YOLOX-S por defecto.
-
-La [relajación dimensional](docs/OFFLINE_VIRTUAL_LAB.md#incertidumbre-dimensional-y-de-extremos) conserva cotas de toda la base cuando dimensiones y extremos tienen incertidumbre externa. 1200 poses generadas; la abstención aumenta con el margen. Sin activación física ni nuevo criterio.
-
-El [cálculo virtual de cotas](docs/OFFLINE_VIRTUAL_LAB.md#cotas-racionales-condicionadas-de-un-cuboide-vertical) resuelve intervalos racionales de toda la base para una caja ideal con dimensiones y cámara conocidas. 720 poses generadas contienen la verdad; no acredita esas hipótesis en vídeo real ni modifica T02.
-
-El [replay virtual DEV](docs/OFFLINE_VIRTUAL_LAB.md#replay-ffv1-mediante-el-importador-y-notebook-02) integra el generador con FFV1, importador y notebook 02. Once clips, siete grupos, comparación de tres reglas diagnósticas con entradas indistinguibles y pérdida explícita; sin entrenamiento, inferencia real ni certificación física.
-
-El [laboratorio virtual cinemático](docs/OFFLINE_VIRTUAL_LAB.md) (#389) separa verdad geométrica racional de BGR/PTS en nueve escenas y siete grupos. Reproduce una ambigüedad espacial (101 imágenes idénticas por par) y una temporal (extremos iguales, trayectoria diferente). No es inferencia neuronal ni validación física; TEST cerrado.
-
-El registro [santiago-mvp-v1](docs/SANTIAGO_PROGRESS.json) de main acredita
-**14/25 criterios, 56 %**. [O01](docs/ARCHIVE_COST.md) mide 4,01 FPS de
-archivo con YOLOX-S en el Mac CPU. [O02](docs/DETECTORES.md#o02--postproceso-exacto-de-yolox-s-en-mac)
-reduce la CPU del postproceso un 38,49 % con salidas idénticas. R02 acredita el ciclo del detector y la entrega
-local protegida. I01 acredita la conformidad de las salidas reales
-al [contrato de observaciones](docs/decisions/VISUAL_DELIVERY.md).
-Ese porcentaje mide criterios integrados, no precisión,
-plazo ni preparación comercial. TEST permanece cerrado.
-Siguiente paso para [el corpus](docs/CORPUS_PROTOCOL.md): comprobar
-permisos por copia, origen y exposición antes de reservar grupos y
-justificar condiciones y negativos globales.
-
-El [laboratorio temporal 02](notebooks/02_paired_temporal.ipynb) compara siete variantes de tres métodos sobre seis secuencias generadas. Para comparar resultados DEV, el [cotejo de manifiestos](docs/SANTIAGO.md#procedencia-y-reloj-de-dev) comprueba las fuentes declaradas y los tiempos antes de agrupar sesiones. El [replay de DEV](docs/SANTIAGO.md#reproducción-causal-en-dev) reconstruye las decisiones a partir de las puntuaciones antes de cargar las referencias. El modo opcional con cabeza y pesos locales también recalcula las puntuaciones desde los fotogramas BGR. Las pruebas usan datos generados y un extractor de diagnóstico.
+Los cuatro primeros usan datos generados. El quinto arranca sin informes.
+Las pruebas de los cinco funcionan sin Jupyter ni pesos externos.
 
 ```bash
-python -m pytest -q tests/test_temporal_notebook.py tests/test_action_alignment.py tests/test_action_dev_alignment.py tests/test_offline_action_evaluation.py tests/test_offline_action_dino_evaluation.py
+python -m pytest -q tests/test_temporal_notebook.py tests/test_object_comparison_notebook.py tests/test_offline_temporal_bounds.py tests/test_detector_soak_summary.py
 ```
 
-El [contraste independiente de T02](docs/SANTIAGO.md#contraste-independiente-de-a101-y-a171) confirma separación visual entre los extremos fijados tras corregir la orientación. El [análisis de pose](sanvic/offline_joint_support.py) sigue condicionado a cotas físicas externas.
-
-| Frente | Acreditado | Próxima puerta |
-| --- | --- | --- |
-| Núcleo y evaluación | Detectores verificados, lectores acotados, evaluación espacial/temporal e informes con omisiones | Calidad y coste representativos; sin cambiar defaults por dibujos |
-| Corpus Y16 | MAN37 r2 conserva 38 respuestas y 323 cajas originales. [QA11 individual conciliada](docs/C04_QUALITY.md#referencia-conciliada-ref20): 11 hojas, 89 decisiones y 92 cajas. [Cotejo poscierre sintético](docs/C04_POSTSEAL.md) separado | Justificar negativos, condiciones y grupos del ámbito objetivo. Conservar las alertas externas a QA11 y las reservas por separado |
-| Retirada R02 y coste O01/O02 | [Ciclo y publicación en destino](docs/R02_WINDOWS.md#cierre-en-mac-cpu), [referencia integral](docs/ARCHIVE_COST.md) y [postproceso exacto](docs/DETECTORES.md) | Validar la estabilidad prolongada y portabilidad del motor completo |
-| V4 histórico / T02 | Original y derivado recuperados; cabeza, fuentes y correspondencia temporal de la traza cotejables | Diseño histórico #348 integrado; composición #416 integrada. Faltan custodia efectiva, plan adoptado y concesión exacta; cruce T01 por separado |
-| Studio | [Cotejo #340](docs/STUDIO_ONE.md) independiente 1/1: cuadro 75 contra AVI y misma revisión tras reinicio y reentrega | Acreditar salida autorizada del productor vinculada al clip y custodia efectiva por rango |
-| Laboratorio DEV | [Soporte temporal y exposición](docs/ACTION_DEV_ONE.md) de una referencia; [replay fabricado](docs/STUDIO_DEV.md) con retirada antes del commit SQLite | Cotejar procedencia, cobertura y concesión vigente antes de cualquier uso real. Ambos ensayos están aislados de Studio |
-| Aorus Windows | Preflight, transporte NTFS y replay generado acreditados en sus expedientes | Proveedor físico, escena acordada y medición integral; reutilizar pruebas anteriores |
-
-El [seguimiento visual offline](docs/OFFLINE_BOTTLE_TRACKING.md) mejora el
-diagnóstico DEV de 324 a 496 hipótesis en 614 cuadros y conserva 118
-desconocidos de la oclusión. Las 614 observaciones físicas se abstienen:
-faltan evidencias externas de huella, apoyo, continuidad y cota.
-[T02 integrado](docs/SANTIAGO.md#t02-integrado-el-20122026) cubre el componente temporal con esas entradas.
-
-El [cálculo de intervalos de cadenas visuales](docs/OFFLINE_CHAIN_BRACKETS.md)
-contrasta sensibilidad temporal frente a incertidumbre adicional sobre 1399
-cadenas DEV, sin confundirlas con eventos ni acreditar tolerancia física.
-[#367](https://github.com/SantiagoMB7766/Sanvic/pull/367) integrada con 12/12
-controles: 43 brackets condicionados, no eventos; 19 en el eje a margen
-adicional cero. [Cotejo R3 pendiente](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7817168920)
-para decidir si la evidencia por punto material es admisible bajo T01.
-El fundador ya entregó todas las medidas disponibles; trabajar con A/B/C
-sin pedir otra cámara, repetir capturas o elegir tolerancias por resultado.
-
-El [consumidor temporal visual por clip](docs/OFFLINE_VISUAL_CROSSING_TRIAL.md)
-reutiliza las trazas DEV de A/B/C y devuelve cruce, no cruce y abstención
-respectivamente, con sus pérdidas y exposición, sin adoptar aún un productor
-físico ni inferir precisión de tres clips.
-
-El [flujo directo de cruce visual](docs/OFFLINE_VISUAL_CROSSING_STREAM.md)
-une frames, tracker, proyección y decisión sin traza intermedia. Una pasada
-real de A/B/C reproduce cruce, no cruce y abstención (614/614 PTS y EOF);
-9,964 s de pared para 25,413 s de span, solo DEV en host local. No requiere
-medidas ni cámaras adicionales, no es aún productor físico de runtime.
-
-El [registro temporal de marcas estáticas](docs/OFFLINE_STATIC_REGISTRATION.md)
-contrasta H fija con correcciones de imagen sobre 614 cuadros DEV; la deriva
-observada no se convierte en calibración ni continuidad física.
-
-El [extractor local del borde basal](docs/OFFLINE_BASE_RIM.md) añade ajuste
-elíptico y rechazo de arcos incompletos o anillos ambiguos. El diagnóstico
-inicial conserva la abstención; la huella física sigue sin corroborarse.
-La [agrupación de arcos fragmentados](docs/OFFLINE_RIM_FRAGMENTS.md) integrada
-por #357 conserva dos asociaciones visuales ambiguas en la foto y ninguna en
-A0. La vectorización del grafo mantiene las cadenas exactas, sin acreditar
-huella, apoyo, continuidad ni cota física.
-
-El [diagnóstico de inclinación de cámara](docs/OFFLINE_BASAL_ARC.md#nueva-medición-y-evaluador-de-inclinación-1712)
-utiliza la altura lente–suelo y la homografía nominal; ~16,5° de cuerpo
-es una hipótesis DEV, no calibración física. El evaluador offline reutiliza
-la invariante por H y mantiene el detector principal intacto. #364 integrada
-con CI12/12; el fundador corroboró después 16,5–17° con transportador.
-La [transferencia analítica](docs/OFFLINE_BASAL_ARC.md#corroboración-angular-externa-y-transferencia-analítica-1712)
-reduce la sensibilidad nominal de tapa a base, sin certificar contacto.
-
-</details>
+[Historial técnico del 22 de diciembre](https://github.com/SantiagoMB7766/Sanvic/blob/d6818a5a335aee508a8b50a2acece1a718718fb7/README.md#historial-técnico--corte-del-22-de-diciembre-de-2026) · [Cambios posteriores](CHANGELOG.md)
 
 ## Probar Studio
 
@@ -417,7 +253,7 @@ El [estado del proyecto](docs/CONTINUAR.md) reúne los entregables, las
 dependencias y los comandos de verificación. El [registro de criterios](docs/SANTIAGO_PROGRESS.json)
 distingue los resultados acreditados de los ensayos exploratorios.
 Para contribuir, consulta las [reglas de desarrollo](AGENTS.md),
-la [coordinación del equipo](READMEAI.md) y el [relevo técnico](docs/SANTIAGO_CHAT_HANDOFF.md).
+la [coordinación del equipo](READMEAI.md) y el [relevo técnico](docs/CONTINUAR.md#recuperar-una-sesión-sin-el-chat).
 
 ## Código y documentación
 
