@@ -1,5 +1,11 @@
 # Historial
 
+## 27/12/2026 — Propuestas para aprender la clase Bottle
+
+- [Preparar el lote completo de TRAIN](docs/BOTTLE_BATCH.md) en memoria.
+  Conservar las familias y las fotos sin propuestas. Contar las propuestas
+  utilizables de cada botella antes de solicitar características.
+
 ## 27/12/2026 — Comprobación previa de la pareja de Bottle
 
 - [Contrastar los dos expedientes de TRAIN](docs/BOTTLE_PAIR.md) antes de
