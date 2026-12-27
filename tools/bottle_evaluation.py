@@ -20,7 +20,7 @@ _INPUT_HASHES = (
 def evaluate(corpus: Corpus, *, plan: Path, plan_sha256: str,
              baseline: Delivery, candidate: Delivery, seed: int,
              resamples: int, min_iou: float, score_threshold: float,
-             instance_support: bool = False) -> dict:
+             instance_support: bool = False, denominator_support: bool = False) -> dict:
     """Bind the evaluated bytes to the verified handoff, not a received summary.
 
     Caller must authenticate all external pins, predeclare the scoring settings
@@ -28,8 +28,8 @@ def evaluate(corpus: Corpus, *, plan: Path, plan_sha256: str,
     does not establish those facts or provide a live revocation service.
     """
     ObjectEvaluator(min_iou, score_threshold)
-    if type(instance_support) is not bool:
-        raise ValueError("Expected boolean instance support")
+    if type(instance_support) is not bool or type(denominator_support) is not bool:
+        raise ValueError("Expected boolean support options")
     if (type(seed) is not int or not 0 <= seed < 2**64
             or type(resamples) is not int or not 1 <= resamples <= 10000):
         raise ValueError("Invalid predeclared comparison settings")
@@ -46,6 +46,7 @@ def evaluate(corpus: Corpus, *, plan: Path, plan_sha256: str,
             *streams, partition=corpus.partition, seed=seed, resamples=resamples,
             min_iou=min_iou, score_threshold=score_threshold, class_id=39,
             positive_support=True, instance_support=instance_support,
+            denominator_support=denominator_support,
         )
     # Compare digests of the exact streams consumed by the evaluators, after
     # their footers and the stable-file checks. Valid JSON with changed spacing
@@ -94,6 +95,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--resamples", type=int, required=True)
     parser.add_argument("--min-iou", type=float, required=True)
     parser.add_argument("--score-threshold", type=float, required=True)
+    parser.add_argument("--denominator-support", action="store_true",
+                        help="Report probability of undefined paired group deltas")
     parser.add_argument("--instance-support", action="store_true",
                         help="Diagnose reference gains, losses and matching ambiguity")
     args = parser.parse_args(argv)
@@ -109,6 +112,7 @@ def main(argv: list[str] | None = None) -> None:
             candidate=Delivery(args.candidate, args.candidate_receipts, _pin(args.candidate_pin)),
             seed=args.seed, resamples=args.resamples, min_iou=args.min_iou,
             score_threshold=args.score_threshold, instance_support=args.instance_support,
+                denominator_support=args.denominator_support,
         )
         with new_output(args.report) as sink:
             json.dump(result, sink, indent=2, allow_nan=False)

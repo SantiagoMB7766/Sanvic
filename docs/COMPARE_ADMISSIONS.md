@@ -184,30 +184,30 @@ agenda 1/3. El candidato acierta una de tres observadas: mismo recall
 de agenda, pero cero omisiones de admisión y dos FN observados. No
 atribuir esta diferencia a un modelo real sin la evaluación autorizada.
 
+## Riesgo de métricas indefinidas en el remuestreo por grupos
 
-## Soporte por instancia y ambigüedad de emparejamiento (27/12)
+Añadir `--denominator-support` a `sanvic.compare_paired_objects` o
+`tools.bottle_evaluation` estima qué fracción de todas las réplicas posibles
+dejaría sin definir el delta de precisión, recall o F1. Los cálculos usan
+los conteos ya conciliados para la agenda completa y para las claves comunes
+por separado. No se repiten inferencias ni emparejamientos.
 
-La opción `--instance-support` de `sanvic.compare_paired_objects` y
-`tools.bottle_evaluation` distingue aciertos agregados iguales que cubren
-referencias diferentes. En cada cuadro y clase se conserva el matching máximo
-del evaluador habitual: una referencia es forzosa si está emparejada en todos
-los matchings máximos, ambigua si lo está solo en algunos, imposible si no
-puede estarlo, u omitida si falta la fila. Un recorrido alternante desde las
-referencias libres identifica el conjunto ambiguo sin recalcular el matching
-ni ejecutar otra inferencia. Las cajas idénticas con matching perfecto
-conservan su atajo exacto.
+Con G grupos, una réplica extrae G grupos uniformemente con reemplazo.
+Sean A y B los números de grupos con denominador cero en cada modelo y C
+el número de grupos donde ambos denominadores son cero. El denominador
+agregado de un modelo solo es cero si todas las extracciones caen en sus
+grupos sin soporte. Por inclusión y exclusión, la probabilidad por réplica es
 
-La matriz 4 × 4 se agrega por grupo y en total. Solo en filas observadas por
-ambos brazos se cuentan ganancias y pérdidas ciertas y posibles. Un cambio
-de forzosa a imposible es una pérdida cierta; una referencia ambigua puede
-permitir cambios diferentes según el matching. La suma de cambios posibles
-por instancia es una cota superior, no una afirmación de que todos sean
-simultáneamente alcanzables. Las omisiones quedan fuera de ese contraste.
-No se conservan identificadores de instancia ni se infiere continuidad física
-entre cuadros. No equivale a COCO AP o a una nueva métrica de aceptación.
+    (A/G)^G + (B/G)^G - (C/G)^G
 
-Sin opción, el informe y el matching oficial mantienen su contrato. Usarla
-solo sobre el expediente DEV autorizado y con parámetros predeclarados.
-Prueba independiente por enumeración de todos los grafos 3 × 3, 4 × 3 y
-3 × 4, más casos vacíos; regresiones de multiclase, omisión, sustitución y
-entrega verificada. La herramienta no otorga permisos ni abre TEST.
+El informe conserva G, A, B y C. Usar `undefined_possible` para saber si el
+riesgo existe, incluso si `undefined_probability_approx` redondea a cero.
+Con menos de dos grupos, no hay bootstrap y `metrics` queda vacío. Este
+diagnóstico no cambia los intervalos observados ni acredita independencia.
+
+En el [ensayo exploratorio de diez imágenes](CORPUS_BOTTLE_REVIEW.md),
+hay un único grupo positivo de cinco y cero falsos positivos. Para las
+tres métricas, A = B = C = 4. De las 3125 réplicas ordenadas, 1024 dejan el
+delta indefinido (32,768 %). La semilla 31 produjo 334 de 1000. Añadir más
+imágenes del mismo grupo positivo no resuelve esa concentración. Esta
+relectura usa solo los conteos publicados, sin abrir imágenes ni predicciones.
