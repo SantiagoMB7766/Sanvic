@@ -219,6 +219,7 @@ Dos informes completos se comparan con `python -m sanvic.compare_objects --basel
 
 Para referencias exhaustivas de una sola clase, usar la [proyección por clase y el diagnóstico de negativos](docs/COMPARE_GROUPED_OBJECTS.md). La [ruta de diagnóstico Bottle 39](docs/IMAGE_CORPUS_INFERENCE.md#ruta-de-diagnóstico-dev-focal-2112) exige autorización vigente por copia y evaluación; los exports de ingeniería y los permisos cerrados de auditoría no la sustituyen.
 En TRAIN, [preparar las referencias por foto](docs/BOTTLE_REFERENCE.md) a partir de decisiones adjudicadas y comprobar los huecos antes de solicitar una entrega pareada.
+[Comprobar la cobertura por condición](docs/BOTTLE_COVERAGE.md) permite identificar familias que compiten por varias plazas y medir el efecto de perder un grupo.
 
 El barrido se ejecuta con `python -m sanvic.presence_experiment --output-dir reports/presence-run`; crear antes `reports/` y elegir un directorio nuevo. No carga una red salvo que se indique `--model`. Separa oportunidades por admisión y detecciones emparejadas, conserva todos los omitidos y limita el contraste neuronal a un subconjunto fijado previamente. Comandos, salidas y métricas en [PRESENCIA.md](docs/PRESENCIA.md).
 

@@ -1,5 +1,11 @@
 # Historial
 
+## 27/12/2026 — Cobertura por condición en TRAIN
+
+- [Medir el déficit de familias](docs/BOTTLE_COVERAGE.md) con las decisiones
+  adjudicadas y la agenda nativa. Distinguir la ausencia en una foto de la
+  ausencia en todas las fotos de su grupo. Conservar los huecos visibles.
+
 ## 27/12/2026 — Referencias de Bottle por foto
 
 - [Vincular las decisiones de TRAIN](docs/BOTTLE_REFERENCE.md) a la preparación
