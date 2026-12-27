@@ -1,6 +1,7 @@
 """Disposable local R3 experiment. Trusted host supplies identity and clock."""
 
 from contextlib import contextmanager, closing
+from functools import lru_cache
 from hashlib import sha256
 import json
 import math
@@ -59,10 +60,21 @@ def cleanup(db, revoke=None) -> None:
             db.execute(f"DELETE FROM {table} WHERE job IN (SELECT id FROM jobs WHERE withdrawn)")
 
 
+@lru_cache(maxsize=2)
+def _agenda_suffix(n: int) -> bytes:
+    # Only public, fixed schedule bytes. Never cache job metadata or grants.
+    agenda = [[i//256, i, str(i*40_000_000)] for i in range(n)]
+    return b"," + canonical(agenda).encode() + b"]"
+
+
 def identity(owner, video, recipe, n, revision):
-    # This profile has exactly one possible global clock and segmentation.
-    return fingerprint(["generated-square-v2", owner, video, recipe, revision,
-                        [[i//256, i, str(i*40_000_000)] for i in range(n)]])
+    if type(n) is not int or n not in (600, 1500):
+        raise ValueError("Invalid generated frame count")
+    # Same canonical array as before, including the final nested agenda.
+    prefix = canonical(["generated-square-v2", owner, video, recipe, revision])
+    digest = sha256(prefix[:-1].encode())
+    digest.update(_agenda_suffix(n))
+    return digest.hexdigest()
 
 
 def grant(db, owner: str, video: str, recipe: str, n: int, expires: float, *, revision=0) -> str:
@@ -87,8 +99,26 @@ def check(db, key, owner, attempt=None):
     return row[:3]
 
 
+def _check_clock(part: dict, pos: int, n: int, video: str) -> None:
+    mapping = part["map"]
+    clocks = part.get("clocks")
+    size = min(256, n - pos)
+    if (type(pos) is not int or pos not in range(0, n, 256)
+            or type(mapping.get("first")) is not int or mapping["first"] != pos
+            or mapping.get("original") != video or len(mapping["pts"]) != size
+            or type(clocks) is not list or len(clocks) != size):
+        raise ValueError("Invalid checkpoint agenda")
+    for i, row in enumerate(clocks):
+        if (type(row) is not list or len(row) != 3 or any(type(x) is not int for x in row)
+                or mapping["pts"][i] != str((pos + i) * 40_000_000)):
+            raise ValueError("Invalid checkpoint clock")
+        tick, num, den = row
+        if min(num, den) <= 0 or tick * num * 25 != i * den:
+            raise ValueError("Invalid checkpoint PTS")
+
+
 def read(db, key, owner, pos):
-    check(db, key, owner)
+    video, _, n = check(db, key, owner)
     row = db.execute("SELECT data,digest FROM parts WHERE job=? AND pos=?", (key, pos)).fetchone()
     if not row:
         return None
@@ -97,6 +127,7 @@ def read(db, key, owner, pos):
         raise ValueError("Corrupt checkpoint")
     if not valid_receipt(part.get("transport"), part.get("map")):
         raise ValueError("Unverified old checkpoint; use a fresh disposable journal")
+    _check_clock(part, pos, n, video)
     check(db, key, owner)
     return part
 
@@ -224,11 +255,18 @@ def run(db, key, owner, worker, pause=lambda: False, *, resume_revision=None, pr
                 return
             part = worker.segment(mapping, frames, authorize)
             authorize()
-            if part["map"] != mapping:
+            if canonical(part["map"]) != canonical(mapping):
                 raise ValueError("Unbound checkpoint")
             if "transport" in part:
                 raise ValueError("Worker cannot supply decoder proof")
             part["transport"] = frames.finish()
+            native = frames.verified_clocks()
+            # Lightweight workers can omit the field. A supplied ledger must
+            # preserve the actual representation, even for equivalent times.
+            part.setdefault("clocks", native)
+            _check_clock(part, pos, n, video)
+            if part["clocks"] != native:
+                raise ValueError("Worker clock differs from decoder")
             db.execute("BEGIN IMMEDIATE")
             with db:
                 authorize()
