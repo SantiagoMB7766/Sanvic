@@ -1,5 +1,11 @@
 # Historial
 
+## 27/12/2026 — Comprobación previa de la pareja de Bottle
+
+- [Contrastar los dos expedientes de TRAIN](docs/BOTTLE_PAIR.md) antes de
+  ejecutar: agenda, selección, historial y tiempo común disponible. Cada
+  modelo conserva sus comprobaciones individuales de autorización.
+
 ## 27/12/2026 — Cobertura por condición en TRAIN
 
 - [Medir el déficit de familias](docs/BOTTLE_COVERAGE.md) con las decisiones
