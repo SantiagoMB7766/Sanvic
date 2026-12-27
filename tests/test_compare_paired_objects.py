@@ -527,3 +527,39 @@ def test_positive_support_cli_counts_filtered_prediction_as_observed(tmp_path, m
     assert support["candidate"]["false_negatives_observed"] == 0
     assert support["candidate"]["false_negatives_omitted"] == 1
     assert support["candidate"]["recall_observed"] is None
+
+
+def test_instance_support_equal_totals_hide_substitution_and_ambiguity():
+    manifest = _inventory(_session("a", "g", 3))
+    refs = [_frame("a", i, (39, 39)) for i in range(3)]
+    for i in (0, 2):
+        refs[i]["objects"][1]["box"] = [.7, .7, .8, .8]
+    baseline = [_frame("a", 0, (39,), True), _frame("a", 1, (39,), True)]
+    candidate = [_frame("a", i, (39,), True) for i in range(3)]
+    candidate[0]["objects"][0]["box"] = [.7, .7, .8, .8]
+    raw = (manifest, _dataset(refs), _dataset(baseline, True), _dataset(candidate, True))
+    ordinary = _run(*raw, class_id=39)
+    result = _run(*raw, class_id=39, instance_support=True)
+    diagnostic = result.pop("instance_support")
+    assert result == ordinary
+    overall = diagnostic["overall"]
+    assert overall == diagnostic["groups"]["g"]
+    assert overall["reference_instances"] == 6
+    assert overall["common_observed_reference_instances"] == 4
+    assert overall["transitions"]["forced"]["impossible"] == 1
+    assert overall["transitions"]["impossible"]["forced"] == 1
+    assert overall["transitions"]["ambiguous"]["ambiguous"] == 2
+    assert overall["transitions"]["omitted"]["forced"] == 1
+    assert overall["transitions"]["omitted"]["impossible"] == 1
+    assert overall["common_observed"] == dict(
+        certain_loss_instances=1, possible_loss_instances=3,
+        certain_gain_instances=1, possible_gain_instances=3,
+        ambiguous_reference_instances=2,
+    )
+    assert ordinary["common_export_keys"]["baseline"] == ordinary["common_export_keys"]["candidate"]
+
+
+def test_instance_support_requires_boolean():
+    m, refs, a, b = _fixture()
+    with pytest.raises(ValueError):
+        _run(m, _dataset(refs), _dataset(a, True), _dataset(b, True), instance_support=1)

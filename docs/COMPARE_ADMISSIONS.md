@@ -183,3 +183,31 @@ y no falla en la fila observada: recall condicionado 1/1, recall de
 agenda 1/3. El candidato acierta una de tres observadas: mismo recall
 de agenda, pero cero omisiones de admisión y dos FN observados. No
 atribuir esta diferencia a un modelo real sin la evaluación autorizada.
+
+
+## Soporte por instancia y ambigüedad de emparejamiento (27/12)
+
+La opción `--instance-support` de `sanvic.compare_paired_objects` y
+`tools.bottle_evaluation` distingue aciertos agregados iguales que cubren
+referencias diferentes. En cada cuadro y clase se conserva el matching máximo
+del evaluador habitual: una referencia es forzosa si está emparejada en todos
+los matchings máximos, ambigua si lo está solo en algunos, imposible si no
+puede estarlo, u omitida si falta la fila. Un recorrido alternante desde las
+referencias libres identifica el conjunto ambiguo sin recalcular el matching
+ni ejecutar otra inferencia. Las cajas idénticas con matching perfecto
+conservan su atajo exacto.
+
+La matriz 4 × 4 se agrega por grupo y en total. Solo en filas observadas por
+ambos brazos se cuentan ganancias y pérdidas ciertas y posibles. Un cambio
+de forzosa a imposible es una pérdida cierta; una referencia ambigua puede
+permitir cambios diferentes según el matching. La suma de cambios posibles
+por instancia es una cota superior, no una afirmación de que todos sean
+simultáneamente alcanzables. Las omisiones quedan fuera de ese contraste.
+No se conservan identificadores de instancia ni se infiere continuidad física
+entre cuadros. No equivale a COCO AP o a una nueva métrica de aceptación.
+
+Sin opción, el informe y el matching oficial mantienen su contrato. Usarla
+solo sobre el expediente DEV autorizado y con parámetros predeclarados.
+Prueba independiente por enumeración de todos los grafos 3 × 3, 4 × 3 y
+3 × 4, más casos vacíos; regresiones de multiclase, omisión, sustitución y
+entrega verificada. La herramienta no otorga permisos ni abre TEST.

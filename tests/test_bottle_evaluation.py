@@ -89,3 +89,16 @@ def test_existing_report_untouched_before_verification(tmp_path, monkeypatch):
         bottle_evaluation.main(_evaluate_args(tmp_path))
     assert failure.value.code == 1
     assert (tmp_path / "evaluation").read_bytes() == b"existing"
+
+
+def test_verified_handoff_optional_instance_diagnostic(tmp_path):
+    generate(tmp_path)
+    bottle_evaluation.main(_evaluate_args(tmp_path) + ["--instance-support"])
+    result = json.loads((tmp_path / "evaluation").read_text())
+    diagnostic = result["quality"]["instance_support"]
+    assert result["scored_streams_match_handoff"] is True
+    assert diagnostic["overall"]["common_observed_reference_instances"] == (
+        result["quality"]["positive_reference_support"]["overall"]["reference_instances"]
+    )
+    assert sum(diagnostic["overall"]["transitions"]["omitted"].values()) == 0
+    assert all(row["omitted"] == 0 for row in diagnostic["overall"]["transitions"].values())
