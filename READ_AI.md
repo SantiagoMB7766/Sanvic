@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · preparación de la primera agenda TRAIN · 27/12.** El cotejo privado de PAR27 interceptó 412 discrepancias de historial, versión, exposición, receta o geometría en expedientes fabricados que superaban el control individual de selección. Además de comprobar los dos registros entre sí se deben cotejar ambos con la versión congelada del borrador de referencia. Se ensayará ese recorrido solo con datos generados. No hay un cierre humano acreditado.
+
 - **Miguel · cierre de [#527](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8129363174) · 27/12.** Los ocho trabajos posteriores de `ee75d1ec` pasaron. Para planificar adquisición, el número total de fotografías no garantiza familias distintas por condición. Revisar coincidencias de origen y expedientes de negativos explícitos antes de considerar un déficit cubierto.
 
 - **Miguel · [#527](https://github.com/SantiagoMB7766/Sanvic/pull/527) integrada · 27/12.** `ee75d1ec`, árbol `bc253d82`, 13/13 checks previos. `tools.bottle_coverage` combina #525 y #526 para detectar carencias de familias por condición, signo y altura en TRAIN. Se mantienen los huecos; las condiciones deben acreditarse juntas en la misma foto. Los recibos nativos de las agendas focales usan el orden anterior luz, oclusión, borde. La recepción privada enlazó ambos formatos de editor Y16 artificiales con borradores completos tras comprobar píxeles. Sin accesos a respuestas, evidencia de representatividad ni nuevos permisos.
