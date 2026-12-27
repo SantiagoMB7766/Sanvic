@@ -48,3 +48,28 @@ anteriores y `SANVIC_PYTHON` apuntando al entorno del host:
 `SANVIC_LAB_JOBS=1 npm run test:e2e -- -g 'laboratorio de trabajos'`.
 Prueba real opcional con HOME temporal, sin traza ni capturas salvo directorio
 privado elegido explícitamente con `SANVIC_LAB_SCREENSHOTS`.
+
+## Reloj de los segmentos y reanudación
+
+El lector de Studio conserva hasta 256 ternas de tiempo por segmento, sin
+guardar imágenes adicionales. Antes de confirmar el segmento en SQLite,
+exige el recibo de fin de decodificación y coteja el reloj del trabajador
+con cada terna original (tick, numerador y denominador). Un trabajador de
+control que omite el campo recibe el registro del decodificador. Una lista
+vacía, incompleta o reescalada de forma equivalente se rechaza.
+
+Al recuperar cada segmento se comprueban origen, posición, tamaño, PTS
+globales e instantes locales exactos a 25 Hz. La relectura comprueba la
+coherencia temporal. El recibo histórico por sí solo no permite reconstruir
+la representación nativa de cada terna. Si el diario antiguo es incoherente,
+iniciar un trabajo nuevo. Un fallo antes de guardar permite reanudar desde el
+último segmento confirmado mientras siga vigente la concesión.
+
+La identidad conserva los bytes JSON históricos. Se reutiliza solo el sufijo
+de agenda de 600 o 1500 cuadros. Cada autorización vuelve a consultar SQLite
+y comprueba vigencia, retirada, propietario e intento como antes.
+Pruebas sin pesos con PyAV y SQLite en POSIX:
+
+```bash
+python -m pytest -q tests/test_mvp16_clock.py tests/test_mvp16.py tests/test_mvp16_eof.py tests/test_studio_jobs.py
+```

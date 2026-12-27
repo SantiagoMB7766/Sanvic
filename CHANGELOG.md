@@ -1,5 +1,11 @@
 # Historial
 
+## 27/12/2026 — Reloj de Studio generado
+
+- Evitar que un trabajador con tiempos incompletos deje un trabajo marcado
+  como terminado. Cotejar cada segmento con el decodificador y validar su
+  agenda al reanudar. Reutilizar la agenda fija sin guardar autorizaciones.
+
 ## 26/12/2026 — Inferencia local de diagnóstico Bottle 39
 
 - Capturar el BGR previo a cada adaptador y publicar conjuntamente los

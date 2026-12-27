@@ -108,6 +108,7 @@ class _Frames:
         self.binding = map_digest(mapping)
         self.started = False
         self.consumed = 0
+        self._clocks = []
         self.receipt = None
         self.iterator = self._read()
 
@@ -134,7 +135,9 @@ class _Frames:
                 raise ValueError("Invalid PTS")
             packets.update(header)
             self.consumed += 1
-            yield (tick, num, den), image
+            clock = (tick, num, den)
+            self._clocks.append(clock)
+            yield clock, image
         marker, count, binding, signature = ACK.unpack(_read_exact(self.process.stdout, ACK.size))
         if (marker != EOF_MAGIC or count != self.consumed or binding != self.binding
                 or signature != packets.digest()):
@@ -143,6 +146,12 @@ class _Frames:
             self.terminal()
         self.receipt = dict(protocol=PROTOCOL, frames=count, map_sha256=binding.hex(),
                             packet_sha256=signature.hex())
+
+    def verified_clocks(self) -> list[list[int]]:
+        """Copy the exact native ticks and time bases after the EOF proof."""
+        if self.receipt is None:
+            raise ValueError("Missing decoder EOF")
+        return [list(clock) for clock in self._clocks]
 
     def finish(self):
         """Require worker consumption and exhaust the receipt before any commit."""
@@ -170,7 +179,7 @@ def segments(process: subprocess.Popen, count: int):
 
     for first in range(0, count, 256):
         mapping = json.loads(stream.readline(16384))
-        if mapping["first"] != first or mapping["pts"] != [
+        if type(mapping["first"]) is not int or mapping["first"] != first or mapping["pts"] != [
                 str(i * 40_000_000) for i in range(first, min(first + 256, count))]:
             raise ValueError("Gap or duplicate")
         last = first + len(mapping["pts"]) == count
