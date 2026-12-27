@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **Miguel · RES-M-MVP27 cerrada y liberada · 27/12.** [Relevo y evidencia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8130703322). Sin reservas de Miguel de este bloque. Primera dependencia: aviso del lote cerrado y acreditación efectiva para recibirlo. No consultar avances ni relanzar ensayos interrumpidos. Al volver, Santiago conserva su comprobación de visibilidad en 03 y la evaluación independiente. Ninguna intervención pedida durante su pausa.
+
 - **Miguel · RES-M-MVP27 · 27/12 21:04 UTC.** R2 privado, ENTORNO27: aislar el efecto de textura lejana, próxima o ausente manteniendo píxeles de cada objeto, encuadre y escala idénticos. Solo nuevos dibujos propios a 480×640, una familia expuesta TRAIN; adaptadores públicos y productor sin cambios de PAR27 `26a45125`. No retomar campañas cerradas. Presión 1 y límites conservados; una sola ejecución bajo protocolo y sello previos. R3 de preparación solo con registros ficticios. Sin cambios compartidos, datos privados, evaluación independiente ni tarea para Santiago. También mejora de lectura local de los cuadros sin enlace de la demo generada, sin tocar su contenido.
 
 - **Miguel · RES-M-BAT27 cerrada y liberada · 27/12 20:58 UTC.** [Evidencia de #529 y próxima recepción](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8130312666). Permanece RES-M-MVP27 solo en privado hasta completar contraste, demo y relevo. Sin intervención necesaria de Santiago durante su pausa.
