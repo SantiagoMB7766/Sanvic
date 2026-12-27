@@ -58,8 +58,9 @@ Este porcentaje mide entregables acreditados, no precisión del modelo ni prepar
 4. **I02 y R01:** integración física de extremo a extremo y trazabilidad final de modelos, datos y evaluaciones.
 5. **I03:** aceptación en piloto expresamente autorizado.
 
-**Próximo paso.** Conciliar el lote de entrenamiento ya preparado con su
-expediente privado. La validación necesita grupos positivos independientes.
+**Próximo paso.** Verificar acceso al anexo ya depositado, resolver la
+revisión del fondo y cerrar las anotaciones autorizadas de Bottle 39.
+La validación necesita grupos positivos independientes.
 Las 18 botellas de [QA11](docs/CORPUS_GROUP_SUPPORT.md) en validación
 proceden de una sola imagen. TEST sigue cerrado, V4 congelado y M2 inactivo.
 

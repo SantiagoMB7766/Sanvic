@@ -7,21 +7,25 @@ TEST permanece cerrado, V4 congelado y M2 inactivo.
 
 ## Siguiente paso
 
-1. **Miguel, en custodia privada.** Depositar en la carpeta 03 el anexo ya
-   preparado de RETAIL26 o facilitar su localizador por el canal privado.
-   Vincular los 18 cuadros con copia y PTS, decisión sobre terceros o recortes,
-   alcance de uso, vigencia, retirada y conservación. Adjuntar el recibo de
-   anotación exhaustiva de Bottle 39 cuando exista. Si queda alguna duda,
-   identificar la fila pendiente y mantenerla fuera del lote.
-2. **Santiago, al recibirlo.** Cotejar las seis versiones con el expediente
-   existente y verificar los vínculos de los 18 cuadros. Distinguir una
-   referencia vacía revisada de una anotación ausente. Conservar una sola
-   familia TRAIN. No repetir extracción ni pedir otra autorización general.
+El [parte de Miguel del 27 de diciembre](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8127162228)
+confirma el depósito del anexo r2 y su complemento en custodia privada.
+Miguel cotejó las 18 posiciones con el plan original. No repetir el depósito,
+la extracción ni la autorización general. El cierre de las anotaciones sigue pendiente.
+
+1. **Santiago.** Confirmar acceso de lectura a ambos archivos en custodia.
+   Si no aparecen, solicitar por el canal privado solo la ubicación y el
+   acceso al depósito existente. Cotejar los vínculos entre las seis copias,
+   los PTS y las 18 posiciones antes de usar el lote.
+2. **Miguel y revisión humana.** Resolver la discrepancia sobre personas
+   de fondo por copia o recorte y dejar fuera lo que siga en duda. Para las
+   posiciones autorizadas, cerrar la anotación exhaustiva de Bottle 39 y
+   conservar el recibo. Una posición sin verificar sigue pendiente y nunca
+   cuenta como negativa. Mantener el lote en una sola familia TRAIN.
 3. **Antes de comparar modelos.** Separar la referencia de las predicciones
    y fijar agenda, parámetros y grupos. Verificar los permisos por copia,
    modelo y operación. Solo con ambos exports y sus recibos se puede ejecutar
    la [evaluación de la entrega](BOTTLE_HANDOFF.md#evaluación-de-la-entrega).
-   La revisión humana comunicada cubre preparación y anotación interna.
+   El depósito no habilita entrenamiento, inferencia ni evaluación.
 
 **Dependencia independiente del lote.** Para C03–C05 hay que acreditar una
 reserva prospectiva y referencias representativas. En QA11 las 18 botellas de
