@@ -185,7 +185,7 @@ acceso y apertura y validar la alineación del manifiesto final antes de C05.
 
 ## Alcance y soporte por origen r1
 
-Para el [evento T01](SANTIAGO.md#Acuerdo-T01--DEC-M-EVENT-ACCEPTANCE-r1-9-de-diciembre-de-2026)
+Para el [evento T01](SANTIAGO.md#acuerdo-t01--dec-m-event-acceptance-r1-9-de-diciembre-de-2026)
 el objeto es Bottle (COCO 39). Un distractor ayuda a observar confusiones;
 una escena sin botella no prueba ausencia de todos los objetos ni un
 negativo temporal. Las 14 categorías rigen la exhaustividad de cada hoja

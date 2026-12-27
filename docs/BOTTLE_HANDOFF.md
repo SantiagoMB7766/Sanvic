@@ -207,3 +207,28 @@ externa. El cotejo no demuestra ejecución nativa, identidad de los píxeles
 reales, revisión humana, permisos, independencia de grupos o representatividad.
 Usar directorios privados estables, revalidar accesos y bytes antes del uso
 posterior y detenerse ante cambios o retirada. Sin cierre de C05 ni M01–M03.
+
+## Evaluación de la entrega
+
+Tras autorizar la evaluación, `python -m tools.bottle_evaluation` comprueba
+el plan y los recibos y vuelve a cotejar las huellas de los cuatro flujos
+realmente puntuados. Usar los mismos archivos y compromisos externos que en
+`verify`, más una ruta de informe nueva y los valores fijados antes de mirar
+los resultados para `--seed`, `--resamples`, `--min-iou` y `--score-threshold`.
+
+- `--instance-support` distingue pérdidas o ganancias ciertas y posibles.
+  No sumar posibilidades individuales como si fueran simultáneas.
+- `--denominator-support` indica cuándo un remuestreo por grupos puede dejar
+  indefinida una métrica, aunque la semilla elegida no produzca ese caso.
+
+El [comparador](COMPARE_ADMISSIONS.md) separa las omisiones de los fallos
+observados. La entrega verificada exige una fila por imagen en ambos modelos.
+Una fila explícita sin detecciones sí es válida. El informe no acredita
+derechos, independencia de grupos ni calidad de la referencia.
+
+Comprobación de instalación sin material privado ni pesos:
+
+```bash
+python -m tools.bottle_evaluation --help
+python -m pytest -q tests/test_bottle_evaluation.py tests/test_paired_denominators.py tests/test_object_instance_support.py
+```

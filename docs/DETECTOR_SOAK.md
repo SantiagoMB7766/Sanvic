@@ -262,6 +262,13 @@ Informes originales en custodia, carpeta `O03-Linux-dc977182-20261219`. Se indic
 
 ### Reproducir el análisis
 
+El lector compartido rechaza claves repetidas, números no finitos y
+documentos que no sean objetos JSON. El límite es 1 MiB por informe en la
+ejecución pareada y 4 MiB en el cuaderno. Las muestras de memoria de antes
+y después de la carga se verifican pero quedan fuera de las estadísticas
+de los bloques. Al volver a ejecutar la celda de comparación se limpia
+`summaries` antes de abrir los archivos.
+
 El [cuaderno 05](../notebooks/05_detector_soak.ipynb) usa `tools.detector_soak_summary.compare_soaks`. Recibe informes locales v1 ya comprobados por el responsable. Contrasta los identificadores y huellas de export, la revisión declarada, los parámetros, la secuencia de entradas, el entorno registrado y la contabilidad. No autentica el equipo ni la procedencia. No guardar en Git las rutas privadas, los informes o las salidas del cuaderno.
 
 - Inferencias/s divide los forwards por la suma de tiempos de bloque. No incluye carga, lectura de RSS entre bloques ni escritura del informe.

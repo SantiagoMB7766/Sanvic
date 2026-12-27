@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from math import isfinite
 from pathlib import Path
 from statistics import median
 
@@ -15,12 +16,29 @@ def _unique(items):
     return result
 
 
-def _read(path):
-    with path.open("rb") as f:
-        raw = f.read(1024**2 + 1)
-    if len(raw) > 1024**2:
+def _finite(value: str) -> float:
+    number = float(value)
+    if not isfinite(number):
+        raise ValueError("Nonfinite soak measurement")
+    return number
+
+
+def read_report(path: Path | str, *, limit: int = 1024**2) -> dict:
+    """Load one bounded report, rejecting ambiguous values at every depth."""
+    if type(limit) is not int or not 0 < limit <= 4 * 1024**2:
+        raise ValueError("Invalid soak report budget")
+    with Path(path).open("rb") as stream:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
         raise ValueError("Oversized soak report")
-    return json.loads(raw, object_pairs_hook=_unique)
+    try:
+        report = json.loads(raw, object_pairs_hook=_unique,
+                            parse_constant=_finite, parse_float=_finite)
+    except RecursionError:
+        raise ValueError("Excessive report nesting") from None
+    if type(report) is not dict:
+        raise ValueError("Expected a soak report object")
+    return report
 
 
 def _canonical(value):
@@ -57,7 +75,7 @@ def review(directory: Path) -> dict:
     baseline = None
     for blocks, cycles in ((3, 2), (60, 20)):
         pair = [
-            _read(directory / f"{name}-{blocks}.json")
+            read_report(directory / f"{name}-{blocks}.json")
             for name in ("yolox-s", "nanodet")
         ]
         results = compare_soaks(*pair)
@@ -81,7 +99,7 @@ def review(directory: Path) -> dict:
             results=results,
         )
         if _canonical(expected) != _canonical(
-            _read(directory / f"summary-{blocks}.json")
+            read_report(directory / f"summary-{blocks}.json")
         ):
             raise ValueError("Summary differs from recomputed results")
     return {

@@ -12,6 +12,7 @@ from urllib.request import urlopen
 
 from sanvic import detection, nanodet
 from sanvic.object_dataset import new_output
+from tools.detector_soak_review import read_report
 from tools.detector_soak_summary import compare_soaks
 from tools.physical_host_preflight import checkout_revision
 
@@ -73,11 +74,7 @@ def _run(name, model, report, blocks, cycles):
         timeout=180 if blocks == 3 else 2700,
         env={**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"},
     )
-    with report.open("rb") as stream:
-        raw = stream.read(1024**2 + 1)
-    if len(raw) > 1024**2:
-        raise ValueError("Informe inesperadamente grande")
-    return json.loads(raw)
+    return read_report(report)
 
 
 def run_pair(*, fetch: bool, extended: bool) -> Path:

@@ -18,17 +18,25 @@ def _digest(value: object, size: int = 64) -> bool:
     return type(value) is str and re.fullmatch(f"[0-9a-f]{{{size}}}", value) is not None
 
 
-def _rss(rows: list[dict], key: str) -> list[int]:
-    samples = []
-    for row in rows:
-        memory = row["memory"]
-        value = memory[key]
-        if value is not None:
-            _require(
-                memory["status"] == "available" and type(value) is int and value > 0
-            )
-            samples.append(value)
-    return samples
+def _rss(report: dict, rows: list[dict]) -> tuple[list[int], list[int]]:
+    """Check all measurements once. Load samples do not enter block statistics."""
+    current, peak = [], []
+    available = True
+    samples = [report["memory_before_load"], report["memory_after_load"]]
+    samples.extend(row["memory"] for row in rows)
+    for i, memory in enumerate(samples):
+        status = memory["status"]
+        _require(status in ("available", "unavailable", "invalid_native_measurement")
+                 and type(memory["method"]) is str and bool(memory["method"].strip()))
+        available &= status == "available"
+        for key, values in (("current_resident_bytes", current), ("peak_resident_bytes", peak)):
+            value = memory[key]
+            if value is not None:
+                _require(status == "available" and type(value) is int and value > 0)
+                if i >= 2:
+                    values.append(value)
+    _require(report["memory_available"] is available)
+    return current, peak
 
 
 def _summarize(report: dict, adapter) -> dict:
@@ -125,13 +133,7 @@ def _summarize(report: dict, adapter) -> dict:
         detections += row["detections"]
         latency.append(1000 * seconds / batch)
     _require(report["deterministic_outputs"] is deterministic)
-    samples = [report["memory_before_load"], report["memory_after_load"]]
-    samples.extend(row["memory"] for row in rows)
-    _require(
-        report["memory_available"] is all(m["status"] == "available" for m in samples)
-    )
-    current = _rss(rows, "current_resident_bytes")
-    peak = _rss(rows, "peak_resident_bytes")
+    current, peak = _rss(report, rows)
     # Disjoint first/last windows, including warm-up. Never impute missing RSS.
     width = min(10, len(rows) // 2)
     complete = (
