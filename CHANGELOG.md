@@ -1,5 +1,11 @@
 # Historial
 
+## 27/12/2026 — Referencias de Bottle por foto
+
+- [Vincular las decisiones de TRAIN](docs/BOTTLE_REFERENCE.md) a la preparación
+  nativa y la agenda. Conservar los huecos, distinguir la ausencia verificada
+  y detener la conversión si se retira una copia de la familia.
+
 ## 27/12/2026 — Planificación de familias para el corpus
 
 - [Calcular el déficit conjunto](docs/GROUP_BUDGET.md) de ejemplos cuando
