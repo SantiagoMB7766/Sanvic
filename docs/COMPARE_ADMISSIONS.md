@@ -211,3 +211,31 @@ solo sobre el expediente DEV autorizado y con parámetros predeclarados.
 Prueba independiente por enumeración de todos los grafos 3 × 3, 4 × 3 y
 3 × 4, más casos vacíos; regresiones de multiclase, omisión, sustitución y
 entrega verificada. La herramienta no otorga permisos ni abre TEST.
+
+## Riesgo de métricas indefinidas en el remuestreo por grupos
+
+Añadir `--denominator-support` a `sanvic.compare_paired_objects` o
+`tools.bottle_evaluation` estima qué fracción de todas las réplicas posibles
+dejaría sin definir el delta de precisión, recall o F1. Los cálculos usan
+los conteos ya conciliados para la agenda completa y para las claves comunes
+por separado. No se repiten inferencias ni emparejamientos.
+
+Con G grupos, una réplica extrae G grupos uniformemente con reemplazo.
+Sean A y B los números de grupos con denominador cero en cada modelo y C
+el número de grupos donde ambos denominadores son cero. El denominador
+agregado de un modelo solo es cero si todas las extracciones caen en sus
+grupos sin soporte. Por inclusión y exclusión, la probabilidad por réplica es
+
+    (A/G)^G + (B/G)^G - (C/G)^G
+
+El informe conserva G, A, B y C. Usar `undefined_possible` para saber si el
+riesgo existe, incluso si `undefined_probability_approx` redondea a cero.
+Con menos de dos grupos, no hay bootstrap y `metrics` queda vacío. Este
+diagnóstico no cambia los intervalos observados ni acredita independencia.
+
+En el [ensayo exploratorio de diez imágenes](CORPUS_BOTTLE_REVIEW.md),
+hay un único grupo positivo de cinco y cero falsos positivos. Para las
+tres métricas, A = B = C = 4. De las 3125 réplicas ordenadas, 1024 dejan el
+delta indefinido (32,768 %). La semilla 31 produjo 334 de 1000. Añadir más
+imágenes del mismo grupo positivo no resuelve esa concentración. Esta
+relectura usa solo los conteos publicados, sin abrir imágenes ni predicciones.

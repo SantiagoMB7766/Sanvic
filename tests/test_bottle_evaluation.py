@@ -102,3 +102,12 @@ def test_verified_handoff_optional_instance_diagnostic(tmp_path):
     )
     assert sum(diagnostic["overall"]["transitions"]["omitted"].values()) == 0
     assert all(row["omitted"] == 0 for row in diagnostic["overall"]["transitions"].values())
+
+
+def test_verified_handoff_denominator_support(tmp_path):
+    generate(tmp_path)
+    bottle_evaluation.main(_evaluate_args(tmp_path) + ["--denominator-support"])
+    result = json.loads((tmp_path / "evaluation").read_text())
+    support = result["quality"]["denominator_support"]
+    assert support["full_agenda"] == support["common_export_keys"]
+    assert support["full_agenda"]["group_count"] == result["handoff"]["groups"]

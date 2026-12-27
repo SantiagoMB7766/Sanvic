@@ -94,11 +94,40 @@ def _instance_summary(transitions: Counter) -> dict:
     }
 
 
+def _denominator_support(pairs: dict[str, tuple[Counts, Counts]]) -> dict:
+    """Describe undefined paired deltas under the existing uniform group bootstrap."""
+    n = len(pairs)
+    metrics = {}
+    if n >= 2:
+        for metric in ("precision", "recall", "f1"):
+            left = right = both = 0
+            for a, b in pairs.values():
+                missing_a = getattr(a, metric) is None
+                missing_b = getattr(b, metric) is None
+                left += missing_a
+                right += missing_b
+                both += missing_a and missing_b
+            # Nonnegative additive denominators vanish iff every draw has
+            # zero denominator on that arm. Inclusion-exclusion is over
+            # complete ordered samples, not over individual groups.
+            metrics[metric] = {
+                "baseline_zero_groups": left,
+                "candidate_zero_groups": right,
+                "both_zero_groups": both,
+                "undefined_possible": bool(left or right),
+                "undefined_probability_approx": min(1.0, (
+                    (left / n) ** n + (right / n) ** n - (both / n) ** n
+                )),
+            }
+    return {"group_count": n, "metrics": metrics}
+
+
 def compare_paired_objects(
     manifest: BinaryIO, annotations: BinaryIO, baseline: BinaryIO, candidate: BinaryIO,
     *, partition: str, seed: int, resamples: int, min_iou: float = .5,
     score_threshold: float = .4, class_id: int | None = None,
     positive_support: bool = False, instance_support: bool = False,
+    denominator_support: bool = False,
 ) -> dict:
     """Compare exhaustive reviewed DEV references on full and common support.
 
@@ -115,7 +144,9 @@ def compare_paired_objects(
             or type(seed) is not int or not 0 <= seed < 2**64
             or type(resamples) is not int or not 1 <= resamples <= _MAX_RESAMPLES):
         raise ValueError("Invalid DEV paired comparison profile")
-    if type(positive_support) is not bool or type(instance_support) is not bool:
+    if any(type(flag) is not bool for flag in (
+        positive_support, instance_support, denominator_support
+    )):
         raise ValueError("Expected boolean support options")
     if class_id is not None and (type(class_id) is not int or not 0 <= class_id < 80):
         raise ValueError("Expected a COCO class ID from 0 to 79")
@@ -261,6 +292,11 @@ def compare_paired_objects(
         "target_review_verified": False, "group_independence_verified": False,
         "representativeness_verified": False,
     }
+    if denominator_support:
+        report["denominator_support"] = {
+            "full_agenda": _denominator_support(full_counts),
+            "common_export_keys": _denominator_support(common_counts),
+        }
     if positive_support:
         report["positive_reference_support"] = {
             "overall": _positive_summary(positive_totals, _micro(overall[0]), _micro(overall[1])),
@@ -324,6 +360,8 @@ def main() -> None:
     parser.add_argument("--class-id", type=int, help="Evaluate only this exhaustively reviewed class")
     parser.add_argument("--positive-support", action="store_true",
                         help="Separate omitted and observed false negatives")
+    parser.add_argument("--denominator-support", action="store_true",
+                        help="Report probability of undefined paired group deltas")
     parser.add_argument("--instance-support", action="store_true",
                         help="Diagnose reference gains, losses and matching ambiguity")
     parser.add_argument("--min-iou", type=float, default=.5)
@@ -337,6 +375,7 @@ def main() -> None:
                 seed=args.seed, resamples=args.resamples, min_iou=args.min_iou,
                 score_threshold=args.score_threshold, class_id=args.class_id,
                 positive_support=args.positive_support, instance_support=args.instance_support,
+                denominator_support=args.denominator_support,
             )
         with new_output(args.report) as report:
             json.dump(result, report, indent=2, allow_nan=False)
