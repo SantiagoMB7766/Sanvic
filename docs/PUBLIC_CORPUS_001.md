@@ -72,8 +72,9 @@ python -m sanvic.prepare_image_corpus \
 
 PNG canónicos `images/frame_000000000000.png`, etc.; manifiesto preparado,
 índice de medios y procedencia conservan la correspondencia con los originales.
-Se ignora orientación EXIF expresamente, se reduce con INTER_AREA y se anota
-sobre los PNG resultantes. No se arrastran metadatos de los JPEG al PNG.
+Se ignora orientación EXIF expresamente. Por defecto, si se supera el lado
+máximo, se reduce con INTER_AREA. Se anota sobre los PNG resultantes.
+No se arrastran metadatos de los JPEG al PNG.
 El orden de la colección no tiene significado temporal. No usarlo para
 medir presencia, trayectorias, cadencia de vídeo o latencia de incidentes.
 
@@ -92,6 +93,41 @@ tiempo del decodificador. Se procesa una imagen cada vez y se liberan sus
 buffers antes de la siguiente. La carpeta debe ser privada y estable;
 no se ofrece aislamiento de un sistema de archivos hostil. Un error
 manejado elimina la salida creada; un cierre abrupto puede dejarla incompleta.
+
+### Conservar los píxeles de una revisión a resolución nativa
+
+Cuando las cajas se trazaron sobre una fotografía ya orientada, preparar
+esa misma vista con `--native-png` y declarar el mayor lado autorizado en
+píxeles. En este modo, superar `--max-side` detiene la preparación completa.
+Sin un valor explícito, el límite sigue siendo 1280. Ejemplo para un lote
+con lado máximo de 4032:
+
+```bash
+python -m sanvic.prepare_image_corpus \
+  --manifest /ruta/privada/source-manifest.jsonl \
+  --media-index /ruta/privada/source-media-index.jsonl \
+  --source-root /ruta/privada/source --output /ruta/privada/native \
+  --native-png --max-side 4032
+```
+
+La API equivalente es `prepare_images(..., native_png=True, max_side=4032)`.
+Se codifica el BGR de 8 bits con compresión PNG 3 y se vuelve a decodificar
+en memoria para cotejar dimensiones y cada canal de cada píxel. Solo esta
+modalidad añade `native_bgr_verified` y `png_compression` a `preparation.json`.
+Hay que presupuestar una segunda decodificación y espacio para otra imagen.
+Los límites de la [inferencia de imágenes](IMAGE_CORPUS_INFERENCE.md)
+se aplican también a la preparación nativa: 20 millones de píxeles por
+imagen, 16 MiB por PNG de salida y 256 MiB en total. Se respetan los topes
+menores del operador. Los presupuestos de los archivos fuente se comprueban
+aparte. Una foto que cabe en JPEG puede superar el límite como PNG.
+
+La igualdad se refiere al BGR obtenido con la orientación EXIF ignorada.
+El archivo codificado puede cambiar de huella. Conservar ambas identidades
+y cotejar el BGR con la vista revisada mediante los [compromisos de
+custodia](CORPUS_BINDING.md). Antes de cambiar la preparación de un lote
+ya vinculado se necesita una nueva revisión de sus derivados y permisos.
+Ante un exceso de tamaño, conservar el hueco y el original en custodia.
+Esta opción no acredita anotaciones, autoriza accesos ni ejecuta modelos.
 
 ## Una tarea CVAT, sesiones separadas
 

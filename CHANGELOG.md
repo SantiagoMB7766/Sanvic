@@ -1,5 +1,11 @@
 # Historial
 
+## 26/12/2026 — Inferencia local de diagnóstico Bottle 39
+
+- Capturar el BGR previo a cada adaptador y publicar conjuntamente los
+  recibos y las predicciones tras la comprobación completa. Requiere una
+  autorización externa por modelo, versión, copia y uso.
+
 ## 26/12/2026 — Preparación privada de corpus DEV
 
 - Seleccionar cuadros por PTS nativo y recorte revisado; comprobar todos los
