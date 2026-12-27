@@ -1,5 +1,11 @@
 # Historial
 
+## 27/12/2026 — Planificación de familias para el corpus
+
+- [Calcular el déficit conjunto](docs/GROUP_BUDGET.md) de ejemplos cuando
+  una familia puede cubrir distintas condiciones y solo se cuenta una vez.
+  Incluye el peor caso de retiradas antes de congelar la selección.
+
 ## 27/12/2026 — Mantenimiento de las guías y de los informes de coste
 
 - Unificar la continuación en [una guía](docs/CONTINUAR.md) y enlazar los

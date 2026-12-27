@@ -177,6 +177,7 @@ La CLI informa de tiempo de lectura, procesamiento por frame, RSS de proceso don
 La [captura supervisada experimental](docs/decisions/0017-supervised-capture.md) se activa desde Python con `open_source(..., supervision=CaptureOptions())` para fuentes sintéticas y archivos locales. La CLI mantiene su comportamiento predeterminado.
 
 Para preparar la evaluación con corpus autorizado, consultar el [protocolo](docs/CORPUS_PROTOCOL.md) y el [recuento de soporte por grupo](docs/CORPUS_GROUP_SUPPORT.md), que no trata referencias ausentes como negativos.
+Antes de adquirir más ejemplos se puede [calcular cuántas familias distintas faltan](docs/GROUP_BUDGET.md) cuando varias condiciones compiten por las mismas escenas.
 
 ## Activar objetos
 
