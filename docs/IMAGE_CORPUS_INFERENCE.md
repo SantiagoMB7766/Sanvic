@@ -229,3 +229,48 @@ detener y no publicar resultados. No ajustar parámetros con TEST ni
 afirmar eficacia, independencia o representatividad a partir de este
 diagnóstico. Para cierre final de M01/M02, aplicar C05, el protocolo
 predeclarado y los recibos de [soporte](SUPPORT_AUDIT.md).
+
+
+## Puntuación ligada a una entrega verificada (26/12)
+
+La entrega de Miguel [#509](BOTTLE_HANDOFF.md) y el comparador de Santiago
+[#506](COMPARE_ADMISSIONS.md) se componen mediante
+`tools.bottle_evaluation`. El comando verifica los compromisos externos,
+la referencia y ambos recibos nativos antes de puntuar; después coteja
+los SHA-256 de los cuatro streams efectivamente puntuados y el soporte
+completo con el informe de entrega. Una sustitución incluso de espacios
+JSON después del cotejo impide publicar. No se vuelven a ejecutar modelos
+ni se repite el matching para producir los dos informes. No reemplaza
+`compare_paired_objects` cuando se diagnostican omisiones de una entrega
+parcial: #509 exige todas las filas presentes.
+
+Para un expediente privado **ya autorizado**, con parámetros
+predeclarados y los tres compromisos autenticados externamente:
+
+```bash
+python -m tools.bottle_evaluation --partition validation \
+  --manifest private/prepared/manifest.jsonl \
+  --media-index private/prepared/media-index.jsonl \
+  --provenance private/prepared/provenance.jsonl \
+  --annotations private/references.jsonl --plan private/plan.json \
+  --plan-pin private/pins/plan --baseline private/yolox.jsonl \
+  --baseline-receipts private/yolox.receipts --baseline-pin private/pins/baseline \
+  --candidate private/nano.jsonl --candidate-receipts private/nano.receipts \
+  --candidate-pin private/pins/candidate --seed 31 --resamples 1000 \
+  --min-iou .5 --score-threshold .4 --report private/scored-new.json
+```
+
+Ejemplo de parámetros históricos, no permiso, rutas reales ni nuevo
+criterio. El informe único contiene el cotejo y las métricas por grupo,
+soporte negativo y positivo, incertidumbre agrupada y parámetros.
+El informe de entrega conserva `evaluation_performed=false` en su
+propio ámbito; el informe exterior registra la evaluación de exports.
+Se conservan los límites de revisión, derechos, autenticidad de
+inferencia, identidad física, independencia y representatividad;
+no se promueve ningún detector. Los inputs deben permanecer en un
+snapshot local estable, con autorización externa vigente y sin escritores
+concurrentes. No es un control de revocación en vivo. TEST queda fuera.
+
+Prueba reproducible con el fixture artificial de #509:
+`python -m pytest -q tests/test_bottle_evaluation.py`. No carga pesos,
+no abre los vídeos pendientes ni ejecuta inferencia neuronal real.
