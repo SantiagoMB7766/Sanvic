@@ -1,5 +1,11 @@
 # Historial
 
+## 28/12/2026 — Comparación de Bottle por condiciones
+
+- [Medir calidad y alarmas](docs/BOTTLE_HANDOFF.md#interpretar-las-condiciones)
+  por condición del recibo verificado y comprobar cuánto cambia la diferencia
+  entre modelos al retirar una familia. Opción desactivada por defecto.
+
 ## 27/12/2026 — Propuestas para aprender la clase Bottle
 
 - [Preparar el lote completo de TRAIN](docs/BOTTLE_BATCH.md) en memoria.

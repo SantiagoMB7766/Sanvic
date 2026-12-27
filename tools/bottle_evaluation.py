@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from sanvic.compare_paired_objects import compare_paired_objects
-from sanvic.object_dataset import new_output
+from sanvic.object_dataset import _JSONLReader, new_output
 from sanvic.object_evaluation import ObjectEvaluator
 from tools.bottle_handoff import Corpus, Delivery, _pin, _regular, verify
 
@@ -17,10 +17,30 @@ _INPUT_HASHES = (
 )
 
 
+def _condition_rows(receipts: Path, verified: dict) -> tuple[tuple[int, ...], ...]:
+    """Reuse the verified order, checking the exact bytes read a second time."""
+    ordinals = {}
+    rows = []
+    with _regular(receipts) as stream:
+        reader = _JSONLReader(stream)
+        for _ in range(verified["both_present"]):
+            labels = reader._read_json().get("conditions")
+            if (type(labels) is not list or len(labels) > 32
+                    or any(type(label) is not str or len(label) > 64 for label in labels)):
+                raise ValueError("Invalid condition ledger")
+            rows.append(tuple(ordinals.setdefault(label, len(ordinals) + 1) for label in labels))
+            if len(ordinals) > 32:
+                raise ValueError("Too many conditions")
+        if stream.read(1) or reader._hash.hexdigest() != verified["admissions_sha256"]:
+            raise ValueError("Conditions differ from the verified handoff")
+    return tuple(rows)
+
+
 def evaluate(corpus: Corpus, *, plan: Path, plan_sha256: str,
              baseline: Delivery, candidate: Delivery, seed: int,
              resamples: int, min_iou: float, score_threshold: float,
-             instance_support: bool = False, denominator_support: bool = False) -> dict:
+             instance_support: bool = False, denominator_support: bool = False,
+             condition_support: bool = False) -> dict:
     """Bind the evaluated bytes to the verified handoff, not a received summary.
 
     Caller must authenticate all external pins, predeclare the scoring settings
@@ -28,7 +48,7 @@ def evaluate(corpus: Corpus, *, plan: Path, plan_sha256: str,
     does not establish those facts or provide a live revocation service.
     """
     ObjectEvaluator(min_iou, score_threshold)
-    if type(instance_support) is not bool or type(denominator_support) is not bool:
+    if any(type(v) is not bool for v in (instance_support, denominator_support, condition_support)):
         raise ValueError("Expected boolean support options")
     if (type(seed) is not int or not 0 <= seed < 2**64
             or type(resamples) is not int or not 1 <= resamples <= 10000):
@@ -36,6 +56,7 @@ def evaluate(corpus: Corpus, *, plan: Path, plan_sha256: str,
 
     verified = verify(corpus, plan=plan, plan_sha256=plan_sha256,
                       baseline=baseline, candidate=candidate)
+    rows = _condition_rows(baseline.receipts, verified) if condition_support else None
     with ExitStack() as stack:
         streams = [
             stack.enter_context(_regular(path))
@@ -46,7 +67,7 @@ def evaluate(corpus: Corpus, *, plan: Path, plan_sha256: str,
             *streams, partition=corpus.partition, seed=seed, resamples=resamples,
             min_iou=min_iou, score_threshold=score_threshold, class_id=39,
             positive_support=True, instance_support=instance_support,
-            denominator_support=denominator_support,
+            denominator_support=denominator_support, condition_rows=rows,
         )
     # Compare digests of the exact streams consumed by the evaluators, after
     # their footers and the stable-file checks. Valid JSON with changed spacing
@@ -99,6 +120,8 @@ def main(argv: list[str] | None = None) -> None:
                         help="Report probability of undefined paired group deltas")
     parser.add_argument("--instance-support", action="store_true",
                         help="Diagnose reference gains, losses and matching ambiguity")
+    parser.add_argument("--condition-support", action="store_true",
+                        help="Measure paired quality by frozen whole-image conditions")
     args = parser.parse_args(argv)
     try:
         # Refuse an existing destination before opening any private input.
@@ -112,7 +135,7 @@ def main(argv: list[str] | None = None) -> None:
             candidate=Delivery(args.candidate, args.candidate_receipts, _pin(args.candidate_pin)),
             seed=args.seed, resamples=args.resamples, min_iou=args.min_iou,
             score_threshold=args.score_threshold, instance_support=args.instance_support,
-                denominator_support=args.denominator_support,
+            denominator_support=args.denominator_support, condition_support=args.condition_support,
         )
         with new_output(args.report) as sink:
             json.dump(result, sink, indent=2, allow_nan=False)
