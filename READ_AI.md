@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · [#528](https://github.com/SantiagoMB7766/Sanvic/pull/528) integrada · 27/12.** `ea2ba95d`, árbol `b94363ac`, 13/13 checks previos. Los permisos específicos pueden diferir, la agenda y el historial de exposición deben coincidir y la ventana debe alcanzar para ambos modelos. Cotejar también con el acta externa: 126 errores comunes a ambos expedientes retenidos en seis agendas artificiales. El diagnóstico privado C04 distingue la vigencia del cierre de la autorización posterior para leerlo, y exige resolver cada discrepancia o conservar el hueco. Sin avisos de lotes reales.
+
 - **Miguel · preparación de la primera agenda TRAIN · 27/12.** El cotejo privado de PAR27 interceptó 412 discrepancias de historial, versión, exposición, receta o geometría en expedientes fabricados que superaban el control individual de selección. Además de comprobar los dos registros entre sí se deben cotejar ambos con la versión congelada del borrador de referencia. Se ensayará ese recorrido solo con datos generados. No hay un cierre humano acreditado.
 
 - **Miguel · cierre de [#527](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8129363174) · 27/12.** Los ocho trabajos posteriores de `ee75d1ec` pasaron. Para planificar adquisición, el número total de fotografías no garantiza familias distintas por condición. Revisar coincidencias de origen y expedientes de negativos explícitos antes de considerar un déficit cubierto.
