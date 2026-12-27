@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **Miguel · RES-M-BAT27 cerrada y liberada · 27/12 20:58 UTC.** [Evidencia de #529 y próxima recepción](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8130312666). Permanece RES-M-MVP27 solo en privado hasta completar contraste, demo y relevo. Sin intervención necesaria de Santiago durante su pausa.
+
 - **Miguel · RES-M-BAT27 y RES-M-MVP27 · 27/12 20:45 UTC.** [#529](https://github.com/SantiagoMB7766/Sanvic/pull/529) en CI, head `9d5fdfa2`, base `ea2ba95d`. En privado, completar la recepción posterior al aviso de los tres editores focales con un permiso de lectura independiente, usando solo cierres fabricados. Sin consultar estados humanos, renovar los plazos, abrir medios ni otorgar acceso. Para comprobar el soporte de propuestas de #529 y el coste de clasificar en varias resoluciones, usar un generador nuevo de dibujos, ajuste lineal en memoria y contraste propio con receta y controles previos. Sin modificaciones de producto o de la evaluación independiente. R3 de custodia y R2 de desarrollo, mandato de Miguel.
 
 - **RES-M-PAR27 cerrada y liberada · Miguel · #280 · 27/12 20:36 UTC.** [Evidencia de #528](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8129882450). Se mantienen RES-M-MVP27 en privado y [RES-M-BAT27](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8129813668) sobre `ea2ba95d`. No se requieren cambios ni participación del equipo de evaluación.
