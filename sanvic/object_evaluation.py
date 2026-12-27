@@ -218,6 +218,24 @@ class Counts:
         }
 
 
+def _matching_support(adjacency: list[list[int]], matching: dict[int, int]) -> tuple[str, ...]:
+    """Classify reference vertices across all maximum matchings, not one tie order."""
+    # Alternating paths from unmatched references can move the unmatched
+    # endpoint without changing cardinality. A matched reference outside
+    # this reachable set must remain matched in every maximum matching.
+    owners = {right: left for left, right in matching.items()}
+    queue = [i for i, neighbors in enumerate(adjacency) if neighbors and i not in matching]
+    reachable = set(queue)
+    for left in queue:
+        for right in adjacency[left]:
+            owner = owners[right]  # maximal cardinality excludes a free reachable right
+            if owner not in reachable:
+                reachable.add(owner)
+                queue.append(owner)
+    return tuple("impossible" if not neighbors else "ambiguous" if i in reachable else "forced"
+                 for i, neighbors in enumerate(adjacency))
+
+
 class ObjectEvaluator:
     """Accumulate counts only; callers supply synchronized reference/predicted frames.
 
@@ -251,6 +269,24 @@ class ObjectEvaluator:
         self, reference: Sequence[ObjectBox], predicted: Sequence[ObjectPrediction]
     ) -> None:
         """Validate before mutation; match only within this frame and class."""
+        self._update(reference, predicted, with_support=False)
+
+    def update_with_support(
+        self, reference: Sequence[ObjectBox], predicted: Sequence[ObjectPrediction]
+    ) -> tuple[str, ...]:
+        """Update the same counts and return support in original reference order.
+
+        Forced, ambiguous and impossible refer to all maximum matchings of
+        this frame only. They are not object identities across frames.
+        """
+        result = self._update(reference, predicted, with_support=True)
+        assert result is not None
+        return result
+
+    def _update(
+        self, reference: Sequence[ObjectBox], predicted: Sequence[ObjectPrediction],
+        *, with_support: bool,
+    ) -> tuple[str, ...] | None:
         if max(len(reference), len(predicted)) > self.max_boxes_per_frame:
             raise ValueError("Frame exceeds box evaluation capacity")
         if any(
@@ -271,6 +307,7 @@ class ObjectEvaluator:
             if prediction.score >= self.score_threshold:
                 preds.setdefault(prediction.object.class_id, []).append(prediction.object.box)
         additions = {}
+        support: dict[int, tuple[str, ...]] | None = {} if with_support else None
         for class_id in refs.keys() | preds.keys():
             actual, detected = refs.get(class_id, []), preds.get(class_id, [])
             tp = 0
@@ -284,13 +321,25 @@ class ObjectEvaluator:
                     # with IoU 1, including duplicates and permutations.
                     # Only counts are exposed; no pair identities are reported.
                     tp = len(actual)
+                    if support is not None:
+                        support[class_id] = ("forced",) * len(actual)
                 else:
                     adjacency = _box_adjacency(actual, detected, self.min_iou)
-                    tp = len(_maximum_matching(adjacency))
+                    matching = _maximum_matching(adjacency)
+                    tp = len(matching)
+                    if support is not None:
+                        support[class_id] = _matching_support(adjacency, matching)
+            elif support is not None and actual:
+                support[class_id] = ("impossible",) * len(actual)
             additions[class_id] = Counts(tp, len(detected) - tp, len(actual) - tp)
+        result = None
+        if support is not None:
+            cursors = {key: iter(values) for key, values in support.items()}
+            result = tuple(next(cursors[item.class_id]) for item in reference)
         for class_id, counts in additions.items():
             self._counts[class_id] = self._counts.get(class_id, Counts()) + counts
         self.frames += 1
+        return result
 
     def merge(self, other: "ObjectEvaluator") -> None:
         """Sum disjoint evaluations without repeating matching or averaging ratios.

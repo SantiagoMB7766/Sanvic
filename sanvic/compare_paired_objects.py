@@ -19,6 +19,7 @@ from .object_evaluation import Counts, ObjectEvaluator
 
 MAX_FRAMES = 100_000
 _STATES = ("both_present", "baseline_only", "candidate_only", "neither_present")
+_INSTANCE_STATES = ("forced", "ambiguous", "impossible", "omitted")
 
 
 @dataclass(slots=True)
@@ -28,6 +29,7 @@ class _Group:
     negatives: Counter = field(default_factory=Counter)
     projection: Counter = field(default_factory=Counter)
     positive_instances: Counter = field(default_factory=Counter)
+    instance_transitions: Counter = field(default_factory=Counter)
 
 
 def _micro(evaluator: ObjectEvaluator) -> Counts:
@@ -63,11 +65,40 @@ def _positive_summary(instances: Counter, a: Counts, b: Counts) -> dict:
     return result
 
 
+def _instance_summary(transitions: Counter) -> dict:
+    observed = _INSTANCE_STATES[:-1]
+    matrix = {a: {b: transitions[a, b] for b in _INSTANCE_STATES}
+              for a in _INSTANCE_STATES}
+    return {
+        "reference_instances": sum(transitions.values()),
+        "transitions": matrix,
+        "common_observed_reference_instances": sum(
+            matrix[a][b] for a in observed for b in observed
+        ),
+        "common_observed": {
+            "certain_loss_instances": matrix["forced"]["impossible"],
+            "possible_loss_instances": sum(
+                matrix[a][b] for a in ("forced", "ambiguous")
+                for b in ("impossible", "ambiguous")
+            ),
+            "certain_gain_instances": matrix["impossible"]["forced"],
+            "possible_gain_instances": sum(
+                matrix[a][b] for a in ("impossible", "ambiguous")
+                for b in ("forced", "ambiguous")
+            ),
+            "ambiguous_reference_instances": sum(
+                matrix[a][b] for a in observed for b in observed
+                if "ambiguous" in (a, b)
+            ),
+        },
+    }
+
+
 def compare_paired_objects(
     manifest: BinaryIO, annotations: BinaryIO, baseline: BinaryIO, candidate: BinaryIO,
     *, partition: str, seed: int, resamples: int, min_iou: float = .5,
     score_threshold: float = .4, class_id: int | None = None,
-    positive_support: bool = False,
+    positive_support: bool = False, instance_support: bool = False,
 ) -> dict:
     """Compare exhaustive reviewed DEV references on full and common support.
 
@@ -77,13 +108,15 @@ def compare_paired_objects(
     With class_id, require a reference restricted to that explicitly reviewed
     class. Validate original prediction rows before projecting them in memory;
     score only the target and accumulate target-negative states in the same pass.
+    Optional instance support classifies every reference across all maximum
+    matchings in each arm, without attributing identity across frames.
     """
     if (partition not in ("train", "validation")
             or type(seed) is not int or not 0 <= seed < 2**64
             or type(resamples) is not int or not 1 <= resamples <= _MAX_RESAMPLES):
         raise ValueError("Invalid DEV paired comparison profile")
-    if type(positive_support) is not bool:
-        raise ValueError("Expected boolean positive support option")
+    if type(positive_support) is not bool or type(instance_support) is not bool:
+        raise ValueError("Expected boolean support options")
     if class_id is not None and (type(class_id) is not int or not 0 <= class_id < 80):
         raise ValueError("Expected a COCO class ID from 0 to 79")
 
@@ -127,6 +160,7 @@ def compare_paired_objects(
             if both not in group.pairs:
                 group.pairs[both] = new_pair()
             pair = group.pairs[both]
+            supports = [] if instance_support else None
             for i, (present, arm) in enumerate(zip((left, right), ("baseline", "candidate"))):
                 row = current[i]
                 if present:
@@ -142,12 +176,19 @@ def compare_paired_objects(
                         alarms = sum(p.score >= score_threshold for p in predictions)
                         group.negatives[arm] += alarms
                         negative_states.append("alarm" if alarms else "clear")
-                    pair[i].update(ref.reference, predictions)
+                    if supports is None:
+                        pair[i].update(ref.reference, predictions)
+                    else:
+                        supports.append(pair[i].update_with_support(ref.reference, predictions))
                     current[i] = next(readers[i], None)
                 else:
                     if target_negative:
                         negative_states.append("omitted")
                     pair[i].update(ref.reference, ())
+                    if supports is not None:
+                        supports.append(("omitted",) * len(ref.reference))
+            if supports is not None:
+                group.instance_transitions.update(zip(*supports, strict=True))
             if target_negative:
                 group.negatives[tuple(negative_states)] += 1
     if next(refs, None) is not None or any(row is not None for row in current):
@@ -231,6 +272,18 @@ def compare_paired_objects(
                 for g in positive_by_group.values()
             ),
         }
+    if instance_support:
+        transitions = Counter()
+        by_instance_group = {}
+        for key, group in sorted(groups.items()):
+            transitions.update(group.instance_transitions)
+            by_instance_group[key] = _instance_summary(group.instance_transitions)
+        report["instance_support"] = {
+            "scope": "per_reference_across_all_maximum_matchings",
+            "possible_counts_are_not_jointly_attainable_claims": True,
+            "overall": _instance_summary(transitions),
+            "groups": by_instance_group,
+        }
     if class_id is not None:
         projection = Counter()
         negatives = Counter()
@@ -271,6 +324,8 @@ def main() -> None:
     parser.add_argument("--class-id", type=int, help="Evaluate only this exhaustively reviewed class")
     parser.add_argument("--positive-support", action="store_true",
                         help="Separate omitted and observed false negatives")
+    parser.add_argument("--instance-support", action="store_true",
+                        help="Diagnose reference gains, losses and matching ambiguity")
     parser.add_argument("--min-iou", type=float, default=.5)
     parser.add_argument("--score-threshold", type=float, default=.4)
     args = parser.parse_args()
@@ -281,7 +336,7 @@ def main() -> None:
                 manifest, refs, baseline, candidate, partition=args.partition,
                 seed=args.seed, resamples=args.resamples, min_iou=args.min_iou,
                 score_threshold=args.score_threshold, class_id=args.class_id,
-                positive_support=args.positive_support,
+                positive_support=args.positive_support, instance_support=args.instance_support,
             )
         with new_output(args.report) as report:
             json.dump(result, report, indent=2, allow_nan=False)
