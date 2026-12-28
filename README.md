@@ -54,7 +54,7 @@ Este porcentaje mide entregables acreditados, no precisión del modelo ni prepar
 
 1. **C03–C05:** corpus final autorizado, grupos independientes, referencias representativas y auditoría.
 2. **M01–M03:** comparación real de candidatos, negativos y condiciones difíciles; selección congelada y TEST reservado.
-3. **T03–T04:** validación temporal independiente, omisiones, falsos avisos, cobertura e incertidumbre. [Medir confirmaciones por plazo](docs/SANTIAGO.md#confirmaciones-por-plazo).
+3. **T03–T04:** validación temporal independiente, omisiones, falsos avisos, cobertura e incertidumbre. [Medir confirmaciones por plazo](docs/SANTIAGO.md#confirmaciones-por-plazo) y [comprobar la sensibilidad por grupo](docs/SANTIAGO.md#sensibilidad-por-grupo).
 4. **I02 y R01:** integración física de extremo a extremo y trazabilidad final de modelos, datos y evaluaciones.
 5. **I03:** aceptación en piloto expresamente autorizado.
 

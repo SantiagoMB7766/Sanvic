@@ -4,6 +4,35 @@ Para retomar el trabajo, consultar el [relevo actual](CONTINUAR.md) y el
 [registro de los 25 criterios](SANTIAGO_PROGRESS.json). Las secciones
 siguientes conservan resultados y decisiones de sus respectivas fechas.
 
+## Sensibilidad por grupo
+
+A partir de la salida de `compare_action_trials`, comprobar si un solo grupo
+de originales explica la ventaja global de un método.
+
+```python
+from sanvic.offline_action_sensitivity import action_group_sensitivity
+
+result = action_group_sensitivity(comparison)
+print(result.overall.recall_delta, result.overall.alerts_per_negative_hour_delta)
+for group, row in result.without_group.items():
+    print(group, row.references, row.reviewed_negative_ns,
+          row.recall_delta, row.alerts_per_negative_hour_delta)
+```
+
+Cada fila retira un grupo completo. Se restan sus recuentos de los totales
+antes de dividir. Ambas diferencias son candidato menos base, como fracciones
+exactas. Favorecen al candidato un recall mayor y menos alarmas por hora de
+fondo revisado. Se incluyen las alarmas sin soporte en ese fondo. El resto de
+FP se consulta en el informe original. Sin referencias o sin tiempo negativo,
+la métrica correspondiente devuelve `None`. Con un solo grupo, al retirarlo
+ambas quedan indefinidas.
+
+Por ejemplo, ganar dos referencias en un grupo y perder una en otro da
+un saldo positivo que cambia de signo si se retira el primero. Revisar la
+composición de los grupos antes de generalizar. Las filas comparten sesiones
+y no son intervalos de confianza. Mantener el informe original intacto y
+verificar fuera de este diagnóstico la independencia y procedencia de los grupos.
+
 ## Confirmaciones por plazo
 
 Antes de evaluar, fijar los plazos desde el inicio de la referencia. Para un
