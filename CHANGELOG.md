@@ -1,5 +1,10 @@
 # Historial
 
+## 28/12/2026 — Sensibilidad de la comparación temporal
+
+- Medir cuánto cambian las diferencias de recall y falsas alarmas por hora
+  negativa al excluir cada grupo de sesiones sin repetir la inferencia.
+
 ## 28/12/2026 — Evaluación temporal por plazo
 
 - `action_deadlines` distingue aciertos a tiempo, tardíos y omisiones sobre
