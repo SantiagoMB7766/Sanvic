@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-GRUPO28 cerrada y liberada · Santiago · 28/12.** [Resultado y relevo #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8139926879). #532 en 5634b4bf. Sin reservas del bloque. Pendientes acceso efectivo a r2 y cierre humano. No reiterar solicitudes ni consultar avances.
+
 - **RES-S-GRUPO28 activa · Santiago · 28/12 04:57 UTC · #280 · R3.** DEC-M-UNICA20 r1 por Santiago. Base e13179df32f55d9e89eef81ee0be48fc415fa254, feat/280-santi-group-impact28. sanvic/offline_action_sensitivity.py, tests/test_action_sensitivity.py, docs/SANTIAGO.md, README.md, CHANGELOG.md. T03, diferencias de recall y falsas alarmas por hora negativa al retirar cada grupo completo de ActionComparison. Contrastar con reevaluación por subconjunto artificial, conservar denominadores indefinidos. Sin solapamiento con Studio, corpus ni modelos. Sin cambios de criterios, V4, M2, TEST ni datos privados. Revalidar antes de PR.
 
 - **RES-S-PLAZO28 cerrada y liberada · Santiago · 28/12.** [Resultado y relevo #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8136479951). #531 en e13179df. Ninguna reserva sobre corpus. Mantener espera de cierre y cotejo de acceso efectivo a r2 sin reiterar solicitudes.
