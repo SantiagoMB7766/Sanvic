@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · Consultas Y16, C28-r1 · 28/12 · [#280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8154605186).** Cierre individual 2/2 cotejado. Borrador TRAIN: un grupo positivo, un grupo sin resolver, ningún negativo. Cotejo de geometría, cobertura y bloqueo del plan incompleto. Mantener la retención del uso ulterior. Sin nuevas llamadas a modelos ni cambio de 14/25. Ambas memorias completas en `186ec718`, `1f485c03`, `ab8da269` y `502f5ddb` (2.120.135 B en el último); igualdad en controles. Solo registros de CONSULTAS28.
+
 - **Miguel · RES-M-CONSULTAS28 · 28/12.** Una entrega cotejada en dos posiciones, ambas TRAIN expuestas. Una corrección del vacío y una posición retenida por discrepancia de clase pese a correspondencia geométrica. Preservadas las versiones. #526 y #527 aplicadas a un borrador individual sin predicciones. La posición retenida cuenta como hueco. Sin entrega de modelos ni cierre C04.
 
 - **Santiago · RES-S-GRUPO28 · 28/12 · DEC-M-UNICA20 r1.** [#532](https://github.com/SantiagoMB7766/Sanvic/pull/532) en 5634b4bf, 13+8 controles correctos. action_group_sensitivity mide diferencias pareadas de recall y falsas alarmas por hora negativa al retirar un grupo. [Contraste artificial](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8139926879). Sin cierre T03 ni cambio de 14/25. Lectura completa inicial 77e13672 (2.115.987 bytes), completa f74942b5 (2.116.622 bytes), igualdad en publicación, integración y cierre. Solo registros GRUPO28.
