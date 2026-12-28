@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+from socketserver import TCPServer
 import threading
 import time
 
@@ -172,6 +173,12 @@ def _handler(session: Session) -> type[BaseHTTPRequestHandler]:
 
 
 class _Server(HTTPServer):
+    def server_bind(self) -> None:
+        # HTTPServer normally resolves a host name even for numeric loopback.
+        # No DNS, mDNS or configured host name is needed for this private UI.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
     def handle_error(self, request, client_address) -> None:
         # Client disconnects must not spill request data to stderr.
         pass

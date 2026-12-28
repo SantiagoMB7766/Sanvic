@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from http.client import HTTPConnection
 import os
 from queue import Queue
+import socket
 import threading
 import time
 from urllib.parse import urlsplit
@@ -70,6 +71,17 @@ def setup(tmp_path):
     c = new_campaign(tmp_path)
     c.run(FixtureDetector, lambda *_: None)
     return c
+
+
+def test_serve_numeric_loopback_without_host_lookup(tmp_path, monkeypatch):
+    def unexpected(*args):
+        raise AssertionError("Unexpected host name lookup")
+
+    monkeypatch.setattr(socket, "getfqdn", unexpected)
+    monkeypatch.setattr(socket, "gethostbyaddr", unexpected)
+    with running(setup(tmp_path)) as api:
+        assert b"SANVIC" in api()
+        assert len(api(dict(op="status"))["items"]) == 3
 
 
 def test_origin_token_tab_and_version(tmp_path):
