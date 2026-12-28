@@ -4,6 +4,28 @@ Para retomar el trabajo, consultar el [relevo actual](CONTINUAR.md) y el
 [registro de los 25 criterios](SANTIAGO_PROGRESS.json). Las secciones
 siguientes conservan resultados y decisiones de sus respectivas fechas.
 
+## Confirmaciones por plazo
+
+Antes de evaluar, fijar los plazos desde el inicio de la referencia. Para un
+informe de `evaluate_action_trials`, este ejemplo consulta 0 y 250 ms.
+
+```python
+from sanvic.offline_action_deadlines import action_deadlines
+
+for row in action_deadlines(report.counts, (0, 250_000_000)):
+    print(row.deadline_ns, row.on_time, row.late, row.missed,
+          row.recall, row.fp, row.unknown)
+```
+
+Se puede pasar también `report.by_class[label]`. Las transiciones carecen de
+retardos individuales y quedan fuera. Los plazos son enteros en ns, crecientes,
+sin repetición. Cada fila es acumulada. Una confirmación en el límite cuenta
+a tiempo y una anticipada entra desde cero. El emparejamiento original se
+mantiene. Con una confirmación anticipada, otra a 300 ms y una omisión,
+a 250 ms el recall es 1/3 y a 300 ms es 2/3. Sin referencias es `None`.
+Los FP y desconocidos se conservan en cada fila y no se suman entre filas.
+No se mide tiempo de cómputo ni se establece un umbral de aceptación de T03.
+
 ## O03 integrado el 21/12/2026
 
 [Dictamen para archivo local CPU](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-7897046627):

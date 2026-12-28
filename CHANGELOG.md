@@ -1,5 +1,10 @@
 # Historial
 
+## 28/12/2026 — Evaluación temporal por plazo
+
+- `action_deadlines` distingue aciertos a tiempo, tardíos y omisiones sobre
+  el mismo emparejamiento global o por clase. Conserva FP y desconocidos.
+
 ## 28/12/2026 — Comparación de Bottle por condiciones
 
 - [Medir calidad y alarmas](docs/BOTTLE_HANDOFF.md#interpretar-las-condiciones)
