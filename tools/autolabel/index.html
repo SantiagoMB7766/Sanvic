@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob:; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="dark">
+  <title>SANVIC · AutoLabel</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="s-brand" viewBox="0 0 24 24"><path d="M3 9V4a1 1 0 0 1 1-1h5m6 0h5a1 1 0 0 1 1 1v5M3 15v5a1 1 0 0 0 1 1h5m6 0h5a1 1 0 0 0 1-1v-5M8 12l3 3 6-7"/></symbol>
+    <symbol id="s-save" viewBox="0 0 24 24"><path d="M4 3h12l5 5v13H3V3zm4 0v6h8V3M7 21v-8h10v8"/></symbol>
+    <symbol id="s-out" viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></symbol>
+    <symbol id="s-export" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></symbol>
+    <symbol id="s-keys" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M8 15h8"/></symbol>
+    <symbol id="s-cursor" viewBox="0 0 24 24"><path d="m4 3 16 9-7 1-3 7z"/></symbol>
+    <symbol id="s-box" viewBox="0 0 24 24"><path d="M3 9V4h5m4 0h3m4 0h2v5M3 13v3m0 4h5m4 0h3m4 0h2v-5m-13-3h8m-4-4v8"/></symbol>
+    <symbol id="s-hand" viewBox="0 0 24 24"><path d="M7 13V5a1.7 1.7 0 0 1 3.4 0v6-8a1.7 1.7 0 0 1 3.4 0v8-6a1.7 1.7 0 0 1 3.4 0v7-4a1.7 1.7 0 0 1 3.4 0v6c0 5-3 8-7 8-3 0-5-1-7-4l-4-6q1-3 4 0z"/></symbol>
+    <symbol id="s-undo" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M4 11h10q6 0 6 6v2"/></symbol>
+    <symbol id="s-redo" viewBox="0 0 24 24"><path d="m15 5 6 6-6 6m5-6H10q-6 0-6 6v2"/></symbol>
+    <symbol id="s-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="s-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="s-fit" viewBox="0 0 24 24"><path d="M8 4H3v5m13-5h5v5M8 20H3v-5m13 5h5v-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></symbol>
+    <symbol id="s-eye" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="s-adjust" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h12m4 0h2M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></symbol>
+    <symbol id="s-full" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></symbol>
+    <symbol id="s-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+    <symbol id="s-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="s-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="s-center" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="s-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="s-x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="s-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/></symbol>
+    <symbol id="s-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="s-edit" viewBox="0 0 24 24"><path d="m16 4 4 4L8 20H4v-4zM13 7l4 4"/></symbol>
+  </svg>
+
+  <div id="app" inert>
+    <header>
+      <div class="brand"><svg class="icon"><use href="#s-brand"/></svg><div>SANVIC<small>AUTOLABEL</small></div></div>
+      <div class="progress">
+        <div><span id="batch">Lote</span><strong id="progressText">—</strong></div>
+        <progress id="progress" value="0" max="1" aria-label="Imágenes cerradas"></progress>
+      </div>
+      <span class="spacer"></span>
+      <span id="modelState"></span>
+      <button id="save" class="flat" title="Guardar ahora (⌘ S)"><svg class="icon"><use href="#s-save"/></svg><span id="saveText" role="status">Conectando</span></button>
+      <button id="help" class="flat" title="Guía y atajos (?)" aria-label="Guía y atajos"><svg class="icon"><use href="#s-keys"/></svg></button>
+      <button id="hold" title="Retener esta imagen y salir">Retener</button>
+      <button id="quit" title="Guardar y salir"><svg class="icon"><use href="#s-out"/></svg><span>Guardar y salir</span></button>
+      <button id="export" class="primary" disabled title="Cierra todas las imágenes para exportar"><svg class="icon"><use href="#s-export"/></svg>Terminar y exportar</button>
+    </header>
+    <div id="warning" role="alert" hidden><span></span><button id="retrySave">Reintentar</button></div>
+    <main>
+      <section id="viewer" aria-label="Visor de fotografía">
+        <div class="toolbar" role="toolbar" aria-label="Herramientas">
+          <button data-tool="select" aria-pressed="true" title="Seleccionar y ajustar (E)" aria-label="Seleccionar y ajustar"><svg class="icon"><use href="#s-cursor"/></svg></button>
+          <button data-tool="new" aria-pressed="false" title="Dibujar una botella (N)"><svg class="icon"><use href="#s-box"/></svg><span>Nueva</span></button>
+          <button data-tool="pan" aria-pressed="false" title="Desplazar (espacio)" aria-label="Desplazar"><svg class="icon"><use href="#s-hand"/></svg></button>
+          <i class="separator"></i>
+          <button id="undo" disabled title="Deshacer (⌘ Z)" aria-label="Deshacer"><svg class="icon"><use href="#s-undo"/></svg></button>
+          <button id="redo" disabled title="Rehacer (⇧ ⌘ Z)" aria-label="Rehacer"><svg class="icon"><use href="#s-redo"/></svg></button>
+          <span class="spacer"></span>
+          <button id="minus" title="Alejar" aria-label="Alejar"><svg class="icon"><use href="#s-minus"/></svg></button>
+          <button id="zoom" title="Ver al 100 %">—</button>
+          <button id="plus" title="Acercar" aria-label="Acercar"><svg class="icon"><use href="#s-plus"/></svg></button>
+          <button id="fit" title="Encajar fotografía (F)" aria-label="Encajar fotografía"><svg class="icon"><use href="#s-fit"/></svg></button>
+          <span class="spacer"></span>
+          <button id="hide" title="Ocultar o mostrar cajas (H)" aria-label="Ocultar cajas" aria-pressed="false"><svg class="icon"><use href="#s-eye"/></svg></button>
+          <button id="viewOptions" title="Capas y aspecto" aria-controls="layers" aria-expanded="false" aria-label="Capas y aspecto"><svg class="icon"><use href="#s-adjust"/></svg></button>
+          <button id="fullscreen" title="Pantalla completa" aria-label="Pantalla completa" aria-pressed="false"><svg class="icon"><use href="#s-full"/></svg></button>
+          <button id="collapse" title="Mostrar u ocultar panel" aria-label="Panel de revisión" aria-controls="sidebar" aria-expanded="true"><svg class="icon"><use href="#s-panel"/></svg></button>
+          <div id="layers" class="popover" hidden>
+            <h3>Capas del visor</h3>
+            <label><input id="showPending" type="checkbox" checked>Pendientes y dudas</label>
+            <label><input id="showConfirmed" type="checkbox" checked>Confirmadas y manuales</label>
+            <label><input id="showExcluded" type="checkbox" checked>Descartadas e ignoradas</label>
+            <hr>
+            <label><input id="showLabels" type="checkbox" checked>Etiquetas</label>
+            <label><input id="showScore" type="checkbox" checked>Confianza</label>
+            <label><input id="autoNext" type="checkbox">Centrar siguiente al aceptar</label>
+            <label>Grosor <input type="range" min="1" max="6" value="2" id="width"><output id="widthText" for="width">2 px</output></label>
+          </div>
+        </div>
+        <div id="stage">
+          <canvas id="canvas" tabindex="0" aria-label="Fotografía. Tab recorre objetos, N dibuja, espacio desplaza y F encaja."></canvas>
+          <div id="stageMessage" role="status"><span>Conectando…</span><button id="retryLoad" hidden>Volver a cargar</button></div>
+          <span id="modeHint" hidden></span>
+          <div id="toast" role="status" hidden></div>
+        </div>
+      </section>
+
+      <aside id="sidebar" aria-label="Panel de revisión">
+        <nav aria-label="Panel">
+          <button id="objectsTab" aria-pressed="true" aria-controls="objectsPanel">Objetos <span id="objectCount" class="badge">0</span></button>
+          <button id="imageTab" aria-pressed="false" aria-controls="imagePanel">Imagen <span id="imageState" class="badge">—</span></button>
+        </nav>
+        <section id="objectsPanel" aria-label="Objetos">
+          <div class="filters">
+            <select id="stateFilter" aria-label="Filtrar por estado" title="Estado">
+              <option value="">Estados</option><option value="review">Por revisar</option>
+              <option value="pending">Pendientes</option><option value="accepted">Aceptadas</option>
+              <option value="corrected">Corregidas</option><option value="manual">Manuales</option>
+              <option value="doubt">Dudas</option><option value="ignored">Ignoradas</option>
+              <option value="rejected">Descartadas</option><option value="other">Otras clases</option>
+              <option value="duplicate">Con duplicados</option>
+            </select>
+            <select id="scoreFilter" aria-label="Filtrar por confianza" title="Confianza">
+              <option value="">Confianza</option><option value="low">Baja · &lt; 50 %</option>
+              <option value="mid">50 – &lt; 80 %</option><option value="high">Alta · ≥ 80 %</option>
+            </select>
+            <select id="modelFilter" aria-label="Filtrar por modelo" title="Modelo">
+              <option value="">Modelo</option><option>YOLOX-S</option><option>NanoDet</option><option value="manual">Humana</option>
+            </select>
+          </div>
+          <div class="listHead">
+            <span id="visibleCount">Sin objetos</span>
+            <button id="selectAll" class="link">Seleccionar visibles</button>
+            <button id="clear" class="link">Limpiar</button>
+          </div>
+          <div id="list" aria-label="Objetos de la imagen"></div>
+          <div id="emptyDetail">Selecciona una caja para revisarla.<br>Usa ⇧ para seleccionar varias.</div>
+          <div id="detail" hidden>
+            <div class="detailHeading">
+              <strong id="selectionTitle"></strong>
+              <span class="spacer"></span>
+              <button id="center" class="flat" title="Centrar y ampliar (C)" aria-label="Centrar y ampliar"><svg class="icon"><use href="#s-center"/></svg></button>
+              <button id="edit" class="flat" title="Editar geometría (E)" aria-label="Editar geometría"><svg class="icon"><use href="#s-edit"/></svg></button>
+              <button id="copy" class="flat" title="Duplicar como manual (B)" aria-label="Duplicar como manual"><svg class="icon"><use href="#s-copy"/></svg></button>
+            </div>
+            <div id="source"></div>
+            <div class="mainActions">
+              <button id="accept" class="positive"><svg class="icon"><use href="#s-check"/></svg>Aceptar <kbd>A</kbd></button>
+              <button id="reject" class="negative"><svg class="icon"><use href="#s-x"/></svg>Descartar <kbd>D</kbd></button>
+            </div>
+            <div class="moreActions">
+              <button id="doubt" title="Marcar como duda (Q)">Duda</button>
+              <button id="ignore" title="Ignorar (I)">Ignorar</button>
+              <button id="other" title="Reclasificar y excluir (R)">Otro</button>
+              <button id="restore" title="Restaurar original (U)">Restaurar</button>
+            </div>
+            <button id="changeReason" class="link" hidden></button>
+            <label id="objectNoteLabel" class="noteLabel">Nota del objeto
+              <textarea id="objectNote" maxlength="250" rows="2" placeholder="Observación opcional"></textarea>
+            </label>
+            <details id="duplicates" hidden>
+              <summary></summary>
+              <div id="duplicateList"></div>
+            </details>
+          </div>
+        </section>
+        <section id="imagePanel" aria-label="Revisión de imagen" hidden>
+          <h2 id="imageCode"></h2>
+          <p id="imageMeta"></p>
+          <p>Marca solo la parte visible de cada botella física. Excluye reflejos, dibujos y envases dudosos. Si no puedes resolver una zona, indica alcance parcial.</p>
+          <label>Decisión de cierre
+            <select id="decision">
+              <option value="">Elige una decisión…</option><option>Exhaustiva</option><option>Sin botellas</option><option>Parcial</option><option>Rechazada</option>
+            </select>
+          </label>
+          <p id="decisionHelp"></p>
+          <div class="conditions">
+            <label>Oclusión
+              <select id="occlusion"><option value="">Sin indicar</option><option>No</option><option>Sí</option><option>Incierta</option></select>
+            </label>
+            <label>Truncamiento
+              <select id="truncated"><option value="">Sin indicar</option><option>No</option><option>Sí</option><option>Incierto</option></select>
+            </label>
+          </div>
+          <p>Oclusión: algo tapa la botella. Truncamiento: sale del encuadre.</p>
+          <label>Iluminación
+            <select id="lighting">
+              <option value="">Sin indicar</option><option>Uniforme</option><option>Sombras</option><option>Reflejos</option><option>Baja</option><option>Mixta</option><option>Incierta</option>
+            </select>
+          </label>
+          <label>Nota de la imagen
+            <textarea id="note" rows="3" maxlength="250" placeholder="Máximo 250 caracteres"></textarea>
+          </label>
+          <div id="checklist" role="status"></div>
+        </section>
+        <div class="closeRow">
+          <button id="review" class="primary" disabled>Revisar imagen</button>
+        </div>
+      </aside>
+    </main>
+    <footer>
+      <div class="navigation">
+        <button id="prev" title="Anterior (←)" aria-label="Imagen anterior"><svg class="icon"><use href="#s-left"/></svg></button>
+        <select id="photo" aria-label="Ir a imagen"></select>
+        <button id="next" title="Siguiente (→)" aria-label="Imagen siguiente"><svg class="icon"><use href="#s-right"/></svg></button>
+      </div>
+      <span id="metadata"></span>
+      <div id="counts" aria-label="Recuento de objetos"></div>
+      <span class="spacer"></span>
+      <div id="times"><svg class="icon"><use href="#s-clock"/></svg><span id="elapsed" title="Tiempo activo en la imagen / lote">00:00 / 00:00</span></div>
+      <span id="expires" title="Tiempo restante de sesión"></span>
+    </footer>
+  </div>
+
+  <dialog id="dialog" aria-labelledby="dialogTitle">
+    <div class="dialogHeader"><h2 id="dialogTitle"></h2><button class="flat" id="dismiss" aria-label="Cancelar"><svg class="icon"><use href="#s-x"/></svg></button></div>
+    <div id="dialogBody"></div>
+    <div class="dialogButtons"><button id="cancel">Cancelar</button><button id="confirm" class="primary">Confirmar</button></div>
+  </dialog>
+  <div id="end" hidden>
+    <svg class="icon"><use href="#s-brand"/></svg>
+    <strong>SANVIC AUTOLABEL</strong>
+    <h1 id="endTitle"></h1>
+    <p id="endMessage"></p>
+  </div>
+</body>
+</html>
