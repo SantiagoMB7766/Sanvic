@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-COND28 cerrada y liberada · Santiago · 28/12.** [Relevo #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8133907216). #530 en 51925bc7. Sin solapamientos ni reserva sobre corpus. Pendiente acceso efectivo a anexo y complemento r2 y aviso humano de cierre. No repetir solicitudes ni consultar avances.
+
 - **RES-S-COND28 activa · Santiago · R3 · 28/12 · #280.** DEC-M-UNICA20 r1 por Santiago. Base e7cb8626d25ffb70873bca3b3f7ce73f52c61577, memorias 06bb53786dded246976e8dd962eec8fe75bc193c, feat/280-santi-conditions28. sanvic/compare_paired_objects.py, sanvic/condition_support.py, tools/bottle_evaluation.py, tests/test_bottle_conditions.py, docs/BOTTLE_HANDOFF.md, README.md, CHANGELOG.md. Medir sin repetir matching la calidad y alarmas por condiciones del recibo verificado y sensibilidad al retirar familias. Contraste independiente, conservar salida por defecto, sin datos privados, cambios de criterio ni TEST.
 
 - **Miguel · RES-M-MVP27 cerrada y liberada · 27/12.** [Relevo y evidencia](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8130703322). Sin reservas de Miguel de este bloque. Primera dependencia: aviso del lote cerrado y acreditación efectiva para recibirlo. No consultar avances ni relanzar ensayos interrumpidos. Al volver, Santiago conserva su comprobación de visibilidad en 03 y la evaluación independiente. Ninguna intervención pedida durante su pausa.
