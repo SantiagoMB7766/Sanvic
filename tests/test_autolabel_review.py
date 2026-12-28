@@ -284,3 +284,92 @@ def test_workload_after_export_only(ready):
         workload(data, "0"*64, gate=ready.gate)
     with pytest.raises(PermissionError):
         workload(data, seal, gate=lambda: (_ for _ in ()).throw(PermissionError))
+
+
+def test_missing_last_acknowledged_revision_never_rolls_back(ready):
+    b = ReviewBook(ready)
+    for i in range(3):
+        b.save(i, 0, finish(b.load(i)["row"]), "uno", 20)
+    row = b.load(2)["row"]
+    row["objects"][0].update(status="corrected", box=[2, 0, 20, 40])
+    b.save(2, 1, row, "dos", 40)
+    b._path(2, 2).unlink()
+    for action in (b.export, b.export, lambda: ReviewBook(ready)):
+        with pytest.raises(ValueError):
+            action()
+    assert not b.delivery.exists() and not b.seal.exists()
+
+
+def test_crash_before_ack_and_corrupt_pending_export(ready):
+    b = ReviewBook(ready)
+    for i in range(3):
+        b.save(i, 0, finish(b.load(i)["row"]), "uno", 20)
+    b._ack(2, 1).unlink()
+    restored = ReviewBook(ready)
+    assert restored.load(2)["rev"] == 1 and restored._ack(2, 1).exists()
+    restored.export()
+    restored.seal.unlink()
+    data = load_json(restored.delivery.read_bytes())
+    data["items"][0]["row"]["done"] = 1  # 1 == True in Python, distinct in JSON
+    restored.delivery.write_bytes(encode(data))
+    with pytest.raises(ValueError):
+        ReviewBook(ready)
+    assert not restored.seal.exists()
+
+
+def test_only_recognized_interrupted_links_are_recovered(ready):
+    p = ready.path / "machine-0002.json"
+    temp = ready.path / (".partial-"+p.name+"-tmp")
+    os.link(p, temp)
+    assert read_record(p)["index"] == 2 and not temp.exists()
+    outsider = ready.path / "unrelated"
+    os.link(p, outsider)
+    with pytest.raises(ValueError):
+        read_record(p)
+    assert outsider.is_file()
+
+
+def test_reconcile_failed_readback_without_double_count(ready, monkeypatch):
+    from tools.autolabel import campaign
+    b = ReviewBook(ready)
+    row = b.load(0)["row"]
+    original = campaign.read_file
+
+    def fail(path, *args):
+        if path.name.startswith("review-"):
+            raise OSError("interrupted read-back")
+        return original(path, *args)
+    with monkeypatch.context() as m:
+        m.setattr(campaign, "read_file", fail)
+        with pytest.raises(OSError):
+            b.save(0, 0, row, "uno", 12)
+    with pytest.raises(FileExistsError):
+        b.save(0, 0, row, "otro", 8)
+    for _ in range(2):
+        assert b.save(0, 0, row, "uno", 12) == {"rev": 1}
+    assert ReviewBook(ready).status(100)["items"][0]["active_ms"] == 12
+
+
+def test_detached_image_metadata_and_hold_observed_across_process_owners(ready):
+    a = ready.item(0)
+    a["code"] = "elsewhere"
+    ready.items[0]["code"] = "tampered"
+    assert ready.item(0)["code"] == "F"
+    second = new_campaign(ready.path)
+    ReviewBook(second).hold(2)
+    with pytest.raises(PermissionError):
+        ready.prediction(1)
+    with pytest.raises(PermissionError):
+        ready.status(1)
+
+
+def test_invalid_engine_result_never_ready(tmp_path):
+    class Broken(FixtureDetector):
+        def predict(self, frame, pixels):
+            value = super().predict(frame, pixels)
+            del value["cpu_ms"]
+            return value
+    c = new_campaign(tmp_path)
+    with pytest.raises(ValueError):
+        c.run(Broken, lambda *_: pytest.fail("invalid report"))
+    assert c.prediction(0) is None

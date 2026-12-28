@@ -36,6 +36,7 @@ class Session:
         self.start = time.time()
         self.deadline = time.monotonic() + expires - self.start
         self.stop = threading.Event()
+        self.exported = False
         self.tab = ""
         self.last = time.monotonic()
         self.key = secrets.token_urlsafe(32)
@@ -81,6 +82,7 @@ class Session:
             book.hold(message["i"])
         elif op == "export":
             book.export()
+            self.exported = True
         elif op != "quit":
             raise InvalidReview("Operación desconocida.")
         self.stop.set()
@@ -173,6 +175,7 @@ def serve(campaign: Campaign, expires: int, ready: Callable[[str], None], *,
           visible: Callable[[], None] | None = None,
           finished: Callable[[], None] | None = None) -> None:
     """Start an authenticated session for one campaign; acquire the writer lock first."""
+    campaign.restrict_until(expires)
     with exclusive(campaign.path / ".editor.lock"):
         campaign.check()
         book = ReviewBook(campaign)
@@ -195,7 +198,7 @@ def serve(campaign: Campaign, expires: int, ready: Callable[[str], None], *,
         with _Server(("127.0.0.1", 0), _handler(session)) as server:
             server.timeout = 1.0
             try:
-                if factory and any(campaign.prediction(i) is None for i in range(len(campaign.items))):
+                if factory and any(campaign.prediction(i) is None for i in range(campaign.size)):
                     worker = threading.Thread(target=infer, daemon=True)
                     worker.start()
                 ready(f"http://127.0.0.1:{server.server_port}/#{session.key}")
@@ -208,5 +211,5 @@ def serve(campaign: Campaign, expires: int, ready: Callable[[str], None], *,
                 campaign.cancel.set()
                 if worker:
                     worker.join(timeout=8)
-                if finished and os.path.lexists(book.seal):
+                if finished and session.exported:
                     finished()

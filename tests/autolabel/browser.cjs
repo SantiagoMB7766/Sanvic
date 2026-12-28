@@ -41,10 +41,24 @@ async function main() {
     await count(4);
     assert(!page.url().includes('#'));
     await shot('demo');
+    let lost = null;
+    await page.route('**/api', async route => {
+      const request = route.request();
+      const data = request.postDataJSON();
+      if (data.op !== 'save' || lost) return route.continue();
+      const original = await route.fetch();
+      assert.equal(original.status(), 200);
+      lost = data;
+      await route.abort('failed');
+    });
     await button(0).click();
     await key('a');
     await key('Control+s');
+    await page.locator('#warning').waitFor();
+    assert.equal(await page.textContent('#saveText'), 'Sin guardar');
+    await click('retrySave');
     await saved();
+    assert.deepEqual(saves.at(-1), lost);
     assert.equal(saves.at(-1).row.objects[0].status, 'accepted');
     await key('Tab');
     await key('Alt+ArrowRight');
@@ -79,6 +93,10 @@ async function main() {
     const manual = saves.at(-1).row.objects.at(-1);
     assert.equal(manual.status, 'manual');
     await page.mouse.wheel(0, -180);
+    await click('fullscreen');
+    await page.waitForFunction(() => document.fullscreenElement !== null);
+    await click('fullscreen');
+    await page.waitForFunction(() => !document.fullscreenElement);
     await page.setViewportSize({width: 1024, height: 670});
     await shot('compact');
     await click('collapse');

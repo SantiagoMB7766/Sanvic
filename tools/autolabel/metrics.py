@@ -43,6 +43,9 @@ def workload(review: bytes, trusted_sha256: str, *, gate: Gate) -> dict:
         c = Counter(proposals=len(proposals), revisions=entry["rev"], active_ms=entry["active_ms"],
                     inference_ms=machine["ms"], cpu_ms=machine["cpu_ms"], calls=len(machine["passes"]),
                     alternatives=sum(len(p["duplicates"]) for p in proposals.values()))
+        scope = {"Exhaustiva": "exhaustive", "Sin botellas": "explicit_absence",
+                 "Parcial": "partial", "Rechazada": "excluded"}[row["decision"]]
+        c[f"images_{scope}"] += 1
         for obj in row["objects"]:
             state = obj["status"]
             p = proposals.get(obj["id"])
@@ -57,6 +60,7 @@ def workload(review: bytes, trusted_sha256: str, *, gate: Gate) -> dict:
                     by_condition[key][state] += 1
             if state in POSITIVE:
                 c["reviewed_objects"] += 1
+                c[f"objects_{scope}"] += 1
             box = p["box"] if p else obj["box"]
             for key in ("height:"+("<=1/8" if 8*(box[3]-box[1]) <= image["h"] else ">1/8"),
                         "image_occlusion:"+row["occlusion"], "lighting:"+row["lighting"]):

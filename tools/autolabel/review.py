@@ -6,7 +6,7 @@ import os
 import re
 import time
 
-from .campaign import Campaign, digest, encode, load_json, publish, read_file, read_record, record
+from .campaign import Campaign, digest, encode, publish, read_file, read_record, record
 
 
 POSITIVE = {"accepted", "corrected", "manual"}
@@ -115,11 +115,12 @@ class ReviewBook:
         self.c = campaign
         self.c.check()
         self._states: dict[int, dict] = {}
+        self._summary: dict[int, tuple[int, float]] = {}
         self._last = 0
         self._last_time = 0
         self.delivery = campaign.path / "review.json"
         self.seal = campaign.path / "review.sha256"
-        for i in range(len(self.c.items)):
+        for i in range(self.c.size):
             self._recover(i)
         if os.path.lexists(self.seal) or os.path.lexists(self.delivery):
             self._finish_seal()
@@ -128,8 +129,12 @@ class ReviewBook:
     def _recover(self, i: int) -> None:
         machine = self.c.prediction(i)
         history = sorted(self.c.path.glob(f"review-{i:04}-*.json"))
+        acknowledgements = sorted(self.c.path.glob(f"ack-{i:04}-*.sha256"))
+        if (len(acknowledgements) > len(history) or len(acknowledgements) < len(history)-1
+                or any(p != self._ack(i, r) for r, p in enumerate(acknowledgements, 1))):
+            raise ValueError("Missing or orphaned revision")
         if machine is None:
-            if history:
+            if history or i in self._states:
                 raise ValueError("Orphaned review history")
             return
         predictions = machine["predictions"]
@@ -147,13 +152,25 @@ class ReviewBook:
             validate(row, predictions, self.c.item(i))
             active += entry["active_ms"]
             parent = digest(entry)
+            if rev <= len(acknowledgements) and read_file(self._ack(i, rev)) != parent.encode():
+                raise ValueError("Revision receipt mismatch")
             if entry["utc"] > self._last_time:
                 self._last, self._last_time = i, entry["utc"]
-        self._states[i] = dict(rev=len(history), parent=parent, machine=binding,
-                               row=row, active_ms=active)
+        candidate = dict(rev=len(history), parent=parent, machine=binding,
+                         row=row, active_ms=active)
+        if i in self._states and encode(candidate) != encode(self._states[i]):
+            raise ValueError("History changed on disk")
+        # A crash can leave only the final immutable row awaiting confirmation.
+        if len(acknowledgements) < len(history):
+            publish(self._ack(i, len(history)), parent.encode(), self.c.check)
+        self._states[i] = candidate
+        self._summary[i] = len(predictions), machine["ms"]
 
     def _path(self, i: int, rev: int):
         return self.c.path / f"review-{i:04}-{rev:08}.json"
+
+    def _ack(self, i: int, rev: int):
+        return self.c.path / f"ack-{i:04}-{rev:08}.sha256"
 
     def _state(self, i: int) -> tuple[dict, dict]:
         machine = self.c.prediction(i)
@@ -163,7 +180,8 @@ class ReviewBook:
         s = self._states[i]
         if digest(machine) != s["machine"]:
             raise ValueError("Changed prediction")
-        if s["rev"] and digest(read_record(self._path(i, s["rev"]))) != s["parent"]:
+        if s["rev"] and (digest(read_record(self._path(i, s["rev"]))) != s["parent"]
+                         or read_file(self._ack(i, s["rev"])) != s["parent"].encode()):
             raise ValueError("Changed review")
         return s, machine
 
@@ -172,14 +190,19 @@ class ReviewBook:
         items = []
         for i, image in enumerate(self.c.items):
             item = {k: image[k] for k in ("w", "h", "code", "pts")}
-            state = self.c.status(i)
-            if state == "ready":
-                s, machine = self._state(i)
+            if i not in self._states and os.path.lexists(self.c.path / f"machine-{i:04}.json"):
+                self._recover(i)
+            if i in self._states:
+                # Polling only needs summaries. Load/save/export recheck the
+                # underlying immutable records before returning any annotations.
+                state = "ready"
+                s = self._states[i]
                 row = s["row"]
-                item.update(counts(row), count=len(machine["predictions"]), ms=machine["ms"],
+                item.update(counts(row), count=self._summary[i][0], ms=self._summary[i][1],
                             active_ms=s["active_ms"],
                             rev=s["rev"], decision=row["decision"], done=row["done"])
             else:
+                state = self.c.status(i)
                 item.update(counts(initial([])), count=0, ms=0, rev=0, decision="", done=False)
             items.append(dict(item, state=state))
         self.c.check()
@@ -200,14 +223,33 @@ class ReviewBook:
     def save(self, i: int, rev: int, row: dict, action: str, active_ms: int) -> dict:
         self._open()
         s, machine = self._state(i)
-        require(type(rev) is int and s["rev"] == rev,
-                "Existe otra revisión guardada. No se ha sobrescrito.")
+        require(type(rev) is int and rev >= 0, "Revisión incompatible.")
         require(text(action, 80) and bool(action.strip()) and type(active_ms) is int
                 and 0 <= active_ms <= 3_600_000, "Acción incompatible.")
         validate(row, machine["predictions"], self.c.item(i))
+        if rev + 1 == s["rev"]:
+            previous = read_record(self._path(i, s["rev"]))
+            if (previous["action"] == action and previous["active_ms"] == active_ms
+                    and encode(previous["row"]) == encode(row)):
+                return {"rev": s["rev"]}
+        require(s["rev"] == rev, "Existe otra revisión guardada. No se ha sobrescrito.")
         entry = dict(row=deepcopy(row), index=i, rev=rev+1, action=action, active_ms=active_ms,
                      utc=time.time(), machine=s["machine"], parent=s["parent"], campaign=self.c.pin)
-        record(self._path(i, rev+1), entry, self._open)
+        path, receipt = self._path(i, rev+1), self._ack(i, rev+1)
+        try:
+            record(path, entry, self._open)
+        except FileExistsError:
+            # Lost response or interrupted read-back. Accept only the same save.
+            previous = read_record(path)
+            if encode(previous) != encode(dict(entry, utc=previous["utc"])):
+                raise
+            entry = previous
+        self._open()
+        if not os.path.lexists(receipt):
+            publish(receipt, digest(entry).encode(), self._open)
+        if read_file(receipt) != digest(entry).encode():
+            raise ValueError("Invalid acknowledgement")
+        self._open()
         s.update(rev=rev+1, row=entry["row"], parent=digest(entry), active_ms=s["active_ms"]+active_ms)
         self._last = i
         return {"rev": rev+1}
@@ -227,11 +269,8 @@ class ReviewBook:
         items = []
         for i, image in enumerate(self.c.items):
             self.c.check()
-            old = self._states.get(i)
             self._recover(i)
             s, machine = self._state(i)
-            if old and s != old:
-                raise ValueError("History changed on disk")
             require(s["rev"] > 0 and s["row"]["done"], "Falta confirmar alguna fotografía.")
             # A recording code can repeat. The preparation contract instead
             # needs one unique session per still, in the same fixed order.
@@ -245,13 +284,14 @@ class ReviewBook:
 
     def _finish_seal(self) -> None:
         data = read_file(self.delivery, MAX_EXPORT)
-        if load_json(data) != self._document() or data != encode(load_json(data)):
+        if data != encode(self._document()):
             raise ValueError("Delivery and history differ")
         expected = (sha256(data).hexdigest()+"\n").encode()
         if not os.path.lexists(self.seal):
             publish(self.seal, expected, self.c.check)
         if read_file(self.seal) != expected:
             raise ValueError("Invalid delivery seal")
+        self.c.check()
 
     def export(self) -> None:
         self._open()

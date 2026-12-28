@@ -4,6 +4,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -55,12 +56,25 @@ def private_directory(path: Path) -> None:
 def read_file(path: Path, limit: int = MAX_DOCUMENT) -> bytes:
     private_directory(path.parent)
     s = path.lstat()
-    if (not stat.S_ISREG(s.st_mode) or s.st_uid != os.getuid() or s.st_nlink != 1
+    if (not stat.S_ISREG(s.st_mode) or s.st_uid != os.getuid() or s.st_nlink not in (1, 2)
             or s.st_mode & 0o077 or not 0 < s.st_size <= limit):
         raise ValueError("Invalid local record")
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as f:
         if not os.path.samestat(s, os.fstat(f.fileno())):
             raise ValueError("Record changed")
+        if s.st_nlink == 2:
+            # A cooperating publisher holds the temporary inode locked until
+            # unlink. After a crash remove only its *matching* temporary name.
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX)
+            if os.fstat(f.fileno()).st_nlink == 2:
+                matches = [p for p in path.parent.glob(f".partial-{path.name}-*")
+                           if os.path.samestat(s, p.lstat())]
+                if len(matches) != 1:
+                    raise ValueError("Unexpected hard link")
+                matches[0].unlink()
+            if os.fstat(f.fileno()).st_nlink != 1:
+                raise ValueError("Linked record")
         data = f.read(limit+1)
     if len(data) != s.st_size:
         raise ValueError("Incomplete record")
@@ -73,16 +87,20 @@ def publish(path: Path, payload: bytes, gate: Gate, limit: int = MAX_DOCUMENT) -
     private_directory(path.parent)
     if not 0 < len(payload) <= limit:
         raise ValueError("Document too large")
-    fd, temp = tempfile.mkstemp(dir=path.parent, prefix=".partial-")
-    try:
-        with os.fdopen(fd, "wb") as stream:
+    import fcntl
+    fd, temp = tempfile.mkstemp(dir=path.parent, prefix=f".partial-{path.name}-")
+    with os.fdopen(fd, "wb") as stream:
+        try:
+            fcntl.flock(stream, fcntl.LOCK_EX)
             stream.write(payload)
             stream.flush()
             os.fsync(stream.fileno())
-        gate()
-        os.link(temp, path)
-    finally:
-        os.unlink(temp)
+            # Serialize withdrawal markers and the final pre-publication check.
+            with exclusive(path.parent / ".write.lock", blocking=True):
+                gate()
+                os.link(temp, path)
+        finally:
+            os.unlink(temp)
     directory = os.open(path.parent, os.O_DIRECTORY)
     try:
         os.fsync(directory)
@@ -107,7 +125,7 @@ def read_record(path: Path) -> dict:
 
 
 @contextmanager
-def exclusive(path: Path) -> Iterator[None]:
+def exclusive(path: Path, *, blocking: bool = False) -> Iterator[None]:
     """Advisory process lock. Local Mac/Linux host only."""
     import fcntl
     private_directory(path.parent)
@@ -116,7 +134,7 @@ def exclusive(path: Path) -> Iterator[None]:
         if (not stat.S_ISREG(s.st_mode) or s.st_uid != os.getuid() or s.st_nlink != 1
                 or s.st_mode & 0o077 or s.st_size != 0):
             raise ValueError("Invalid session lock")
-        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(f, fcntl.LOCK_EX if blocking else fcntl.LOCK_EX | fcntl.LOCK_NB)
         yield
 
 
@@ -161,28 +179,51 @@ class Campaign:
         plan = {"batch": batch, "scope": scope, "items": items, "recipe": recipe(),
                 "assisted": True, "partition": "train", "version": 1}
         self.pin = digest(plan)
-        self.items = load_json(encode(plan))["items"]
+        self._items = tuple(encode(i) for i in items)
+        self._expiry: tuple[float, int, float] | None = None
         self._status: dict[int, str] = {}
         self.cancel = threading.Event()
         with exclusive(path / ".setup.lock"):
             manifest = path / "campaign.json"
             if not os.path.lexists(manifest):
-                if any(p.name != ".setup.lock" for p in path.iterdir()):
+                if any(p.name not in (".setup.lock", ".write.lock") for p in path.iterdir()):
                     raise ValueError("Missing campaign; preserve existing files")
                 record(manifest, plan, gate)
             self.check()
 
-    def check(self) -> None:
+    def restrict_until(self, expires: int) -> None:
+        """Bind the host session deadline before reading or repairing any history."""
+        now = time.time()
+        if type(expires) is not int or expires <= now or (self._expiry and self._expiry[1] < expires):
+            raise PermissionError("Invalid session deadline")
+        self._expiry = now, expires, time.monotonic() + (expires - now)
+
+    def access(self) -> None:
         self.gate()
-        if digest(read_record(self.path / "campaign.json")) != self.pin:
-            raise ValueError("Campaign mismatch")
+        if self._expiry:
+            start, end, stop = self._expiry
+            if not start <= time.time() < end or time.monotonic() >= stop:
+                raise PermissionError("Session expired")
         if os.path.lexists(self.path / "retencion.json"):
             raise PermissionError("Campaign held")
 
+    def check(self) -> None:
+        self.access()
+        if digest(read_record(self.path / "campaign.json")) != self.pin:
+            raise ValueError("Campaign mismatch")
+
+    @property
+    def size(self) -> int:
+        return len(self._items)
+
+    @property
+    def items(self) -> tuple[dict, ...]:
+        return tuple(load_json(item) for item in self._items)
+
     def item(self, i: int) -> dict:
-        if type(i) is not int or not 0 <= i < len(self.items):
+        if type(i) is not int or not 0 <= i < self.size:
             raise ValueError("Invalid position")
-        return self.items[i]
+        return load_json(self._items[i])
 
     def photo(self, i: int) -> bytes:
         self.check()
@@ -208,14 +249,46 @@ class Campaign:
         return frame
 
     def prediction(self, i: int) -> dict | None:
+        self.access()
         item = self.item(i)
         path = self.path / f"machine-{i:04}.json"
         if not os.path.lexists(path):
             return None
         value = read_record(path)
-        if value["campaign"] != self.pin or value["index"] != i or value["pixels"] != item["bgr"]:
-            raise ValueError("Wrong prediction binding")
+        self._validate_prediction(i, value, item)
+        self.access()
         return value
+
+    def _validate_prediction(self, i: int, value: dict, item: dict) -> None:
+        if (value.get("campaign") != self.pin or type(value.get("index")) is not int
+                or value["index"] != i or value.get("pixels") != item["bgr"]
+                or type(value.get("predictions")) is not list or type(value.get("passes")) is not list
+                or len(value["passes"]) > 18 or len(value["predictions"]) > 900
+                or any(type(value.get(k)) not in (float, int)
+                       or not math.isfinite(value[k]) or value[k] < 0
+                       for k in ("ms", "cpu_ms", "utc"))):
+            raise ValueError("Wrong prediction binding")
+        ids = set()
+        for group in value["predictions"]:
+            if type(group.get("duplicates")) is not list or type(group.get("suspect")) is not bool:
+                raise ValueError("Invalid candidate group")
+            for p in [group, *group["duplicates"]]:
+                box = p.get("box")
+                if (type(p.get("id")) is not str or not re.fullmatch(r"p-[A-Za-z0-9-]{1,72}", p["id"])
+                        or p["id"] in ids or len(ids) >= 900
+                        or type(p.get("score")) not in (int, float) or not 0 <= p["score"] <= 1
+                        or p.get("model") not in ("YOLOX-S", "NanoDet")
+                        or type(p.get("method")) is not str
+                        or type(box) is not list or len(box) != 4 or any(type(x) is not int for x in box)
+                        or not 0 <= box[0] < box[2] <= item["w"]
+                        or not 0 <= box[1] < box[3] <= item["h"]):
+                    raise ValueError("Invalid proposal")
+                ids.add(p["id"])
+                if value["passes"]:
+                    if (p.get("class_id") != 39 or type(p.get("pass")) is not int
+                            or not 0 <= p["pass"] < len(value["passes"])
+                            or value["passes"][p["pass"]]["model"] != p["model"]):
+                        raise ValueError("Wrong pass")
 
     def status(self, i: int) -> str:
         return "ready" if self.prediction(i) is not None else self._status.get(i, "waiting")
@@ -224,7 +297,7 @@ class Campaign:
             *, first_only: bool = False) -> None:
         """Resume missing positions. Cancellation is checked between detector calls."""
         def active() -> None:
-            self.gate()
+            self.access()
             if self.cancel.is_set():
                 raise InterruptedError("Queue paused")
 
@@ -256,6 +329,8 @@ class Campaign:
                     continue
                 self.check()
                 value = {**result, "index": i, "campaign": self.pin, "utc": time.time()}
+                self._validate_prediction(i, value, item)
                 record(self.path / f"machine-{i:04}.json", value, active)
+                active()
                 self._status[i] = "ready"
                 report(i, value)

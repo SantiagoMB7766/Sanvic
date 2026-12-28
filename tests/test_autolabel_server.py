@@ -93,7 +93,9 @@ def test_origin_token_tab_and_version(tmp_path):
         row = api(dict(op="load", i=0))["row"]
         save = dict(op="save", i=0, row=finish(row), rev=0, active_ms=1, action="confirmar")
         assert api(save) == {"rev": 1}
-        assert "error" in api(save, code=409)
+        assert api(save) == {"rev": 1}  # identical replay after lost acknowledgement
+        assert "error" in api(dict(save, action="otra"), code=409)
+        assert "error" in api(dict(save, row=dict(row, note="otro")), code=409)
         assert "error" in api(dict(op="export"), code=409)
         assert api(dict(op="quit")) == {"ok": True}
     with running(new_campaign(tmp_path)) as api:
@@ -128,3 +130,31 @@ def test_tab_lease_and_clock_rollback(tmp_path, monkeypatch):
     monkeypatch.setattr(server.time, "time", lambda: session.start-10)
     with pytest.raises(PermissionError):
         session.dispatch("b"*30, dict(op="photo", i=0))
+
+
+def test_expired_server_does_not_finish_pending_delivery(tmp_path):
+    c = setup(tmp_path)
+    b = ReviewBook(c)
+    for i in range(3):
+        b.save(i, 0, finish(b.load(i)["row"]), "ok", 1)
+    b.export()
+    b.seal.unlink()
+    with pytest.raises(PermissionError):
+        server.serve(c, int(time.time())-1, lambda _: pytest.fail("Expired"))
+    assert not b.seal.exists()
+
+
+def test_expiry_during_export(tmp_path, monkeypatch):
+    c = setup(tmp_path)
+    b = ReviewBook(c)
+    for i in range(3):
+        b.save(i, 0, finish(b.load(i)["row"]), "ok", 1)
+    end = int(time.time())+60
+    c.restrict_until(end)
+    session = server.Session(b, end)
+    session.dispatch(TAB, dict(op="status"))
+    old_time = time.time
+    monkeypatch.setattr(server.time, "time", lambda: end if b.delivery.exists() else old_time())
+    with pytest.raises(PermissionError):
+        session.dispatch(TAB, dict(op="export"))
+    assert not session.exported and not b.seal.exists()

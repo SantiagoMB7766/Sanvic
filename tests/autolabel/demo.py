@@ -32,7 +32,7 @@ class FixtureModel:
                        score=round(0.79-0.09*(k % 7), 3), method="Global", suspect=k == 1,
                        duplicates=[])
             if k == 1:
-                obj["duplicates"].append(dict(id=f"alt-{n}", box=[v+3 for v in box],
+                obj["duplicates"].append(dict(id=f"p-alt-{n}", box=[v+3 for v in box],
                                               model="YOLOX-S", score=.62, method="Recorte 1"))
             objects.append(obj)
         return dict(pixels=pixels, predictions=objects, passes=[], ms=10, cpu_ms=8)

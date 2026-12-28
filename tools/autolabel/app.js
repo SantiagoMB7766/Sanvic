@@ -119,7 +119,9 @@
     }
     if (!response.ok) {
       const error = await response.json().catch(() => null);
-      throw new Error(error?.error || `Error del servidor (${response.status}).`);
+      const failure = new Error(error?.error || `Error del servidor (${response.status}).`);
+      failure.invalid = [400, 409].includes(response.status);
+      throw failure;
     }
     if (op === 'photo') return response.blob();
     const value = await response.json();
@@ -227,13 +229,17 @@
   async function drain(c) {
     while (c.seq !== c.saved && !ended) {
       trackTime();
-      const seq = c.seq;
-      const row = structuredClone(c.row);
-      const delta = clamp(Math.floor(c.delta), 0, 3600000);
-      const result = await api('save', {
-        i: c.i, rev: c.rev, row, active_ms: delta, action: c.action.slice(0, 80)
-      });
+      // Replaying the exact same request is safe even if only its response
+      // was lost. Keep subsequent edits separate until the revision is known.
+      c.outbox ??= { seq: c.seq, request: {
+        i: c.i, rev: c.rev, row: structuredClone(c.row),
+        active_ms: clamp(Math.floor(c.delta), 0, 3600000), action: c.action.slice(0, 80)
+      } };
+      const {seq, request} = c.outbox;
+      const {row, active_ms: delta} = request;
+      const result = await api('save', request);
       if (ended) return;
+      c.outbox = null;
       c.rev = result.rev;
       c.saved = seq;
       c.delta -= delta;
@@ -250,6 +256,7 @@
     if (!c.saving && c.seq !== c.saved) {
       c.error = '';
       c.saving = drain(c).catch(error => {
+        if (error.invalid) c.outbox = null;
         c.error = error.message;
         throw error;
       }).finally(() => {
