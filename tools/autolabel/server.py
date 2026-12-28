@@ -41,6 +41,7 @@ class Session:
         self.last = time.monotonic()
         self.key = secrets.token_urlsafe(32)
         self.visible = visible
+        self.retry: Callable[[int], None] | None = None
         base = Path(__file__).parent
         self.assets = {url: ((base/name).read_bytes(), mime) for url, (name, mime) in _TYPES.items()}
 
@@ -73,6 +74,12 @@ class Session:
             return {"ok": True}
         if op == "load":
             return book.load(message["i"])
+        if op == "retry":
+            i = message["i"]
+            if not self.retry or book.c.status(i) != "error":
+                raise InvalidReview("No hay un error de inferencia que se pueda reintentar.")
+            self.retry(i)
+            return {"ok": True}
         if op == "photo":
             return book.c.photo(message["i"])
         if op == "save":
@@ -187,20 +194,27 @@ def serve(campaign: Campaign, expires: int, ready: Callable[[str], None], *,
         session.check()
         worker = None
 
-        def infer() -> None:
+        def infer(retry: int | None) -> None:
             try:
-                campaign.run(factory, lambda *_: None)
+                campaign.run(factory, lambda *_: None, retry=retry)
             except (BlockingIOError, InterruptedError):
                 return
             except Exception:
                 session.stop.set()
 
+        def start(retry: int | None) -> None:
+            nonlocal worker
+            if worker and worker.is_alive():
+                raise InvalidReview("La cola sigue activa. Reintenta al terminar las demás fotos.")
+            worker = threading.Thread(target=infer, args=(retry,), daemon=True)
+            worker.start()
+
         with _Server(("127.0.0.1", 0), _handler(session)) as server:
             server.timeout = 1.0
             try:
                 if factory and any(campaign.prediction(i) is None for i in range(campaign.size)):
-                    worker = threading.Thread(target=infer, daemon=True)
-                    worker.start()
+                    session.retry = start
+                    start(None)
                 ready(f"http://127.0.0.1:{server.server_port}/#{session.key}")
                 while not session.stop.is_set():
                     session.check()

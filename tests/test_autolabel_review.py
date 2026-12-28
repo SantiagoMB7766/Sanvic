@@ -333,10 +333,10 @@ def test_reconcile_failed_readback_without_double_count(ready, monkeypatch):
     row = b.load(0)["row"]
     original = campaign.read_file
 
-    def fail(path, *args):
+    def fail(path, *args, **kwargs):
         if path.name.startswith("review-"):
             raise OSError("interrupted read-back")
-        return original(path, *args)
+        return original(path, *args, **kwargs)
     with monkeypatch.context() as m:
         m.setattr(campaign, "read_file", fail)
         with pytest.raises(OSError):

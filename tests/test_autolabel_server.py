@@ -19,13 +19,13 @@ TAB = "a"*30
 
 
 @contextmanager
-def running(c):
+def running(c, **kwargs):
     queue = Queue()
     errors = []
 
     def run():
         try:
-            server.serve(c, int(time.time())+60, queue.put)
+            server.serve(c, int(time.time())+60, queue.put, **kwargs)
         except Exception as e:
             errors.append(e)
             queue.put(None)
@@ -158,3 +158,81 @@ def test_expiry_during_export(tmp_path, monkeypatch):
     with pytest.raises(PermissionError):
         session.dispatch(TAB, dict(op="export"))
     assert not session.exported and not b.seal.exists()
+
+
+def test_error_retry_only_for_missing_position(tmp_path, monkeypatch):
+    c = new_campaign(tmp_path)
+    calls = []
+    events = Queue()
+    run = c.run
+
+    def observe(*args, **kwargs):
+        run(*args, **kwargs)
+        events.put(threading.current_thread())
+
+    class Detector(FixtureDetector):
+        def predict(self, frame, pixels):
+            i = int(frame[0, 0, 0])
+            calls.append(i)
+            if i == 1 and calls.count(i) == 1:
+                raise RuntimeError("model stopped")
+            return super().predict(frame, pixels)
+
+    monkeypatch.setattr(c, "run", observe)
+    with running(c, factory=Detector) as api:
+        events.get(timeout=5).join(timeout=5)
+        assert [x["state"] for x in api(dict(op="status"))["items"]] == ["ready", "error", "ready"]
+        assert "error" in api(dict(op="retry", i=0), code=409)
+        assert api(dict(op="retry", i=1))["ok"]
+        events.get(timeout=5).join(timeout=5)
+        assert all(x["state"] == "ready" for x in api(dict(op="status"))["items"])
+        assert calls == [0, 1, 2, 1]
+
+
+def test_inflight_frame_is_discarded_on_withdrawal(tmp_path):
+    c = new_campaign(tmp_path)
+    begun = threading.Event()
+    proceed = threading.Event()
+
+    class Paused(FixtureDetector):
+        def predict(self, frame, pixels):
+            result = super().predict(frame, pixels)
+            begun.set()
+            assert proceed.wait(5)
+            return result
+
+    with running(c, factory=Paused) as api:
+        try:
+            assert begun.wait(5)
+            assert api(dict(op="status"))["items"][0]["state"] == "running"
+            assert api(dict(op="hold", i=0))["ok"]
+        finally:
+            proceed.set()
+    assert not list(tmp_path.glob("machine-*"))
+
+
+def test_seal_readback_error_cannot_confirm_export(tmp_path, monkeypatch):
+    from tools.autolabel import review
+    c = setup(tmp_path)
+    events = []
+    read = review.read_file
+
+    def interrupted(path, *args):
+        if path.name == "review.sha256":
+            raise OSError("read-back")
+        return read(path, *args)
+
+    with running(c, finished=lambda: events.append("exported")) as api:
+        api(dict(op="status"))
+        for i in range(3):
+            row = finish(api(dict(op="load", i=i))["row"])
+            api(dict(op="save", i=i, row=row, rev=0, active_ms=1, action="ok"))
+        with monkeypatch.context() as m:
+            m.setattr(review, "read_file", interrupted)
+            assert "error" in api(dict(op="export"), code=503)
+        api(dict(op="quit"))
+    assert not events
+    with pytest.raises(server.InvalidReview, match="verificó"):
+        server.serve(new_campaign(tmp_path), int(time.time())+60, lambda _: pytest.fail("reopened"),
+                     finished=lambda: events.append("verified"))
+    assert events == ["verified"]

@@ -17,7 +17,8 @@ async function main() {
       once(lines, 'line'), once(proc, 'exit').then(() => { throw new Error('Demo failed to start'); })
     ]);
     browser = await chromium.launch({channel: 'chrome', headless: true});
-    const page = await browser.newPage({viewport: {width: 1440, height: 900}, deviceScaleFactor: 2});
+    const context = await browser.newContext({viewport: {width: 1440, height: 900}, deviceScaleFactor: 2});
+    const page = await context.newPage();
     const errors = [];
     const saves = [];
     page.setDefaultTimeout(7500);
@@ -51,6 +52,14 @@ async function main() {
     await page.goto(url);
     await count(4);
     assert(!page.url().includes('#'));
+    const second = await page.context().newPage();
+    const refused = second.waitForResponse(r => r.url().endsWith('/api'));
+    await second.goto(url);
+    assert.equal((await refused).status(), 409);
+    await second.locator('#warning').waitFor();
+    assert.equal(await second.locator('#list .item').count(), 0);
+    await second.close();
+    await page.bringToFront();
     await shot('demo');
     await click('hide');
     for (let i=0; i<15; i++) {
@@ -103,6 +112,14 @@ async function main() {
     await saved();
     assert.equal(saves.at(-1).row.objects[1].status, 'corrected');
     await shot('selection');
+    await key('r');
+    await page.locator('#dialog textarea').fill('Otra clase');
+    await click('confirm');
+    await saved();
+    assert.equal(saves.at(-1).row.objects[1].category, 'other');
+    await key('u');
+    await saved();
+    assert.equal(saves.at(-1).row.objects[1].category, 'bottle');
     await key('d');
     await page.locator('#dialog textarea').fill('Duplicado');
     await click('confirm');
@@ -124,6 +141,27 @@ async function main() {
     await saved();
     const manual = saves.at(-1).row.objects.at(-1);
     assert.equal(manual.status, 'manual');
+    await page.mouse.move(x+50, y+80);
+    await page.mouse.down();
+    await page.mouse.move(x+65, y+90, {steps: 3});
+    await page.mouse.up();
+    await saved();
+    const resized = saves.at(-1).row.objects.at(-1);
+    assert.deepEqual(resized.box.slice(0,2), manual.box.slice(0,2));
+    assert(resized.box[2] > manual.box[2] && resized.box[3] > manual.box[3]);
+    await key('b');
+    await count(6);
+    await page.keyboard.down('Alt');
+    await page.mouse.click(x+32, y+42);
+    const overlap = await page.textContent('#selectionTitle');
+    await page.mouse.click(x+32, y+42);
+    assert.notEqual(await page.textContent('#selectionTitle'), overlap);
+    await page.keyboard.up('Alt');
+    await key('Control+z');
+    await count(5);
+    await key('Control+z');
+    await saved();
+    assert.deepEqual(saves.at(-1).row.objects.at(-1).box, manual.box);
     await page.mouse.wheel(0, -180);
     await click('fullscreen');
     await page.waitForFunction(() => document.fullscreenElement !== null);

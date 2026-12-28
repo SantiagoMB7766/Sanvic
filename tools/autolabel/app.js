@@ -42,7 +42,7 @@
   const ctx = canvas.getContext('2d');
   const view = { x: 0, y: 0, scale: 1, w: 0, h: 0, ratio: 1, fitted: true };
   let batch, current, index = -1;
-  let ended = false, locked = false, loading = false, polling = false, loadFailed = false;
+  let ended = false, locked = false, loading = false, polling = false, loadFailed = false, holding = false;
   let statusError = '', saveEpoch = 0, statusTimer, saveTimer, toastTimer, timeTimer;
   let selection = new Set(), anchor, visibleIds = [];
   let tool = 'select', drag, space = false, hidden = false, frame;
@@ -234,7 +234,7 @@
   // Solo hay una petición de escritura en vuelo. Las ediciones posteriores forman
   // otra instantánea con la revisión que devuelve la escritura anterior.
   async function drain(c) {
-    while (c.seq !== c.saved && !ended) {
+    while (c.seq !== c.saved && !ended && !holding) {
       trackTime();
       // Replaying the exact same request is safe even if only its response
       // was lost. Keep subsequent edits separate until the revision is known.
@@ -259,7 +259,7 @@
   async function flush() {
     clearTimeout(saveTimer);
     const c = current;
-    if (!c || ended) return;
+    if (!c || ended || holding) return;
     if (!c.saving && c.seq !== c.saved) {
       c.error = '';
       c.saving = drain(c).catch(error => {
@@ -317,7 +317,7 @@
     const epoch = saveEpoch;
     try {
       const status = await api('status');
-      if (ended || epoch !== saveEpoch) return;
+      if (ended || holding || epoch !== saveEpoch) return;
       if (status.closed) {
         finish('Sesión cerrada', 'Puedes cerrar esta pestaña.');
         return;
@@ -365,9 +365,9 @@
     stageMessage('Cargando fotografía…');
     try {
       const [data, blob] = await Promise.all([api('load', { i }), api('photo', { i })]);
-      if (ended || i !== index) return;
+      if (ended || holding || i !== index) return;
       const photo = await createImageBitmap(blob);
-      if (ended || i !== index) { photo.close(); return; }
+      if (ended || holding || i !== index) { photo.close(); return; }
       if (photo.width !== item().w || photo.height !== item().h) {
         photo.close();
         throw new Error('Las dimensiones de la fotografía no coinciden con el lote.');
@@ -1221,14 +1221,33 @@
 
   function endSession(op) {
     if (!batch || ended || locked) return;
+    if (op === 'hold') {
+      openDialog('Retener y salir', [
+        element('p', `Se retendrá la foto ${num(index+1)} · ${item()?.code} y se suspenderá todo el lote. Se conserva lo ya guardado. Los cambios pendientes pueden perderse.`)
+      ], 'Retener y salir', async () => {
+        // A withdrawal must work even when the draft cannot be saved.
+        holding = locked = true;
+        clearInterval(statusTimer);
+        clearTimeout(saveTimer);
+        $('app').hidden = true;
+        releaseImage();
+        try {
+          const result = await api('hold', {i: index});
+          if (!result.ok) throw new Error();
+          finish('Imagen retenida', 'Acceso al lote suspendido. Comunica la retención al responsable de custodia.');
+        } catch {
+          finish('Retención sin confirmar', 'No reabras el lote. Avisa de inmediato al responsable de custodia para suspender el acceso.');
+        }
+      });
+      return;
+    }
     const action = {
-      hold: ['Retener y salir', `Retener la imagen ${item()?.code} y cerrar la sesión.`, 'Imagen retenida'],
       quit: ['Guardar y salir', 'Se guardarán los cambios y se cerrará esta sesión.', 'Cambios guardados'],
       export: ['Terminar y exportar', 'Se exportará el lote completo y se cerrará la sesión.', 'Lote exportado']
     }[op];
     openDialog(action[0], [element('p', action[1])], action[0], () => withSave(async () => {
       if (op === 'export' && !batch.items.every(v => v.done)) throw new Error('Quedan imágenes sin cerrar.');
-      const result = await api(op, op === 'hold' ? { i: index } : {});
+      const result = await api(op);
       if (!result.ok) throw new Error('No se pudo completar la operación.');
       finish(action[2], 'Sesión finalizada. Puedes cerrar esta pestaña.');
     }));
@@ -1318,8 +1337,16 @@
 
   on('save', saveNow);
   on('retrySave', () => current?.error ? saveNow() : poll());
-  on('retryLoad', () => {
+  on('retryLoad', async () => {
     loadFailed = false;
+    if (item()?.state === 'error') {
+      try {
+        await api('retry', {i: index});
+      } catch (error) {
+        if (!ended) toast(error.message);
+        return;
+      }
+    }
     if (item()?.state === 'ready') loadImage();
     else poll();
   });

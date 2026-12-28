@@ -92,7 +92,8 @@ def demo(root):
 
 if __name__ == "__main__":
     os.umask(0o077)
-    cv2.setNumThreads(1)
+    cv2.setNumThreads(0)
+    cv2.ocl.setUseOpenCL(False)
     with tempfile.TemporaryDirectory() as temp:
         campaign, expires = demo(Path(temp).resolve())
         serve(campaign, expires, lambda url: print(url, flush=True))

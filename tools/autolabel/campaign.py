@@ -55,10 +55,11 @@ def private_directory(path: Path) -> None:
         raise PermissionError("Expected a private local directory")
 
 
-def read_file(path: Path, limit: int = MAX_DOCUMENT) -> bytes:
+def read_file(path: Path, limit: int = MAX_DOCUMENT, *, repair: bool = True) -> bytes:
     private_directory(path.parent)
     s = path.lstat()
-    if (not stat.S_ISREG(s.st_mode) or s.st_uid != os.getuid() or s.st_nlink not in (1, 2)
+    if (not stat.S_ISREG(s.st_mode) or s.st_uid != os.getuid()
+            or not (s.st_nlink == 1 or (repair and s.st_nlink == 2))
             or s.st_mode & 0o077 or not 0 < s.st_size <= limit):
         raise ValueError("Invalid local record")
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as f:
@@ -117,8 +118,8 @@ def record(path: Path, value: dict, gate: Gate) -> None:
     publish(path, encode({"data": value, "sha256": digest(value)}), gate)
 
 
-def read_record(path: Path) -> dict:
-    raw = read_file(path)
+def read_record(path: Path, *, repair: bool = True) -> dict:
+    raw = read_file(path, repair=repair)
     envelope = load_json(raw)
     if (set(envelope) != {"sha256", "data"} or type(envelope["data"]) is not dict
             or digest(envelope["data"]) != envelope["sha256"] or encode(envelope) != raw):
@@ -319,8 +320,10 @@ class Campaign:
         return "ready" if self.prediction(i) is not None else self._status.get(i, "waiting")
 
     def run(self, factory: Callable[[Gate], Engine], report: Callable[[int, dict], None],
-            *, first_only: bool = False) -> None:
+            *, first_only: bool = False, retry: int | None = None) -> None:
         """Resume missing positions. Cancellation is checked between detector calls."""
+        if retry is not None and (first_only or self.status(retry) != "error"):
+            raise ValueError("Only failed photos may be retried")
         def active() -> None:
             self.access()
             if self.cancel.is_set():
@@ -330,6 +333,8 @@ class Campaign:
             self.check()
             engine = None
             for i, item in enumerate(self.items):
+                if retry is not None and i != retry:
+                    continue
                 if self.cancel.is_set() or (i and first_only):
                     return
                 self.check()
