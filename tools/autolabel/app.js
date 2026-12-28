@@ -48,7 +48,7 @@
   let tool = 'select', drag, space = false, hidden = false, frame;
   let lastActivity = performance.now(), lastTick = lastActivity;
   let activeTab = 'objects';
-  const canEdit = () => current && !locked && !ended && !$('dialog').open;
+  const canEdit = () => current && !locked && !ended && !statusError && !$('dialog').open;
   const prediction = o => current.predictions.get(o.id);
   const ordinal = id => `#${num(current.row.objects.findIndex(o => o.id === id) + 1)}`;
   const selected = () => current ? current.row.objects.filter(o => selection.has(o.id)) : [];
@@ -107,6 +107,7 @@
     try {
       response = await fetch('/api', {
         method: 'POST', cache: 'no-store', redirect: 'error',
+        signal: AbortSignal.timeout(op === 'status' ? 8000 : 60000),
         headers: { 'Content-Type': 'application/json', 'X-Session': token, 'X-Tab': tabId },
         body: JSON.stringify({ op, ...data })
       });
@@ -198,7 +199,7 @@
 
   function trackTime() {
     const now = performance.now();
-    if (current && !document.hidden && document.hasFocus()) {
+    if (current && !statusError && !document.hidden && document.hasFocus()) {
       current.delta += Math.max(0, Math.min(now, lastActivity + 30000) - lastTick);
     }
     lastTick = now;
@@ -322,6 +323,12 @@
         return;
       }
       batch = status;
+      if (current && !current.saving && item()?.rev !== current.rev) {
+        // A lost save response is retried using its immutable payload.
+        if (!current.outbox || current.rev + 1 !== item()?.rev) {
+          throw new Error('Cambió la revisión en disco. Conserva esta pestaña y comprueba la sesión.');
+        }
+      }
       $('viewer').style.visibility = '';
       $('sidebar').style.visibility = '';
       statusError = '';
@@ -332,6 +339,7 @@
     } catch (error) {
       if (!ended) {
         statusError = error.message;
+        cancelDrag();
         // Cover private material until we can confirm the lease again.
         $('viewer').style.visibility = 'hidden';
         $('sidebar').style.visibility = 'hidden';
@@ -366,7 +374,7 @@
       }
       current = {
         i, photo, rev: data.rev, row: data.row, predictions: new Map(data.predictions.map(p => [p.id, p])),
-        seq: 0, saved: 0, undo: [], redo: [], ms: item().active_ms || 0, delta: 0
+        seq: 0, saved: 0, undo: [], redo: [], ms: item().active_ms || 0, delta: 0, zone: -1
       };
       lastActivity = lastTick = performance.now();
       stageMessage('');
@@ -478,6 +486,9 @@
     if (state === 'review') return needsReview(o);
     if (state === 'other') return o.category === 'other';
     if (state === 'duplicate') return !!p?.duplicates.length;
+    if (state === 'overlap') return !!p?.suspect;
+    if (state === 'small') return (o.box[3] - o.box[1]) * 8 <= current.photo.height;
+    if (state === 'both') return !!p?.duplicates.some(q => q.model !== p.model);
     return !state || state === o.status;
   }
 
@@ -614,9 +625,18 @@
     return o.box.every((v, i) => v === p.box[i]) ? 'accepted' : 'corrected';
   }
 
-  function changeStatus(status, reason = '', category = 'bottle') {
+  function changeStatus(status, reason = '', category = 'bottle', verified = false) {
     const objects = selected();
     if (!objects.length) return;
+    if (objects.length > 1 && status === 'accepted' && !verified) {
+      const risky = objects.filter(o => low(prediction(o)) || uncertain(o) || o.status === 'rejected').length;
+      const filtered = objects.filter(o => !visible(o) || !matches(o, prediction(o))).length;
+      openDialog(`Aceptar ${objects.length} cajas`, [
+        element('p', `Se confirmará cada caja seleccionada como botella. ${risky} con aviso, duda o descarte previo. ${filtered} ocultas por filtros o capas.`),
+        element('p', 'Comprueba que cada caja corresponda a una botella distinta antes de continuar.')
+      ], 'Aceptar selección', () => changeStatus(status, reason, category, true));
+      return;
+    }
     edit(status === 'restore' ? 'Restaurar' : category === 'other' ? 'Excluir otro' : labels[status], () => {
       for (const o of objects) {
         if (status === 'restore') {
@@ -663,6 +683,7 @@
 
   function createManual(box, note = '') {
     if (!canEdit()) return;
+    if (current.row.objects.length >= 1500) return toast('Máximo de 1500 regiones. Conserva la foto como parcial.');
     const o = {
       id: `m-${crypto.randomUUID()}`, box, status: 'manual', category: 'bottle',
       reason: '', note: note.slice(0, 250)
@@ -715,6 +736,7 @@
     $('imageState').classList.toggle('done', done);
     text('imageCode', item()?.code || 'Imagen');
     text('imageMeta', item() ? `${item().w} × ${item().h} px · PTS ${item().pts}` : '');
+    updateZones();
     for (const key of imageFields) {
       $(key).disabled = !row;
       if ($(key).value !== (row?.[key] || '')) $(key).value = row?.[key] || '';
@@ -801,11 +823,49 @@
 
   function fit() {
     if (!current || !view.w || !view.h) return;
+    current.zone = -1;
+    updateZones();
     view.scale = fitScale();
     view.x = (view.w - current.photo.width * view.scale) / 2;
     view.y = (view.h - current.photo.height * view.scale) / 2;
     view.fitted = true;
     draw();
+  }
+
+  // The paths are independent of detector tiles. The next view overlaps its
+  // neighbor and each row reverses direction, including the image edges.
+  function zoneGrid() {
+    const {width, height} = current.photo;
+    const cols = Math.ceil(width / 900), rows = Math.ceil(height / 900);
+    return {cols, rows, total: cols * rows, dx: width / cols, dy: height / rows};
+  }
+
+  function updateZones() {
+    const i = current?.zone ?? -1;
+    const total = current ? zoneGrid().total : 0;
+    $('zone').disabled = $('whole').disabled = !current;
+    $('previousZone').disabled = i <= 0;
+    $('nextZone').disabled = !current || i === total - 1;
+    text('zone', i < 0 ? 'Zonas' : `${i+1}/${total}`);
+    text('nextZone', i < 0 ? 'Recorrer por zonas' : i === total - 1 ? 'Última zona' : 'Zona siguiente');
+    text('zoneHelp', (i < 0 ? 'Usa H para ocultar cajas.' : `Zona ${i+1} de ${total} · F encaja la imagen.`)
+      + ' El recorrido no confirma la revisión.');
+  }
+
+  function showZone(step) {
+    if (!canEdit() || drag || !view.w || !view.h) return;
+    const {cols, total, dx, dy} = zoneGrid();
+    const i = current.zone < 0 ? (step < 0 ? total - 1 : 0) : current.zone + step;
+    if (i < 0 || i >= total) return toast(i < 0 ? 'Primera zona' : 'Última zona · F para ver toda la foto');
+    current.zone = i;
+    const row = Math.floor(i / cols), col = row % 2 ? cols - 1 - i % cols : i % cols;
+    view.scale = Math.min(view.w / dx, view.h / dy) / 1.2;
+    view.x = view.w / 2 - (col + .5) * dx * view.scale;
+    view.y = view.h / 2 - (row + .5) * dy * view.scale;
+    view.fitted = false;
+    updateZones();
+    draw();
+    canvas.focus({preventScroll: true});
   }
 
   function constrainView() {
@@ -1039,6 +1099,16 @@
     canvas.focus({ preventScroll: true });
     const pos = pointer(e), start = toWorld(pos);
     const initial = { pointerId: e.pointerId, pos, start };
+    if (e.altKey && !space && tool === 'select') {
+      const hits = current.row.objects.filter(o => {
+        const [l,t,r,b] = o.box;
+        return visible(o) && start.x >= l && start.y >= t && start.x < r && start.y < b;
+      });
+      if (!hits.length) return toast('Sin cajas en ese punto.');
+      const next = (hits.findIndex(o => selection.has(o.id)) + 1) % hits.length;
+      selectIds([hits[next].id]);
+      return toast(`Caja ${next+1} de ${hits.length} en este punto`);
+    }
     if (space || tool === 'pan' || e.button === 1) {
       drag = { ...initial, type: 'pan', x: view.x, y: view.y };
     } else if (tool === 'new') {
@@ -1124,6 +1194,8 @@
       ['Q / I / R / U', 'Duda / ignorar / reclasificar / restaurar'],
       ['E / N / B', 'Editar / dibujar / duplicar'],
       ['C / F / H', 'Centrar selección / encajar / ocultar cajas'],
+      ['G / ⇧ G', 'Zona siguiente / anterior de la foto'],
+      ['⌥ + clic', 'Elegir otra caja superpuesta'],
       ['Espacio', 'Mantener y arrastrar para desplazar'],
       ['Tab / ⇧ Tab', 'Pendiente siguiente / anterior en el visor'],
       ['← / →', 'Imagen anterior / siguiente'],
@@ -1235,7 +1307,8 @@
       '?': help, arrowleft: () => navigate(index - 1), arrowright: () => navigate(index + 1),
       a: () => changeStatus('accepted'), d: () => askReason('rejected'), q: () => askReason('doubt'),
       i: () => askReason('ignored'), r: () => askReason('rejected', true), u: () => changeStatus('restore'), b: duplicate,
-      e: editTool, n: () => setTool('new'), h: toggleBoxes, c: centerSelection, f: fit
+      e: editTool, n: () => setTool('new'), h: toggleBoxes, c: centerSelection, f: fit,
+      g: () => showZone(e.shiftKey ? -1 : 1)
     };
     if (Object.hasOwn(commands, key)) {
       e.preventDefault();
@@ -1307,6 +1380,10 @@
   on('plus', () => zoom(view.scale * 1.25));
   on('zoom', () => zoom(1));
   on('fit', fit);
+  on('zone', e => showZone(e.shiftKey ? -1 : 1));
+  on('whole', fit);
+  on('previousZone', () => showZone(-1));
+  on('nextZone', () => showZone(1));
   on('hide', toggleBoxes);
   on('viewOptions', () => layers($('layers').hidden));
   on('fullscreen', async () => {

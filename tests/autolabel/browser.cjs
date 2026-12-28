@@ -10,10 +10,13 @@ async function main() {
   const proc = spawn(process.env.PYTHON || '.venv/bin/python', ['-B', path.join(__dirname, 'demo.py')], {
     stdio: ['ignore', 'pipe', 'inherit']
   });
-  const browser = await chromium.launch({channel: 'chrome', headless: true});
+  let browser;
   try {
     const lines = createInterface({input: proc.stdout});
-    const [url] = await once(lines, 'line');
+    const [url] = await Promise.race([
+      once(lines, 'line'), once(proc, 'exit').then(() => { throw new Error('Demo failed to start'); })
+    ]);
+    browser = await chromium.launch({channel: 'chrome', headless: true});
     const page = await browser.newPage({viewport: {width: 1440, height: 900}, deviceScaleFactor: 2});
     const errors = [];
     const saves = [];
@@ -37,10 +40,39 @@ async function main() {
       });
     };
     const button = i => page.locator('#list .item').nth(i);
+    await page.addInitScript(() => {
+      // Observe destination rectangles of the generated drawings, never pixels.
+      const draw = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function(image, x, y, w, h) {
+        window.bounds = [-x/w, -y/h, (this.canvas.clientWidth-x)/w, (this.canvas.clientHeight-y)/h];
+        return draw.apply(this, arguments);
+      };
+    });
     await page.goto(url);
     await count(4);
     assert(!page.url().includes('#'));
     await shot('demo');
+    await click('hide');
+    for (let i=0; i<15; i++) {
+      await key('g');
+      assert.equal(await page.textContent('#zone'), `${i+1}/15`);
+      const [l,t,r,b] = await page.evaluate(() => new Promise(resolve =>
+        requestAnimationFrame(() => resolve(window.bounds))));
+      const row = Math.floor(i/3), col = row % 2 ? 2-i%3 : i%3;
+      assert(l <= col/3 && t <= row/5 && r >= (col+1)/3 && b >= (row+1)/5);
+    }
+    await key('Shift+g');
+    assert.equal(await page.textContent('#zone'), '14/15');
+    await key('f');
+    await key('h');
+    assert.equal(saves.length, 0);
+    await page.selectOption('#stateFilter', 'both');
+    await count(1);
+    await page.selectOption('#stateFilter', '');
+    await page.selectOption('#modelFilter', 'NanoDet');
+    await count(2);
+    await page.selectOption('#modelFilter', '');
+    await count(4);
     let lost = null;
     await page.route('**/api', async route => {
       const request = route.request();
@@ -108,6 +140,10 @@ async function main() {
     await count(5);
     await click('selectAll');
     await click('accept');
+    assert.equal(await page.textContent('#dialogTitle'), 'Aceptar 5 cajas');
+    await click('cancel');
+    await click('accept');
+    await click('confirm');
     await saved();
     assert.deepEqual(saves.at(-1).row.objects.at(-1).box, manual.box);
     await page.setViewportSize({width: 1280, height: 800});
@@ -151,7 +187,7 @@ async function main() {
     assert.deepEqual(errors, []);
     console.log(`Chrome ${browser.version()}: 4 drawings, ${saves.length} saves, export OK.`);
   } finally {
-    await browser.close();
+    await browser?.close();
     if (proc.exitCode === null) proc.kill();
   }
 }

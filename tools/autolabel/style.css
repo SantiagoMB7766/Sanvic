@@ -170,6 +170,10 @@ textarea, #imagePanel select { font-size: 13px; font-weight: 400; color: var(--t
 summary { cursor: pointer; }
 .duplicateRow { display: flex; gap: 6px; align-items: center; justify-content: space-between; color: var(--muted); padding-top: 7px; overflow-wrap: anywhere; }
 #imagePanel { padding: 18px; }
+.zoneControls { display: flex; gap: 6px; align-items: center; }
+#nextZone { flex: 1; }
+#zone { color: var(--mint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#zoneHelp { font-size: 12px; }
 #imageMeta, #decisionHelp { margin-top: 5px; }
 #imagePanel select { min-height: 36px; width: 100%; }
 #imagePanel label { margin-top: 18px; min-width: 0; }

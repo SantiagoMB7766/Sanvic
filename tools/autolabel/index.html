@@ -68,6 +68,7 @@
           <button id="zoom" title="Ver al 100 %">—</button>
           <button id="plus" title="Acercar" aria-label="Acercar"><svg class="icon"><use href="#s-plus"/></svg></button>
           <button id="fit" title="Encajar fotografía (F)" aria-label="Encajar fotografía"><svg class="icon"><use href="#s-fit"/></svg></button>
+          <button id="zone" title="Recorrer por zonas: G siguiente, ⇧ G anterior, F encajar" disabled>Zonas</button>
           <span class="spacer"></span>
           <button id="hide" title="Ocultar o mostrar cajas (H)" aria-label="Ocultar cajas" aria-pressed="false"><svg class="icon"><use href="#s-eye"/></svg></button>
           <button id="viewOptions" title="Capas y aspecto" aria-controls="layers" aria-expanded="false" aria-label="Capas y aspecto"><svg class="icon"><use href="#s-adjust"/></svg></button>
@@ -107,6 +108,9 @@
               <option value="doubt">Dudas</option><option value="ignored">Ignoradas</option>
               <option value="rejected">Descartadas</option><option value="other">Otras clases</option>
               <option value="duplicate">Con duplicados</option>
+              <option value="overlap">Borde o solape</option>
+              <option value="small">Pequeñas</option>
+              <option value="both">Ambos modelos</option>
             </select>
             <select id="scoreFilter" aria-label="Filtrar por confianza" title="Confianza">
               <option value="">Confianza</option><option value="low">Baja · &lt; 50 %</option>
@@ -155,7 +159,13 @@
         <section id="imagePanel" aria-label="Revisión de imagen" hidden>
           <h2 id="imageCode"></h2>
           <p id="imageMeta"></p>
-          <p>Marca solo la parte visible de cada botella física. Excluye reflejos, dibujos y envases dudosos. Si no puedes resolver una zona, indica alcance parcial.</p>
+          <p>Marca el contorno rectangular de la parte visible de cada botella física. Excluye dibujos y reflejos. Ante una duda sin resolver, indica alcance parcial.</p>
+          <div class="zoneControls">
+            <button id="previousZone" title="Zona anterior (⇧ G)" aria-label="Zona anterior">←</button>
+            <button id="nextZone" title="Zona siguiente (G)">Recorrer por zonas</button>
+            <button id="whole" title="Encuadre completo (F)">Toda</button>
+          </div>
+          <p id="zoneHelp">Usa H para buscar objetos sin cajas. Recorrer las zonas no confirma la revisión.</p>
           <label>Decisión de cierre
             <select id="decision">
               <option value="">Elige una decisión…</option><option>Exhaustiva</option><option>Sin botellas</option><option>Parcial</option><option>Rechazada</option>
