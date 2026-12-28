@@ -2,18 +2,23 @@
 from collections import Counter
 from copy import deepcopy
 from hashlib import sha256
+import math
 import os
+from pathlib import Path
 import re
 import time
 
-from .campaign import Campaign, digest, encode, publish, read_file, read_record, record
+from .campaign import (
+    Campaign, Gate, MAX_EXPORT, check_items, check_prediction, digest, encode, publish, read_file,
+    read_record, record,
+)
+from .proposals import recipe
 
 
 POSITIVE = {"accepted", "corrected", "manual"}
 UNKNOWN = {"pending", "doubt", "ignored"}
 FIELDS = {"objects", "decision", "lighting", "occlusion", "truncated", "note", "done", "swept"}
 OBJECT_FIELDS = {"id", "box", "status", "reason", "category", "note"}
-MAX_EXPORT = 128 * 2**20
 
 
 class InvalidReview(ValueError):
@@ -104,8 +109,43 @@ def counts(row: dict) -> dict:
     states = Counter(o["status"] for o in row["objects"])
     return {"accepted": states["accepted"], "corrected": states["corrected"],
             "rejected": states["rejected"], "manual": states["manual"],
-            "remaining": states["pending"] + states["doubt"],
+            "remaining": states["pending"] + states["doubt"] + states["ignored"],
             "ignored": states["ignored"], "doubts": states["doubt"]}
+
+
+def check_delivery(doc: dict, gate: Gate) -> None:
+    """Recheck editor commitments independently of the files and the operator's seal."""
+    gate()
+    plan = doc["plan"]
+    expected = recipe()
+    # Conversion may run under a different installation. Preserve the recorded
+    # versions while requiring the same weights and processing contract.
+    for package in ("opencv", "numpy"):
+        version = plan["recipe"][package]
+        if not text(version, 80) or not version.strip():
+            raise ValueError("Invalid generator environment")
+        expected[package] = version
+    if (doc["schema"] != "sanvic-autolabel-review-v1" or doc["assisted"] is not True
+            or doc["partition"] != "train" or doc["adjudication"] is not None
+            or type(doc["items"]) is not list or digest(plan) != doc["campaign"]
+            or doc["batch"] != plan["batch"] or plan["partition"] != "train"
+            or plan["assisted"] is not True or encode(plan["recipe"]) != encode(expected)
+            or type(plan["version"]) is not int or plan["version"] != 1
+            or not re.fullmatch("[0-9a-f]{64}", plan["scope"])):
+        raise ValueError("Wrong assisted review")
+    check_items(plan["items"])
+    for i, (entry, image) in enumerate(zip(doc["items"], plan["items"], strict=True)):
+        gate()
+        machine, row = entry["prediction"], entry["row"]
+        if (encode(entry["image"]) != encode(dict(image, session_id=f"frame-{i:04d}"))
+                or not row["done"] or type(entry["rev"]) is not int or entry["rev"] < 1
+                or type(entry["active_ms"]) is not int or not 0 <= entry["active_ms"] <= 3600000*entry["rev"]
+                or not re.fullmatch("[0-9a-f]{64}", entry["parent"])
+                or digest(machine) != entry["machine"]):
+            raise ValueError("Incomplete or unbound review")
+        check_prediction(doc["campaign"], i, machine, image)
+        validate(row, machine["predictions"], image)
+    gate()
 
 
 class ReviewBook:
@@ -116,20 +156,37 @@ class ReviewBook:
         self.c.check()
         self._states: dict[int, dict] = {}
         self._summary: dict[int, tuple[int, float]] = {}
+        self._lengths: dict[int, int] = {}
         self._last = 0
         self._last_time = 0
         self.delivery = campaign.path / "review.json"
         self.seal = campaign.path / "review.sha256"
+        self._header_bytes = len(encode(self._envelope([]))) + campaign.size - 1
+        files = self._journal()
         for i in range(self.c.size):
-            self._recover(i)
+            self._recover(i, files.get(i, []))
         if os.path.lexists(self.seal) or os.path.lexists(self.delivery):
             self._finish_seal()
         self.c.check()
 
-    def _recover(self, i: int) -> None:
+    def _journal(self) -> dict[int, list[Path]]:
+        # One directory walk for the entire lot, even for long edit histories.
+        index: dict[int, list[Path]] = {}
+        for path in self.c.path.iterdir():
+            if not path.name.startswith(("review-", "ack-")):
+                continue
+            match = re.fullmatch(r"(?:review|ack)-([0-9]{4})-[0-9]{8}\.(?:json|sha256)", path.name)
+            if not match or int(match[1]) >= self.c.size:
+                raise ValueError("Unbound journal entry")
+            index.setdefault(int(match[1]), []).append(path)
+        return index
+
+    def _recover(self, i: int, files: list[Path] | None = None) -> None:
         machine = self.c.prediction(i)
-        history = sorted(self.c.path.glob(f"review-{i:04}-*.json"))
-        acknowledgements = sorted(self.c.path.glob(f"ack-{i:04}-*.sha256"))
+        if files is None:
+            files = self._journal().get(i, [])
+        history = sorted(p for p in files if p.name.startswith("review-"))
+        acknowledgements = sorted(p for p in files if p.name.startswith("ack-"))
         if (len(acknowledgements) > len(history) or len(acknowledgements) < len(history)-1
                 or any(p != self._ack(i, r) for r, p in enumerate(acknowledgements, 1))):
             raise ValueError("Missing or orphaned revision")
@@ -143,8 +200,13 @@ class ReviewBook:
         validate(row, predictions, self.c.item(i))
         active = 0
         for rev, path in enumerate(history, 1):
+            self.c.access()
             entry = read_record(path)
-            if (path != self._path(i, rev) or entry["rev"] != rev or entry["index"] != i
+            if (path != self._path(i, rev) or type(entry["rev"]) is not int or entry["rev"] != rev
+                    or type(entry["index"]) is not int or entry["index"] != i
+                    or type(entry["active_ms"]) is not int or not 0 <= entry["active_ms"] <= 3_600_000
+                    or type(entry["utc"]) not in (int, float) or not math.isfinite(entry["utc"])
+                    or not text(entry["action"], 80) or not entry["action"].strip()
                     or entry["parent"] != parent or entry["machine"] != binding
                     or entry["campaign"] != self.c.pin):
                 raise ValueError("Broken revision chain")
@@ -165,6 +227,15 @@ class ReviewBook:
             publish(self._ack(i, len(history)), parent.encode(), self.c.check)
         self._states[i] = candidate
         self._summary[i] = len(predictions), machine["ms"]
+        self._lengths[i] = len(encode(self._entry(i, machine, candidate)))
+
+    def _entry(self, i: int, machine: dict, state: dict) -> dict:
+        return {"image": dict(self.c.item(i), session_id=f"frame-{i:04d}"),
+                "prediction": machine, **state}
+
+    def _projected(self) -> int:
+        """Exact canonical size for known rows. Unprocessed photos are excluded."""
+        return self._header_bytes + sum(self._lengths.values())
 
     def _path(self, i: int, rev: int):
         return self.c.path / f"review-{i:04}-{rev:08}.json"
@@ -207,7 +278,8 @@ class ReviewBook:
             items.append(dict(item, state=state))
         self.c.check()
         return {"batch": self.c.batch, "expires": expires, "items": items,
-                "closed": os.path.lexists(self.seal), "last": self._last}
+                "closed": os.path.lexists(self.seal), "last": self._last,
+                "export_bytes": self._projected(), "export_limit": MAX_EXPORT}
 
     def load(self, i: int) -> dict:
         self.c.check()
@@ -223,7 +295,7 @@ class ReviewBook:
     def save(self, i: int, rev: int, row: dict, action: str, active_ms: int) -> dict:
         self._open()
         s, machine = self._state(i)
-        require(type(rev) is int and rev >= 0, "Revisión incompatible.")
+        require(type(rev) is int and 0 <= rev < 99_999_999, "Revisión incompatible.")
         require(text(action, 80) and bool(action.strip()) and type(active_ms) is int
                 and 0 <= active_ms <= 3_600_000, "Acción incompatible.")
         validate(row, machine["predictions"], self.c.item(i))
@@ -235,6 +307,12 @@ class ReviewBook:
         require(s["rev"] == rev, "Existe otra revisión guardada. No se ha sobrescrito.")
         entry = dict(row=deepcopy(row), index=i, rev=rev+1, action=action, active_ms=active_ms,
                      utc=time.time(), machine=s["machine"], parent=s["parent"], campaign=self.c.pin)
+        candidate = dict(s, rev=rev+1, row=entry["row"], active_ms=s["active_ms"]+active_ms)
+        length = len(encode(self._entry(i, machine, candidate)))
+        # Preserve drafts. Prevent the operator from confirming a batch that
+        # cannot fit the converter, with the current set of prepared images.
+        require(not row["done"] or self._projected()-self._lengths[i]+length <= MAX_EXPORT,
+                "La entrega supera 16 MiB. Conserva el borrador y solicita dividir el lote.")
         path, receipt = self._path(i, rev+1), self._ack(i, rev+1)
         try:
             record(path, entry, self._open)
@@ -250,7 +328,8 @@ class ReviewBook:
         if read_file(receipt) != digest(entry).encode():
             raise ValueError("Invalid acknowledgement")
         self._open()
-        s.update(rev=rev+1, row=entry["row"], parent=digest(entry), active_ms=s["active_ms"]+active_ms)
+        s.update(candidate, parent=digest(entry))
+        self._lengths[i] = length
         self._last = i
         return {"rev": rev+1}
 
@@ -266,16 +345,20 @@ class ReviewBook:
         self.c.cancel.set()
 
     def _document(self) -> dict:
+        self.c.check()
+        files = self._journal()
         items = []
-        for i, image in enumerate(self.c.items):
-            self.c.check()
-            self._recover(i)
+        for i in range(self.c.size):
+            self.c.access()
+            self._recover(i, files.get(i, []))
             s, machine = self._state(i)
             require(s["rev"] > 0 and s["row"]["done"], "Falta confirmar alguna fotografía.")
-            # A recording code can repeat. The preparation contract instead
-            # needs one unique session per still, in the same fixed order.
-            items.append({"image": dict(image, session_id=f"frame-{i:04d}"),
-                          "prediction": machine, **s})
+            items.append(self._entry(i, machine, s))
+            require(self._projected() <= MAX_EXPORT, "La entrega supera el límite de 16 MiB.")
+        self.c.check()
+        return self._envelope(items)
+
+    def _envelope(self, items: list[dict]) -> dict:
         return {
             "schema": "sanvic-autolabel-review-v1", "assisted": True, "partition": "train",
             "campaign": self.c.pin, "batch": self.c.batch, "adjudication": None,

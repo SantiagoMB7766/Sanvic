@@ -149,6 +149,12 @@
     const ready = batch.items.filter(v => v.state === 'ready').length;
     const proposals = batch.items.reduce((a, v) => a + v.count, 0);
     text('modelState', `YOLOX-S + NanoDet · ${ready}/${total} IA\n${proposals} propuestas · ${total-done} fotos pendientes`);
+    const share = batch.export_bytes / batch.export_limit;
+    $('modelState').title = `Tamaño guardado: ${(batch.export_bytes / 1048576).toFixed(2)} MiB de 16 MiB.`;
+    if (share >= .85) {
+      text('modelState', `Entrega al ${Math.ceil(share * 100)} % de capacidad\n${total-done} fotos pendientes`);
+      $('modelState').style.color = colors.doubt;
+    } else $('modelState').style.color = '';
     $('export').disabled = total === 0 || done !== total || !!current?.error;
     $('export').title = $('export').disabled ? 'Cierra y guarda todas las imágenes para exportar' : 'Terminar y exportar el lote';
     $('prev').disabled = index <= 0;
@@ -691,8 +697,10 @@
     if (row.decision === 'Exhaustiva' && !row.objects.some(confirmed)) errors.push('Sin cajas, comprueba la ausencia y elige «Sin botellas».');
     const boxes = row.objects.filter(confirmed).map(o => o.box.join(','));
     if (new Set(boxes).size !== boxes.length) errors.push('Hay cajas confirmadas idénticas.');
+    if (boxes.length > 500) errors.push('Se admiten hasta 500 botellas por foto.');
     const unresolved = row.objects.filter(needsReview).length;
-    const missing = row.objects.filter(o => (uncertain(o) || o.status === 'rejected') && !o.reason.trim()).length;
+    const missing = row.objects.filter(o =>
+      (o.status === 'rejected' || (uncertain(o) && !o.note.trim())) && !o.reason.trim()).length;
     if (missing) errors.push(`Falta el motivo en ${missing} objeto(s).`);
     if (isFull(row) && unresolved) errors.push(`Resuelve ${unresolved} objeto(s) pendientes, dudosos o ignorados.`);
     if (row.decision === 'Sin botellas' && row.objects.some(confirmed)) errors.push('Aún hay botellas confirmadas.');

@@ -18,6 +18,8 @@ from tools.bottle_pixels import _rect
 from tools.bottle_reference import BottleDecision, ReferenceScope, build_reference
 from tools.mvp16 import canonical, fingerprint
 from tools.support_provenance import digest
+from .campaign import MAX_EXPORT
+from .review import check_delivery
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,7 +76,7 @@ def _row_pin(seal: str, position: int) -> str:
 
 
 def _read(review: bytes, decisions: tuple[BottleDecision, ...] = ()) -> tuple[dict, str]:
-    if type(review) is not bytes or not 0 < len(review) <= 16 * 1024**2:
+    if type(review) is not bytes or not 0 < len(review) <= MAX_EXPORT:
         raise ValueError("Expected bounded assisted review bytes")
     seal = _sha(review)
     if any(d.review_sha256 != _row_pin(seal, i) for i, d in enumerate(decisions)):
@@ -179,6 +181,12 @@ def _replay(review: bytes, manifest: bytes, media_index: bytes, provenance: byte
             schedule: bytes, guard: _Guard) -> ReferenceExport:
     scope = guard.scope
     doc, seal = _read(review, scope.decisions)
+    if "plan" in doc or "campaign" in doc or any(
+        type(item) is dict and ("prediction" in item or "machine" in item) for item in doc["items"]
+    ):
+        if "plan" not in doc or "campaign" not in doc:
+            raise ValueError("Missing editor plan")
+        check_delivery(doc, guard.check)
     origins = {o.key: o for o in scope.origins if o.selected}
     timebases = {}
     positions = set()

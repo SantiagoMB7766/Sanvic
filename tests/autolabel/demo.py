@@ -14,28 +14,37 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from sanvic.detection import Detection
 from tools.autolabel.campaign import Campaign
+from tools.autolabel.proposals import Engine
 from tools.autolabel.server import serve
 
 
-class FixtureModel:
+class FixtureModel(Engine):
     def __init__(self, gate):
         self.gate = gate
 
     def predict(self, frame, pixels):
         self.gate()
         n = int(frame[0, 0, 0])
-        objects = []
         h, w = frame.shape[:2]
-        for k, box in enumerate(boxes(w, h, n)):
-            obj = dict(id=f"p-{n}-{k}", box=box, model="YOLOX-S" if k % 2 == 0 else "NanoDet",
-                       score=round(0.79-0.09*(k % 7), 3), method="Global", suspect=k == 1,
-                       duplicates=[])
-            if k == 1:
-                obj["duplicates"].append(dict(id=f"p-alt-{n}", box=[v+3 for v in box],
-                                              model="YOLOX-S", score=.62, method="Recorte 1"))
-            objects.append(obj)
-        return dict(pixels=pixels, predictions=objects, passes=[], ms=10, cpu_ms=8)
+        class Drawings:
+            def __init__(self, parity):
+                self.parity = parity
+
+            def detect(self, crop):
+                if crop.shape != frame.shape:
+                    return ()
+                objects = []
+                for k, box in enumerate(boxes(w, h, n)):
+                    if k % 2 == self.parity:
+                        score = round(0.79-0.09*(k % 7), 3)
+                        objects.append(Detection(39, "bottle", score, tuple(box)))
+                    elif k == 0:
+                        objects.append(Detection(39, "bottle", .62, tuple(v+3 for v in box)))
+                return objects
+        self.detectors = {"YOLOX-S": Drawings(0), "NanoDet": Drawings(1)}
+        return super().predict(frame, pixels)
 
 
 def boxes(w, h, count):

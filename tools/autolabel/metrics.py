@@ -3,8 +3,8 @@
 from collections import Counter, defaultdict
 from hashlib import sha256
 
-from .campaign import Gate, digest, load_json
-from .review import MAX_EXPORT, POSITIVE, validate
+from .campaign import Gate, MAX_EXPORT, load_json
+from .review import POSITIVE, check_delivery
 
 
 def _ratio(count: int, total: int) -> float | None:
@@ -22,24 +22,14 @@ def workload(review: bytes, trusted_sha256: str, *, gate: Gate) -> dict:
             or sha256(review).hexdigest() != trusted_sha256):
         raise ValueError("Wrong review version")
     doc = load_json(review)
-    if (doc["schema"] != "sanvic-autolabel-review-v1" or doc["assisted"] is not True
-            or doc["partition"] != "train" or doc["adjudication"] is not None
-            or not doc["items"] or digest(doc["plan"]) != doc["campaign"]
-            or doc["batch"] != doc["plan"]["batch"]):
-        raise ValueError("Not a sealed assisted review")
+    check_delivery(doc, gate)
     totals: Counter = Counter()
     by_condition: dict[str, Counter] = defaultdict(Counter)
     per_image = []
     for i, (entry, image) in enumerate(zip(doc["items"], doc["plan"]["items"], strict=True)):
         gate()
         machine, row = entry["prediction"], entry["row"]
-        if (entry["image"] != dict(image, session_id=f"frame-{i:04d}")
-                or not row["done"] or entry["rev"] < 1 or machine["index"] != i
-                or machine["campaign"] != doc["campaign"] or digest(machine) != entry["machine"]
-                or machine["pixels"] != image["bgr"]):
-            raise ValueError("Incomplete or unbound review")
         proposals = {p["id"]: p for p in machine["predictions"]}
-        validate(row, machine["predictions"], image)
         c = Counter(proposals=len(proposals), revisions=entry["rev"], active_ms=entry["active_ms"],
                     inference_ms=machine["ms"], cpu_ms=machine["cpu_ms"], calls=len(machine["passes"]),
                     alternatives=sum(len(p["duplicates"]) for p in proposals.values()))

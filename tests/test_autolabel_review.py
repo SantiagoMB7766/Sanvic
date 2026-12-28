@@ -13,22 +13,20 @@ from tools.autolabel.campaign import (
 )
 from tools.autolabel.review import InvalidReview, ReviewBook, initial, validate
 from tools.autolabel.metrics import workload
+from tools.autolabel.proposals import Engine
+from sanvic.detection import Detection
 
 pytestmark = pytest.mark.skipif(os.name != "posix", reason="POSIX-only local editor")
 
 
-class FixtureDetector:
+class FixtureDetector(Engine):
     def __init__(self, gate):
         self.gate = gate
+        self.detectors = {"YOLOX-S": self, "NanoDet": self}
 
-    def predict(self, frame, pixels):
-        self.gate()
-        n = int(frame[0, 0, 0])
-        return dict(pixels=pixels, ms=12, cpu_ms=8, passes=[], predictions=[
-            dict(id=f"p-{n}-{j}", box=[5+j*20, 0, 20+j*20, 40], score=0.25,
-                 model="YOLOX-S", method="Global", suspect=False, duplicates=[])
-            for j in range(n)
-        ])
+    def detect(self, frame):
+        return tuple(Detection(39, "bottle", .25, (5+j*20, 0, 20+j*20, 40))
+                     for j in range(int(frame[0, 0, 0])))
 
 
 def new_campaign(path, gate=lambda: None, prefix="fixture"):
@@ -373,3 +371,73 @@ def test_invalid_engine_result_never_ready(tmp_path):
     with pytest.raises(ValueError):
         c.run(Broken, lambda *_: pytest.fail("invalid report"))
     assert c.prediction(0) is None
+
+
+def test_preflight_exact_bytes_and_drafts_remain_recoverable(ready, monkeypatch):
+    from tools.autolabel import review
+    book = ReviewBook(ready)
+    for i in range(2):
+        book.save(i, 0, finish(book.load(i)["row"]), "cerrar", 40)
+    row = book.load(2)["row"]
+    row["note"] = "Prueba de bytes reales: botellín, “a” y 😀"
+    with monkeypatch.context() as m:
+        m.setattr(review, "MAX_EXPORT", book.status(0)["export_bytes"])
+        book.save(2, 0, row, "borrador", 1)
+        with pytest.raises(InvalidReview, match="16 MiB"):
+            book.save(2, 1, finish(deepcopy(row)), "exceso", 40)
+        assert ReviewBook(ready).load(2)["row"] == row
+        assert not book.delivery.exists()
+    book.save(2, 1, finish(row), "cerrar", 40)
+    size = book.status(0)["export_bytes"]
+    assert size == ReviewBook(ready).status(0)["export_bytes"]
+    monkeypatch.setattr(review, "MAX_EXPORT", size)
+    book.export()
+    assert len(book.delivery.read_bytes()) == size
+
+
+@pytest.mark.parametrize("change", ["pass", "model", "tag", "seam", "raw", "local", "crop",
+                                    "identity", "missing", "extra", "suspect", "count", "clock"])
+def test_prediction_replay_rejects_resealed_inconsistencies(ready, change):
+    from tools.autolabel.campaign import check_prediction
+    machine = ready.prediction(2)
+    a, b = machine["predictions"]
+    alt, = a["duplicates"]
+    if change == "pass":
+        alt["pass"] = 0
+    elif change == "tag":
+        a["method"] = "Recorte 9"
+    elif change == "model":
+        alt["model"] = "YOLOX-S"
+    elif change == "seam":
+        b["seam"] = True
+    elif change == "raw":
+        alt["raw"][0] += .2
+    elif change == "local":
+        a["local"][1] = -1
+    elif change == "crop":
+        machine["passes"][1]["crop"][-1] += 1
+    elif change == "identity":
+        alt["id"] = a["id"]
+    elif change == "missing":
+        a["duplicates"].clear()
+    elif change == "extra":
+        machine["passes"].append(machine["passes"][1])
+    elif change == "suspect":
+        b["suspect"] = 0
+    elif change == "count":
+        machine["passes"][1]["count"] = 1
+    elif change == "clock":
+        machine["passes"][0]["ms"] = -1
+    with pytest.raises(ValueError):
+        check_prediction(ready.pin, 2, machine, ready.item(2))
+
+
+def test_mixed_timebases_and_unbound_history_stop_recovery(ready):
+    from tools.autolabel.campaign import check_items
+    items = list(ready.items)
+    items[0]["timebase"] = "2/1200"
+    with pytest.raises(ValueError):
+        check_items(items)
+    (ready.path / "ack-0003-00000001.sha256").write_text("extra")
+    with pytest.raises(ValueError, match="Unbound journal"):
+        ReviewBook(ready)

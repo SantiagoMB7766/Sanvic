@@ -16,11 +16,13 @@ import time
 import cv2
 import numpy as np
 
-from .proposals import Engine, MAX_PIXELS, recipe
+from sanvic.detection import Detection
+from .proposals import Engine, MAX_PIXELS, MODEL_SPECS, _map, _transform, crops, group_proposals, recipe
 
 
 Gate = Callable[[], None]
 MAX_DOCUMENT = 8 * 2**20
+MAX_EXPORT = 16 * 2**20
 
 
 def encode(value: object) -> bytes:
@@ -138,7 +140,7 @@ def exclusive(path: Path, *, blocking: bool = False) -> Iterator[None]:
         yield
 
 
-def _check_items(items: list[dict]) -> None:
+def check_items(items: list[dict]) -> None:
     if type(items) is not list or not 1 <= len(items) <= 1000:
         raise ValueError("Invalid campaign size")
     pixels, positions, families = set(), set(), {}
@@ -146,17 +148,65 @@ def _check_items(items: list[dict]) -> None:
         w, h = item["w"], item["h"]
         if (type(w) is not int or type(h) is not int or not 1 <= min(w, h) <= max(w, h) <= 8192
                 or w*h > MAX_PIXELS or type(item["pts"]) is not int
-                or not re.fullmatch(r"[1-9]\d*/[1-9]\d*", item["timebase"])
-                or not item["code"] or not item["group"] or item["partition"] != "train"
+                or not -(2**63) <= item["pts"] < 2**63
+                or not re.fullmatch(r"[1-9][0-9]{0,17}/[1-9][0-9]{0,17}", item["timebase"])
+                or any(type(item[k]) is not str or not item[k].strip() or not item[k].isprintable()
+                       or len(item[k]) > 80 for k in ("code", "group"))
+                or item["partition"] != "train"
                 or any(not re.fullmatch("[0-9a-f]{64}", item[k])
                        for k in ("source", "raw", "bgr", "copy"))):
             raise ValueError("Invalid TRAIN item")
-        position = item["source"], item["pts"], item["timebase"]
+        position = item["source"], item["pts"]
+        family = item["group"], item["timebase"]
         if (item["bgr"] in pixels or position in positions
-                or families.setdefault(item["source"], item["group"]) != item["group"]):
+                or families.setdefault(item["source"], family) != family):
             raise ValueError("Repeated image or split family")
         positions.add(position)
         pixels.add(item["bgr"])
+
+
+def check_prediction(pin: str, i: int, value: dict, item: dict) -> None:
+    """Reconstruct the native boxes, pass boundaries and all reversible groups."""
+    w, h = item["w"], item["h"]
+    plan = [(model, n, rect) for model in MODEL_SPECS for n, rect in enumerate(crops(h, w))]
+    if (value.get("campaign") != pin or type(value.get("index")) is not int
+            or value["index"] != i or value.get("pixels") != item["bgr"]
+            or type(value.get("predictions")) is not list or type(value.get("passes")) is not list
+            or len(value["passes"]) != len(plan) or len(value["predictions"]) > 900
+            or any(type(value.get(k)) not in (float, int)
+                   or not math.isfinite(value[k]) or value[k] < 0
+                   for k in ("ms", "cpu_ms", "utc"))):
+        raise ValueError("Wrong prediction binding")
+    originals = {}
+    for group in value["predictions"]:
+        if type(group) is not dict or type(group.get("duplicates")) is not list:
+            raise ValueError("Invalid candidate group")
+        for p in (group, *group["duplicates"]):
+            if (type(p) is not dict or type(p.get("id")) is not str
+                    or p["id"] in originals or len(originals) >= 900):
+                raise ValueError("Invalid proposal identity")
+            originals[p["id"]] = p
+    raw = []
+    for j, ((model, n, rect), call) in enumerate(zip(plan, value["passes"], strict=True)):
+        method = f"Recorte {n}" if n else "Global"
+        count, ms = call["count"], call["ms"]
+        expected = dict(_transform(model, rect), model=model, method=method, count=count, ms=ms)
+        if (type(count) is not int or not 0 <= count <= 50 or type(ms) not in (int, float)
+                or not math.isfinite(ms) or ms < 0 or encode(call) != encode(expected)):
+            raise ValueError("Wrong pass geometry or budget")
+        for _ in range(count):
+            name = f"p-{item['bgr'][:16]}-{len(raw)+1:03}"
+            p = originals.get(name)
+            if (not p or type(p.get("local")) is not list or len(p["local"]) != 4
+                    or any(type(x) not in (int, float) for x in p["local"])
+                    or type(p.get("score")) not in (float, int)
+                    or not float(np.float32(MODEL_SPECS[model][2])) <= p["score"] <= 1):
+                raise ValueError("Missing or incompatible original")
+            detection = Detection(39, "bottle", p["score"], tuple(p["local"]))
+            raw.append({**_map(detection, rect, w, h), "model": model, "method": method,
+                        "pass": j, "id": name})
+    if len(raw) != len(originals) or encode(group_proposals(raw)) != encode(value["predictions"]):
+        raise ValueError("Changed prediction geometry or grouping")
 
 
 class Campaign:
@@ -173,7 +223,7 @@ class Campaign:
         if (not re.fullmatch(r"[a-zA-Z0-9-]{1,80}", batch)
                 or not re.fullmatch("[a-f0-9]{64}", scope)):
             raise ValueError("Invalid campaign or authority commitment")
-        _check_items(items)
+        check_items(items)
         self.path, self.gate, self.batch = path, gate, batch
         self._photo = photo
         plan = {"batch": batch, "scope": scope, "items": items, "recipe": recipe(),
@@ -182,6 +232,7 @@ class Campaign:
         self._items = tuple(encode(i) for i in items)
         self._expiry: tuple[float, int, float] | None = None
         self._status: dict[int, str] = {}
+        self._verified: dict[int, str] = {}
         self.cancel = threading.Event()
         with exclusive(path / ".setup.lock"):
             manifest = path / "campaign.json"
@@ -255,40 +306,14 @@ class Campaign:
         if not os.path.lexists(path):
             return None
         value = read_record(path)
-        self._validate_prediction(i, value, item)
+        binding = digest(value)
+        if i not in self._verified:
+            check_prediction(self.pin, i, value, item)
+            self._verified[i] = binding
+        elif self._verified[i] != binding:
+            raise ValueError("Prediction changed")
         self.access()
         return value
-
-    def _validate_prediction(self, i: int, value: dict, item: dict) -> None:
-        if (value.get("campaign") != self.pin or type(value.get("index")) is not int
-                or value["index"] != i or value.get("pixels") != item["bgr"]
-                or type(value.get("predictions")) is not list or type(value.get("passes")) is not list
-                or len(value["passes"]) > 18 or len(value["predictions"]) > 900
-                or any(type(value.get(k)) not in (float, int)
-                       or not math.isfinite(value[k]) or value[k] < 0
-                       for k in ("ms", "cpu_ms", "utc"))):
-            raise ValueError("Wrong prediction binding")
-        ids = set()
-        for group in value["predictions"]:
-            if type(group.get("duplicates")) is not list or type(group.get("suspect")) is not bool:
-                raise ValueError("Invalid candidate group")
-            for p in [group, *group["duplicates"]]:
-                box = p.get("box")
-                if (type(p.get("id")) is not str or not re.fullmatch(r"p-[A-Za-z0-9-]{1,72}", p["id"])
-                        or p["id"] in ids or len(ids) >= 900
-                        or type(p.get("score")) not in (int, float) or not 0 <= p["score"] <= 1
-                        or p.get("model") not in ("YOLOX-S", "NanoDet")
-                        or type(p.get("method")) is not str
-                        or type(box) is not list or len(box) != 4 or any(type(x) is not int for x in box)
-                        or not 0 <= box[0] < box[2] <= item["w"]
-                        or not 0 <= box[1] < box[3] <= item["h"]):
-                    raise ValueError("Invalid proposal")
-                ids.add(p["id"])
-                if value["passes"]:
-                    if (p.get("class_id") != 39 or type(p.get("pass")) is not int
-                            or not 0 <= p["pass"] < len(value["passes"])
-                            or value["passes"][p["pass"]]["model"] != p["model"]):
-                        raise ValueError("Wrong pass")
 
     def status(self, i: int) -> str:
         return "ready" if self.prediction(i) is not None else self._status.get(i, "waiting")
@@ -310,7 +335,8 @@ class Campaign:
                 self.check()
                 if self.prediction(i) is not None:
                     continue
-                if any(self.path.glob(f"review-{i:04}-*.json")):
+                if (i in self._verified or any(self.path.glob(f"review-{i:04}-*.json"))
+                        or any(self.path.glob(f"ack-{i:04}-*.sha256"))):
                     raise ValueError("Missing predictions for an existing review")
                 self._status[i] = "running"
                 try:
@@ -329,8 +355,9 @@ class Campaign:
                     continue
                 self.check()
                 value = {**result, "index": i, "campaign": self.pin, "utc": time.time()}
-                self._validate_prediction(i, value, item)
+                check_prediction(self.pin, i, value, item)
                 record(self.path / f"machine-{i:04}.json", value, active)
+                self._verified[i] = digest(value)
                 active()
                 self._status[i] = "ready"
                 report(i, value)
