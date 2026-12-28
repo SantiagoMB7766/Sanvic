@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-PLAZO28 cerrada y liberada · Santiago · 28/12.** [Resultado y relevo #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8136479951). #531 en e13179df. Ninguna reserva sobre corpus. Mantener espera de cierre y cotejo de acceso efectivo a r2 sin reiterar solicitudes.
+
 - **RES-S-PLAZO28 activa · Santiago · 28/12 02:02 UTC · #280 · R3.** DEC-M-UNICA20 r1 por Santiago. Base 51925bc77f8a5f0742cc3d01a71f75eeea242368, feat/280-santi-deadlines28. sanvic/offline_action_deadlines.py, tests/test_action_deadlines.py, docs/SANTIAGO.md, README.md, CHANGELOG.md. Diagnóstico T03 de referencias confirmadas dentro y fuera de plazos explícitos, omisiones, FP y desconocidos sobre Counts existentes. Contrastar recuentos directos y límites sin repetir inferencia ni matching. Sin cambios de criterios, V4, M2, TEST ni datos privados. Sin dependencia de Studio o corpus. Revalidar antes de PR.
 
 - **RES-S-COND28 cerrada y liberada · Santiago · 28/12.** [Relevo #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8133907216). #530 en 51925bc7. Sin solapamientos ni reserva sobre corpus. Pendiente acceso efectivo a anexo y complemento r2 y aviso humano de cierre. No repetir solicitudes ni consultar avances.
