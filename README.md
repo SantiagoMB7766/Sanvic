@@ -16,6 +16,14 @@ incidentes en comercios.
 [Consola web](docs/FRONTEND.md) · [Evaluación](#evaluación-con-anotaciones) ·
 [Arquitectura](docs/ARCHITECTURE.md) · [Privacidad](#privacidad-y-propiedad-intelectual)
 
+**[AutoLabel: preparar anotaciones de botellas](docs/AUTOLABEL.md)**.
+En un entorno de desarrollo instalado en Mac o Linux, ejecuta
+`python tests/autolabel/demo.py` y abre en Chrome el enlace local que imprime.
+La demo desechable usa dibujos y propuestas simuladas. El editor permite
+corregir cajas, revisar zonas sin detecciones, recuperar revisiones y sellar
+una entrega TRAIN asistida. Para datos autorizados, el siguiente paso es
+verificar el archivo cerrado y adjudicar cobertura y cajas por imagen.
+
 ## Estado del MVP — 27 de diciembre de 2026
 
 **14 de 25 criterios integrados (56 %)** según el [registro oficial](docs/SANTIAGO_PROGRESS.json).

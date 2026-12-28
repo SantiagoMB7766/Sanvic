@@ -1,5 +1,14 @@
 # Historial
 
+## 28/12/2026 — AutoLabel para revisión asistida de botellas
+
+- [Editor local en español](docs/AUTOLABEL.md), propuestas globales y por
+  recortes de YOLOX-S y NanoDet, revisión de solapes y zonas sin detección,
+  historial recuperable y verificación de la entrega.
+- Enlace con la referencia TRAIN adjudicada y conversión opcional a COCO y
+  YOLO. Las ausencias requieren confirmación explícita. Los huecos se conservan
+  en el índice privado. Se mantienen los detectores y umbrales de la aplicación.
+
 ## 28/12/2026 — Sensibilidad de la comparación temporal
 
 - Medir cuánto cambian las diferencias de recall y falsas alarmas por hora
