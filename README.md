@@ -48,7 +48,7 @@ Este porcentaje mide entregables acreditados, no precisión del modelo ni prepar
 | [Estabilidad y portabilidad](docs/O03.md) | 144 entregas, 14 702 inferencias en tres campañas | Diferencias numéricas entre arquitecturas; no piloto |
 | [Seguimiento #504](https://github.com/SantiagoMB7766/Sanvic/pull/504) | 6,66 → 5,57 ms/cuadro a 640×480; 20,09 → 15,30 ms a 720×1280 | Imágenes generadas, movimiento; no latencia neuronal integral |
 | [Studio generado](docs/STUDIO_JOBS.md#reloj-de-los-segmentos-y-reanudación) | Reanudación en el cuadro 512 con perfiles de 600 y 1500 | Prueba del transporte y del diario, sin inferencia |
-| [Evaluación pareada](docs/BOTTLE_HANDOFF.md#evaluación-de-la-entrega) | Cotejo de cuatro flujos, ambigüedad por instancia y soporte por grupo | Falta una entrega real con permiso de evaluación |
+| [Evaluación pareada](docs/BOTTLE_HANDOFF.md#evaluación-de-la-entrega) | Cotejo de cuatro flujos, ambigüedad por instancia y [calidad y alarmas por condición](docs/BOTTLE_HANDOFF.md#interpretar-las-condiciones) | Falta una entrega real con permiso de evaluación |
 
 ### Ruta crítica hacia un MVP validado
 

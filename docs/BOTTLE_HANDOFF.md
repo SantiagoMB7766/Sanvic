@@ -220,6 +220,32 @@ los resultados para `--seed`, `--resamples`, `--min-iou` y `--score-threshold`.
   No sumar posibilidades individuales como si fueran simultáneas.
 - `--denominator-support` indica cuándo un remuestreo por grupos puede dejar
   indefinida una métrica, aunque la semilla elegida no produzca ese caso.
+- `--condition-support` añade `quality.condition_support.strata` con las
+  condiciones de las fotos fijadas en el plan. Se comprueba de nuevo la huella
+  del recibo leído. No se repite el emparejamiento ni se cargan imágenes.
+
+### Interpretar las condiciones
+
+El ordinal sigue el orden de primera aparición en los recibos, desde 1.
+El 0 agrupa fotos sin etiqueta. Para consultar el significado, usar el plan
+privado y su agenda. El resumen por condición no copia nombres ni identifica
+familias. Una foto con dos condiciones cuenta entera en ambas. No sumar
+estratos ni interpretar la etiqueta de una foto como tamaño de cada objeto.
+
+Cada brazo acumula TP, FP y FN antes de calcular precisión, recall y F1.
+En negativos de Bottle, tres cajas falsas en la misma foto son tres FP y una
+foto con alarma. `negative_frames` separa las alarmas exclusivas de cada
+brazo, las comunes y las fotos sin alarma.
+`candidate_minus_baseline.alarm_rate` es la diferencia entre las proporciones
+de fotos negativas con alarma. Por ejemplo, pasar de dos a tres de cuatro
+da +0,25 y supone un empeoramiento.
+
+`leave_one_group_out` recalcula cada diferencia retirando por turno una
+familia presente en la condición. Muestra extremos definidos y el número de
+retiradas sin denominador. Si la única familia con botellas se retira, el
+recall queda indefinido en esa retirada. Los extremos no son intervalos de
+confianza. Con una sola familia ambos son nulos. No elegir umbrales a partir
+de estos resultados ni usar TRAIN para acreditar generalización.
 
 El [comparador](COMPARE_ADMISSIONS.md) separa las omisiones de los fallos
 observados. La entrega verificada exige una fila por imagen en ambos modelos.
@@ -230,5 +256,5 @@ Comprobación de instalación sin material privado ni pesos:
 
 ```bash
 python -m tools.bottle_evaluation --help
-python -m pytest -q tests/test_bottle_evaluation.py tests/test_paired_denominators.py tests/test_object_instance_support.py
+python -m pytest -q tests/test_bottle_evaluation.py tests/test_bottle_conditions.py tests/test_paired_denominators.py tests/test_object_instance_support.py
 ```

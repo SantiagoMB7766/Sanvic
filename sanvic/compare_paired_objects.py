@@ -10,6 +10,7 @@ import platform
 from typing import BinaryIO
 
 from .compare_admissions import _present
+from .condition_support import ConditionSupport
 from .corpus_audit import CorpusManifest
 from .group_comparison_math import _MAX_DRAWS, _MAX_RESAMPLES, compare_group_counts
 from .negative_group_support import _summarize as summarize_negatives
@@ -128,6 +129,7 @@ def compare_paired_objects(
     score_threshold: float = .4, class_id: int | None = None,
     positive_support: bool = False, instance_support: bool = False,
     denominator_support: bool = False,
+    condition_rows: tuple[tuple[int, ...], ...] | None = None,
 ) -> dict:
     """Compare exhaustive reviewed DEV references on full and common support.
 
@@ -164,13 +166,23 @@ def compare_paired_objects(
             or sum(s.frame_count for s in sessions) > MAX_FRAMES
             or len({s.group_id for s in sessions}) * resamples > _MAX_DRAWS):
         raise ValueError("Invalid or oversized single-partition DEV agenda")
+    conditions = None
+    if condition_rows is not None:
+        if (class_id is None or type(condition_rows) is not tuple
+                or len(condition_rows) != len(sessions) or len(sessions) > 1000
+                or any(s.frame_count != 1 for s in sessions)
+                or any(type(row) is not tuple or len(row) > 32
+                       or any(type(i) is not int or not 1 <= i <= 32 for i in row)
+                       or len(set(row)) != len(row) for row in condition_rows)):
+            raise ValueError("Expected bounded single-class still conditions")
+        conditions = ConditionSupport(condition_rows)
     refs = FrameReader(annotations, "reference")
     readers = (FrameReader(baseline, "predictions"), FrameReader(candidate, "predictions"))
     if any(r.score_floor is None or r.score_floor > score_threshold for r in readers):
         raise ValueError("Threshold below prediction export floor")
     current = [next(r, None) for r in readers]
     groups: dict[str, _Group] = {}
-    for session in sessions:
+    for position, session in enumerate(sessions):
         group = groups.setdefault(session.group_id, _Group())
         for index in range(session.frame_count):
             ref = next(refs, None)
@@ -190,7 +202,9 @@ def compare_paired_objects(
                 group.positive_instances[state] += len(ref.reference)
             if both not in group.pairs:
                 group.pairs[both] = new_pair()
-            pair = group.pairs[both]
+            if conditions is not None and not both:
+                raise ValueError("Condition diagnostics require complete paired exports")
+            pair = group.pairs[both] if conditions is None else new_pair()
             supports = [] if instance_support else None
             for i, (present, arm) in enumerate(zip((left, right), ("baseline", "candidate"))):
                 row = current[i]
@@ -218,6 +232,10 @@ def compare_paired_objects(
                     pair[i].update(ref.reference, ())
                     if supports is not None:
                         supports.append(("omitted",) * len(ref.reference))
+            if conditions is not None:
+                conditions.add(position, session.group_id, _micro(pair[0]), _micro(pair[1]))
+                for target, frame in zip(group.pairs[both], pair, strict=True):
+                    target.merge(frame)
             if supports is not None:
                 group.instance_transitions.update(zip(*supports, strict=True))
             if target_negative:
@@ -347,6 +365,8 @@ def compare_paired_objects(
                                               for g in by_group.values()),
             },
         })
+    if conditions is not None:
+        report["condition_support"] = conditions.report()
     return report
 
 
