@@ -1,0 +1,83 @@
+# Laboratorio DEV de transiciones de contacto y separación
+
+Santiago · RES-S-CONTACT29-R2 · #280 · 29/12/2026. Candidato aislado,
+sin activación de producto. Extiende el prototipo local de transiciones
+sobre intervalos físicos de separación en micrómetros; no sustituye el
+cruce físico de T02 ni sus criterios. El vídeo por sí solo no acredita apoyo.
+
+## Recorrido y límites
+
+`tools.contact_transition_lab.stream_contact_transitions_lab` conecta una
+fuente local ya admitida de pares (ObservationRef, imagen gris o None) con
+BottleTracker y un proveedor independiente de GapWitness. El perfil de
+seguimiento y el perfil físico son explícitos y no son valores operativos
+por defecto. El custodio debe verificar agenda nativa, calibración, copia
+y operación autorizadas, identidad de la observación, continuidad física y
+cierre íntegro. El testigo liga sesión, índice, PTS exacto y segmento.
+No reutilizar altura, caja o puntuación visual como medida de apoyo.
+
+- Contacto confirmado y separación confirmada requieren permanencia en dos
+  o más observaciones y duración predeclarada. Un intervalo intermedio
+  acotado puede enlazar extremos; un desconocido rompe la cadena.
+- Una pérdida, salto de reloj, corte o recuperación no enlaza extremos.
+  Después de recuperar, se exige un nuevo origen confirmado.
+- El informe conserva recuentos de las cuatro clases de evidencia y una
+  tupla de candidatos con cotas temporales y confirmación; no son instantes
+  físicos exactos, ni exposición de evaluación, ni eventos API.
+- Agenda de hasta 32768 marcas estrictamente crecientes de reloj de vídeo
+  reportado. Las marcas repetidas se rechazan en vez de inventar tiempos.
+- El informe no se devuelve si faltan o sobran observaciones, hay errores,
+  testigos desalineados, retirada de permiso o cierre no comprobado.
+  Las funciones de autoridad y cierre deben proceder de un host de confianza;
+  no constituyen una autorización nueva. No guardar un iterador parcial.
+- El estado del núcleo es constante; la agenda y candidatos devueltos están
+  acotados por la longitud declarada. No se retienen imágenes ni trayectoria.
+  Sin cambios en detectores, contrato compartido, Studio, TEST, V4 o M2.
+
+La vía de composición de tracks ya producidos usa
+`evaluate_contact_tracks_lab` con las mismas puertas de agenda y cierre.
+La fuente debe conservar toda observación nativa, también las omisiones.
+No se inicia lector, cámara, captura o evaluación real desde este módulo.
+
+## Reproducción
+
+```sh
+python -m pytest -q tests/test_contact_transition_lab.py
+```
+
+15 pruebas del núcleo replicadas; 12 pruebas de la frontera con extractos
+de los tipos de reloj y seguimiento pasaron localmente. Contraste por
+runs máximos sobre 16.384 secuencias de siete marcas a 100 ms sin
+discrepancias; prueba de 22.750 marcas a 25 Hz sin testigo, todas
+desconocidas. La prueba adicional usa el rastreador real y queda para
+CI de checkout completo. DNS impidió clonar GitHub en el entorno local:
+no se afirma suite integral, auditoría de dependencias ni ejecución
+del tracker real local. No se ha medido eficacia física, latencia de
+extremo a extremo ni calidad neuronal. Ningún incremento de 14/25.
+
+Siguiente: cotejar el testigo de separación con geometría independiente
+en las tres grabaciones autorizadas cuando estén disponibles, congelar
+perfil y referencias antes del ensayo; no inferir levantamiento a partir
+de una caja, ni equiparar el ensayo mínimo con T03, T04 o I02.
+
+## Cotejo de adquisición y cierre (REQ-M-COTEJO539)
+
+Miguel contrastó 28/28 pruebas específicas con módulos reales del head
+ef530cb3 y detectó apertura prematura y certificación anterior al cierre
+explícito. La ruta tracker requiere agenda relativa con primer PTS cero;
+la composición de tracks conserva su admisión anterior. No se desplazan
+PTS. La adquisición del lector se difiere hasta validar agenda y permiso,
+se vuelve a comprobar permiso tras abrir y tras cada lectura, y se valida
+la identidad temporal antes de actualizar el tracker. Se invoca close del
+iterador adquirido (cuando existe) y del tracker antes de consultar el
+testigo de cierre; ambos intentos se garantizan si uno falla. No se entrega
+informe ante retirada o excepción. Si la adquisición falla antes de
+devolver un recurso, el propio proveedor debe gestionar su limpieza.
+El permiso sigue siendo cooperativo: no se afirma atomicidad frente a una
+retirada concurrente entre comprobación y operación.
+
+36 pruebas locales (incluidas nueve nuevas pruebas de ciclo de vida con
+lector y tracker instrumentados, diez subtests) en la copia parcial de
+interfaces; una prueba del tracker real excluida localmente. Compileall
+correcto. DNS impide checkout integral. CI del nuevo head y contraste
+independiente pendientes; no acreditar validación física.
