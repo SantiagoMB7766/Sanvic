@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · Studio y contacto · main 196d4057 · 29/12.** [#541](https://github.com/SantiagoMB7766/Sanvic/pull/541) navegación por tramos, cobertura y cortes en revisión opcional. [#542](https://github.com/SantiagoMB7766/Sanvic/pull/542) diagnóstico local opt-in por tramos, clasificación única y parche NCC reutilizado tras vetos. CI Linux 3.12 6708, Vitest 42, Playwright 16, macOS y Windows verdes. Datos generados. No se envían tramos físicos a Studio. Sin activación, validación independiente ni cierre de criterios. 14/25.
+
 - **Santiago · #540 integrada · 29/12.** Main 2b5b98b9, cotejo Miguel en 75524505 y cinco trabajos CI correctos. Admisión prospectiva opcional, sin reserva real ni evaluación acreditada. NEURAL ADVANCE recibido como desarrollo expuesto.
 
 - **Miguel · NEURAL6 → NEURAL ADVANCE r1 · 29/12 · #280.** Desarrollo expuesto, confianza 0,40 e IoU 0,50. Dejando fuera cada grabación del ajuste, J obtuvo 21 TP/5 FP y Par 29/22 en 11 vistas completas de una sola familia. Par retrocede en fotos externas frente al original. E7 conserva los aciertos conocidos de las otras 79 clases y suma 61 de Bottle sobre referencias parciales. Ninguna inferencia de precisión externa a partir de ellas. Se conserva el corte previo de 18 cadenas y la separación de custodia de DEC-S-NEURAL6-EVAL r1. Sin promoción, cambio de criterio ni progreso oficial añadido.

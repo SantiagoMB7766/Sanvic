@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-TIME29 liberada · Santiago · #280 · 29/12 · R2.** #541 integrada en 0b1bf768 y #542 en 196d4057, seis y cinco archivos respectivamente cotejados con cada head. CI correcta en ambos. [Contraste adicional](https://github.com/SantiagoMB7766/Sanvic/pull/542#issuecomment-8201409802). Continúan REQ-M-NEURAL6-EVAL y REQ-M-PERSIST29-DEP en sus términos. Sin solape ni cambio en reservas de Miguel.
+
 - **RES-S-TIME29 ampliación · #280 · Santiago R2.** En feat/280-santi-contact-causes29, base sucesora de 2b5b98b9, incluyo sanvic/offline_bottle_tracking.py y tests/test_offline_bottle_tracking.py. Evitar la segunda rectificación de apariencia del flujo aceptado. Exigir paridad de parches y decisiones, ningún cambio de umbral ni asociación. #541 en CI.
 
 - **RES-S-TIME29 activa · Santiago · #280 · 29/12 · DEC-M-UNICA20.** Base 2b5b98b9. R2 en feat/280-santi-studio-timeline29, frontend/src/studio/{VisualReview.tsx,visual-review.css,reviewTimeline.ts,reviewTimeline.test.ts}, frontend/tests/visual-review.spec.ts y docs/OFFLINE_VISUAL_CROSSING_STREAM.md. Navegar soporte, cotas y cortes sin inventar continuidad, comprobar móvil y retirada. R2 en feat/280-santi-contact-causes29, tools/contact_transition_lab.py, tests/test_contact_transition_lab.py y docs/CONTACT_TRANSITION_LAB.md sobre base sucesora. Diagnóstico local de incertidumbre sin modificar contrato existente, candidatos ni umbrales. Sin medios, activación ni solape NEURAL6. #540 integrada.
