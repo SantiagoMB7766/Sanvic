@@ -240,3 +240,28 @@ Registrar por sesión: identificador técnico, grupo y relaciones de origen, per
 Registrar por frame revisado: sesión e índice decodificado, todas las instancias visibles Bottle 39 con caja xyxy normalizada, estado conocido/desconocido y motivos (oclusiones, desenfoque, ambigüedad, fuera de campo), revisión y discrepancias. Una lista vacía significa ausencia conocida tras revisión completa, no ausencia de inferencia. Registrar para el evento, cuando proceda: intervalo de referencia, cruce/no cruce/desconocido, evidencia positiva de asociación continua, huecos, censura y abstención obligatoria. No atribuir intención. No fijar todavía tolerancia temporal, presupuesto de host ni umbral de hueco operativo; declararlos antes del ensayo definitivo conforme #52 y ADR0034.
 
 Según [DEC-M-UNICA20 r1](decisions/SHARED_OPS.md#control-individual-del-corpus), una persona autorizada puede anotar y revisar por completo cada partición autorizada, incluido el lote público de 16 candidatos y QA11. Resolver discrepancias antes de congelar y registrar exposición y modalidad. La revisión ciega por otra persona es opcional. Para alegar independencia hay que demostrarla. La IA comprueba estructura y no firma como humano. TEST permanece cerrado. Una prueba de webcam que solo genera un JSON de métricas no es un corpus anotado.
+
+
+## Reserva prospectiva DEV para NEURAL6 (DEC-S-NEURAL6-EVAL r1)
+
+El modo opt-in `prospective=True` de `audit_authorized_dev` (y de
+`audit_binding`) reutiliza el índice autorizado, linaje transitivo,
+exclusiones, referencias selladas y controles de acceso por lectura.
+Solo admite una selección no vacía de familias declaradas no expuestas
+en `validation`. Retiene parentescos no resueltos, familiares expuestos
+o de exposición desconocida y exclusiones incluso en registros no
+seleccionados. Rechaza antes de leer referencias; la vinculación de
+imágenes conserva además el control de medios por copia. TEST no se abre.
+El modo DEV previo permanece compatible y no se convierte en evaluación
+independiente.
+
+El contador `prospective_lineage.declared_unexposed_families` describe
+exclusivamente el índice aportado; `group_independence_verified` sigue
+siendo falso. No acredita completitud del inventario de exclusiones,
+derechos, preentrenamiento desconocido, representatividad, independencia
+real ni promoción. El custodio debe cotejar origen/contexto, autor,
+grabación, local/estante, variantes, tiempo y sesiones, así como derechos
+y exposición; inmovilizar candidato, receta, agenda, puntos de corte y
+presupuestos antes de la evaluación. No compartir casos ni referencias
+con desarrollo. Faltan material prospectivo autorizado y relevo privado
+de candidatos de Miguel; no ejecutar con datos reales por este cambio.

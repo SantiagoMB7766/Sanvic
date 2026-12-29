@@ -190,13 +190,18 @@ def audit_development(
     manifest: bytes, annotations: BinaryIO, origins: tuple[Origin, ...], *,
     annotation_sha256: str, targets: tuple[int, ...],
     authorize: Callable[[Origin, str, str], bool],
-    withheld: frozenset[str] = frozenset(),
+    withheld: frozenset[str] = frozenset(), prospective: bool = False,
 ) -> dict:
     """Check an immutable DEV manifest and externally sealed references in custody.
 
     The trusted resolver must check current authority for this copy, purpose
     and pair of seals. Never supply it from the candidate inventory itself.
+    Prospective mode restricts the selection to validation families declared
+    unexposed throughout the supplied lineage. It is not proof of completeness
+    of the history, independence, or rights.
     """
+    if type(prospective) is not bool:
+        raise ValueError("Explicit prospective DEV mode required")
     if type(annotation_sha256) is not str or not re.fullmatch("[a-f0-9]{64}", annotation_sha256):
         raise ValueError("Invalid reference seal")
     support = GroupSupport(targets)
@@ -209,6 +214,13 @@ def audit_development(
         raise ValueError("Unbound exclusion")
     if any(f.partitions and not withheld.isdisjoint(f.members) for f in lineage.families):
         raise PermissionError("Selected family includes a withheld origin")
+
+    selected_families = tuple(f for f in lineage.families if f.partitions) if prospective else ()
+    if prospective:
+        if not selected_families or any(f.partitions != ("validation",) for f in selected_families):
+            raise ValueError("Prospective DEV requires a nonempty validation-only selection")
+        if any(f.exposed is not False for f in selected_families):
+            raise PermissionError("Prospective DEV requires declared unexposed families")
 
     def require_access() -> None:
         for row in origins:
@@ -224,4 +236,10 @@ def audit_development(
         raise ValueError("Incomplete references")
     groups, coverage = support.development_summary()
     require_access()
-    return {"audit": audit, "targets": support.targets, "groups": groups, "coverage": coverage}
+    report = {"audit": audit, "targets": support.targets, "groups": groups, "coverage": coverage}
+    if prospective:
+        report["prospective_lineage"] = {
+            "declared_unexposed_families": len(selected_families),
+            "group_independence_verified": False,
+        }
+    return report
