@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-CONTACTSTUDIO29 activa · Santiago #280 · R3 · DEC-M-UNICA20.** Base 196d4057, feat/280-santi-contact-studio29. Reservo tools/{visual_crossing_lab,visual_crossing_execute,visual_delivery,contact_transition_lab,studio_visual_review,contact_review}.py, tests/{test_visual_delivery,test_studio_visual_review,test_contact_review}.py, frontend/src/studio/{VisualReview.tsx,ContactReview.tsx}, frontend/tests/visual-review.spec.ts y docs/CONTACT_TRANSITION_LAB.md. Reusar pistas híbridas sin segunda inferencia, diagnóstico opcional en memoria ligado a testigo y revisor, permiso separado y retirada conjunta, contraste independiente generado antes de integrar. Sin datos reales, cambios de umbral, activación ni alteración de visual-observations/v1.
+
 - **RES-S-TIME29 liberada · Santiago · #280 · 29/12 · R2.** #541 integrada en 0b1bf768 y #542 en 196d4057, seis y cinco archivos respectivamente cotejados con cada head. CI correcta en ambos. [Contraste adicional](https://github.com/SantiagoMB7766/Sanvic/pull/542#issuecomment-8201409802). Continúan REQ-M-NEURAL6-EVAL y REQ-M-PERSIST29-DEP en sus términos. Sin solape ni cambio en reservas de Miguel.
 
 - **RES-S-TIME29 ampliación · #280 · Santiago R2.** En feat/280-santi-contact-causes29, base sucesora de 2b5b98b9, incluyo sanvic/offline_bottle_tracking.py y tests/test_offline_bottle_tracking.py. Evitar la segunda rectificación de apariencia del flujo aceptado. Exigir paridad de parches y decisiones, ningún cambio de umbral ni asociación. #541 en CI.
