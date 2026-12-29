@@ -2,12 +2,14 @@
 
 from bisect import bisect_left
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from fractions import Fraction
 
 from .offline_crossing import CrossingDecision
+from .offline_crossing_agenda import CrossingAgenda, ScheduledSession, crossing_agenda
 from .offline_crossing_evaluation import Emission, Metrics, Span, Trial, evaluate_windows
 from .offline_crossing_uncertainty import DelaySensitivity, delay_sensitivity
-from .offline_physical_decision import PhysicalDecision, _flatten_blocks_lab
+from .offline_physical_decision import _LONG_BLOCKS, PhysicalDecision, _flatten_blocks_lab
 from .temporal import CLOSE_REASONS, MAX_NS, Interval
 
 
@@ -149,7 +151,8 @@ def _outcome(decision: PhysicalDecision) -> str:
 
 def _assess(
     plans: Iterable[Trial] | Iterable[BlockPlan], predictions: Iterable[PhysicalRun],
-    tolerance_ns: int, outcomes: dict[str, dict[str, int]] | None,
+    tolerance_ns: int, outcomes: dict[str, dict[str, int]] | None, *,
+    block_limit: int = 16,
 ) -> PhysicalAssessment:
     if type(tolerance_ns) is not int or not 0 <= tolerance_ns <= MAX_NS:
         raise ValueError('Invalid tolerance')
@@ -167,8 +170,8 @@ def _assess(
                 if type(entry) is not BlockPlan or type(entry.trial) is not Trial:
                     raise ValueError('Expected block plan')
                 plan = entry.trial
-                expected = _flatten_blocks_lab(entry.expected_blocks)
-                _check_times(expected, plan.window, 4096)
+                expected = _flatten_blocks_lab(entry.expected_blocks, limit=block_limit)
+                _check_times(expected, plan.window, block_limit * 256)
             else:
                 plan = entry
             if (type(plan) is not Trial or plan.coverage or plan.emissions
@@ -202,3 +205,46 @@ def _assess(
 
     total, groups = evaluate_windows(trials(), tolerance_ns=tolerance_ns)
     return PhysicalAssessment(total, groups, missing, incomplete, abstaining, abstentions)
+
+
+@dataclass(frozen=True, slots=True)
+class AgendaAssessment:
+    agenda: CrossingAgenda
+    assessment: PhysicalAssessment
+    outcomes: dict[str, dict[str, int]]
+
+    def exposure_margins_ns(
+        self, *, coverage: Fraction, negative_ns: int,
+    ) -> tuple[int, int]:
+        """Signed remaining whole-schedule and negative-only exposure in ns."""
+        if type(negative_ns) is not int or negative_ns < 0:
+            raise ValueError('Invalid negative exposure target')
+        support = self.agenda.total
+        budget = support.loss_budget_ns(coverage)
+        assert budget is not None  # crossing_agenda requires a nonempty schedule
+        observed = self.assessment.total
+        lost = support.positive_ns + support.negative_ns - observed.evaluable_ns
+        return budget - lost, observed.negative_evaluable_ns - negative_ns
+
+
+def assess_physical_agenda_lab(
+    plans: tuple[BlockPlan, ...], predictions: Iterable[PhysicalRun], *,
+    scheduled: dict[str, ScheduledSession], tolerance_ns: int,
+) -> AgendaAssessment:
+    """Bind the same frozen windows to both accounting and physical scoring.
+
+    One window per assigned session, starting at zero. Unassigned sessions
+    and tails contribute scheduled time but no observations or events.
+    Group metrics retain these denominators for downstream sensitivity.
+    """
+    if type(plans) is not tuple or any(type(p) is not BlockPlan for p in plans):
+        raise ValueError('Expected frozen block plans')
+    agenda = crossing_agenda(tuple(p.trial for p in plans), scheduled=scheduled)
+    outcomes = {label: {} for label in ('positive', 'negative', 'ambiguous')}
+    result = _assess(plans, predictions, tolerance_ns, outcomes, block_limit=_LONG_BLOCKS)
+    groups = {
+        group: replace(result.by_group.get(group, Metrics()), scheduled_ns=row.scheduled_ns)
+        for group, row in agenda.by_group.items()
+    }
+    total = replace(result.total, scheduled_ns=agenda.total.scheduled_ns)
+    return AgendaAssessment(agenda, replace(result, total=total, by_group=groups), outcomes)
