@@ -6,3 +6,7 @@
 .sv-review .sv-observation { margin-block: 1rem; align-items: center; }
 .sv-review .sv-observation p { margin-block: .5rem; }
 .sv-review .sv-observation svg.sv-boxes { height: 13rem; border: 1px solid #486779; background-image: linear-gradient(#ffffff0c 1px, transparent 1px), linear-gradient(90deg, #ffffff0c 1px, transparent 1px); background-size: 24px 24px; }
+.sv-review .sv-trace { grid-column: 1 / -1; min-width: 0; border-top: 1px solid #87999d; padding-block: 1rem; }
+.sv-review .sv-trace svg { display: block; height: auto; max-height: 12rem; margin-block: .75rem; }
+.sv-review .sv-trace summary { cursor: pointer; padding-block: .75rem; font-weight: 600; }
+.sv-review .sv-trace button { min-height: 44px; }
