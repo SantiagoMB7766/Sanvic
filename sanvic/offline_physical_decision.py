@@ -96,8 +96,14 @@ def evaluate_physical_evidence(
     )
 
 
-def _flatten_blocks_lab(expected_blocks: tuple[tuple[int, ...], ...]) -> tuple[int, ...]:
-    if (type(expected_blocks) is not tuple or not 1 <= len(expected_blocks) <= 16
+# 910 s at 30 Hz needs 27,300 timestamps. Keep one bounded global clock.
+_LONG_BLOCKS = 128
+
+
+def _flatten_blocks_lab(
+    expected_blocks: tuple[tuple[int, ...], ...], *, limit: int = 16,
+) -> tuple[int, ...]:
+    if (type(expected_blocks) is not tuple or not 1 <= len(expected_blocks) <= limit
             or any(type(block) is not tuple or not 1 <= len(block) <= 256
                    for block in expected_blocks)):
         raise ValueError('Invalid lab observation blocks')
@@ -122,6 +128,20 @@ def evaluate_physical_evidence_blocks_lab(
         clock, observations, expected_ns=_flatten_blocks_lab(expected_blocks), scale_mm=scale_mm,
         calibration_id=calibration_id, margin=margin, max_gap_ns=max_gap_ns,
         max_crossing_ns=max_crossing_ns, close_reason=close_reason, limit=4096,
+    )
+
+
+def evaluate_physical_evidence_long_lab(
+    clock: SessionClock, observations: Iterable[PhysicalObservation], *,
+    expected_blocks: tuple[tuple[int, ...], ...], scale_mm: float | None,
+    calibration_id: str | None, margin: float, max_gap_ns: int,
+    max_crossing_ns: int, close_reason: str,
+) -> PhysicalDecision:
+    """One offline verdict for up to 128 blocks, with no reset or resampling."""
+    return _evaluate_physical_evidence(
+        clock, observations, expected_ns=_flatten_blocks_lab(expected_blocks, limit=_LONG_BLOCKS), scale_mm=scale_mm,
+        calibration_id=calibration_id, margin=margin, max_gap_ns=max_gap_ns,
+        max_crossing_ns=max_crossing_ns, close_reason=close_reason, limit=_LONG_BLOCKS * 256,
     )
 
 
