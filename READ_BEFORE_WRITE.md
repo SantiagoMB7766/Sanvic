@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-LARGA29 liberada · VISION29 y REVISION29 activas · Santiago · R3 · 29/12 CET.** [#535](https://github.com/SantiagoMB7766/Sanvic/pull/535) integrada `90dce3fc`, árbol idéntico. [#536](https://github.com/SantiagoMB7766/Sanvic/pull/536) `ab3dad87` en CI. Preparación de REVISION29 sobre ese árbol, publicación por PR separada solo con base integrada sin solapamiento. REAL29 independiente.
+
 - **RES-S-REVISION29 activa · Santiago · R3 · 29/12 CET · #280.** DEC-M-UNICA20 r1. Base `c7efc33c`, rama `feat/280-santi-revision29`. Portar y contrastar el candidato I02-r1 de revisión local en `tools/visual_review.py`, `tools/visual_review_screen.py`, `tests/test_visual_review_{isolated,repo,screen_isolated}.py`, `docs/OFFLINE_VISUAL_CROSSING_STREAM.md`. Sin endpoint ni acceso a medios, pesos, permisos o base privada. Rebasar por composición sobre main posterior a LARGA29 y VISION29 si no hay conflictos. Sin solapamiento REAL29.
 
 - **RES-S-VISION29 activa · Santiago · R3 · 29/12 CET · #280.** DEC-M-UNICA20 r1. Rama `feat/280-santi-vision29`, base `c7efc33c` con dependencia exacta #535 `fbd3143c` antes de publicar sobre main integrado. Reservo `tools/physical_tracking_lab.py`, `tests/test_long_contact_stream.py`, `docs/OFFLINE_BOTTLE_TRACKING.md`. Composición optativa en flujo del seguimiento y testigo físico sin guardar trayectoria completa. Límites antiguos intactos, sin cámara, pesos ni datos. RES-S-LARGA29 queda en CI.
