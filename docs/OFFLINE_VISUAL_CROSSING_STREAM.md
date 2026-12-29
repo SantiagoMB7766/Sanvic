@@ -375,3 +375,15 @@ resultado físico. No se activa un piloto.
 Pruebas de servidor en `tests/test_studio_visual_review.py` y de navegación
 en `frontend/tests/visual-review.spec.ts`. Esta última usa páginas simuladas
 para probar el cambio de página y la retirada del permiso.
+
+La trayectoria híbrida se limita a la página abierta. El eje horizontal
+usa diferencias de tiempos nativos y el vertical ajusta las cotas nominales
+a esa página. Solo se unen muestras consecutivas del mismo tramo certificado
+por la proyección visual. El sombreado entre muestras es una guía de lectura.
+Las cruces indican falta de seguimiento, incluso si hay detecciones.
+
+Los hitos recorren inicios y finales de tramo, muestras aisladas y comienzos
+de hueco en la página. Los números de cuadro se muestran desde uno. El cierre
+puede conocerse después del último cuadro con soporte. El balance se refiere
+al vídeo entero y conserva por separado los dos métodos. Un cruce visual
+condicional no acredita una acción física.
