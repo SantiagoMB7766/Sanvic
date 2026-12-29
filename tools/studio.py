@@ -16,6 +16,8 @@ import sys
 from tempfile import TemporaryDirectory
 from time import monotonic, perf_counter, time
 
+from typing import TYPE_CHECKING
+
 import cv2
 from anyio import CancelScope
 from fastapi import FastAPI, HTTPException, Request
@@ -31,6 +33,9 @@ from sanvic.backend.config import Settings
 from sanvic.synthetic_alerts import synthetic_events
 from tools.studio_engine import MODELS, analyse, fixture, inventory, make_example
 from tools import studio_history, studio_import, studio_local
+
+if TYPE_CHECKING:
+    from tools.studio_visual_review import VisualReview
 
 BASE = Path(__file__).resolve().parents[1]
 
@@ -117,7 +122,11 @@ async def generated_v4(dino: tuple[Path, Path], script: Path, base: str,
 def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
            dino: tuple[Path, Path] | None = None, example: tuple[Path, str] | None = None,
            v4: Path | None = None, writer: str | None = None, demo_events: list | None = None,
-           *, rehearse_import: bool = False, experimental: bool = False, generated_jobs: bool = False) -> None:
+           *, rehearse_import: bool = False, experimental: bool = False, generated_jobs: bool = False,
+           visual_review: "VisualReview | None" = None) -> None:
+    if visual_review is not None and (generated_jobs or experimental or rehearse_import):
+        raise ValueError("Visual review requires a separate host from import and job modes")
+    visual_busy = asyncio.Lock()
     auth = Authenticator(settings.credentials_path)
     available = inventory(models, root)
     workspace = settings.credentials_path.parent
@@ -246,8 +255,35 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             studio_history.complete(archive, run)
             return True
 
+        def review_allowed():
+            return (visual_review is not None and auth.authenticate(token) == user
+                    and visual_review.allows(user) and auth.authenticate(token) == user)
+
+        if profile.startswith("visual-"):
+            if not review_allowed():
+                raise HTTPException(403)
+            if profile == "visual-live":
+                return {"active": True}
+            match = re.fullmatch(r"visual-page-(0|[1-9][0-9]{0,3})", profile)
+            if not match or int(match[1]) >= 128:
+                raise HTTPException(404)
+            if visual_busy.locked():
+                raise HTTPException(409)
+            async with visual_busy:
+                try:
+                    page = await run_in_threadpool(visual_review.page, int(match[1])*32, review_allowed)
+                except PermissionError:
+                    raise HTTPException(403) from None
+                except (ValueError, sqlite3.Error, OSError, RuntimeError):
+                    raise HTTPException(404) from None
+                if not review_allowed():
+                    raise HTTPException(403)
+                return page
+
         if profile == "models":
             result = {"profiles": available, "sample": example[1] if example else None}
+            if review_allowed():
+                result["visualReview"] = True
             if jobs and user.role == "reviewer":
                 result["jobs"] = True
             if examples and user.role == "reviewer":

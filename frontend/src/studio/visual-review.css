@@ -1,0 +1,8 @@
+.sv-review { margin-block: 1rem; padding: 1rem; border: 1px solid #87999d; border-radius: .75rem; }
+.sv-review button { margin: .25rem .5rem .25rem 0; }
+.sv-observation { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: 1rem; overflow-wrap: anywhere; }
+.sv-observation svg { width: 100%; max-height: 17rem; background: #102533; color: #80e5c4; border-radius: .5rem; }
+.sv-observation input { display: block; width: 100%; }
+.sv-review .sv-observation { margin-block: 1rem; align-items: center; }
+.sv-review .sv-observation p { margin-block: .5rem; }
+.sv-review .sv-observation svg.sv-boxes { height: 13rem; border: 1px solid #486779; background-image: linear-gradient(#ffffff0c 1px, transparent 1px), linear-gradient(90deg, #ffffff0c 1px, transparent 1px); background-size: 24px 24px; }

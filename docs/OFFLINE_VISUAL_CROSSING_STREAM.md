@@ -330,3 +330,48 @@ física permanece en abstención. La vista no acredita I02.
 Pruebas con entregas generadas en `tests/test_visual_review_repo.py`.
 Los casos de navegación usan Playwright y Chromium locales si están
 disponibles, sin descargar un navegador durante las pruebas.
+
+### Revisión opcional dentro de Studio
+
+El host de confianza puede pasar `visual_review=binding` a
+`tools.studio.attach` al montar la aplicación. La identidad debe estar
+previamente acreditada en las credenciales de ese host. El lanzador normal
+no concede acceso. No se puede combinar con los modos de importación,
+experimentos o trabajos generados. No reutilizar credenciales de demo
+para material privado.
+
+```python
+from tools.studio_visual_review import VisualReview
+
+binding = VisualReview(
+    database=archive_path, profile=profile, witness=witness,
+    reviewer=principal, expires=deadline_monotonic, permitted=can_review,
+)
+```
+
+El custodio fija una ruta absoluta local de confianza, perfil, testigo
+externo de la entrega, principal con rol reviewer y plazo monotónico.
+`can_review` debe comprobar la autorización vigente para esa copia,
+operación y destinatario sin bloquear, admitir llamadas desde distintos
+hilos y devolver False de forma permanente al revocarse. Para renovar,
+crear un nuevo vínculo en otro arranque. No se admite una ruta o selección
+de archivo enviada por navegador.
+
+Desde Analizar vídeo, abrir Revisar observaciones verificadas. La aplicación
+consume la proyección estructurada de la misma entrega, sin insertar HTML.
+Las páginas contienen hasta 32 cuadros. Se revalida el clip completo en
+una conexión SQLite de solo lectura y se vuelve a comprobar el permiso
+antes de responder. Los valores espaciales mostrados son aproximaciones
+a dos decimales. Los ticks y ns se conservan como cadenas exactas.
+
+La pantalla consulta el permiso antes de mostrar la página y dos segundos
+después de cada respuesta. El plazo por comprobación es de dos segundos.
+Al ocultar la pestaña, salir de la vista, fallar la consulta o perder
+acceso se desmontan las observaciones. Es retirada cooperativa, sin garantía
+de plazo si el navegador suspende JavaScript. No recupera datos ya vistos
+ni impide capturas. No hay persistencia de revisiones, inferencia ni
+resultado físico. No se activa un piloto.
+
+Pruebas de servidor en `tests/test_studio_visual_review.py` y de navegación
+en `frontend/tests/visual-review.spec.ts`. Esta última usa páginas simuladas
+para probar el cambio de página y la retirada del permiso.

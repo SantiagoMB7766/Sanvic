@@ -146,7 +146,7 @@ export function App() {
           'X-Studio-Revision': String(revision), ...(sample ? { 'X-Studio-Sample': sample } : {}) } : {}) }
       const combined = AbortSignal.any([signal, controller.signal])
       const jobs = profile === 'jobs'
-      if (!jobs && !['models', 'disable', 'restore'].includes(profile) && !/^(event|thumb|history|drawing|revoke)-/.test(profile)) combined.addEventListener('abort', () => {
+      if (!jobs && !['models', 'disable', 'restore'].includes(profile) && !/^(event|thumb|history|drawing|revoke|visual)-/.test(profile)) combined.addEventListener('abort', () => {
         void fetch('/studio/cancel', { method: 'POST', headers, cache: 'no-store', credentials: 'omit',
           redirect: 'error', keepalive: profile === 'AVI' }).catch(() => undefined)
       }, { once: true })
