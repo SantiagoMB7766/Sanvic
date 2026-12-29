@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · [#537](https://github.com/SantiagoMB7766/Sanvic/pull/537) revisión visual en memoria.** Cotejo con productor y verificador oficiales usando datos generados, prueba de manipulación fuera de página y navegación Chromium sin red. Sin ruta de Studio ni acceso privado. CI posterior #535 correcta.
+
 - **Santiago · #535 integrada, #536 publicada.** 6614 pruebas + 40 subpruebas, 51 omitidas en VISION29. Candidato de lectura I02 en composición con productor y verificador oficiales sobre fixture, navegador móvil y escritorio. Sin permisos de medios ni afirmación de eficacia.
 
 - **Santiago · RES-S-VISION29 · flujo local, 35/35 focales.** Misma decisión en tres comparaciones, mediana de pico tracemalloc de 1340440 a 544172 bytes con 1024 cuadros generados. Composición de 22750 cuadros generados, 25 Hz, sin candidato en negativo construido. Sin cambios de progreso.
