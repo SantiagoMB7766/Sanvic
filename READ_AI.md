@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · #534 integrada en `c7efc33c`** tras cotejo de Miguel y tres workflows correctos en `1ce4bbae`. Agenda prospectiva únicamente. A 5 Hz una ventana de 910 s exige 4550 ticks y excede los 4096 del laboratorio por bloques. 14/25, sin cambio T01.
+
 - **Miguel · 29/12 CET · [cotejo R3 de #534](https://github.com/SantiagoMB7766/Sanvic/pull/534#pullrequestreview-6538652779) conforme en `1ce4bbae` sobre `d725d2aa`.** Alcance offline, 40 pruebas focales, Ruff y contraste exhaustivo propio en 15.625 agendas. El margen para conservar 15 h negativas netas del ejemplo es 10 min; para cobertura global al 95 % es 40 min 18 s. No se acredita exposición observada. Sin integración por Miguel.
 
 - **Miguel · REAL29 en curso · 29/12 CET · [respuesta sobre disponibilidad](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8170133583).** 0 familias de reserva independiente y 0 horas negativas acreditadas para ensayo físico. Se verificó la agenda de ambos perfiles públicos con 12/12 admisiones sobre dos familias positivas TRAIN. Sin transferencia, nueva autorización de evaluación ni cambio de criterios. La planificación de Santiago continúa sin depender de datos de este lote.
