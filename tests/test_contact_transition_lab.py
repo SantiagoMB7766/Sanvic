@@ -259,5 +259,132 @@ class NativeTrackerTests(unittest.TestCase):
         self.assertEqual(closed, [True])
 
 
+class SourceLifecycleTests(unittest.TestCase):
+    def run_source(self, *, schedule=(0,), refs=(0,), deny_at=None, fail_at=None):
+        from unittest.mock import patch
+
+        from sanvic.offline_bottle_tracking import TrackingProfile, VisualTrack
+        from sanvic.temporal import ObservationRef, SessionClock
+        from tools.contact_transition_lab import stream_contact_transitions_lab
+
+        trace = self.trace = []
+        allowed = True
+        index = 0
+
+        class Reader:
+            def __iter__(self):
+                nonlocal allowed
+                trace.append('open')
+                if deny_at == 'open':
+                    allowed = False
+                return self
+
+            def __next__(self):
+                nonlocal allowed, index
+                trace.append('read')
+                if fail_at == 'read':
+                    raise OSError('reader failed')
+                if index == len(refs):
+                    raise StopIteration
+                ref = ObservationRef('generated', refs[index], index)
+                index += 1
+                if deny_at == 'read':
+                    allowed = False
+                return ref, None
+
+            def close(self):
+                nonlocal allowed
+                trace.append('reader_close')
+                if deny_at == 'reader_close':
+                    allowed = False
+                if fail_at == 'reader_close':
+                    raise OSError('reader close failed')
+
+        class Tracker:
+            def __init__(self, *args, **kwargs):
+                trace.append('tracker_open')
+                if fail_at == 'tracker_open':
+                    raise OSError('tracker open failed')
+
+            def update(self, ref, gray):
+                trace.append('update')
+                if fail_at == 'update':
+                    raise OSError('tracker update failed')
+                return VisualTrack(ref, None, None, None, 'missing_frame')
+
+            def close(self):
+                trace.append('tracker_close')
+                if fail_at == 'tracker_close':
+                    raise OSError('tracker close failed')
+
+        def permitted():
+            return allowed and deny_at != 'initial'
+
+        def certified():
+            trace.append('certify')
+            return trace[-3:] == ['reader_close', 'tracker_close', 'certify']
+
+        with patch('sanvic.offline_bottle_tracking.BottleTracker', Tracker):
+            return stream_contact_transitions_lab(
+                SessionClock('lab', 'generated', 'video_position', 'reported', T),
+                Reader(), seed_box=(50, 40, 90, 70), tracking_profile=TrackingProfile(),
+                expected_ns=schedule, profile=P, provider=lambda _: None,
+                permitted=permitted, source_closed=certified,
+            )
+
+    def test_denial_never_opens_reader(self):
+        with self.assertRaises(PermissionError):
+            self.run_source(deny_at='initial')
+        self.assertEqual(self.trace, [])
+
+    def test_invalid_schedule_never_opens_reader(self):
+        for schedule in ((), (0, 0), (1,), (False,)):
+            with self.subTest(schedule=schedule), self.assertRaises(ValueError):
+                self.run_source(schedule=schedule)
+            self.assertEqual(self.trace, [])
+
+    def test_single_open_and_close_before_certification(self):
+        report = self.run_source()
+        self.assertEqual(report.observations, 1)
+        self.assertEqual(self.trace, ['tracker_open', 'open', 'read', 'update', 'read',
+                                      'reader_close', 'tracker_close', 'certify'])
+
+    def test_revocation_on_open_prevents_read(self):
+        with self.assertRaises(PermissionError):
+            self.run_source(deny_at='open')
+        self.assertEqual(self.trace, ['tracker_open', 'open', 'reader_close', 'tracker_close'])
+
+    def test_revocation_during_read_prevents_tracking(self):
+        with self.assertRaises(PermissionError):
+            self.run_source(deny_at='read')
+        self.assertEqual(self.trace, ['tracker_open', 'open', 'read', 'reader_close', 'tracker_close'])
+
+    def test_revocation_on_close_prevents_certificate(self):
+        with self.assertRaises(PermissionError):
+            self.run_source(deny_at='reader_close')
+        self.assertEqual(self.trace[-2:], ['reader_close', 'tracker_close'])
+        self.assertNotIn('certify', self.trace)
+
+    def test_reader_and_tracker_errors_both_close(self):
+        for fail_at in ('read', 'update', 'reader_close', 'tracker_close'):
+            with self.subTest(fail_at=fail_at), self.assertRaises(OSError):
+                self.run_source(fail_at=fail_at)
+            self.assertEqual(self.trace[-2:], ['reader_close', 'tracker_close'])
+            self.assertNotIn('certify', self.trace)
+
+    def test_tracker_constructor_failure_never_opens_reader(self):
+        with self.assertRaises(OSError):
+            self.run_source(fail_at='tracker_open')
+        self.assertEqual(self.trace, ['tracker_open'])
+
+    def test_wrong_or_extra_frame_not_processed(self):
+        for refs, updates in (((1,), 0), ((0, T), 1)):
+            with self.subTest(refs=refs), self.assertRaises(ValueError):
+                self.run_source(refs=refs)
+            self.assertEqual(self.trace.count('update'), updates)
+            self.assertEqual(self.trace[-2:], ['reader_close', 'tracker_close'])
+            self.assertNotIn('certify', self.trace)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -285,30 +285,54 @@ def stream_contact_transitions_lab(
     provider: Callable[['VisualTrack'], GapWitness | None],
     permitted: Callable[[], bool], source_closed: Callable[[], bool],
 ) -> ContactReport:
-    """Use the real visual tracker in a single pass, with no retained track list."""
+    """Stream one zero-origin video agenda; acquire and close only under the gate."""
     from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile
+    from sanvic.temporal import ObservationRef
 
     if type(tracking_profile) is not TrackingProfile:
         raise ValueError('Explicit visual tracking profile required')
-    source = iter(frames)
+    if type(expected_ns) is tuple and expected_ns and expected_ns[0] != 0:
+        raise ValueError('Tracker contact schedule must start at zero')
+
+    def require_permission() -> None:
+        if permitted() is not True:
+            raise PermissionError('Contact evaluation permission unavailable')
 
     def tracks() -> Iterator['VisualTrack']:
+        # The outer evaluator validates agenda and permission before advancing
+        # this generator. Opening a reader can itself access private material.
+        require_permission()
         tracker = BottleTracker(clock.session_id, seed_box, profile=tracking_profile)
         try:
-            for ref, gray in source:
-                yield tracker.update(ref, gray)
+            require_permission()
+            source = iter(frames)
+            try:
+                index = 0
+                while True:
+                    require_permission()
+                    try:
+                        ref, gray = next(source)
+                    except StopIteration:
+                        require_permission()
+                        break
+                    require_permission()
+                    if (index >= len(expected_ns) or type(ref) is not ObservationRef
+                            or ref.session_id != clock.session_id or ref.frame_index != index
+                            or ref.timestamp_ns != expected_ns[index]):
+                        raise ValueError('Contact frame does not match native schedule')
+                    yield tracker.update(ref, gray)
+                    index += 1
+            finally:
+                close = getattr(source, 'close', None)
+                if close is not None:
+                    close()
         finally:
             tracker.close()
 
-    try:
-        result = evaluate_contact_tracks_lab(
-            clock, tracks(), expected_ns=expected_ns, profile=profile, provider=provider,
-            permitted=permitted, source_closed=source_closed,
-        )
-    finally:
-        close = getattr(source, 'close', None)
-        if close is not None:
-            close()
-    if permitted() is not True:
-        raise PermissionError('Contact evaluation permission unavailable')
-    return result
+    # The generator has closed both resources before the evaluator consults
+    # the independent closure witness. Failure during either close suppresses
+    # the entire report, even if a candidate was already formed.
+    return evaluate_contact_tracks_lab(
+        clock, tracks(), expected_ns=expected_ns, profile=profile, provider=provider,
+        permitted=permitted, source_closed=source_closed,
+    )

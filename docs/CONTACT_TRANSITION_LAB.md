@@ -59,3 +59,25 @@ Siguiente: cotejar el testigo de separación con geometría independiente
 en las tres grabaciones autorizadas cuando estén disponibles, congelar
 perfil y referencias antes del ensayo; no inferir levantamiento a partir
 de una caja, ni equiparar el ensayo mínimo con T03, T04 o I02.
+
+## Cotejo de adquisición y cierre (REQ-M-COTEJO539)
+
+Miguel contrastó 28/28 pruebas específicas con módulos reales del head
+ef530cb3 y detectó apertura prematura y certificación anterior al cierre
+explícito. La ruta tracker requiere agenda relativa con primer PTS cero;
+la composición de tracks conserva su admisión anterior. No se desplazan
+PTS. La adquisición del lector se difiere hasta validar agenda y permiso,
+se vuelve a comprobar permiso tras abrir y tras cada lectura, y se valida
+la identidad temporal antes de actualizar el tracker. Se invoca close del
+iterador adquirido (cuando existe) y del tracker antes de consultar el
+testigo de cierre; ambos intentos se garantizan si uno falla. No se entrega
+informe ante retirada o excepción. Si la adquisición falla antes de
+devolver un recurso, el propio proveedor debe gestionar su limpieza.
+El permiso sigue siendo cooperativo: no se afirma atomicidad frente a una
+retirada concurrente entre comprobación y operación.
+
+36 pruebas locales (incluidas nueve nuevas pruebas de ciclo de vida con
+lector y tracker instrumentados, diez subtests) en la copia parcial de
+interfaces; una prueba del tracker real excluida localmente. Compileall
+correcto. DNS impide checkout integral. CI del nuevo head y contraste
+independiente pendientes; no acreditar validación física.
