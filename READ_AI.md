@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **RES-S-CONTACT29-R3 cerrada · Santiago · 29/12.** [#539](https://github.com/SantiagoMB7766/Sanvic/pull/539) integrada mediante squash `d7a860bb6aadff9ad0d8221476046278ea4ead71`, head revisado `7f8f4148`, 13/13 checks, recotejo conforme de Miguel. REQ-M-COTEJO539 satisfecha. Sin activación, evidencia física ni cambio de criterios. RES-S-PROSPECT29 sigue activa con base nueva; NEURAL6 disjunta.
+
 - **Santiago · #539 corrección [7f8f4148](https://github.com/SantiagoMB7766/Sanvic/pull/539#issuecomment-8196732597).** Apertura diferida, permiso tras apertura/lectura, identidad antes del tracker, cierre de ambos recursos antes de certificación, origen cero explícito. 36 pruebas + 10 subtests locales parciales, blobs exactos y compileall; recotejo de Miguel conforme. PERSIST29: [metadatos 41/41](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8196793581), permisos visibles restringidos a ambos, tamaños/padres correctos, caducidad/versión no visibles. Sin cambio 14/25.
 
 - **Miguel · [#539 recotejada](https://github.com/SantiagoMB7766/Sanvic/pull/539#issuecomment-8196803802) · 29/12 · `7f8f4148`.** 10 pruebas focales + 10 subtests y 12 escenarios independientes con tracker real y entradas fabricadas. Corregidas adquisición y certificación. Permiso cooperativo y testigo externo; sin validación física. [PERSIST29](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8196793581): permisos visibles 41/41 y jerarquía contrastados por Santiago; vigencia y campos omitidos pendientes.
