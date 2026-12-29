@@ -99,6 +99,7 @@ def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
             native_sink: Callable | None = None,
             overlap_permitted: Callable[[], bool] | None = None,
             wait_grid: Callable[[int], None] | None = None,
+            track_sink: Callable | None = None,
             parallel_recovery: bool = False) -> tuple[bytes, dict]:
     """One decode. The trusted caller supplies the code identity and a separate sink."""
     _require(_sha(attempt) and type(revision) is str and re.fullmatch("[a-f0-9]{40}", revision)
@@ -141,6 +142,8 @@ def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
     schedule = {} if overlap_permitted is None else {"overlap_permitted": overlap_permitted}
     if wait_grid is not None:
         schedule["wait_grid"] = wait_grid
+    if track_sink is not None:
+        schedule["track_sink"] = track_sink
     if parallel_recovery:
         schedule["parallel_recovery"] = True
     report = run_archive(directory, profile, detector, open_video, observe=observe, **schedule)
@@ -282,6 +285,7 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
                     attempt: str, revision: str, decoder_version: str,
                     permitted: Callable[[], bool], witness_sink: Callable[[Witness], None],
                     native_sink: Callable | None = None,
+                    _track_sink: Callable | None = None,
                     frame_pixels: tuple[str, ...] | None = None,
                     wait_grid: Callable[[int], None] | None = None) -> tuple[bytes, dict]:
     """Bind the scheduled prefix of real calls to this domain, attempt and input."""
@@ -381,7 +385,7 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
                            decoder_version=decoder_version, witness_sink=retain, native_sink=observe,
                            overlap_permitted=permitted if candidate.overlap else None,
                            wait_grid=release if wait_grid is not None else None,
-                           parallel_recovery=candidate.parallel_recovery)
+                           parallel_recovery=candidate.parallel_recovery, track_sink=_track_sink)
         finally:
             # The decoder and inference workers are already joined, even if
             # tracking failed before observe. Surface any pending commit failure.
@@ -427,13 +431,17 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
                       attempt: str, revision: str, decoder_version: str,
                       permitted: Callable[[], bool], witness_sink: Callable[[Witness], None],
                       stage_private: Callable[[bytes], None] | None = None,
+                      committed_tracks: Callable | None = None,
                       frame_pixels: tuple[str, ...] | None = None,
                       wait_grid: Callable[[int], None] | None = None) -> bool:
     """Local MVP custodian, in a dedicated process (OpenCV settings are global).
 
     Both sinks are private custody, never consumers. Staging permits retries
     with deliver_guarded after restart, without decoding the source again.
-    Only the journal commit publishes; the caller receives no observations.
+    Only the journal commit publishes. An optional private committed_tracks
+    observer runs afterwards, even on an idempotent retry. The capture gate
+    must also authorize temporary retention of hybrid tracks in that case.
+    Failure there cannot undo a completed visual commit.
     For a paced file, start the clock at decode start. The optional wait_grid
     blocks the reader after resize and before handing off that frame.
     """
@@ -453,13 +461,22 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
         witness_sink(seal)
         seals.append(seal)
 
-    payload, _ = capture_guarded(
+    tracks = []
+    payload, report = capture_guarded(
         directory, profile, owner, grant, candidate, model_path, open_video,
         attempt=attempt, revision=revision, decoder_version=decoder_version,
-        permitted=permitted, witness_sink=retain, frame_pixels=frame_pixels, wait_grid=wait_grid)
+        permitted=permitted, witness_sink=retain, frame_pixels=frame_pixels, wait_grid=wait_grid,
+        _track_sink=tracks.append if committed_tracks is not None else None)
     seal, = seals
     if stage_private is not None:
         if permitted() is not True:
             raise PermissionError("Private staging unavailable")
         stage_private(payload)
-    return deliver_guarded(owner, grant, candidate, payload, profile, seal, permitted=permitted)
+    added = deliver_guarded(owner, grant, candidate, payload, profile, seal, permitted=permitted)
+    if committed_tracks is not None:
+        if permitted() is not True:
+            raise PermissionError("Contact evaluation withdrawn")
+        committed_tracks(profile, seal, tuple(tracks),
+                         report["source_closed"] is True and report["native_pts_verified"] is True,
+                         permitted)
+    return added

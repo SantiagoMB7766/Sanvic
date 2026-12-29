@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 
 from sanvic.detection import COCO_LABELS, Detection, ObjectDetector
-from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile
+from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile, VisualTrack
 from sanvic.offline_visual_crossing_trial import VisualSample, VisualTrialReport, visual_crossing_trial
 from sanvic.offline_visual_roi import VisualRoiProjection
 from sanvic.resources import peak_rss_bytes
@@ -93,15 +93,18 @@ class _VisualArm:
         self.projection = projection
         self.detector = detector
         self.unseeded = False
+        self.latest = None
 
     def observe(self, index, ref, frame, *, gray=None):
         if self.detector is None:
             track = self.tracker.update(ref, frame if gray is None else gray)
         else:
             if self.unseeded:
+                self.latest = VisualTrack(ref, None, None, None, 'unseeded')
                 return VisualSample(index, ref.timestamp_ns, None, None)
-            track, _ = _hybrid_step(self.tracker, ref, frame, self.detector,
+            track, cause = _hybrid_step(self.tracker, ref, frame, self.detector,
                                     self.projection.grid_size[::-1], gray=gray)
+            self.latest = track if cause == track.reason else replace(track, reason=cause)
             if index == 0 and track.center is None:
                 self.unseeded = True
         interval = (self.projection.interval(track.center, track.corners)
@@ -201,6 +204,7 @@ def compare_visual_crossing_lab(
     observe: Callable[[ObservationRef, np.ndarray | None, tuple[Detection, ...] | None,
                        VisualSample, VisualSample], None] | None = None,
     recovery_pool: ThreadPoolExecutor | None = None,
+    track_sink: Callable[[VisualTrack], None] | None = None,
 ) -> dict:
     """Compare two independent visual states on one authorized BGR stream.
 
@@ -241,6 +245,9 @@ def compare_visual_crossing_lab(
             rows[1].append(steps[1].measure(lambda: arms[1].observe(index, ref, frame, gray=gray)))
             if observe is not None:
                 observe(ref, frame, measured.latest, rows[0][-1], rows[1][-1])
+            if track_sink is not None:
+                # After the guarded observer has acknowledged this frame.
+                track_sink(arms[1].latest)
         closed = source_closed()
         if type(closed) is not bool:
             raise ValueError('Invalid source closure status')

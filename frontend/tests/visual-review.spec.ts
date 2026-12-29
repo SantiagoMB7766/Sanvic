@@ -60,3 +60,49 @@ test('observaciones paginadas y retirada del permiso durante la lectura', async 
     expect(cancelled).toBe(0)
   } finally { await app.stop(); rmSync(home, { recursive: true, force: true }) }
 })
+
+test('contacto experimental solo en el cuadro de confirmación y retirada conjunta', async ({ page }) => {
+  const home = mkdtempSync(join(tmpdir(), 'contact-'))
+  const app = await studio(page, home)
+  try {
+    let allowed = true
+    const frames = Array.from({ length: 6 }, (_, index) => ({
+      index, pts: String(index * 24), ns: String(index * 40000000),
+      detector_status: 'bottle_proposed', bottle_proposals: [{ box_xyxy: [5, 6, 40, 50], score: 0.9 }],
+      baseline: { segment: null, nominal_interval_mm: null },
+      hybrid: { segment: 1, nominal_interval_mm: [2, 4] },
+      contact_lab: {
+        first: index < 2 ? 0 : 2, last: index < 2 ? 1 : 5, cut: null,
+        state: index < 2 ? 'contact' : 'airborne', reason: index < 2 ? 'supported' : 'separated',
+        candidate: index === 3 ? { action: 'lift', old: 1, new: 2, confirmed: 3 } : undefined,
+      },
+    }))
+    const decision = { reason: 'constant_definite_side', observed: 6, samples: 6, ambiguous: 0,
+      covered_ns: '200000000', span_ns: '200000000' }
+    await page.route('**/studio/models?*', r => r.fulfill({ json: { profiles: {}, visualReview: true } }))
+    await page.route('**/studio/visual-live?*', r => r.fulfill({ json: { active: allowed } }))
+    await page.route('**/studio/visual-page-*', r => r.fulfill({ json: {
+      kind: 'visual-review-page/candidate-r1', physical: 'abstain', total_frames: 6,
+      start: 0, grid: { width: 300, height: 200 }, frames,
+      hybrid_support: [{ first: 0, last: 5, closed_at: null, segment: 1, reason: 'eof' }],
+      decisions: { baseline: { ...decision, observed: 0, covered_ns: '0', reason: 'discontinuous_clip' }, hybrid: decision },
+    } }))
+    await app.enter()
+    await page.getByText('Revisar observaciones verificadas').click()
+    await page.setViewportSize({ width: 375, height: 812 })
+    const panel = page.getByRole('region', { name: 'Hipótesis de contacto' })
+    await expect(panel).toContainText('Compatible con apoyo')
+    const next = page.getByRole('button', { name: 'Hito siguiente' })
+    await next.click()
+    await expect(panel).toContainText('Compatible con separación')
+    await expect(panel).not.toContainText('Posible levantamiento')
+    await next.click()
+    await expect(panel).toContainText('Posible levantamiento entre los cuadros 2 y 3')
+    await expect(panel).toContainText('Candidato disponible en el cuadro 4')
+    expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    allowed = false
+    await expect(page.getByText(/Vista retirada/)).toBeVisible({ timeout: 7000 })
+    await expect(panel).toHaveCount(0)
+    await expect(page.getByText(/Posible levantamiento/)).toHaveCount(0)
+  } finally { await app.stop(); rmSync(home, { recursive: true, force: true }) }
+})

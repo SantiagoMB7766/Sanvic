@@ -216,6 +216,7 @@ class DiagnosticReport(ContactReport):
 
 _LOSS_REASONS = frozenset({
     'ambiguous', 'missing_frame', 'no_recovery', 'detector_disagreement',
+    'unseeded', 'no_bottle', 'multiple_bottles',
     'border_or_size', 'weak_features', 'forward_unavailable', 'backward_unavailable',
     'insufficient_flow', 'inconsistent_flow', 'scale_jump', 'flow_border', 'appearance_changed',
 })

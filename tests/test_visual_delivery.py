@@ -401,3 +401,49 @@ def test_recovery_pool_alone_keeps_serial_detector_timing(tmp_path, isolated_cpu
     assert "detector_wait" not in report["timing"]
     assert report["timing"]["detector"]["calls"] == 1
     assert verify(raw, profile, seals[0])["detector_calls"] == 1
+
+
+@pytest.mark.parametrize("withdraw", [False, True])
+def test_contact_reuses_committed_hybrid_tracks(tmp_path, local_detector, withdraw):
+    from sanvic.temporal import SessionClock
+    from tools.contact_review import contact_observer
+    from tools.contact_transition_lab import Profile
+
+    _, profile = fixture(tmp_path)
+    owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)
+    grant = owner.grant(owner.provision(), local_detector, expires_ns=100)
+    retained, seals, events, seen = [], [], [], []
+    attempt = "1" * 64
+
+    def provider(track):
+        assert events == ["verified", "opened", "closed"]
+        with closing(sqlite3.connect(owner.journal)) as db:
+            assert db.execute("SELECT count(*) FROM receipts").fetchone() == (4,)
+        seen.append(track.ref.frame_index)
+        return None
+
+    observer = contact_observer(
+        profile, SessionClock("generated", profile.clip, "video_position", "reported", 1666667),
+        Profile(1000, 10000, 3000, 150000000, 40000000, 2, 600000000),
+        provider=provider, attempt=attempt, evaluate_allowed=lambda: not (withdraw and seen),
+        reviewer="chosen", review_allowed=lambda: True, retain=retained.append)
+
+    def run():
+        return run_local_archive(
+            tmp_path, profile, owner, grant, local_detector, tmp_path / "model",
+            opener([Frame(i * 4, i * 24) for i in range(3)], events),
+            attempt=attempt, revision="a" * 40, decoder_version="fixture",
+            witness_sink=seals.append, permitted=lambda: True, committed_tracks=observer)
+
+    if withdraw:
+        with pytest.raises(PermissionError):
+            run()
+        assert seen == [0] and not retained
+    else:
+        assert run()
+        binding, = retained
+        assert seen == [0, 1, 2]
+        assert binding.witness == seals[0]
+        assert binding.report.unknown == 3 and not binding.report.candidates
+        assert binding.report.runs[0].reason == "missing_witness"
+    assert events == ["verified", "opened", "closed"]
