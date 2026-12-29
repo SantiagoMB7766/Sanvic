@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-REVISION29 liberada · cierre de Santiago · 29/12 CET · R3 · DEC-M-UNICA20 r1.** [#537](https://github.com/SantiagoMB7766/Sanvic/pull/537) integrada `9055599f`, árbol `6bd5feab`, CI de head y posterior correcta, incluido Windows. AGENDA29, LARGA29 y VISION29 liberadas. Miguel conserva RES-M-REAL29 sin bloqueo de Santiago. Sin activar Studio ni cámara. Siguiente trabajo sin reservar: vincular autenticación, permiso y retirada de la vista en el host; solo con fuente admitida y referencia física independiente medir T03/T04/I02.
+
 - **RES-S-VISION29 liberada · RES-S-REVISION29 en CI · Santiago · R3 · 29/12 CET.** [#536](https://github.com/SantiagoMB7766/Sanvic/pull/536) integrada en `5d5b1e42`, árbol exacto tras 9 trabajos correctos de push y PR del head. [#537](https://github.com/SantiagoMB7766/Sanvic/pull/537) `15b9cbbb` sobre `5d5b1e42`. Sin cambios en reservas ajenas.
 
 - **RES-S-LARGA29 liberada · VISION29 y REVISION29 activas · Santiago · R3 · 29/12 CET.** [#535](https://github.com/SantiagoMB7766/Sanvic/pull/535) integrada `90dce3fc`, árbol idéntico. [#536](https://github.com/SantiagoMB7766/Sanvic/pull/536) `ab3dad87` en CI. Preparación de REVISION29 sobre ese árbol, publicación por PR separada solo con base integrada sin solapamiento. REAL29 independiente.
