@@ -73,24 +73,28 @@ def _validate(sample: Sample):
         raise ValueError('Invalid physical interval')
 
 
-def _state(sample: Sample, profile: Profile) -> State | Literal['intermediate', 'unknown']:
+def _classify(sample: Sample, profile: Profile) -> tuple[str, str]:
     gap = sample.gap_um
-    if not sample.geometry_verified or gap is None:
-        return 'unknown'
+    if not sample.geometry_verified:
+        return 'unknown', 'unverified_geometry'
+    if gap is None:
+        return 'unknown', 'missing_bounds'
     low, high = gap
-    if high < 0 or high - low > profile.max_width_um:
-        return 'unknown'
+    if high < 0:
+        return 'unknown', 'negative_gap'
+    if high - low > profile.max_width_um:
+        return 'unknown', 'wide_bounds'
     if sample.supported is True:
         if low > 0 or high > profile.contact_max_um:
             # Actual support implies zero separation; retain no contradictory
             # evidence or imprecise claimed contact as a bridge.
-            return 'unknown'
-        return 'contact'
+            return 'unknown', 'conflicting_support'
+        return 'contact', 'supported'
     if sample.supported is False and low >= profile.airborne_min_um:
-        return 'airborne'
+        return 'airborne', 'separated'
     # Valid, bounded geometry, but neither endpoint is established. This may
     # occur while rising/falling. Not a positive claim or a missing frame.
-    return 'intermediate'
+    return 'intermediate', 'unknown_support' if sample.supported is None else 'below_separation'
 
 
 def transitions(samples: Iterable[Sample], profile: Profile) -> Iterator[Candidate]:
@@ -105,14 +109,22 @@ def transitions(samples: Iterable[Sample], profile: Profile) -> Iterator[Candida
     """
     if type(profile) is not Profile:
         raise ValueError('Explicit frozen profile required')
+    def classified():
+        for sample in samples:
+            _validate(sample)
+            yield sample, _classify(sample, profile)[0]
+
+    yield from _transitions(classified(), profile)
+
+
+def _transitions(rows: Iterable[tuple[Sample, str]], profile: Profile) -> Iterator[Candidate]:
     prev = None
     anchor = None
     anchor_state = None
     run_state = None
     run_first = None
     run_count = 0
-    for s in samples:
-        _validate(s)
+    for s, state in rows:
         if prev is not None and (s.frame_index <= prev.frame_index or s.pts_ns <= prev.pts_ns):
             raise ValueError('Non-monotonic source clock or index')
         disconnected = (prev is None or s.segment != prev.segment
@@ -120,7 +132,6 @@ def transitions(samples: Iterable[Sample], profile: Profile) -> Iterator[Candida
                         or s.pts_ns - prev.pts_ns > profile.max_gap_ns
                         or not s.continuous_from_previous)
         prev = s
-        state = _state(s, profile)
         if disconnected or state == 'unknown':
             anchor = anchor_state = run_state = run_first = None
             run_count = 0
@@ -185,11 +196,37 @@ class ContactReport:
     candidates: tuple[Candidate, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class EvidenceRun:
+    """Inclusive sample bounds only. No duration inferred after the last row."""
+    first: int
+    last: int
+    first_ns: int
+    last_ns: int
+    segment: int | None
+    state: str
+    reason: str
+    cut_before: str | None
+
+
+@dataclass(frozen=True)
+class DiagnosticReport(ContactReport):
+    runs: tuple[EvidenceRun, ...]
+
+
+_LOSS_REASONS = frozenset({
+    'ambiguous', 'missing_frame', 'no_recovery', 'detector_disagreement',
+    'border_or_size', 'weak_features', 'forward_unavailable', 'backward_unavailable',
+    'insufficient_flow', 'inconsistent_flow', 'scale_jump', 'flow_border', 'appearance_changed',
+})
+
+
 def evaluate_contact_tracks_lab(
     clock: 'SessionClock', tracks: Iterable['VisualTrack'], *,
     expected_ns: tuple[int, ...], profile: Profile,
     provider: Callable[['VisualTrack'], GapWitness | None],
     permitted: Callable[[], bool], source_closed: Callable[[], bool],
+    diagnostics: bool = False,
 ) -> ContactReport:
     """Join a native-clock track stream to externally verified gap measurements.
 
@@ -203,7 +240,8 @@ def evaluate_contact_tracks_lab(
     from sanvic.offline_bottle_tracking import VisualTrack
     from sanvic.temporal import MAX_NS, ObservationRef, SessionClock
 
-    if (type(clock) is not SessionClock or clock.time_basis != 'video_position'
+    if (type(diagnostics) is not bool
+            or type(clock) is not SessionClock or clock.time_basis != 'video_position'
             or clock.time_quality != 'reported' or type(profile) is not Profile
             or type(expected_ns) is not tuple or not 1 <= len(expected_ns) <= 32768
             or any(type(t) is not int or not 0 <= t <= MAX_NS for t in expected_ns)
@@ -219,7 +257,9 @@ def evaluate_contact_tracks_lab(
     source = iter(tracks)
     counts = dict(contact=0, airborne=0, intermediate=0, unknown=0)
 
-    def samples() -> Iterator[Sample]:
+    runs: list[EvidenceRun] = []
+
+    def samples() -> Iterator[tuple[Sample, str]]:
         previous_segment = None
         for index, timestamp in enumerate(expected_ns):
             require_permission()
@@ -238,7 +278,6 @@ def evaluate_contact_tracks_lab(
             adjacent = (valid and previous_segment == track.segment
                         and track.reason == 'flow' and track.break_reason is None and index > 0
                         and timestamp - expected_ns[index-1] <= profile.max_gap_ns)
-            previous_segment = track.segment if valid else None
             witness = provider(track) if valid else None
             require_permission()
             if witness is None:
@@ -254,8 +293,37 @@ def evaluate_contact_tracks_lab(
                                 witness.supported, witness.geometry_verified,
                                 adjacent and witness.continuity_verified)
             _validate(sample)
-            counts[_state(sample, profile)] += 1
-            yield sample
+            state, reason = _classify(sample, profile)
+            counts[state] += 1
+            if diagnostics:
+                if not valid:
+                    reason = (track.reason if type(track.reason) is str
+                              and track.reason in _LOSS_REASONS
+                              else 'tracking_lost')
+                elif witness is None:
+                    reason = 'missing_witness'
+                cut = None
+                if index and timestamp - expected_ns[index-1] > profile.max_gap_ns:
+                    cut = 'clock_gap'
+                elif index and valid:
+                    if track.reason == 'reacquired':
+                        cut = 'reacquired'
+                    elif previous_segment != track.segment:
+                        cut = 'segment_start'
+                    elif not adjacent:
+                        cut = 'tracking_break'
+                    elif witness is not None and not witness.continuity_verified:
+                        cut = 'unverified_continuity'
+                segment = track.segment if valid else None
+                first, first_ns = index, timestamp
+                if (runs and cut is None and runs[-1].segment == segment
+                        and runs[-1].state == state and runs[-1].reason == reason):
+                    prior = runs.pop()
+                    first, first_ns, cut = prior.first, prior.first_ns, prior.cut_before
+                runs.append(EvidenceRun(first, index, first_ns, timestamp, segment,
+                                        state, reason, cut))
+            previous_segment = track.segment if valid else None
+            yield sample, state
         require_permission()
         try:
             next(source)
@@ -264,7 +332,7 @@ def evaluate_contact_tracks_lab(
         raise ValueError('Unexpected trailing contact observation')
 
     try:
-        candidates = tuple(transitions(samples(), profile))
+        candidates = tuple(_transitions(samples(), profile))
     finally:
         close = getattr(source, 'close', None)
         if close is not None:
@@ -273,9 +341,13 @@ def evaluate_contact_tracks_lab(
     if source_closed() is not True:
         raise ValueError('Contact source closure not verified')
     require_permission()
-    return ContactReport(clock.session_id, len(expected_ns), counts['contact'],
-                         counts['airborne'], counts['intermediate'], counts['unknown'],
-                         candidates)
+    fields = (clock.session_id, len(expected_ns), counts['contact'], counts['airborne'],
+              counts['intermediate'], counts['unknown'], candidates)
+    if diagnostics:
+        report = DiagnosticReport(*fields, tuple(runs))
+        require_permission()
+        return report
+    return ContactReport(*fields)
 
 
 def stream_contact_transitions_lab(
@@ -284,6 +356,7 @@ def stream_contact_transitions_lab(
     expected_ns: tuple[int, ...], profile: Profile,
     provider: Callable[['VisualTrack'], GapWitness | None],
     permitted: Callable[[], bool], source_closed: Callable[[], bool],
+    diagnostics: bool = False,
 ) -> ContactReport:
     """Stream one zero-origin video agenda; acquire and close only under the gate."""
     from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile
@@ -334,5 +407,5 @@ def stream_contact_transitions_lab(
     # the entire report, even if a candidate was already formed.
     return evaluate_contact_tracks_lab(
         clock, tracks(), expected_ns=expected_ns, profile=profile, provider=provider,
-        permitted=permitted, source_closed=source_closed,
+        permitted=permitted, source_closed=source_closed, diagnostics=diagnostics,
     )
