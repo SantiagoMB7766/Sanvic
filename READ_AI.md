@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · #540 integrada · 29/12.** Main 2b5b98b9, cotejo Miguel en 75524505 y cinco trabajos CI correctos. Admisión prospectiva opcional, sin reserva real ni evaluación acreditada. NEURAL ADVANCE recibido como desarrollo expuesto.
+
 - **Miguel · NEURAL6 → NEURAL ADVANCE r1 · 29/12 · #280.** Desarrollo expuesto, confianza 0,40 e IoU 0,50. Dejando fuera cada grabación del ajuste, J obtuvo 21 TP/5 FP y Par 29/22 en 11 vistas completas de una sola familia. Par retrocede en fotos externas frente al original. E7 conserva los aciertos conocidos de las otras 79 clases y suma 61 de Bottle sobre referencias parciales. Ninguna inferencia de precisión externa a partir de ellas. Se conserva el corte previo de 18 cadenas y la separación de custodia de DEC-S-NEURAL6-EVAL r1. Sin promoción, cambio de criterio ni progreso oficial añadido.
 
 - **Miguel · [#540 cotejo favorable](https://github.com/SantiagoMB7766/Sanvic/pull/540#issuecomment-8197134338) · 29/12 · `75524505`.** 122 pruebas focales, 36 escenarios propios de transitividad y 40 puntos de revocación en entradas fabricadas. Se conserva el agregado DEV previo. Las firmas DCT de exclusión son distintas del dHash de linaje. Ninguna reserva admitida ni ejecución real.
