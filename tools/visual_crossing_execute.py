@@ -198,7 +198,7 @@ def _decoded_frames(path, profile, open_video, status, *, wait_grid=None):
 
 
 def run_archive(directory, profile, detector, open_video, *, observe=None, overlap_permitted=None,
-                wait_grid=None, parallel_recovery=False):
+                wait_grid=None, parallel_recovery=False, track_sink=None):
     """Caller confirms admission and stability; this is not an access gate."""
     status = {'closed': False}
     source = _decoded_frames(directory / profile.filename, profile, open_video, status,
@@ -213,7 +213,7 @@ def run_archive(directory, profile, detector, open_video, *, observe=None, overl
             profile.clip, frames, expected_ns=profile.expected_ns, source_closed=lambda: status['closed'],
             seed_box=profile.seed_box, projection=profile.projection,
             boundary_mm=302.5, uncertainty_mm=0, max_span_ns=2_000_000_000,
-            detector=adapter, observe=observe, recovery_pool=pool,
+            detector=adapter, observe=observe, recovery_pool=pool, track_sink=track_sink,
         )
     if overlap_permitted is not None:
         # The consumer only times its wait; this is not inference latency.

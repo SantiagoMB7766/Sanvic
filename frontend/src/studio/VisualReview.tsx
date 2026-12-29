@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { closures, timeline, type Sample, type Span } from './reviewTimeline'
+import { ContactReview, type Contact } from './ContactReview'
 import './visual-review.css'
 
 type RequestPage = (profile: string, signal: AbortSignal) => Promise<Response>
@@ -22,7 +23,7 @@ type Decision = {
 type Frame = {
   index: number; pts: string; ns: string; detector_status: keyof typeof statuses
   bottle_proposals: { box_xyxy: [number, number, number, number]; score: number }[]
-  baseline: Sample; hybrid: Sample
+  baseline: Sample; hybrid: Sample; contact_lab?: Contact
 }
 type ReviewPage = {
   kind: string; physical: string; start: number; total_frames: number
@@ -90,7 +91,11 @@ function Sheet({ request, number, close, onLast }: {
   const frame = page.frames[index]
   const points = timeline(page.frames, page.hybrid_support)
   const { span, label, x } = points[index]
-  const stops = points.flatMap((p, i) => p.stop ? [i] : [])
+  const stops = points.flatMap((p, i) => {
+    const row = page.frames[i]
+    const lab = row.contact_lab
+    return p.stop || lab?.first === row.index || lab?.candidate ? [i] : []
+  })
   const back = stops.filter(i => i < index).at(-1)
   const next = stops.find(i => i > index)
   return <div className="sv-observation">
@@ -104,6 +109,7 @@ function Sheet({ request, number, close, onLast }: {
       <strong aria-live="polite">Cuadro {frame.index + 1} de {page.total_frames}</strong>
       <p>{statuses[frame.detector_status]} · PTS {frame.pts} · {frame.ns} ns</p>
       <p>Base · {interval(frame.baseline)}</p><p>Híbrido · {interval(frame.hybrid)}</p>
+      {frame.contact_lab && <ContactReview detail={frame.contact_lab} />}
       <label>Cuadro en esta página
         <input type="range" min={0} max={page.frames.length-1} value={index} onChange={e => select(e.target.valueAsNumber)} />
       </label>
@@ -133,7 +139,7 @@ function Sheet({ request, number, close, onLast }: {
             {' · '}{result.observed}/{result.samples} observados · {result.ambiguous} ambiguos
             {' · '}Cobertura temporal {result.covered_ns} de {result.span_ns} ns</p>
         })}
-        <p>Falta evidencia física externa. No se acredita contacto, levantamiento ni depósito.</p>
+        <p>La decisión visual se abstiene. No se acredita contacto, levantamiento ni depósito.</p>
       </details>
     </section>
   </div>

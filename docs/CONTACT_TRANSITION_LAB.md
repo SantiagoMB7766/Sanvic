@@ -98,5 +98,29 @@ apoyo desconocido sigue siendo intermedio. Una recuperación corta la
 continuidad incluso con un identificador repetido. No se guardan imágenes
 ni se publican resultados parciales. El coste adicional de memoria crece
 con el número de tramos, acotado por la agenda de 32 768 muestras.
-Sin la opción se conserva el informe anterior. No hay transporte a Studio
-de estos diagnósticos ni confirmación de acciones reales.
+Sin la opción se conserva el informe anterior. El informe por sí solo no confirma acciones reales.
+
+## Revisión opcional en Studio
+
+El custodio puede pasar el resultado de `tools.contact_review.contact_observer`
+como `committed_tracks` a `run_local_archive`. Debe usar la misma instancia
+de ArchiveProfile, el mismo identificador de intento y un reloj nativo de
+la sesión. El permiso de captura debe incluir retención temporal de las
+pistas híbridas. Se conserva la agenda completa, incluso si falla la primera
+detección. No hay otra lectura de vídeo, inferencia ni copia de imágenes.
+
+Solo después del cierre y del commit visual se evalúan las pistas con
+`evaluate_allowed` y el proveedor de testigos externos. Un fallo posterior
+no revierte el commit visual. El custodio debe reservar un observador por
+intento y mantener el resultado de `retain` en memoria privada. Para revisar,
+usar el mismo testigo independiente y el archivo visual ya admitido mediante
+el procedimiento de entrega de Studio. Pasar ese resultado como `contact`
+a VisualReview, con permiso adicional `review_allowed` vinculado a la copia,
+los testigos, la operación y el revisor. Descartarlo al retirar el acceso.
+Nunca reconstruir este objeto desde datos enviados por el cliente.
+
+La página muestra el motivo del tramo y solo incorpora un candidato donde
+se alcanza la confirmación temporal. Las posiciones se numeran desde uno
+en pantalla. La retirada de cualquiera de los dos permisos retira la vista
+completa con el sondeo existente. El sello visual no acredita las medidas
+externas. La decisión física de la entrega sigue en abstención.

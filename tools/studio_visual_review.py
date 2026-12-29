@@ -9,6 +9,7 @@ import sqlite3
 from time import monotonic
 
 from sanvic.backend.auth import Credential
+from tools.contact_review import ContactReview
 from tools.visual_delivery import ArchiveProfile, Witness
 from tools.visual_review import review_page
 
@@ -27,17 +28,21 @@ class VisualReview:
     reviewer: str
     expires: float
     permitted: Callable[[], bool]
+    contact: ContactReview | None = None
 
     def __post_init__(self):
         if (not self.database.is_absolute() or type(self.reviewer) is not str or not self.reviewer
                 or type(self.expires) not in (int, float) or not isfinite(self.expires)
-                or not callable(self.permitted)):
+                or not callable(self.permitted)
+                or (self.contact is not None and (type(self.contact) is not ContactReview
+                    or self.contact.report.session_id != self.profile.clip))):
             raise ValueError("Invalid visual review binding")
 
     def allows(self, user: Credential) -> bool:
         try:
             return (user.role == "reviewer" and user.principal == self.reviewer
                     and monotonic() < self.expires and self.permitted() is True
+                    and (self.contact is None or self.contact.allows(self.witness, self.reviewer))
                     and monotonic() < self.expires)
         except Exception:
             return False
@@ -47,4 +52,11 @@ class VisualReview:
             raise PermissionError
         with closing(sqlite3.connect(self.database.as_uri() + "?mode=ro", uri=True, timeout=.2)) as db:
             db.execute("PRAGMA query_only=ON")
-            return review_page(db, self.profile, self.witness, start=start, count=32, permitted=allowed)
+            page = review_page(db, self.profile, self.witness, start=start, count=32, permitted=allowed)
+        if self.contact is not None:
+            if not self.contact.allows(self.witness, self.reviewer) or allowed() is not True:
+                raise PermissionError
+            self.contact.annotate(page)
+            if not self.contact.allows(self.witness, self.reviewer) or allowed() is not True:
+                raise PermissionError
+        return page

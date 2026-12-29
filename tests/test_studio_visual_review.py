@@ -99,3 +99,32 @@ def test_revoke_after_sql_read_before_response(host, monkeypatch):
         result = client.get("/studio/visual-page-0")
         assert result.status_code == 403 and "frames" not in result.text
         assert client.get("/studio/visual-live").status_code == 403
+
+
+def test_contact_is_bound_to_attempt_and_has_a_separate_live_gate(host):
+    from tools.contact_review import ContactReview
+    from tools.contact_transition_lab import DiagnosticReport, EvidenceRun
+
+    launch, grant, headers = host
+    live = [True]
+    run = EvidenceRun(0, 2, 0, 80000000, 1, "unknown", "missing_witness", None)
+    report = DiagnosticReport(grant.profile.clip, 3, 0, 0, 0, 3, (), (run,))
+    contact = ContactReview(grant.witness, grant.reviewer, report, lambda: live[0])
+    path = "/studio/visual-page-0"
+    for wrong in (replace(contact, reviewer="other"),
+                  replace(contact, witness=replace(grant.witness, native="e"*64)),
+                  replace(contact, permitted=lambda: 1)):
+        with launch(replace(grant, contact=wrong)) as client:
+            assert client.get(path, headers=headers["chosen"]).status_code == 403
+    with launch(replace(grant, contact=contact)) as client:
+        client.headers.update(headers["chosen"])
+        response = client.get(path)
+        assert response.headers["cache-control"] == "no-store"
+        page = response.json()
+        assert page["physical"] == "abstain"
+        assert page["frames"][0]["contact_lab"] == dict(
+            first=0, last=2, reason="missing_witness", state="unknown", cut=None)
+        assert grant.witness.native not in response.text
+        live[0] = False
+        for route in (path, "/studio/visual-live"):
+            assert client.get(route).status_code == 403
