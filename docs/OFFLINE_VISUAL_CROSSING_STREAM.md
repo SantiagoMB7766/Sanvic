@@ -299,3 +299,34 @@ instrumentación, transporte y el coste de revalidar el export y los recibos
 por llamada. Excluye carga inicial, CPU y memoria del hijo y persistencia
 final. Una sola pasada; no es una comparación de rendimiento, validación
 independiente de eficacia ni aceptación de un host de destino.
+
+## Revisión local de una entrega ya verificada
+
+En el host autorizado, usar una conexión SQLite dedicada sin transacción
+abierta, preferiblemente de solo lectura, y el perfil y testigo externos
+conservados en custodia. El permiso de revisión vigente debe corresponder
+al intento, copia, operación y destinatario. No reconstruir el testigo desde
+la propia fila. La autorización de entrega no concede acceso a la vista.
+
+```python
+from tools.visual_review_screen import review_html
+
+html = review_html(db, profile, witness, permitted=can_review, start=0, count=64)
+```
+
+La función devuelve HTML en memoria. El host debe controlar la sesión,
+revocación, retirada de la vista y ausencia de caché. No guardar la página
+ni exponerla por red. El documento no puede revocarse por sí solo.
+Para obtener solo la proyección estructurada, usar
+`tools.visual_review.review_page` con los mismos argumentos. El índice
+inicial empieza en cero y `next_start` indica la página siguiente o None.
+Cada petición verifica de nuevo el clip entero contra el testigo.
+
+La pantalla conserva el reloj exacto, distingue omisión de llamada vacía
+y muestra únicamente propuestas Bottle. No hay vídeo, inferencia, escritura
+de decisiones ni ruta de Studio. La geometría es nominal y la decisión
+física permanece en abstención. La vista no acredita I02.
+
+Pruebas con entregas generadas en `tests/test_visual_review_repo.py`.
+Los casos de navegación usan Playwright y Chromium locales si están
+disponibles, sin descargar un navegador durante las pruebas.
