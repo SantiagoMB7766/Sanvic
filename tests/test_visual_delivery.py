@@ -404,7 +404,8 @@ def test_recovery_pool_alone_keeps_serial_detector_timing(tmp_path, isolated_cpu
 
 
 @pytest.mark.parametrize("withdraw", [False, True])
-def test_contact_reuses_committed_hybrid_tracks(tmp_path, local_detector, withdraw):
+def test_contact_reuses_committed_hybrid_tracks(tmp_path, local_detector, isolated_cpu, withdraw):
+    from tools.visual_review import review_page
     from sanvic.temporal import SessionClock
     from tools.contact_review import contact_observer
     from tools.contact_transition_lab import Profile
@@ -412,7 +413,7 @@ def test_contact_reuses_committed_hybrid_tracks(tmp_path, local_detector, withdr
     _, profile = fixture(tmp_path)
     owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)
     grant = owner.grant(owner.provision(), local_detector, expires_ns=100)
-    retained, seals, events, seen = [], [], [], []
+    retained, seals, events, seen, staged = [], [], [], [], []
     attempt = "1" * 64
 
     def provider(track):
@@ -433,7 +434,8 @@ def test_contact_reuses_committed_hybrid_tracks(tmp_path, local_detector, withdr
             tmp_path, profile, owner, grant, local_detector, tmp_path / "model",
             opener([Frame(i * 4, i * 24) for i in range(3)], events),
             attempt=attempt, revision="a" * 40, decoder_version="fixture",
-            witness_sink=seals.append, permitted=lambda: True, committed_tracks=observer)
+            witness_sink=seals.append, permitted=lambda: True, committed_tracks=observer,
+            stage_private=staged.append)
 
     if withdraw:
         with pytest.raises(PermissionError):
@@ -446,4 +448,25 @@ def test_contact_reuses_committed_hybrid_tracks(tmp_path, local_detector, withdr
         assert binding.witness == seals[0]
         assert binding.report.unknown == 3 and not binding.report.candidates
         assert binding.report.runs[0].reason == "missing_witness"
+        with closing(sqlite3.connect(":memory:")) as db:
+            assert deliver(db, staged[0], profile, seals[0], permitted=lambda: True)
+            page = review_page(db, profile, seals[0], permitted=lambda: True)
+            assert all("contact_lab" not in row for row in page["frames"])
+            binding.annotate(page)
+            assert page["physical"] == "abstain"
+            assert [r["contact_lab"]["reason"] for r in page["frames"]] == ["missing_witness"] * 3
     assert events == ["verified", "opened", "closed"]
+
+
+def test_missing_seed_preserves_detector_omissions_in_contact_tracks(tmp_path):
+    _, profile = fixture(tmp_path)
+    model = Model([()])
+    tracks = []
+    _, report = capture(
+        tmp_path, profile, model, opener([Frame(i * 4, i * 24) for i in range(3)], []),
+        attempt="1" * 64, revision="a" * 40, decoder_version="fixture",
+        witness_sink=lambda _: None, track_sink=tracks.append)
+    assert model.calls == 1
+    assert [t.reason for t in tracks] == ["no_bottle", "unseeded", "unseeded"]
+    assert [t.ref.timestamp_ns for t in tracks] == list(profile.expected_ns)
+    assert report["physical_event_emitted"] is False
