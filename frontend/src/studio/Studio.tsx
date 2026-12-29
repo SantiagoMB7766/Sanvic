@@ -1,3 +1,4 @@
+import { VisualReview } from './VisualReview'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ImportPanel, type Example } from './ImportPanel'
 import { Player } from './Player'
@@ -102,6 +103,7 @@ function Preview({ active }: { active: boolean }) {
 export function Studio({ active, request, actions }: Props) {
   const [examples, setExamples] = useState<Example[]>([])
   const [preparing, setPreparing] = useState(false)
+  const [visual, setVisual] = useState(false)
   const [models, setModels] = useState<Record<string, string>>({})
   const [jobs, setJobs] = useState(false)
   const [sample, setSample] = useState<string>()
@@ -142,6 +144,7 @@ export function Studio({ active, request, actions }: Props) {
       signal.throwIfAborted()
       if (!data.profiles) throw new Error('Servicio de estudio no disponible')
       setModels(data.profiles)
+      setVisual(data.visualReview === true)
       setJobs(data.jobs === true)
       setExamples(data.imports ?? [])
       setSample(data.sample)
@@ -240,6 +243,7 @@ export function Studio({ active, request, actions }: Props) {
   return <div hidden={!active} className="studio">
     <p className="eyebrow">Laboratorio local · demostración generada</p>
     <h1>Analizar vídeo</h1>
+    {active && ready && visual && <VisualReview request={request} />}
     {!ready && (resources === 'failed' ? <Notice error>
       <span>No se pudieron consultar los recursos. Si reiniciaste Studio, abre la nueva URL.
         {' '}<button onClick={() => setResources('loading')}>Reintentar consulta</button></span>
