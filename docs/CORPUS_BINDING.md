@@ -112,3 +112,16 @@ Prueba reproducible con imágenes generadas y custodia simulada:
 ```bash
 .venv/bin/python -m pytest -q tests/test_corpus_binding.py
 ```
+
+
+### Vinculación prospectiva DEV
+
+Para un expediente `validation` separado de desarrollo, pasar
+`prospective=True` a `audit_binding`. Se aplican primero las restricciones
+de familia y exposición de DEC-S-NEURAL6-EVAL r1, después la auditoría
+guardada de referencias y los compromisos de filas, y únicamente con la
+autorización de medios se leen y cotejan píxeles. La opción no concede
+permisos, no permite TEST y no verifica por sí sola el historial ni la
+independencia. La salida adicional es un contador de familias declaradas
+no expuestas; los indicadores de derechos, revisión e independencia
+conservan sus límites. Mantener el informe y las huellas en custodia.

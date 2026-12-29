@@ -130,11 +130,14 @@ def audit_binding(
     evidence: tuple[CopyEvidence, ...], *, recipient: str,
     resolve: Callable[[], BindingCommitment], current: Callable[[str], bool],
     clock: Callable[[], int], media_authorized: Callable[[BindingCommitment, str, Path], bool],
+    prospective: bool = False,
 ) -> dict:
     """Check one externally pinned DEV image selection. Return private aggregates only.
 
     The trusted host authenticates the commitment and separately checks permission
     to hash and decode every copy at the supplied root. No original is requested.
+    Prospective mode adds the lineage gate before references or media are read;
+    it does not grant access or prove independence.
     """
     committed = resolve()
     if (type(committed) is not BindingCommitment or type(manifest) is not bytes
@@ -156,6 +159,7 @@ def audit_binding(
     lines = _ReferenceLines(annotations)
     report = audit_authorized_dev(
         manifest, lines, recipient=recipient, resolve=lambda: grant, current=current, clock=sample,
+        prospective=prospective,
     )
     # After both strict footers and complete coverage, the single frame of each
     # session is exactly the corresponding line between the header and footer.

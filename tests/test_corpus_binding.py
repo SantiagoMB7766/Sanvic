@@ -69,11 +69,11 @@ class Lot:
         return BindingCommitment(grant, seal(self.index), tuple(rows))
 
     def run(self, expected, *, stream=None, media=lambda *_: True,
-            current=lambda _: True, clock=lambda: 10):
+            current=lambda _: True, clock=lambda: 10, prospective=False):
         return audit_binding(
             self.manifest, BytesIO(self.references) if stream is None else stream,
             self.index, self.root, self.evidence, recipient="operator", resolve=lambda: expected,
-            current=current, clock=clock, media_authorized=media,
+            current=current, clock=clock, media_authorized=media, prospective=prospective,
         )
 
 
@@ -330,3 +330,40 @@ def test_missing_evidence_and_untyped_values_fail_closed(lot):
     for evidence in (lot.evidence[:-1], (lot.evidence[1], *lot.evidence[1:])):
         with pytest.raises(ValueError):
             replace(lot, evidence=evidence).run(expected, media=forbidden)
+
+
+def prospective_lot(lot):
+    return replace(
+        lot,
+        sessions=tuple(replace(s, partition="validation") for s in lot.sessions),
+        origins=tuple(replace(o, exposed=False) for o in lot.origins),
+    )
+
+
+def test_prospective_binding_keeps_independent_row_commitments_and_media(lot):
+    selected = prospective_lot(lot)
+    report = selected.run(selected.snapshot(), prospective=True)
+    assert report["rows_bound"] == 4
+    assert report["media"]["media_bytes_verified"]
+    assert report["prospective_lineage"] == {
+        "declared_unexposed_families": 4, "group_independence_verified": False,
+    }
+    assert not report["rights_verified"]
+    assert not report["human_review_verified"]
+    assert not report["group_independence_verified"]
+
+
+def test_prospective_binding_rejects_train_before_references_and_media(lot):
+    stream = BytesIO(lot.references)
+    with pytest.raises(ValueError, match="validation-only"):
+        lot.run(lot.snapshot(), stream=stream, media=forbidden, prospective=True)
+    assert stream.tell() == 0
+
+
+def test_prospective_binding_rejects_unknown_exposure_before_references_and_media(lot):
+    selected = prospective_lot(lot)
+    selected = replace(selected, origins=(replace(selected.origins[0], exposed=None), *selected.origins[1:]))
+    stream = BytesIO(selected.references)
+    with pytest.raises(PermissionError, match="declared unexposed"):
+        selected.run(selected.snapshot(), stream=stream, media=forbidden, prospective=True)
+    assert stream.tell() == 0

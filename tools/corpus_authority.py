@@ -73,9 +73,9 @@ class _GuardedReferences(BufferedIOBase):
 def audit_authorized_dev(
     manifest: bytes, annotations: BinaryIO, *,
     recipient: str, resolve: Callable[[], DevAuthority],
-    current: Callable[[str], bool], clock: Callable[[], int],
+    current: Callable[[str], bool], clock: Callable[[], int], prospective: bool = False,
 ) -> dict:
-    """Resolve the entire approved index once. Revalidate its revision per read."""
+    """Resolve the approved index once; revalidate per read. Prospective only narrows DEV."""
     grant = resolve()
     if (type(grant) is not DevAuthority or type(recipient) is not str
             or recipient != grant.recipient or type(manifest) is not bytes
@@ -113,7 +113,7 @@ def audit_authorized_dev(
     report = audit_development(
         manifest, _GuardedReferences(annotations, check), grant.origins,
         annotation_sha256=grant.annotation_sha256, targets=grant.targets,
-        authorize=permit, withheld=frozenset(withheld),
+        authorize=permit, withheld=frozenset(withheld), prospective=prospective,
     )
     check()
     return report
