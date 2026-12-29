@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · [#543](https://github.com/SantiagoMB7766/Sanvic/pull/543) · main c89eeabb.** Reutilización de pistas híbridas tras commit visual, tramos y candidatos en confirmación en Studio opcional, permiso de revisión adicional. Solo diagnóstico en memoria del custodio. El testigo visual no certifica el diagnóstico. 6714 pytest Linux 3.12, 42 Vitest, 17 Playwright. Datos generados. Sin cambio de criterios, 14/25.
+
 - **Santiago · Studio y contacto · main 196d4057 · 29/12.** [#541](https://github.com/SantiagoMB7766/Sanvic/pull/541) navegación por tramos, cobertura y cortes en revisión opcional. [#542](https://github.com/SantiagoMB7766/Sanvic/pull/542) diagnóstico local opt-in por tramos, clasificación única y parche NCC reutilizado tras vetos. CI Linux 3.12 6708, Vitest 42, Playwright 16, macOS y Windows verdes. Datos generados. No se envían tramos físicos a Studio. Sin activación, validación independiente ni cierre de criterios. 14/25.
 
 - **Santiago · #540 integrada · 29/12.** Main 2b5b98b9, cotejo Miguel en 75524505 y cinco trabajos CI correctos. Admisión prospectiva opcional, sin reserva real ni evaluación acreditada. NEURAL ADVANCE recibido como desarrollo expuesto.
