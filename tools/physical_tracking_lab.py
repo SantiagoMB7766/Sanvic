@@ -12,7 +12,8 @@ import numpy as np
 from sanvic.detection import ObjectDetector
 from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile, VisualTrack
 from sanvic.offline_physical_decision import (
-    PhysicalDecision, PhysicalObservation, _flatten_blocks_lab, evaluate_physical_evidence_blocks_lab,
+    _LONG_BLOCKS, PhysicalDecision, PhysicalObservation, _flatten_blocks_lab,
+    evaluate_physical_evidence_blocks_lab, evaluate_physical_evidence_long_lab,
 )
 from sanvic.offline_physical_trial import PhysicalRun
 from sanvic.offline_plane_projection import PlaneProjection, Rect
@@ -102,6 +103,63 @@ def compose_contact_tracks_lab(
     claims. No reference labels are read here. In an unverified scene, the
     provider is not called, and every native row remains an abstention.
     """
+    return _compose_contact_tracks_lab(
+        clock, tracks, expected_blocks=expected_blocks, provider=provider,
+        projection=projection, diameter_upper_mm=diameter_upper_mm,
+        calibration_verified=calibration_verified, calibration_id=calibration_id,
+        scale_mm=scale_mm, margin=margin, max_gap_ns=max_gap_ns,
+        max_crossing_ns=max_crossing_ns, close_reason=close_reason, long_session=False,
+    )
+
+
+def stream_contact_lab(
+    clock: SessionClock, frames: Iterable[tuple[ObservationRef, np.ndarray | None]], *,
+    seed_box: tuple[int, int, int, int], expected_blocks: tuple[tuple[int, ...], ...],
+    provider: Callable[[VisualTrack], ContactWitness | None],
+    projection: PlaneProjection | None, diameter_upper_mm: float | None,
+    calibration_verified: bool, calibration_id: str | None,
+    scale_mm: float | None, margin: float, max_crossing_ns: int, close_reason: str,
+    profile: TrackingProfile = TrackingProfile(),
+) -> PhysicalDecision:
+    """Track and check independent physical evidence in a single offline pass.
+
+    No history of tracks or per-frame timings. The caller verifies admission,
+    native clock, source closure, calibration and contact evidence separately.
+    A provider must never derive physical support from the visual anchor.
+    """
+    source = iter(frames)
+
+    def tracks():
+        tracker = BottleTracker(clock.session_id, seed_box, profile=profile)
+        try:
+            for ref, gray in source:
+                yield tracker.update(ref, gray)
+        finally:
+            tracker.close()
+
+    try:
+        return _compose_contact_tracks_lab(
+            clock, tracks(), expected_blocks=expected_blocks, provider=provider,
+            projection=projection, diameter_upper_mm=diameter_upper_mm,
+            calibration_verified=calibration_verified, calibration_id=calibration_id,
+            scale_mm=scale_mm, margin=margin, max_gap_ns=profile.max_gap_ns,
+            max_crossing_ns=max_crossing_ns, close_reason=close_reason, long_session=True,
+        )
+    finally:
+        close = getattr(source, 'close', None)
+        if close is not None:
+            close()
+
+
+def _compose_contact_tracks_lab(
+    clock: SessionClock, tracks: Iterable[VisualTrack], *,
+    expected_blocks: tuple[tuple[int, ...], ...],
+    provider: Callable[[VisualTrack], ContactWitness | None],
+    projection: PlaneProjection | None, diameter_upper_mm: float | None,
+    calibration_verified: bool, calibration_id: str | None,
+    scale_mm: float | None, margin: float, max_gap_ns: int,
+    max_crossing_ns: int, close_reason: str, long_session: bool,
+) -> PhysicalDecision:
     if type(calibration_verified) is not bool or not callable(provider):
         raise ValueError('Invalid contact laboratory profile')
     if calibration_verified and (
@@ -121,7 +179,7 @@ def compose_contact_tracks_lab(
     def observations():
         # The existing gate preflights the entire schedule before requesting
         # this generator. Check bindings before invoking an external provider.
-        schedule = _flatten_blocks_lab(expected_blocks)
+        schedule = _flatten_blocks_lab(expected_blocks, limit=_LONG_BLOCKS if long_session else 16)
         previous_segment = None
         for index, track in enumerate(source):
             if type(track) is not VisualTrack or type(track.ref) is not ObservationRef:
@@ -178,7 +236,8 @@ def compose_contact_tracks_lab(
             yield PhysicalObservation(track.ref, footprint, True, True, True)
 
     try:
-        return evaluate_physical_evidence_blocks_lab(
+        evaluate = evaluate_physical_evidence_long_lab if long_session else evaluate_physical_evidence_blocks_lab
+        return evaluate(
             clock, observations(), expected_blocks=expected_blocks,
             scale_mm=scale_mm if calibration_verified else None,
             calibration_id=calibration_id if calibration_verified else None,

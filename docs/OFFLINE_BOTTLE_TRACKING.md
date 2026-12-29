@@ -277,3 +277,39 @@ Medidas descriptivas sobre dibujos en el mismo host, sin inferencia,
 decodificación, hardware real, calidad neuronal ni latencia de alertas.
 Sin medios privados, cambios de criterio, nuevos procesos, hilos o
 dependencias. No acredita continuidad ni identidad física.
+
+### Seguimiento y testigo de contacto en una pasada
+
+`tools.physical_tracking_lab.stream_contact_lab` consume una fuente local
+ya admitida de pares (ObservationRef, imagen gris o None). Conecta
+BottleTracker con el mismo proveedor externo ContactWitness y la decisión
+de [agenda larga](CROSSING_AGENDA.md). Mantiene el reloj global, sin lista
+de trayectorias ni tiempos de actualización por cuadro. Si se necesita
+inspeccionar cada fila, se conserva la vía previa de hasta 4096 marcas.
+
+La continuidad visual y física comparte el máximo intervalo del perfil.
+Con el perfil habitual de 80 ms, 5 Hz deja 200 ms entre cuadros y no aporta
+continuidad. No relajar el perfil para ganar cobertura. Una fuente nativa
+a 25 Hz requeriría 22 750 marcas por 910 s y sigue necesitando comprobar
+cada intervalo, el final de fuente y la geometría. El proveedor requiere
+testigos independientes. La etiqueta visual no demuestra apoyo. No se
+activa un decodificador, cámara ni consumidor de Studio.
+
+Comparación local con `tests/test_long_contact_stream.py`, auxiliares
+`frames(1024)` y `config(1024)`, caja BOX, reloj CLOCK, mismo testigo
+generado, 120 × 180 a 25 Hz. Linux AMD EPYC 9V45, CPython 3.12.16,
+OpenCV 4.14.0 con un hilo. Tras calentar ambas vías con 10 cuadros,
+tres pares en orden alterno, recolección antes de cada medición y
+`tracemalloc` desde la construcción de la configuración hasta el retorno
+de la decisión. Picos en bytes de `run_tracking_lab` seguido de
+`compose_contact_tracks_lab` con 80 ms frente a la vía en flujo.
+
+| Par | Con trayectoria | En flujo |
+| --- | ---: | ---: |
+| 1 | 1 340 504 | 544 188 |
+| 2 | 1 340 440 | 544 172 |
+| 3 | 1 340 416 | 544 092 |
+
+Decisiones idénticas en los tres pares. La reducción del 59,4 % entre
+medianas corresponde a asignaciones rastreadas en este caso generado.
+No mide RSS, memoria nativa completa, rendimiento de cámara ni eficacia.
