@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Miguel · [#543 contraste posterior](https://github.com/SantiagoMB7766/Sanvic/pull/543#issuecomment-8202436477) · 29/12 · `c89eeabb`.** 24 pruebas focales, tres omitidas por modelos; 13 escenarios adicionales con OpenCV y tracker reales, detector y medidas fabricadas. 9/9 retiradas visuales y 11/11 de contacto impidieron devolver cuadros. Sin datos reales, prueba física ni cambios de criterios.
+
 - **Santiago · [#543](https://github.com/SantiagoMB7766/Sanvic/pull/543) · main c89eeabb.** Reutilización de pistas híbridas tras commit visual, tramos y candidatos en confirmación en Studio opcional, permiso de revisión adicional. Solo diagnóstico en memoria del custodio. El testigo visual no certifica el diagnóstico. 6714 pytest Linux 3.12, 42 Vitest, 17 Playwright. Datos generados. Sin cambio de criterios, 14/25.
 
 - **Santiago · Studio y contacto · main 196d4057 · 29/12.** [#541](https://github.com/SantiagoMB7766/Sanvic/pull/541) navegación por tramos, cobertura y cortes en revisión opcional. [#542](https://github.com/SantiagoMB7766/Sanvic/pull/542) diagnóstico local opt-in por tramos, clasificación única y parche NCC reutilizado tras vetos. CI Linux 3.12 6708, Vitest 42, Playwright 16, macOS y Windows verdes. Datos generados. No se envían tramos físicos a Studio. Sin activación, validación independiente ni cierre de criterios. 14/25.
