@@ -239,6 +239,7 @@ class BottleTracker:
                 raise ValueError('Invalid visual support box')
         if self._shape is not None and gray.shape != self._shape:
             raise ValueError('Visual frame shape changed')
+        patch = None
         if not self._templates:
             # A frame was validated but the selected patch failed its vetoes.
             # Keep consuming the timeline without seeding on a later image.
@@ -265,8 +266,8 @@ class BottleTracker:
             gap = last is None or ref.frame_index != last.frame_index+1 or ref.timestamp_ns-last.timestamp_ns > self._profile.max_gap_ns
             if gap:
                 self._lose()
-            flow = self._flow(gray) if self._previous is not None else (None, 'lost', None, 0, None)
-            polygon, failure, score, inliers, residual = flow
+            flow = self._flow(gray) if self._previous is not None else (None, 'lost', None, 0, None, None)
+            polygon, failure, score, inliers, residual, patch = flow
             if polygon is None:
                 self._lose()
                 polygon, score, separation = self._recover(gray)
@@ -305,7 +306,8 @@ class BottleTracker:
         if reason != 'flow':
             self._segment += 1
         self._previous, self._points, self._polygon = gray.copy(), points, polygon
-        self._patch = _rectify(gray, polygon, self._templates[1].shape)
+        # Commit the exact rectification checked by NCC only after all vetoes.
+        self._patch = patch if patch is not None else _rectify(gray, polygon, self._templates[1].shape)
         center = tuple(float(v) for v in polygon.mean(axis=0))
         return VisualTrack(ref, center, tuple(tuple(float(v) for v in p) for p in polygon),
                            self._segment, reason, score, min(unique_delta, separation) if separation is not None else unique_delta,
@@ -321,29 +323,29 @@ class BottleTracker:
                       minEigThreshold=.0001)
         moved, forward, _ = cv2.calcOpticalFlowPyrLK(self._previous, gray, self._points, None, **params)
         if moved is None or forward is None or not np.isfinite(moved).all():
-            return None, 'forward_unavailable', None, 0, None
+            return None, 'forward_unavailable', None, 0, None, None
         back, backward, _ = cv2.calcOpticalFlowPyrLK(gray, self._previous, moved, None, **params)
         if back is None or backward is None or not np.isfinite(back).all():
-            return None, 'backward_unavailable', None, 0, None
+            return None, 'backward_unavailable', None, 0, None, None
         source, target = self._points.reshape(-1, 2), moved.reshape(-1, 2)
         keep = ((forward.ravel() != 0) & (backward.ravel() != 0)
                 & (np.linalg.norm(back.reshape(-1, 2)-source, axis=1) <= profile.max_cycle_px)
                 & (np.linalg.norm(target-source, axis=1) <= profile.max_displacement_px))
         if int(keep.sum()) < 6:
-            return None, 'insufficient_flow', None, int(keep.sum()), None
+            return None, 'insufficient_flow', None, int(keep.sum()), None, None
         fit = fit_similarity(source[keep], target[keep], tolerance_px=profile.max_residual_px,
                              min_span_px=4.)
         if fit.matrix is None or len(fit.inliers) < 6:
-            return None, 'inconsistent_flow', None, len(fit.inliers), fit.rms_px
+            return None, 'inconsistent_flow', None, len(fit.inliers), fit.rms_px, None
         matrix = fit.matrix
         if not .8 <= hypot(matrix[0, 0], matrix[1, 0]) <= 1.25:
-            return None, 'scale_jump', None, len(fit.inliers), fit.rms_px
+            return None, 'scale_jump', None, len(fit.inliers), fit.rms_px, None
         polygon = self._polygon @ matrix[:, :2].T + matrix[:, 2]
         if (np.any(polygon < 2) or np.any(polygon[:, 0] >= gray.shape[1]-2)
                 or np.any(polygon[:, 1] >= gray.shape[0]-2)):
-            return None, 'flow_border', None, len(fit.inliers), fit.rms_px
+            return None, 'flow_border', None, len(fit.inliers), fit.rms_px, None
         patch = _rectify(gray, polygon, self._patch.shape)
         score = float(cv2.matchTemplate(patch, self._patch, cv2.TM_CCOEFF_NORMED)[0, 0])
         if not isfinite(score) or score < profile.min_ncc or float(patch.std()) < 2:
-            return None, 'appearance_changed', score, len(fit.inliers), fit.rms_px
-        return polygon, 'flow', score, len(fit.inliers), fit.rms_px
+            return None, 'appearance_changed', score, len(fit.inliers), fit.rms_px, None
+        return polygon, 'flow', score, len(fit.inliers), fit.rms_px, patch

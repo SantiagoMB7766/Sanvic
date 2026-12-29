@@ -81,3 +81,22 @@ lector y tracker instrumentados, diez subtests) en la copia parcial de
 interfaces; una prueba del tracker real excluida localmente. Compileall
 correcto. DNS impide checkout integral. CI del nuevo head y contraste
 independiente pendientes; no acreditar validación física.
+
+## Diagnóstico local de la secuencia
+
+Con `diagnostics=True` en cualquiera de las dos entradas de seguimiento,
+el informe incluye `runs`. Cada tramo contiene índices inclusivos, tiempos
+nativos del primer y último cuadro, segmento visual cuando existe, estado,
+motivo y corte anterior. El último tiempo no incluye la cola del cuadro.
+Se agrupan observaciones consecutivas con el mismo motivo. Un grupo de
+pérdidas describe la falta de evidencia, sin continuidad física implícita.
+
+El diagnóstico separa, entre otros, cuadro ausente, asociación ambigua,
+rechazo del flujo, ausencia de testigo, geometría sin verificar, intervalo
+demasiado ancho y apoyo contradictorio. Un intervalo intermedio válido con
+apoyo desconocido sigue siendo intermedio. Una recuperación corta la
+continuidad incluso con un identificador repetido. No se guardan imágenes
+ni se publican resultados parciales. El coste adicional de memoria crece
+con el número de tramos, acotado por la agenda de 32 768 muestras.
+Sin la opción se conserva el informe anterior. No hay transporte a Studio
+de estos diagnósticos ni confirmación de acciones reales.

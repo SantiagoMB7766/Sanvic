@@ -375,3 +375,37 @@ def test_archive_band_preserves_tracking_trace(height, width):
     finally:
         reference.close()
         candidate.close()
+
+
+def test_accepted_flow_rectifies_once_and_discards_vetoed_patch(monkeypatch):
+    from sanvic import offline_bottle_tracking as tracking
+
+    original = tracking._rectify
+    calls = []
+
+    def counted(image, polygon, shape):
+        calls.append(shape)
+        return original(image, polygon, shape)
+
+    monkeypatch.setattr(tracking, '_rectify', counted)
+    tracker = BottleTracker('bottle', BOX)
+    seed = scene()
+    try:
+        tracker.update(ref(0), seed)
+        for i in range(1, 21):
+            matrix = cv2.getRotationMatrix2D((79.5, 74.5), i*.5, 1+i*.003)
+            matrix[:, 2] += [i, i*.3]
+            frame = cv2.warpAffine(seed, matrix, (240, 180), borderValue=80)
+            result = tracker.update(ref(i), frame)
+            assert result.reason == 'flow'
+            assert len(calls) == i + 1
+            expected = original(frame, np.asarray(result.corners), (40, 50))
+            np.testing.assert_array_equal(tracker._patch, expected)
+        rejected = tracker.update(ref(21), frame, support_box=(1., 1., 10., 10.))
+        assert rejected.reason == 'detector_disagreement'
+        assert tracker._patch is None
+        recovered = tracker.update(ref(22), seed)
+        assert recovered.reason == 'reacquired' and recovered.segment == 2
+        np.testing.assert_array_equal(tracker._patch, original(seed, np.asarray(recovered.corners), (40, 50)))
+    finally:
+        tracker.close()

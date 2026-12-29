@@ -211,6 +211,68 @@ class TrackGateTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.evaluate_case('CC', unexpected(), expected_ns=schedule)
 
+    def test_diagnostic_causes_and_exact_bounds(self):
+        letters = 'CCMAAUWX'
+        origin = 2**53 + 1
+        plain = self.evaluate_case(letters)
+        self.assertFalse(hasattr(plain, 'runs'))
+        report = self.evaluate_case(letters, self.tracks(letters, origin=origin),
+                                    expected_ns=tuple(origin+i*T for i in range(len(letters))),
+                                    diagnostics=True)
+        self.assertEqual([r.reason for r in report.runs], [
+            'supported', 'unknown_support', 'separated', 'unverified_geometry',
+            'wide_bounds', 'conflicting_support'])
+        self.assertEqual(report.runs[0].last_ns, origin+T)
+        self.assertEqual(report.runs[-1].last, len(letters)-1)
+        self.assertEqual([c.action for c in report.candidates], ['lift'])
+
+    def test_interval_diagnostics_keep_existing_states(self):
+        measurements = [(None, None), ((-500, -1), False), ((2000, 3000), False)]
+        def witness(t):
+            gap, support = measurements[t.ref.frame_index]
+            return self.witness_type(t.ref, t.segment, gap, support, True, True)
+        result = self.evaluate_case('MMM', provider=witness, diagnostics=True)
+        self.assertEqual([(r.state, r.reason) for r in result.runs],
+                         [('unknown', 'missing_bounds'), ('unknown', 'negative_gap'),
+                          ('intermediate', 'below_separation')])
+        self.assertEqual(result.candidates, ())
+
+    def test_loss_causes_and_untrusted_reason(self):
+        tracks = self.tracks('CCCCC')
+        for i, reason in enumerate(('ambiguous', 'scale_jump', 'private detail')):
+            tracks[i] = replace(tracks[i], center=None, segment=None, reason=reason)
+        report = self.evaluate_case('CCCCC', tracks, provider=lambda _: None, diagnostics=True)
+        self.assertEqual([r.reason for r in report.runs],
+                         ['ambiguous', 'scale_jump', 'tracking_lost', 'missing_witness'])
+        self.assertEqual(report.unknown, 5)
+        self.assertEqual(report.candidates, ())
+
+    def test_runs_do_not_join_unsupported_continuity(self):
+        tracks = self.tracks('CCCCCC')
+        tracks[2] = replace(tracks[2], reason='reacquired')
+        def witness(t):
+            return self.witness_type(t.ref, t.segment, *VALUES['C'], t.ref.frame_index != 4)
+        result = self.evaluate_case('CCCCCC', tracks, provider=witness, diagnostics=True)
+        self.assertEqual([(r.first, r.last, r.cut_before) for r in result.runs],
+                         [(0, 1, None), (2, 3, 'reacquired'), (4, 5, 'unverified_continuity')])
+
+    def test_diagnostic_gate_and_clock_cut(self):
+        with self.assertRaises(ValueError):
+            self.evaluate_case('C', diagnostics=1)
+        with self.assertRaises(ValueError):
+            self.evaluate_case('CCMAA', diagnostics=True, source_closed=lambda: False)
+        live = [True]
+        def close():
+            live[0] = False
+            return True
+        with self.assertRaises(PermissionError):
+            self.evaluate_case('CCMAA', diagnostics=True, source_closed=close,
+                               permitted=lambda: live[0])
+        tracks = self.tracks('CC')
+        tracks[1] = replace(tracks[1], ref=self.ref_type('generated', 2*T, 1))
+        report = self.evaluate_case('CC', tracks, expected_ns=(0, 2*T), diagnostics=True)
+        self.assertEqual(report.runs[-1].cut_before, 'clock_gap')
+
     def test_long_unknown_stream(self):
         count = 22750
         step = 40_000_000
@@ -220,6 +282,10 @@ class TrackGateTests(unittest.TestCase):
                                       None, 'missing_frame')
         result = self.evaluate_case('', absent(), expected_ns=tuple(i*step for i in range(count)),
                                     provider=lambda _: self.fail('invalid track queried'))
+        detailed = self.evaluate_case('', absent(), expected_ns=tuple(i*step for i in range(count)),
+                                      diagnostics=True)
+        self.assertEqual(len(detailed.runs), 1)
+        self.assertEqual(detailed.runs[0].last_ns, (count-1)*step)
         self.assertEqual((result.observations, result.unknown, result.candidates), (count, count, ()))
 
 
@@ -251,9 +317,11 @@ class NativeTrackerTests(unittest.TestCase):
         report = stream_contact_transitions_lab(
             clock, frames(), seed_box=(50, 40, 90, 70), tracking_profile=TrackingProfile(),
             expected_ns=tuple(i*step for i in range(count)), profile=P, provider=provider,
-            permitted=lambda: True, source_closed=lambda: closed == [True],
+            permitted=lambda: True, source_closed=lambda: closed == [True], diagnostics=True,
         )
         self.assertEqual((report.observations, report.unknown, report.candidates), (count, count, ()))
+        self.assertIn('missing_frame', [r.reason for r in report.runs])
+        self.assertIn('missing_witness', [r.reason for r in report.runs])
         self.assertIn(0, seen)
         self.assertNotIn(3, seen)
         self.assertEqual(closed, [True])
