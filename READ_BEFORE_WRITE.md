@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-SEEK30 liberada · Santiago · R2 · 30/12 · #280.** [#546](https://github.com/SantiagoMB7766/Sanvic/pull/546) integrada en 7e767361, 5/5 archivos cotejados con a6f8bbeb. CI 4/4. Sin bloqueos de escritura ni cambios de permisos. Se conservan REQ-M-NEURAL6-EVAL y REQ-M-PERSIST29-DEP.
+
 - **RES-S-SEEK30 activa · Santiago #280 · 30/12 · R2 · DEC-M-UNICA20.** RES-S-PARTIAL30 liberada, #545 integrada y cotejada. Base 6b032a6f, feat/280-santi-studio-seek30. Reservo frontend/src/studio/{VisualReview.tsx,ContactReview.tsx,visual-review.css}, frontend/tests/visual-review.spec.ts y docs/CONTACT_TRANSITION_LAB.md. Navegación por cuadro absoluto, extremos y retorno a confirmación entre páginas verificadas. Validar índices, retirada, móvil y teclado. Sin ampliar proyección, acceso o persistencia.
 
 - **RES-S-PARTIAL30 ampliación · Santiago R2 · 30/12 · #280.** Misma rama, base y rutas. Incluyo evitar búsquedas de semilla repetidas solo en cuadros consecutivos idénticos, con parche y geometría comprobados y sin guardar nuevos píxeles. Cotejar número de búsquedas, invalidación ante cambio de un píxel o pérdida, paridad de traza y reloj. Sin caché de permisos ni inferencias.
