@@ -19,7 +19,8 @@ MAX_TRIALS = 4096
 MAX_TOTAL_FRAMES = 32768
 _STATES = ("visible_proposal", "visible_no_proposal", "absent", "unknown")
 _LOSS = frozenset(("lost", "gap", "unknown_scene", "no_candidate",
-                   "ambiguous_assignment", "duplicate_detection"))
+                   "ambiguous_assignment", "duplicate_detection",
+                   "motion_inconsistent", "motion_clock_uncertain"))
 
 
 @dataclass(frozen=True, slots=True)

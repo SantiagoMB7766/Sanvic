@@ -191,3 +191,13 @@ def test_real_tracker_batch_and_missing_detection_keep_all_slots():
         assert result.end_to_end_recall == 4/6 and result.proposal_conditioned_recall == 4/5
     finally:
         tracker.close()
+
+@pytest.mark.parametrize("reason", ["motion_inconsistent", "motion_clock_uncertain"])
+def test_motion_veto_is_an_omission_not_an_absent_object(reason):
+    p = plan()
+    frame = predict(p.reference[0], (None, 3, None))
+    frame = replace(frame, links=(replace(frame.links[0], reason=reason), *frame.links[1:]))
+    result = evaluate_associations(p, (frame,))
+    assert result.visible_proposal == Outcomes(1, 0, 0, 1, 2)
+    assert result.positive_misses == 4 and result.false_links == 0
+    assert result.output_coverage == 1/3

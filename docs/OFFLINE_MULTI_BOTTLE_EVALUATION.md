@@ -15,3 +15,8 @@ python -m pytest -q tests/test_offline_multi_bottle.py tests/test_offline_multi_
 ```
 
 Pruebas generadas de reloj, contabilidad de propuestas, pérdidas, negativos explícitos, omisiones, ambigüedad, entrada corrupta y agregación. El resultado sobre secuencias fabricadas no mide calidad real ni sustituye una evaluación prospectiva autorizada.
+
+Los motivos experimentales `motion_inconsistent` y
+`motion_clock_uncertain` son abstenciones explícitas, no negativos.
+Si la referencia registra un objeto visible, se mantiene su omisión y
+el denominador completo.

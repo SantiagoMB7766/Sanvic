@@ -77,17 +77,22 @@ class OfflineMultiBottle:
     All admissible edges are retained before any decision. Only an edge with
     degree one at BOTH ends and no duplicate conflict is a candidate.
     No greedy elimination, confidence tie-break or forced assignment.
+    An optional constant-velocity veto only rejects an otherwise unique link.
+    It does not certify identity or resume a terminated seed.
     """
 
     def __init__(self, ref: ObservationRef, seeds: tuple[Detection, ...], *,
                  grid_size: tuple[int, int], max_shift_px: float,
-                 duplicate_iou: float, max_gap_ns: int) -> None:
+                 duplicate_iou: float, max_gap_ns: int,
+                 motion_error_px: float | None = None) -> None:
         if (type(ref) is not ObservationRef or type(grid_size) is not tuple
                 or len(grid_size) != 2 or any(type(v) is not int or not 1 <= v <= 16384 for v in grid_size)
                 or not _number(max_shift_px, 0, max(grid_size)) or max_shift_px == 0
                 or not _number(duplicate_iou, 0, 1) or duplicate_iou == 0
                 or type(max_gap_ns) is not int or not 1 <= max_gap_ns <= MAX_NS
-                or type(seeds) is not tuple or not 1 <= len(seeds) <= MAX_SEEDS):
+                or type(seeds) is not tuple or not 1 <= len(seeds) <= MAX_SEEDS
+                or (motion_error_px is not None
+                    and not _number(motion_error_px, 0, max(grid_size)))):
             raise ValueError("Invalid multibottle profile")
         boxes = tuple(box for _, box in _bottles(seeds, grid_size))
         if len(boxes) != len(seeds) or _duplicates(boxes, duplicate_iou):
@@ -99,10 +104,33 @@ class OfflineMultiBottle:
         self._dup = duplicate_iou
         self._gap = max_gap_ns
         self._closed = False
+        self._motion_error = motion_error_px
+        self._history: list[Box | None] | None = (
+            [None] * len(boxes) if motion_error_px is not None else None
+        )
+        self._previous_dt: int | None = None
 
     def close(self) -> None:
         self._boxes[:] = [None] * len(self._boxes)
         self._closed = True
+        if self._history is not None:
+            self._history[:] = [None] * len(self._history)
+        self._previous_dt = None
+
+    def _motion_veto(self, seed: int, box: Box, dt: int) -> str | None:
+        """Reject only an already exclusive edge; never prune competitors."""
+        history, previous_dt = self._history, self._previous_dt
+        if history is None or history[seed] is None or previous_dt is None:
+            return None
+        old, current = history[seed], self._boxes[seed]
+        assert old is not None and current is not None and self._motion_error is not None
+        # Integer comparisons avoid a rounded timestamp ratio at the boundaries.
+        if not previous_dt <= 2 * dt or dt > 2 * previous_dt:
+            return "motion_clock_uncertain"
+        ratio = dt / previous_dt
+        residual = max(abs((c - b) - (b - a) * ratio)
+                       for a, b, c in zip(old, current, box, strict=True))
+        return "motion_inconsistent" if residual > self._motion_error else None
 
     def update(self, ref: ObservationRef, detections: tuple[Detection, ...], *,
                scene_valid: bool) -> BottleFrame:
@@ -117,8 +145,8 @@ class OfflineMultiBottle:
             candidates = _bottles(detections, self._grid)
             boxes = tuple(box for _, box in candidates)
             duplicate = _duplicates(boxes, self._dup)
-            gap = (ref.frame_index != previous.frame_index+1
-                   or not 0 < ref.timestamp_ns-previous.timestamp_ns <= self._gap)
+            dt = ref.timestamp_ns - previous.timestamp_ns
+            gap = (ref.frame_index != previous.frame_index+1 or not 0 < dt <= self._gap)
             edges = [tuple(j for j, b in enumerate(boxes)
                            if max(abs(x-y) for x, y in zip(a, b)) <= self._shift)
                      if a is not None and not gap and scene_valid else () for a in self._boxes]
@@ -140,13 +168,21 @@ class OfflineMultiBottle:
                 elif row[0] in duplicate:
                     reason = "duplicate_detection"
                 else:
-                    match = row[0]
-                    used.add(match)
-                    reason = "visual_candidate"
+                    veto = self._motion_veto(i, boxes[row[0]], dt)
+                    if veto is None:
+                        match = row[0]
+                        used.add(match)
+                        reason = "visual_candidate"
+                    else:
+                        reason = veto
+                if self._history is not None:
+                    self._history[i] = self._boxes[i] if match is not None else None
                 self._boxes[i] = boxes[match] if match is not None else None
                 links.append(BottleLink(i, candidates[match][0] if match is not None else None,
                                         self._boxes[i], reason))
             self._ref = ref
+            if self._history is not None:
+                self._previous_dt = dt
             return BottleFrame(ref, tuple(links),
                                tuple(i for j, (i, _) in enumerate(candidates) if j not in used),
                                tuple(i for j, (i, _) in enumerate(candidates) if j in duplicate))

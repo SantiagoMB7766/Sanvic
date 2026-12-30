@@ -116,3 +116,94 @@ def test_exact_bounds_and_close():
     model.close()
     with pytest.raises(RuntimeError):
         step(model, bottle(22), index=2, ns=110)
+
+def test_motion_veto_rejects_reversal_without_affecting_other_seed():
+    baseline = lab(bottle(10), bottle(100))
+    motion = lab(bottle(10), bottle(100), motion_error_px=2)
+    for model in (baseline, motion):
+        assert [x.reason for x in step(model, bottle(18), bottle(104)).links] == [
+            "visual_candidate", "visual_candidate",
+        ]
+    batch = (bottle(11), bottle(108))
+    a = step(baseline, *batch, index=2, ns=20)
+    b = step(motion, *batch, index=2, ns=20)
+    assert [x.reason for x in a.links] == ["visual_candidate", "visual_candidate"]
+    assert [x.reason for x in b.links] == ["motion_inconsistent", "visual_candidate"]
+    assert b.unused == (0,)
+    recovered = step(motion, bottle(34), bottle(112), index=3, ns=30)
+    assert [x.reason for x in recovered.links] == ["lost", "visual_candidate"]
+
+
+@pytest.mark.parametrize("next_dt,next_x", [(5, 16), (10, 18), (15, 20), (20, 22)])
+def test_motion_uses_native_clock_and_includes_ratio_boundaries(next_dt, next_x):
+    model = lab(bottle(10), motion_error_px=0)
+    assert step(model, bottle(14)).links[0].reason == "visual_candidate"
+    result = step(model, bottle(next_x), index=2, ns=10+next_dt)
+    assert result.links[0].reason == "visual_candidate"
+
+
+@pytest.mark.parametrize("next_dt", [4, 21])
+def test_unreliable_motion_clock_abstains_and_does_not_reactivate(next_dt):
+    model = lab(bottle(10), motion_error_px=3)
+    step(model, bottle(14))
+    assert step(model, bottle(18), index=2, ns=10+next_dt).links[0].reason == "motion_clock_uncertain"
+    assert step(model, bottle(22), index=3, ns=20+next_dt).links[0].reason == "lost"
+
+
+def test_motion_cannot_prune_competing_edges_even_if_one_fits():
+    model = lab(bottle(10), motion_error_px=1)
+    step(model, bottle(14))
+    result = step(model, bottle(18), bottle(6), index=2, ns=20)
+    assert result.links[0].reason == "ambiguous_assignment"
+    assert result.unused == (0, 1)
+
+
+def test_motion_cannot_override_duplicate_gate():
+    model = lab(bottle(10), max_shift_px=2, motion_error_px=0)
+    step(model, bottle(12))
+    result = step(model, bottle(14), bottle(15), index=2, ns=20)
+    assert result.links[0].reason == "duplicate_detection"
+    assert result.duplicates == (0, 1)
+
+
+def test_motion_cannot_force_an_edge_outside_displacement_gate():
+    model = lab(bottle(10), max_shift_px=5, motion_error_px=0)
+    step(model, bottle(14))
+    result = step(model, bottle(22), index=2, ns=30)
+    assert result.links[0].reason == "no_candidate"
+
+
+def test_motion_checks_box_extent_not_only_center():
+    model = lab(bottle(10), motion_error_px=1)
+    step(model, bottle(14))
+    changed = Detection(39, "bottle", .8, (16, 8, 30, 22))
+    assert step(model, changed, index=2, ns=20).links[0].reason == "motion_inconsistent"
+
+
+def test_motion_residual_boundary_is_inclusive():
+    for x, expected in ((20, "visual_candidate"), (21, "motion_inconsistent")):
+        model = lab(bottle(10), motion_error_px=2)
+        step(model, bottle(14))
+        assert step(model, bottle(x), index=2, ns=20).links[0].reason == expected
+
+
+@pytest.mark.parametrize("error", [True, -1, float("nan"), float("inf"), 201, "2"])
+def test_invalid_motion_error(error):
+    with pytest.raises(ValueError):
+        lab(bottle(10), motion_error_px=error)
+
+
+def test_motion_disabled_explicitly_preserves_default_and_permutation():
+    batches = ((bottle(14), bottle(104)), (bottle(11), bottle(108)))
+    default = lab(bottle(10), bottle(100))
+    disabled = lab(bottle(10), bottle(100), motion_error_px=None)
+    for i, batch in enumerate(batches, 1):
+        assert step(default, *batch, index=i, ns=i*10) == step(disabled, *batch, index=i, ns=i*10)
+    for first in permutations(batches[0]):
+        for second in permutations(batches[1]):
+            model = lab(bottle(10), bottle(100), motion_error_px=2)
+            step(model, *first)
+            result = step(model, *second, index=2, ns=20)
+            assert result.links[0].reason == "motion_inconsistent"
+            assert result.links[1].box == bottle(108).box_xyxy
+            assert second[result.unused[0]] == bottle(11)
