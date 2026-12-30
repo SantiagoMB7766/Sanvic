@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · #544 · 30/12 · d8b694e0.** seed_guard opcional en BottleTracker y laboratorio de contacto. Veto multiescala con semilla fija, sin redirigir posiciones y con reinicio de segmento. 6724 pruebas Linux por versión, OpenCV con copias reescaladas y contacto generado. Puede perder cobertura, coste hasta tres mapas extra, sin activación, evidencia real ni cambio de criterios. 14/25.
+
 - **Miguel · [#543 contraste posterior](https://github.com/SantiagoMB7766/Sanvic/pull/543#issuecomment-8202436477) · 29/12 · `c89eeabb`.** 24 pruebas focales, tres omitidas por modelos; 13 escenarios adicionales con OpenCV y tracker reales, detector y medidas fabricadas. 9/9 retiradas visuales y 11/11 de contacto impidieron devolver cuadros. Sin datos reales, prueba física ni cambios de criterios.
 
 - **Santiago · [#543](https://github.com/SantiagoMB7766/Sanvic/pull/543) · main c89eeabb.** Reutilización de pistas híbridas tras commit visual, tramos y candidatos en confirmación en Studio opcional, permiso de revisión adicional. Solo diagnóstico en memoria del custodio. El testigo visual no certifica el diagnóstico. 6714 pytest Linux 3.12, 42 Vitest, 17 Playwright. Datos generados. Sin cambio de criterios, 14/25.
