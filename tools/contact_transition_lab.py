@@ -169,7 +169,7 @@ def _transitions(rows: Iterable[tuple[Sample, str]], profile: Profile) -> Iterat
 
 if TYPE_CHECKING:
     import numpy as np
-    from sanvic.offline_bottle_tracking import TrackingProfile, VisualTrack
+    from sanvic.offline_bottle_tracking import PartialSupport, TrackingProfile, VisualTrack
     from sanvic.temporal import ObservationRef, SessionClock
 
 
@@ -212,6 +212,11 @@ class EvidenceRun:
 @dataclass(frozen=True)
 class DiagnosticReport(ContactReport):
     runs: tuple[EvidenceRun, ...]
+
+
+@dataclass(frozen=True)
+class PartialReport(DiagnosticReport):
+    partials: tuple['PartialSupport', ...]
 
 
 _LOSS_REASONS = frozenset({
@@ -357,12 +362,14 @@ def stream_contact_transitions_lab(
     expected_ns: tuple[int, ...], profile: Profile,
     provider: Callable[['VisualTrack'], GapWitness | None],
     permitted: Callable[[], bool], source_closed: Callable[[], bool],
-    diagnostics: bool = False, seed_guard: bool = False,
+    diagnostics: bool = False, seed_guard: bool = False, partial_support: bool = False,
 ) -> ContactReport:
     """Stream one zero-origin video agenda; acquire and close only under the gate."""
     from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile
     from sanvic.temporal import ObservationRef
 
+    if type(partial_support) is not bool or (partial_support and (diagnostics is not True or seed_guard is not True)):
+        raise ValueError('Partial support requires diagnostics and seed guard')
     if type(seed_guard) is not bool:
         raise ValueError('Explicit seed guard flag required')
     if type(tracking_profile) is not TrackingProfile:
@@ -374,11 +381,14 @@ def stream_contact_transitions_lab(
         if permitted() is not True:
             raise PermissionError('Contact evaluation permission unavailable')
 
+    partials = []
+
     def tracks() -> Iterator['VisualTrack']:
         # The outer evaluator validates agenda and permission before advancing
         # this generator. Opening a reader can itself access private material.
         require_permission()
-        tracker = BottleTracker(clock.session_id, seed_box, profile=tracking_profile, seed_guard=seed_guard)
+        tracker = BottleTracker(clock.session_id, seed_box, profile=tracking_profile,
+                                seed_guard=seed_guard, partial_support=partial_support)
         try:
             require_permission()
             source = iter(frames)
@@ -396,7 +406,10 @@ def stream_contact_transitions_lab(
                             or ref.session_id != clock.session_id or ref.frame_index != index
                             or ref.timestamp_ns != expected_ns[index]):
                         raise ValueError('Contact frame does not match native schedule')
-                    yield tracker.update(ref, gray)
+                    track = tracker.update(ref, gray)
+                    if partial_support and tracker.partial is not None:
+                        partials.append(tracker.partial)
+                    yield track
                     index += 1
             finally:
                 close = getattr(source, 'close', None)
@@ -408,7 +421,12 @@ def stream_contact_transitions_lab(
     # The generator has closed both resources before the evaluator consults
     # the independent closure witness. Failure during either close suppresses
     # the entire report, even if a candidate was already formed.
-    return evaluate_contact_tracks_lab(
+    report = evaluate_contact_tracks_lab(
         clock, tracks(), expected_ns=expected_ns, profile=profile, provider=provider,
         permitted=permitted, source_closed=source_closed, diagnostics=diagnostics,
     )
+    if not partial_support:
+        return report
+    result = PartialReport(**vars(report), partials=tuple(partials))
+    require_permission()
+    return result

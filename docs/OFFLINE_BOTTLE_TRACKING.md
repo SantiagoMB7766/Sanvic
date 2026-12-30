@@ -341,3 +341,34 @@ y tres búsquedas globales secuenciales. Se consume un mapa de puntuaciones
 cada vez. Un giro, una deformación o un cambio de escala pueden reducir
 la cobertura. Las copias superpuestas o fuera del banco de escalas pueden
 pasar inadvertidas. La prueba no acredita identidad, oclusión ni contacto.
+
+## Posiciones parciales de revisión
+
+Con `seed_guard=True, partial_support=True`, consultar `tracker.partial`
+justo después de cada actualización. En `stream_contact_transitions_lab`,
+añadir también `diagnostics=True` para recibir `report.partials` únicamente
+después del cierre y de comprobar permisos. El resultado contiene el reloj
+nativo, el lado compatible de la semilla, sus cuatro esquinas en la imagen,
+el menor NCC de los dos cuadrantes y el margen frente a competidores.
+No se añaden imágenes al informe.
+
+Se examina solo el flujo consecutivo que supera los controles ordinarios
+y pierde la similitud global con la semilla. Deben coincidir exactamente
+dos cuadrantes contiguos con textura suficiente. Se buscan tanto esa mitad
+como la semilla completa en las tres escalas. Se descarta el resultado si
+otra ubicación disjunta alcanza el mínimo NCC o no deja margen suficiente.
+Se interrumpe al perder soporte, cambiar de lado o encontrar ambigüedad.
+Cada posición describe una hipótesis de parecido local. No demuestra qué
+oculta el resto, ni permite reconstruir la parte que falta.
+
+La observación principal permanece vacía. No se asigna segmento a la
+posición parcial ni se consulta al proveedor físico por ella. La primera
+posición completa posterior sigue sujeta al corte de la versión anterior.
+La opción se limita al laboratorio offline y no modifica Studio.
+
+El análisis parcial puede requerir cuatro comparaciones locales y hasta
+seis búsquedas adicionales por cuadro afectado. Se calcula un mapa cada
+vez. Para cuadros consecutivos idénticos con el mismo parche y rectángulo,
+se reutiliza el veto de semilla. La posición parcial exige además el mismo
+polígono y se emite con el reloj actual. El flujo, el detector si lo hay,
+los permisos y el cierre siguen sus comprobaciones habituales.

@@ -496,3 +496,112 @@ def test_seed_guard_disjoint_peak_against_pixel_sets():
 def test_seed_guard_flag_is_explicit(bad):
     with pytest.raises(ValueError):
         BottleTracker('bottle', BOX, seed_guard=bad)
+
+
+@pytest.mark.parametrize('side', ['left', 'right', 'top', 'bottom'])
+@pytest.mark.parametrize('scale', [.85, 1., 1.15])
+def test_partial_support_odd_geometry_and_disjoint_competitor(side, scale):
+    from sanvic.offline_bottle_tracking import _corners, _partial_region
+
+    seed = np.random.default_rng(42).integers(0, 256, (41, 51), np.uint8)
+    templates = tuple(cv2.resize(seed, (round(51*s), round(41*s))) for s in (.85, 1., 1.15))
+    x, y, w, h = {'left': (0, 0, 25, 41), 'right': (25, 0, 26, 41),
+                  'top': (0, 0, 51, 20), 'bottom': (0, 20, 51, 21)}[side]
+    patch = np.full_like(seed, 80)
+    patch[y:y+h, x:x+w] = seed[y:y+h, x:x+w]
+    image = np.full((150, 210), 80, np.uint8)
+    image[30:71, 20:71] = patch
+    polygon = _corners(20, 30, 51, 41)
+
+    def evaluate():
+        return _partial_region(ref(1), image, patch, polygon, templates, TrackingProfile())
+
+    region = evaluate()
+    assert region.side == side and region.ref == ref(1)
+    np.testing.assert_allclose(region.corners, _corners(20+x, 30+y, w, h))
+    copy = cv2.resize(seed, (round(51*scale), round(41*scale)))
+    image[80:80+copy.shape[0], 120:120+copy.shape[1]] = copy
+    assert evaluate() is None
+    image[80:, :] = 80
+    image[80:80+h, 120:120+w] = patch[y:y+h, x:x+w]
+    assert evaluate() is None
+
+
+@pytest.mark.parametrize('bits', [0, 1, 6, 9, 7, 15])
+def test_partial_support_needs_exactly_one_coherent_half(bits):
+    from sanvic.offline_bottle_tracking import _corners, _partial_region
+
+    original = scene()
+    seed = original[55:95, 55:105].copy()
+    patch = original[55:95, 55:105]
+    for i in range(4):
+        if not bits & (1 << i):
+            y, x = i//2*20, i%2*25
+            patch[y:y+20, x:x+25] = 100
+    assert _partial_region(ref(2), original, patch, _corners(55, 55, 50, 40),
+                           (seed, seed, seed), TrackingProfile()) is None
+
+
+def test_repeated_frame_guard_invalidates_one_pixel_and_gaps(monkeypatch):
+    from sanvic import offline_bottle_tracking as tracking
+
+    calls = []
+    original = tracking._seed_veto
+
+    def counted(*args):
+        calls.append(True)
+        return original(*args)
+
+    monkeypatch.setattr(tracking, '_seed_veto', counted)
+    tracker = BottleTracker('bottle', BOX, seed_guard=True)
+    image = scene()
+    try:
+        # Keep the proposal fixed so this test isolates the reuse conditions.
+        tracker.update(ref(0), image)
+        def fixed(gray):
+            return tracker._polygon, 'flow', 1., 10, 0., tracker._patch
+        monkeypatch.setattr(tracker, '_flow', fixed)
+        for i in range(1, 11):
+            assert tracker.update(ref(i), image.copy()).ref == ref(i)
+        assert len(calls) == 1
+        image[0, 0] += 1
+        tracker.update(ref(11), image)
+        assert len(calls) == 2
+        tracker.update(ref(12), None)
+        assert tracker.update(ref(13), image).reason == 'reacquired'
+        assert len(calls) == 3
+    finally:
+        tracker.close()
+
+
+def test_partial_region_real_flow_never_replaces_primary_track():
+    rng = np.random.default_rng(61)
+    seed = rng.integers(0, 256, (96, 96), np.uint8)
+    cover = rng.integers(0, 256, (48, 96), np.uint8)
+    baseline = BottleTracker('bottle', (40, 40, 136, 136), seed_guard=True)
+    extended = BottleTracker('bottle', (40, 40, 136, 136), seed_guard=True, partial_support=True)
+    seen = []
+    try:
+        for i, weight in enumerate([0, .2, .4, .6, .8, 1., 1.]):
+            image = np.full((180, 240), 80, np.uint8)
+            image[40:136, 40:136] = seed
+            image[88:136, 40:136] = cv2.addWeighted(seed[48:], 1-weight, cover, weight, 0)
+            out = extended.update(ref(i), image)
+            assert out == baseline.update(ref(i), image)
+            if extended.partial is not None:
+                assert out.center is None and out.segment is None
+                assert extended.partial.side == 'top' and extended.partial.ref == out.ref
+                seen.append(i)
+        assert 6 in seen
+        extended.update(ref(7), None)
+        assert extended.partial is None
+    finally:
+        extended.close()
+        baseline.close()
+    assert extended.partial is None
+
+
+@pytest.mark.parametrize('options', [dict(partial_support=True), dict(seed_guard=True, partial_support=1)])
+def test_partial_support_requires_explicit_guard(options):
+    with pytest.raises(ValueError):
+        BottleTracker('bottle', BOX, **options)
