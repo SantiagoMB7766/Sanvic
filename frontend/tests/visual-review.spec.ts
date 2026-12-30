@@ -106,3 +106,75 @@ test('contacto experimental solo en el cuadro de confirmación y retirada conjun
     await expect(page.getByText(/Posible levantamiento/)).toHaveCount(0)
   } finally { await app.stop(); rmSync(home, { recursive: true, force: true }) }
 })
+
+test('salta entre extremos de un candidato, vuelve y rechaza una página desalineada', async ({ page }) => {
+  const home = mkdtempSync(join(tmpdir(), 'seek-'))
+  const app = await studio(page, home)
+  try {
+    let corrupt = false
+    const reads: number[] = []
+    const decision = { reason: 'constant_definite_side', observed: 65, samples: 65, ambiguous: 0,
+      covered_ns: '2560000000', span_ns: '2560000000' }
+    await page.route('**/studio/models?*', r => r.fulfill({ json: { profiles: {}, visualReview: true } }))
+    await page.route('**/studio/visual-live?*', r => r.fulfill({ json: { active: true } }))
+    await page.route('**/studio/visual-page-*', r => {
+      const start = Number(r.request().url().match(/visual-page-(\d+)/)?.[1]) * 32
+      reads.push(start)
+      const frames = Array.from({ length: Math.min(32, 65-start) }, (_, i) => {
+        const index = start + i
+        return {
+          index: corrupt ? index + 1 : index, pts: String(index*24), ns: String(index*40000000),
+          detector_status: 'bottle_proposed', bottle_proposals: [{ box_xyxy: [5, 6, 40, 50], score: .9 }],
+          baseline: { segment: 1, nominal_interval_mm: [2, 4] },
+          hybrid: { segment: 1, nominal_interval_mm: [2, 4] },
+          contact_lab: {
+            first: index < 31 ? 0 : 31, last: index < 31 ? 30 : 64, cut: null,
+            state: index < 31 ? 'airborne' : 'contact', reason: index < 31 ? 'separated' : 'supported',
+            candidate: index === 33 ? { action: 'deposit', old: 30, new: 31, confirmed: 33 } : undefined,
+          },
+        }
+      })
+      return r.fulfill({ json: { kind: 'visual-review-page/candidate-r1', physical: 'abstain',
+        total_frames: 65, start, grid: { width: 300, height: 200 }, frames,
+        hybrid_support: [{ first: 0, last: 64, closed_at: null, segment: 1, reason: 'eof' }],
+        decisions: { baseline: decision, hybrid: decision } } })
+    })
+    await app.enter()
+    await page.getByText('Revisar observaciones verificadas').click()
+    await page.setViewportSize({ width: 375, height: 812 })
+    const go = page.getByRole('spinbutton', { name: 'Ir al cuadro' })
+    const jump = async (target: number) => {
+      await go.fill(String(target))
+      await go.press('Enter')
+    }
+    const at = async (target: number) => {
+      await expect(page.getByText(`Cuadro ${target} de 65`, { exact: true })).toBeVisible()
+    }
+    await jump(66)
+    await at(1)
+    await jump(34)
+    await at(34)
+    const back = page.getByRole('button', { name: /Volver a la confirmación/ })
+    await page.getByRole('button', { name: 'Estado anterior · 31' }).click()
+    await at(31)
+    await expect(page.getByText(/Posible depósito/)).toHaveCount(0)
+    await back.click()
+    await at(34)
+    await page.getByRole('button', { name: 'Primer cambio · 32' }).click()
+    await at(32)
+    await page.getByRole('button', { name: 'Cuadro siguiente' }).click()
+    await at(33)
+    await back.click()
+    await at(34)
+    await expect(back).toHaveCount(0)
+    await jump(65)
+    await at(65)
+    await expect(page.getByRole('button', { name: 'Cuadro siguiente' })).toBeDisabled()
+    expect(reads).toEqual([0, 32, 0, 32, 0, 32, 64])
+    corrupt = true
+    await page.getByRole('button', { name: 'Cuadro anterior' }).click()
+    await expect(page.getByText(/Vista retirada/)).toBeVisible()
+    await expect(go).toHaveCount(0)
+    await expect(page.getByText(/Cuadro 65 de 65/)).toHaveCount(0)
+  } finally { await app.stop(); rmSync(home, { recursive: true, force: true }) }
+})

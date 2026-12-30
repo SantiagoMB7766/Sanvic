@@ -28,7 +28,7 @@ export type Contact = {
   candidate?: { action: 'lift' | 'deposit'; old: number; new: number; confirmed: number }
 }
 
-export function ContactReview({ detail }: { detail: Contact }) {
+export function ContactReview({ detail, inspect }: { detail: Contact; inspect: (at: number) => void }) {
   const event = detail.candidate
   return <section aria-label="Hipótesis de contacto" aria-live="polite">
     <strong>Contacto experimental · cuadros {detail.first+1}–{detail.last+1}</strong>
@@ -36,6 +36,10 @@ export function ContactReview({ detail }: { detail: Contact }) {
     {detail.cut && <p>{cuts[detail.cut]}</p>}
     {event && <p>Posible {event.action === 'lift' ? 'levantamiento' : 'depósito'} entre los cuadros {event.old+1} y {event.new+1}.
       {' '}Candidato disponible en el cuadro {event.confirmed+1}.</p>}
+    {event && <div className="sv-seek">
+      <button onClick={() => inspect(event.old)}>Estado anterior · {event.old+1}</button>
+      <button onClick={() => inspect(event.new)}>Primer cambio · {event.new+1}</button>
+    </div>}
     <p>Diagnóstico de laboratorio. No acredita una acción física.</p>
   </section>
 }
