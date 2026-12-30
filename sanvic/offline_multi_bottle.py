@@ -63,7 +63,7 @@ def _bottles(detections, grid):
         if (d.class_id != 39 or d.label != "bottle" or not _number(d.score, 0, 1)
                 or type(box) is not tuple or len(box) != 4
                 or not all(_number(v, 0, cap) for v, cap in zip(box, (w, h, w, h)))
-                or not (box[0] < box[2] and box[1] < box[3])):
+                or not (box[2]-box[0] >= 1 and box[3]-box[1] >= 1)):
             raise ValueError("Invalid bottle detection")
         if len(result) == MAX_BOTTLES:
             raise ValueError("Too many bottle detections")

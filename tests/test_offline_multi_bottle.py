@@ -78,6 +78,7 @@ def test_gap_and_invalid_scene_terminate_all(changes, reason):
     Detection(39, "bottle", True, (10, 10, 20, 20)),
     Detection(39, "bottle", .8, (True, 10, 20, 20)),
     Detection(39, "bottle", .8, (0, 0, 10**400, 20)),
+    Detection(39, "bottle", .8, (0, 0, 5e-324, 5e-324)),
     Detection(39, "cup", .8, (10, 10, 20, 20)),
     Detection(41, "bottle", .8, (10, 10, 20, 20)),
 ])
