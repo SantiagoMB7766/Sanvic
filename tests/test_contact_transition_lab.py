@@ -290,6 +290,43 @@ class TrackGateTests(unittest.TestCase):
 
 
 class NativeTrackerTests(unittest.TestCase):
+    def test_scaled_competitor_cannot_bridge_contact_transition(self):
+        import cv2
+        import numpy as np
+        from sanvic.offline_bottle_tracking import TrackingProfile
+        from sanvic.temporal import ObservationRef, SessionClock
+        from tools.contact_transition_lab import GapWitness, stream_contact_transitions_lab
+
+        image = np.full((180, 240), 80, np.uint8)
+        image[55:95, 55:105] = np.random.default_rng(42).integers(0, 256, (40, 50), np.uint8)
+        pair = image.copy()
+        pair[110:144, 150:192] = cv2.resize(image[55:95, 55:105], (42, 34))
+        ns = tuple(i*40_000_000 for i in range(10))
+        clock = SessionClock('lab', 'generated', 'video_position', 'reported', 1)
+        seen = []
+
+        def provider(track):
+            i = track.ref.frame_index
+            seen.append(i)
+            return GapWitness(track.ref, track.segment, *VALUES['C' if i < 5 else 'A'], True)
+
+        def run(guard):
+            frames = ((ObservationRef('generated', stamp, i), pair if i == 4 else image)
+                      for i, stamp in enumerate(ns))
+            return stream_contact_transitions_lab(
+                clock, frames, seed_box=(55, 55, 105, 95), tracking_profile=TrackingProfile(),
+                expected_ns=ns, profile=P, provider=provider, permitted=lambda: True,
+                source_closed=lambda: True, diagnostics=True, seed_guard=guard)
+
+        self.assertEqual([x.action for x in run(False).candidates], ['lift'])
+        seen.clear()
+        report = run(True)
+        self.assertEqual(report.candidates, ())
+        self.assertEqual(report.unknown, 1)
+        self.assertNotIn(4, seen)
+        self.assertEqual(report.runs[1].reason, 'ambiguous')
+        self.assertEqual(report.runs[2].cut_before, 'reacquired')
+
     def test_real_tracker_stream_keeps_physical_abstention(self):
         import numpy as np
         from sanvic.offline_bottle_tracking import TrackingProfile

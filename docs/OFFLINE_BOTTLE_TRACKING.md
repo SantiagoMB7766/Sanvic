@@ -313,3 +313,31 @@ de la decisión. Picos en bytes de `run_tracking_lab` seguido de
 Decisiones idénticas en los tres pares. La reducción del 59,4 % entre
 medianas corresponde a asignaciones rastreadas en este caso generado.
 No mide RSS, memoria nativa completa, rendimiento de cámara ni eficacia.
+
+## Veto experimental con la semilla inicial
+
+`BottleTracker(..., seed_guard=True)` y `stream_contact_transitions_lab`
+con la misma opción permiten comparar la trayectoria ordinaria con una
+versión más restrictiva. La opción está desactivada por defecto. No cambia
+el perfil del archivo visual ni la revisión en Studio.
+
+El flujo compara dos cuadros consecutivos. Durante una oclusión gradual
+esa comparación puede seguir siendo favorable aunque el parche cambie mucho
+desde el inicio. La comprobación de duplicados del recorte actual también
+puede ignorar una copia de tamaño distinto. El veto compara el parche
+rectificado con la semilla original y busca competidores de la semilla en
+las tres escalas del banco de recuperación. Usa el mínimo NCC y el margen
+del perfil existente. Solo cuentan posiciones que no comparten píxeles
+con el rectángulo actual. Un competidor que toca el borde sí cuenta.
+
+El filtro conserva la evolución interna del rastreador ordinario. Nunca
+sustituye la propuesta por la ubicación del competidor. Si la veta, devuelve
+una observación vacía con motivo de apariencia o ambigüedad. La siguiente
+observación aceptada inicia otro segmento aunque el flujo interno continúe.
+El proveedor de medidas físicas no recibe las observaciones descartadas.
+
+El coste adicional máximo por propuesta incluye una comparación rectificada
+y tres búsquedas globales secuenciales. Se consume un mapa de puntuaciones
+cada vez. Un giro, una deformación o un cambio de escala pueden reducir
+la cobertura. Las copias superpuestas o fuera del banco de escalas pueden
+pasar inadvertidas. La prueba no acredita identidad, oclusión ni contacto.

@@ -357,12 +357,14 @@ def stream_contact_transitions_lab(
     expected_ns: tuple[int, ...], profile: Profile,
     provider: Callable[['VisualTrack'], GapWitness | None],
     permitted: Callable[[], bool], source_closed: Callable[[], bool],
-    diagnostics: bool = False,
+    diagnostics: bool = False, seed_guard: bool = False,
 ) -> ContactReport:
     """Stream one zero-origin video agenda; acquire and close only under the gate."""
     from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile
     from sanvic.temporal import ObservationRef
 
+    if type(seed_guard) is not bool:
+        raise ValueError('Explicit seed guard flag required')
     if type(tracking_profile) is not TrackingProfile:
         raise ValueError('Explicit visual tracking profile required')
     if type(expected_ns) is tuple and expected_ns and expected_ns[0] != 0:
@@ -376,7 +378,7 @@ def stream_contact_transitions_lab(
         # The outer evaluator validates agenda and permission before advancing
         # this generator. Opening a reader can itself access private material.
         require_permission()
-        tracker = BottleTracker(clock.session_id, seed_box, profile=tracking_profile)
+        tracker = BottleTracker(clock.session_id, seed_box, profile=tracking_profile, seed_guard=seed_guard)
         try:
             require_permission()
             source = iter(frames)
