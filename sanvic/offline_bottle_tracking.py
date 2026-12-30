@@ -160,6 +160,67 @@ def _seed_veto(gray: np.ndarray, patch: np.ndarray, polygon: np.ndarray,
     return None
 
 
+@dataclass(frozen=True, slots=True)
+class PartialSupport:
+    """Rectified seed region only. Not a track, full box, or physical witness."""
+    ref: ObservationRef
+    side: str
+    corners: tuple[tuple[float, float], ...]
+    min_ncc: float
+    separation: float
+
+
+def _half(shape, side):
+    h, w = shape
+    if side == 'left':
+        return 0, 0, w//2, h
+    if side == 'right':
+        return w//2, 0, w, h
+    if side == 'top':
+        return 0, 0, w, h//2
+    return 0, h//2, w, h
+
+
+def _partial_region(ref, gray, patch, polygon, templates, profile):
+    """Only for continuing flow rejected by global seed appearance."""
+    seed = templates[1]
+    h, w = seed.shape
+    scores = {}
+    for iy, rows in enumerate((slice(None, h//2), slice(h//2, None))):
+        for ix, cols in enumerate((slice(None, w//2), slice(w//2, None))):
+            a, b = patch[rows, cols], seed[rows, cols]
+            if min(float(a.std()), float(b.std())) < 2:
+                continue
+            score = float(cv2.matchTemplate(a, b, cv2.TM_CCOEFF_NORMED)[0, 0])
+            if isfinite(score) and score >= profile.min_ncc:
+                scores[2*iy+ix] = score
+    # Reject isolated, diagonal and non-unique explanations.
+    side = {(0, 1): 'top', (2, 3): 'bottom', (0, 2): 'left', (1, 3): 'right'}.get(tuple(scores))
+    if side is None:
+        return None
+    # Use the same pixel-centre convention as _rectify, including odd sizes.
+    x, y, right, bottom = _half(seed.shape, side)
+    uv = _corners(x, y, right-x, bottom-y) / (w-1, h-1)
+    basis = np.stack((polygon[1]-polygon[0], polygon[3]-polygon[0]))
+    points = polygon[0] + uv @ basis
+    visible_bounds = cv2.boundingRect(points.astype(np.float32))
+    score = min(scores.values())
+    bounds = cv2.boundingRect(polygon.astype(np.float32))
+    margin = 2.
+    for template in (templates[1], templates[0], templates[2]):
+        x, y, right, bottom = _half(template.shape, side)
+        for region, exclude in ((template[y:bottom, x:right], visible_bounds), (template, bounds)):
+            if float(region.std()) < 2:
+                return None
+            th, tw = region.shape
+            peak = _outside_peak(cv2.matchTemplate(gray, region, cv2.TM_CCOEFF_NORMED),
+                                 tw, th, exclude)
+            margin = min(margin, score - peak)
+            if peak >= profile.min_ncc or margin < profile.min_separation:
+                return None
+    return PartialSupport(ref, side, tuple(tuple(map(float, xy)) for xy in points), score, margin)
+
+
 class BottleTracker:
     """One session, <=16 points, one prior grayscale frame and fixed seed bank.
 
@@ -177,7 +238,7 @@ class BottleTracker:
     def __init__(self, session_id: str, seed_box: tuple[int, int, int, int], *,
                  profile: TrackingProfile = TrackingProfile(),
                  recovery_pool: ThreadPoolExecutor | None = None,
-                 seed_guard: bool = False) -> None:
+                 seed_guard: bool = False, partial_support: bool = False) -> None:
         ObservationRef(session_id, 0, 0)
         if (type(seed_box) is not tuple or len(seed_box) != 4
                 or any(type(v) is not int for v in seed_box)
@@ -188,6 +249,11 @@ class BottleTracker:
         self._session, self._seed_box, self._profile = session_id, seed_box, profile
         if type(seed_guard) is not bool:
             raise ValueError('Explicit seed guard flag required')
+        if type(partial_support) is not bool or (partial_support and not seed_guard):
+            raise ValueError('Partial support requires the seed guard')
+        self._last_veto = None
+        self._partial_enabled = partial_support
+        self._partial: PartialSupport | None = None
         self._seed_guard = seed_guard
         self._guard_cut = False
         self._guard_offset = 0
@@ -199,7 +265,13 @@ class BottleTracker:
         self._segment = 0
         self._closed = False
 
+    @property
+    def partial(self) -> PartialSupport | None:
+        """Latest frame only. Never used to initialize, update or recover a track."""
+        return self._partial
+
     def close(self) -> None:
+        self._partial = None
         self._recovery_pool = None  # The archive owns and joins this borrowed pool.
         self._previous = self._points = self._patch = self._polygon = None
         self._templates = ()
@@ -241,13 +313,35 @@ class BottleTracker:
         if self._closed:
             raise RuntimeError('Visual tracker is closed')
         try:
+            # Keep references only to the small previous patch and polygon.
+            # Compare the owned frame before _update replaces it.
+            same = (self._seed_guard and self._previous is not None
+                    and type(gray) is np.ndarray and gray.dtype == np.uint8
+                    and np.array_equal(gray, self._previous))
+            old_patch, old_polygon = self._patch, self._polygon
+            preceding = self._partial
+            self._partial = None
             result = self._update(ref, gray, support_box)
             if not self._seed_guard or result.center is None:
                 return result
             # The baseline evolves independently. A rejection must not trigger
             # a different future recovery or replace the proposed geometry.
-            veto = _seed_veto(gray, self._patch, self._polygon, self._templates, self._profile)
+            repeat = (same and result.reason == 'flow' and np.array_equal(old_patch, self._patch)
+                      and cv2.boundingRect(old_polygon.astype(np.float32))
+                      == cv2.boundingRect(self._polygon.astype(np.float32)))
+            veto = self._last_veto if repeat else _seed_veto(
+                gray, self._patch, self._polygon, self._templates, self._profile)
+            self._last_veto = veto
             if veto is not None:
+                if (self._partial_enabled and veto == 'appearance_changed' and result.reason == 'flow'
+                        and (not self._guard_cut or preceding is not None)):
+                    if repeat and preceding is not None and np.array_equal(old_polygon, self._polygon):
+                        partial = replace(preceding, ref=ref)
+                    else:
+                        partial = _partial_region(ref, gray, self._patch, self._polygon,
+                                                  self._templates, self._profile)
+                    if partial is not None and (preceding is None or preceding.side == partial.side):
+                        self._partial = partial
                 self._guard_cut = True
                 return VisualTrack(ref, None, None, None, veto, break_reason='seed_veto')
             if self._guard_cut:

@@ -364,6 +364,51 @@ class NativeTrackerTests(unittest.TestCase):
         self.assertEqual(closed, [True])
 
 
+    def test_partial_diagnostics_wait_for_close_and_omit_physical_witness(self):
+        from unittest.mock import patch
+        from sanvic.offline_bottle_tracking import PartialSupport, TrackingProfile, VisualTrack
+        from sanvic.temporal import ObservationRef, SessionClock
+        from tools.contact_transition_lab import stream_contact_transitions_lab
+
+        closed = []
+        ns = tuple(i*T for i in range(4))
+
+        class Tracker:
+            def __init__(self, *args, **kwargs):
+                assert kwargs['partial_support'] and kwargs['seed_guard']
+
+            def update(self, ref, gray):
+                self.partial = PartialSupport(ref, 'left', ((1., 1.),)*4, .9, .4)
+                return VisualTrack(ref, None, None, None, 'appearance_changed')
+
+            def close(self):
+                closed.append(True)
+
+        def run(**options):
+            params = dict(seed_guard=True, diagnostics=True, partial_support=True,
+                          source_closed=lambda: bool(closed), permitted=lambda: True)
+            params.update(options)
+            frames = ((ObservationRef('generated', stamp, i), None) for i, stamp in enumerate(ns))
+            with patch('sanvic.offline_bottle_tracking.BottleTracker', Tracker):
+                return stream_contact_transitions_lab(
+                    SessionClock('lab', 'generated', 'video_position', 'reported', T),
+                    frames, seed_box=(50, 40, 90, 70), tracking_profile=TrackingProfile(),
+                    expected_ns=ns, profile=P, provider=lambda _: self.fail('unexpected witness'), **params)
+
+        for flags in (dict(seed_guard=False), dict(diagnostics=False), dict(partial_support=1)):
+            with self.assertRaises(ValueError):
+                run(**flags)
+        self.assertFalse(closed)
+        result = run()
+        self.assertEqual([r.ref.timestamp_ns for r in result.partials], list(ns))
+        self.assertEqual((result.unknown, result.candidates), (4, ()))
+        with self.assertRaises(ValueError):
+            run(source_closed=lambda: False)
+        closed.clear()
+        with self.assertRaises(PermissionError):
+            run(permitted=lambda: not closed)
+
+
 class SourceLifecycleTests(unittest.TestCase):
     def run_source(self, *, schedule=(0,), refs=(0,), deny_at=None, fail_at=None):
         from unittest.mock import patch
