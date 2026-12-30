@@ -52,6 +52,7 @@ def test_partial_review_discloses_only_current_exact_native_page(tmp_path):
     {"corners": ((0., 0.), (0., 0.), (1., 1.), (0., 1.))},
     {"corners": ((20., 30.), (49., 31.), (48., 50.), (-1., 49.))},
     {"corners": ((20., 30.), (48., 50.), (49., 31.), (19., 49.))},
+    {"corners": ((10**400, 30.), (49., 31.), (48., 50.), (19., 49.))},
     {"corners": ((True, 30.), (49., 31.), (48., 50.), (19., 49.))},
 ])
 def test_partial_region_malformed_rejected(tmp_path, change):
@@ -62,7 +63,7 @@ def test_partial_region_malformed_rejected(tmp_path, change):
 
 def test_partial_regions_must_be_ordered_unique_and_bound(tmp_path):
     archive, witness, region = setup(tmp_path)
-    for regions in ((region(2), region(1)), (region(1), region(1)),
+    for regions in ((region(0),), (region(2), region(1)), (region(1), region(1)),
                     (replace(region(1), ref=ObservationRef("other", 40_000_000, 1)),),
                     (replace(region(1), ref=ObservationRef(archive.clip, 41_000_000, 1)),)):
         with pytest.raises(ValueError):

@@ -42,7 +42,7 @@ function validPartial(value: unknown, grid: ReviewPage['grid']) {
   if (typeof value !== 'object' || value === null || !grid) return false
   const p = value as Partial
   const points = p.corners
-  if (!Object.hasOwn(partialSides, p.side) || !Array.isArray(points) || points.length !== 4
+  if (typeof p.side !== 'string' || !Object.prototype.hasOwnProperty.call(partialSides, p.side) || !Array.isArray(points) || points.length !== 4
       || !Number.isSafeInteger(grid.width) || !Number.isSafeInteger(grid.height)
       || grid.width <= 0 || grid.height <= 0
       || !Number.isFinite(p.min_ncc) || p.min_ncc < 0 || p.min_ncc > 1
@@ -105,7 +105,7 @@ function Sheet({ request, position, seek, close }: {
         if (data.frames.some((f, i) => {
           const event = f.contact_lab?.candidate
           return f.index !== data.start+i || !/^\d+$/.test(f.ns)
-            || (f.partial_lab !== undefined && (data.partial_diagnostics !== true
+            || (f.partial_lab !== undefined && (data.partial_diagnostics !== true || f.index === 0
               || !validPartial(f.partial_lab, data.grid))) || (event && (
             !Number.isSafeInteger(event.old) || !Number.isSafeInteger(event.new)
             || event.old < 0 || event.old >= event.new || event.new >= f.index

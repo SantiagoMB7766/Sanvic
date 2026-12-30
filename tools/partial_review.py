@@ -3,7 +3,6 @@
 from bisect import bisect_left
 from collections.abc import Callable
 from dataclasses import dataclass
-from math import isfinite
 
 from sanvic.offline_bottle_tracking import PartialSupport, TrackingProfile
 from sanvic.temporal import ObservationRef
@@ -17,7 +16,7 @@ _PROFILE = TrackingProfile()
 def _points_valid(points, width, height):
     if (type(points) is not tuple or len(points) != 4
             or any(type(p) is not tuple or len(p) != 2 for p in points)
-            or any(type(v) not in (int, float) or not isfinite(v) for p in points for v in p)
+            or any(type(v) not in (int, float) for p in points for v in p)
             or any(not (0 <= x < width and 0 <= y < height) for x, y in points)):
         return False
     # The source supplies four ordered pixel-centre vertices of a region.
@@ -48,7 +47,7 @@ class PartialReview:
         width, height = self.archive.projection.grid_size
         if not 2 <= len(schedule) <= 4096 or len(self.regions) > len(schedule):
             raise ValueError("Invalid partial review agenda")
-        previous = -1
+        previous = 0
         for region in self.regions:
             if type(region) is not PartialSupport or type(region.ref) is not ObservationRef:
                 raise ValueError("Invalid partial region")
