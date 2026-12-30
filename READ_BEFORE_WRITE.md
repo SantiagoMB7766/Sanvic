@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-SEEK30 activa · Santiago #280 · 30/12 · R2 · DEC-M-UNICA20.** RES-S-PARTIAL30 liberada, #545 integrada y cotejada. Base 6b032a6f, feat/280-santi-studio-seek30. Reservo frontend/src/studio/{VisualReview.tsx,ContactReview.tsx,visual-review.css}, frontend/tests/visual-review.spec.ts y docs/CONTACT_TRANSITION_LAB.md. Navegación por cuadro absoluto, extremos y retorno a confirmación entre páginas verificadas. Validar índices, retirada, móvil y teclado. Sin ampliar proyección, acceso o persistencia.
+
 - **RES-S-PARTIAL30 ampliación · Santiago R2 · 30/12 · #280.** Misma rama, base y rutas. Incluyo evitar búsquedas de semilla repetidas solo en cuadros consecutivos idénticos, con parche y geometría comprobados y sin guardar nuevos píxeles. Cotejar número de búsquedas, invalidación ante cambio de un píxel o pérdida, paridad de traza y reloj. Sin caché de permisos ni inferencias.
 
 - **RES-S-PARTIAL30 activa · Santiago #280 · 30/12 · R2 · DEC-M-UNICA20.** Base d8b694e0, feat/280-santi-partial30. Reservo sanvic/offline_bottle_tracking.py, tests/{test_offline_bottle_tracking,test_contact_transition_lab}.py, tools/contact_transition_lab.py y docs/OFFLINE_BOTTLE_TRACKING.md. Trayectoria parcial opcional en memoria tras veto de apariencia, por regiones de semilla y competencia multiescala. Exigir paridad de la trayectoria primaria #544 y de candidatos físicos, sin puentes tras pérdida, sin duplicados disjuntos en casos generados, cierre y retirada. Sin modificar perfil, umbrales, archivo ni Studio.
