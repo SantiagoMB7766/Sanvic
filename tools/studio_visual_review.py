@@ -10,6 +10,7 @@ from time import monotonic
 
 from sanvic.backend.auth import Credential
 from tools.contact_review import ContactReview
+from tools.partial_review import PartialReview
 from tools.visual_delivery import ArchiveProfile, Witness
 from tools.visual_review import review_page
 
@@ -29,13 +30,16 @@ class VisualReview:
     expires: float
     permitted: Callable[[], bool]
     contact: ContactReview | None = None
+    partial: PartialReview | None = None
 
     def __post_init__(self):
         if (not self.database.is_absolute() or type(self.reviewer) is not str or not self.reviewer
                 or type(self.expires) not in (int, float) or not isfinite(self.expires)
                 or not callable(self.permitted)
                 or (self.contact is not None and (type(self.contact) is not ContactReview
-                    or self.contact.report.session_id != self.profile.clip))):
+                    or self.contact.report.session_id != self.profile.clip))
+                or (self.partial is not None and (type(self.partial) is not PartialReview
+                    or self.partial.archive is not self.profile))):
             raise ValueError("Invalid visual review binding")
 
     def allows(self, user: Credential) -> bool:
@@ -43,6 +47,7 @@ class VisualReview:
             return (user.role == "reviewer" and user.principal == self.reviewer
                     and monotonic() < self.expires and self.permitted() is True
                     and (self.contact is None or self.contact.allows(self.witness, self.reviewer))
+                    and (self.partial is None or self.partial.allows(self.witness, self.reviewer))
                     and monotonic() < self.expires)
         except Exception:
             return False
@@ -58,5 +63,11 @@ class VisualReview:
                 raise PermissionError
             self.contact.annotate(page)
             if not self.contact.allows(self.witness, self.reviewer) or allowed() is not True:
+                raise PermissionError
+        if self.partial is not None:
+            if not self.partial.allows(self.witness, self.reviewer) or allowed() is not True:
+                raise PermissionError
+            self.partial.annotate(page)
+            if not self.partial.allows(self.witness, self.reviewer) or allowed() is not True:
                 raise PermissionError
         return page

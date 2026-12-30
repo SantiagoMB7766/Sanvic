@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 
 from sanvic.detection import COCO_LABELS, Detection, ObjectDetector
-from sanvic.offline_bottle_tracking import BottleTracker, TrackingProfile, VisualTrack
+from sanvic.offline_bottle_tracking import BottleTracker, PartialSupport, TrackingProfile, VisualTrack
 from sanvic.offline_visual_crossing_trial import VisualSample, VisualTrialReport, visual_crossing_trial
 from sanvic.offline_visual_roi import VisualRoiProjection
 from sanvic.resources import peak_rss_bytes
@@ -195,6 +195,15 @@ class _MeasuredDetector:
         return self.latest
 
 
+def _partial_gate(sink, permitted) -> None:
+    if sink is None and permitted is None:
+        return
+    if not callable(sink) or not callable(permitted):
+        raise ValueError('Partial diagnostics require a private sink and live permission')
+    if permitted() is not True:
+        raise PermissionError('Partial diagnostics withdrawn')
+
+
 def compare_visual_crossing_lab(
     session_id: str, frames: Iterable[tuple[ObservationRef, np.ndarray | None]], *,
     expected_ns: tuple[int, ...], source_closed: Callable[[], bool],
@@ -205,6 +214,8 @@ def compare_visual_crossing_lab(
                        VisualSample, VisualSample], None] | None = None,
     recovery_pool: ThreadPoolExecutor | None = None,
     track_sink: Callable[[VisualTrack], None] | None = None,
+    partial_sink: Callable[[PartialSupport], None] | None = None,
+    partial_permitted: Callable[[], bool] | None = None,
 ) -> dict:
     """Compare two independent visual states on one authorized BGR stream.
 
@@ -214,12 +225,19 @@ def compare_visual_crossing_lab(
     References must be compared separately after this function returns.
     The optional trusted observer receives provisional rows, never a closure
     or a publication permit. It must not retain or modify the frame.
+    A private partial sink is opt-in and provisional, carries only sparse
+    geometry, and must not publish before verified closure and commit.
     """
     _validate_profile(expected_ns, source_closed, projection)
     if not callable(getattr(detector, 'detect', None)):
         raise ValueError('Expected an explicit local detector')
-    trackers = tuple(BottleTracker(session_id, seed_box, profile=profile, recovery_pool=recovery_pool)
-                     for _ in range(2))
+    _partial_gate(partial_sink, partial_permitted)
+    extra = (dict(seed_guard=True, partial_support=True, diagnostic_only=True)
+             if partial_sink is not None else {})
+    trackers = (
+        BottleTracker(session_id, seed_box, profile=profile, recovery_pool=recovery_pool),
+        BottleTracker(session_id, seed_box, profile=profile, recovery_pool=recovery_pool, **extra),
+    )
     measured = _MeasuredDetector(detector)
     arms = (_VisualArm(trackers[0], projection, None),
             _VisualArm(trackers[1], projection, measured))
@@ -242,12 +260,17 @@ def compare_visual_crossing_lab(
                 lambda: cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))
             measured.latest = None  # None means no call; () is a real empty result.
             rows[0].append(steps[0].measure(lambda: arms[0].observe(index, ref, gray)))
+            _partial_gate(partial_sink, partial_permitted)
             rows[1].append(steps[1].measure(lambda: arms[1].observe(index, ref, frame, gray=gray)))
             if observe is not None:
                 observe(ref, frame, measured.latest, rows[0][-1], rows[1][-1])
             if track_sink is not None:
                 # After the guarded observer has acknowledged this frame.
                 track_sink(arms[1].latest)
+            _partial_gate(partial_sink, partial_permitted)
+            if partial_sink is not None and trackers[1].partial is not None:
+                partial_sink(trackers[1].partial)
+                _partial_gate(partial_sink, partial_permitted)
         closed = source_closed()
         if type(closed) is not bool:
             raise ValueError('Invalid source closure status')
@@ -259,6 +282,7 @@ def compare_visual_crossing_lab(
         close = getattr(source, 'close', None)
         if close is not None:
             close()
+    _partial_gate(partial_sink, partial_permitted)
     counts = dict(both_observed=0, baseline_only=0, hybrid_only=0, neither_observed=0)
     for baseline, hybrid in zip(*rows):
         a, b = baseline.coordinate_mm is not None, hybrid.coordinate_mm is not None

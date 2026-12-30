@@ -25,7 +25,7 @@ from sanvic.offline_visual_roi import VisualRoiProjection
 from sanvic.temporal import MAX_NS, ObservationRef
 from tools.physical_host_preflight import checkout_revision, process_memory
 from tools.archive_pipeline import _configure, overlap_archive
-from tools.visual_crossing_lab import compare_visual_crossing_lab
+from tools.visual_crossing_lab import _partial_gate, compare_visual_crossing_lab
 
 
 _FILES = {
@@ -198,8 +198,12 @@ def _decoded_frames(path, profile, open_video, status, *, wait_grid=None):
 
 
 def run_archive(directory, profile, detector, open_video, *, observe=None, overlap_permitted=None,
-                wait_grid=None, parallel_recovery=False, track_sink=None):
+                wait_grid=None, parallel_recovery=False, track_sink=None,
+                partial_sink=None, partial_permitted=None):
     """Caller confirms admission and stability; this is not an access gate."""
+    _partial_gate(partial_sink, partial_permitted)
+    extra = (dict(partial_sink=partial_sink, partial_permitted=partial_permitted)
+             if partial_sink is not None else {})
     status = {'closed': False}
     source = _decoded_frames(directory / profile.filename, profile, open_video, status,
                              wait_grid=wait_grid)
@@ -213,7 +217,7 @@ def run_archive(directory, profile, detector, open_video, *, observe=None, overl
             profile.clip, frames, expected_ns=profile.expected_ns, source_closed=lambda: status['closed'],
             seed_box=profile.seed_box, projection=profile.projection,
             boundary_mm=302.5, uncertainty_mm=0, max_span_ns=2_000_000_000,
-            detector=adapter, observe=observe, recovery_pool=pool, track_sink=track_sink,
+            detector=adapter, observe=observe, recovery_pool=pool, track_sink=track_sink, **extra,
         )
     if overlap_permitted is not None:
         # The consumer only times its wait; this is not inference latency.

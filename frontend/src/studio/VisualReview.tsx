@@ -20,16 +20,39 @@ type Decision = {
   reason: keyof typeof reasons; observed: number; samples: number; ambiguous: number
   covered_ns: string; span_ns: string
 }
+type Partial = {
+  side: 'left' | 'right' | 'top' | 'bottom'
+  corners: [number, number][]
+  min_ncc: number; separation: number
+}
 type Frame = {
   index: number; pts: string; ns: string; detector_status: keyof typeof statuses
   bottle_proposals: { box_xyxy: [number, number, number, number]; score: number }[]
-  baseline: Sample; hybrid: Sample; contact_lab?: Contact
+  baseline: Sample; hybrid: Sample; contact_lab?: Contact; partial_lab?: Partial
 }
 type ReviewPage = {
-  kind: string; physical: string; start: number; total_frames: number
+  kind: string; physical: string; start: number; total_frames: number; partial_diagnostics?: true
   hybrid_support: Span[]
   decisions: Record<'baseline' | 'hybrid', Decision>
   grid: { width: number; height: number }; frames: Frame[]
+}
+
+const partialSides = { left: 'izquierda', right: 'derecha', top: 'superior', bottom: 'inferior' }
+function validPartial(value: unknown, grid: ReviewPage['grid']) {
+  if (typeof value !== 'object' || value === null || !grid) return false
+  const p = value as Partial
+  const points = p.corners
+  if (typeof p.side !== 'string' || !Object.prototype.hasOwnProperty.call(partialSides, p.side) || !Array.isArray(points) || points.length !== 4
+      || !Number.isSafeInteger(grid.width) || !Number.isSafeInteger(grid.height)
+      || grid.width <= 0 || grid.height <= 0
+      || !Number.isFinite(p.min_ncc) || p.min_ncc < 0 || p.min_ncc > 1
+      || !Number.isFinite(p.separation) || p.separation < 0 || p.separation > 2
+      || points.some(q => !Array.isArray(q) || q.length !== 2 || !q.every(Number.isFinite)
+          || q[0] < 0 || q[0] >= grid.width || q[1] < 0 || q[1] >= grid.height)) return false
+  return points.every((a, i) => {
+    const b = points[(i+1)%4], c = points[(i+2)%4]
+    return (b[0]-a[0])*(c[1]-b[1]) - (b[1]-a[1])*(c[0]-b[0]) > 0
+  })
 }
 
 const mm = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 })
@@ -74,13 +97,16 @@ function Sheet({ request, position, seek, close }: {
         const data: ReviewPage = await (await request('visual-page-' + number, signal)).json()
         signal.throwIfAborted()
         if (document.hidden || data.kind !== 'visual-review-page/candidate-r1' || data.physical !== 'abstain'
+            || (data.partial_diagnostics !== undefined && data.partial_diagnostics !== true)
             || data.start !== number * pageSize || !Array.isArray(data.hybrid_support) || !data.decisions?.baseline || !data.decisions.hybrid
             || !Number.isSafeInteger(data.total_frames) || data.total_frames > 4096
             || (expectedTotal !== undefined && expectedTotal !== data.total_frames)
             || !data.frames.length || data.frames.length !== Math.min(pageSize, data.total_frames-data.start)) throw Error()
         if (data.frames.some((f, i) => {
           const event = f.contact_lab?.candidate
-          return f.index !== data.start+i || !/^\d+$/.test(f.ns) || (event && (
+          return f.index !== data.start+i || !/^\d+$/.test(f.ns)
+            || (f.partial_lab !== undefined && (data.partial_diagnostics !== true || f.index === 0
+              || !validPartial(f.partial_lab, data.grid))) || (event && (
             !Number.isSafeInteger(event.old) || !Number.isSafeInteger(event.new)
             || event.old < 0 || event.old >= event.new || event.new >= f.index
             || event.confirmed !== f.index || !['lift', 'deposit'].includes(event.action)))
@@ -113,7 +139,8 @@ function Sheet({ request, position, seek, close }: {
   const stops = points.flatMap((p, i) => {
     const row = page.frames[i]
     const lab = row.contact_lab
-    return p.stop || lab?.first === row.index || lab?.candidate ? [i] : []
+    const partialChange = row.partial_lab?.side !== page.frames[i-1]?.partial_lab?.side
+    return p.stop || lab?.first === row.index || lab?.candidate || partialChange ? [i] : []
   })
   const back = stops.filter(i => i < index).at(-1)
   const next = stops.find(i => i > index)
@@ -123,11 +150,23 @@ function Sheet({ request, position, seek, close }: {
         <rect key={i} x={x} y={y} width={right-x} height={bottom-y} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke">
           <title>Puntuación {score}</title>
         </rect>)}
+      {frame.partial_lab && <polygon className="sv-partial-region"
+        points={frame.partial_lab.corners.map(p => p.join(',')).join(' ')}
+        fill="none" strokeWidth="2" strokeDasharray="5 3" vectorEffect="non-scaling-stroke">
+        <title>Región parcial compatible con la semilla</title>
+      </polygon>}
     </svg>
     <div>
       <strong aria-live="polite">Cuadro {frame.index + 1} de {page.total_frames}</strong>
       <p>{statuses[frame.detector_status]} · PTS {frame.pts} · {frame.ns} ns</p>
       <p>Base · {interval(frame.baseline)}</p><p>Híbrido · {interval(frame.hybrid)}</p>
+      {page.partial_diagnostics && <section aria-label="Diagnóstico parcial" aria-live="polite">
+        <strong>Seguimiento parcial experimental</strong>
+        <p>{frame.partial_lab
+          ? `Región ${partialSides[frame.partial_lab.side]} compatible con la semilla. El contorno discontinuo corresponde solo a esa región.`
+          : 'Sin región parcial compatible en este cuadro; no equivale a ausencia del objeto.'}</p>
+        <p>Diagnóstico separado de la trayectoria archivada. No reconstruye la parte oculta ni acredita identidad o contacto.</p>
+      </section>}
       {frame.contact_lab && <ContactReview detail={frame.contact_lab} inspect={at => jump(at, frame.index)} />}
       <label>Cuadro en esta página
         <input type="range" min={0} max={page.frames.length-1} value={index} onChange={e => select(e.target.valueAsNumber)} />

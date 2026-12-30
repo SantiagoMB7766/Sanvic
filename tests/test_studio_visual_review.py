@@ -128,3 +128,35 @@ def test_contact_is_bound_to_attempt_and_has_a_separate_live_gate(host):
         live[0] = False
         for route in (path, "/studio/visual-live"):
             assert client.get(route).status_code == 403
+
+def test_partial_projection_is_optional_bound_and_revocable(host):
+    from sanvic.offline_bottle_tracking import PartialSupport
+    from sanvic.temporal import ObservationRef
+    from tools.partial_review import PartialReview
+
+    launch, grant, headers = host
+    live = [True]
+    region = PartialSupport(ObservationRef(grant.profile.clip, 40_000_000, 1), "top",
+                            ((20., 30.), (49., 31.), (48., 50.), (19., 49.)), .9, .2)
+    partial = PartialReview(grant.profile, grant.witness, grant.reviewer, (region,), lambda: live[0])
+    path = "/studio/visual-page-0"
+    with launch(grant) as client:
+        assert "partial_diagnostics" not in client.get(path, headers=headers["chosen"]).json()
+    for wrong in (replace(partial, reviewer="other"),
+                  replace(partial, witness=replace(grant.witness, native="e"*64)),
+                  replace(partial, permitted=lambda: 1)):
+        with launch(replace(grant, partial=wrong)) as client:
+            assert client.get(path, headers=headers["chosen"]).status_code == 403
+    with launch(replace(grant, partial=partial)) as client:
+        response = client.get(path, headers=headers["chosen"])
+        data = response.json()
+        assert response.headers["cache-control"] == "no-store"
+        assert data["physical"] == "abstain" and data["partial_diagnostics"] is True
+        assert data["frames"][1]["partial_lab"]["corners"] == [list(p) for p in region.corners]
+        assert "partial_lab" not in data["frames"][0]
+        assert "contact_lab" not in data["frames"][1]
+        assert grant.witness.attempt not in response.text and "pixels" not in response.text
+        live[0] = False
+        for route in (path, "/studio/visual-live"):
+            denied = client.get(route, headers=headers["chosen"])
+            assert denied.status_code == 403 and "partial_lab" not in denied.text
