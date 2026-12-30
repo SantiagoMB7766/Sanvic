@@ -37,3 +37,18 @@ contratos, modelos, runtime, V4, M2 ni TEST.
 ```sh
 python -m pytest -q tests/test_offline_multi_crossing_evaluation.py
 ```
+
+## Agregación de una evaluación
+
+`evaluate_multi_crossing_sessions` recibe una tupla de planes completos y
+fuentes de salida, valida todas las agendas y rechaza sesiones repetidas
+antes de consumir la primera predicción. Devuelve cada informe original,
+recuentos globales y recuentos por familia declarada, sin promediar ratios.
+Una sesión sin salida conserva sus ventanas positivas, negativas y ambiguas.
+El tiempo de cámara se suma una vez por sesión; los tiempos de referencia,
+soporte y evaluación por semilla se mantienen como objeto-tiempo.
+
+Límites de agregación: 4096 sesiones, 32768 cuadros, 262144 posiciones por
+objeto y 262144 tramos de referencia; por semilla se admiten hasta 4096
+tramos. No se asigna independencia estadística a las familias declaradas
+ni se generan intervalos de confianza. No se seleccionan umbrales sobre TEST.

@@ -6,7 +6,10 @@ from sanvic.detection import Detection
 from sanvic.offline_crossing import CrossingDecision
 from sanvic.offline_crossing_evaluation import Reference, Span, Trial
 from sanvic.offline_multi_crossing import GeometrySupport, OfflineMultiCrossing
-from sanvic.offline_multi_crossing_evaluation import MultiCrossingPlan, evaluate_multi_crossing
+from sanvic.offline_multi_crossing_evaluation import (
+    MultiCrossingPlan, MultiCrossingTrial, evaluate_multi_crossing,
+    evaluate_multi_crossing_sessions,
+)
 from sanvic.temporal import Interval, ObservationRef
 
 
@@ -166,3 +169,66 @@ def test_duplicate_association_and_missing_seed_rejected():
     for prediction in (bad, replace(first, crossings=first.crossings[:2])):
         with pytest.raises(ValueError):
             assess(predictions=(prediction,))
+
+def with_session(session, group="family"):
+    p = plan()
+    return replace(p, initial=replace(p.initial, session_id=session),
+                   windows=tuple(replace(w, session=session, group=group) for w in p.windows))
+
+
+def test_group_pooling_retains_empty_sessions_and_separates_object_time():
+    result = evaluate_multi_crossing_sessions((
+        MultiCrossingTrial(plan(), rows()),
+        MultiCrossingTrial(with_session("lab2"), ()),
+        MultiCrossingTrial(with_session("lab3", "other"), ()),
+    ), tolerance_ns=0)
+    total = result.total
+    assert total.sessions == 3 and total.camera_scheduled_ns == 150
+    assert total.metrics.scheduled_ns == 450 and total.metrics.evaluable_ns == 62
+    assert total.reference_evaluable_object_ns == 300 and total.support_object_ns == 93
+    assert total.scheduled_frames == 12 and total.missing_frames == 8
+    assert total.scheduled_slots == 36 and total.missing_slots == 24
+    assert total.supported_slots == 12 and total.output_coverage == 1/3
+    assert total.metrics.tp == 1 and total.metrics.fn == 2 and total.metrics.fp_known == 1
+    assert total.metrics.recall == 1/3 and total.metrics.delay_upper_ns == (3,)
+    assert total.metrics.ambiguous_emissions == 1
+    assert result.by_group["family"].sessions == 2
+    assert result.by_group["family"].metrics.recall == .5
+    assert result.by_group["family"].camera_scheduled_ns == 100
+    assert result.by_group["other"].metrics.fn == 1
+    assert result.by_group["other"].output_coverage == 0
+    assert [r.session for r in result.sessions] == ["lab", "lab2", "lab3"]
+
+
+def untouched_source():
+    pytest.fail("Predictions consumed before all plans were admitted")
+    yield
+
+
+def test_repeated_session_rejected_across_groups_before_any_prediction():
+    with pytest.raises(ValueError, match="Repeated session"):
+        evaluate_multi_crossing_sessions((
+            MultiCrossingTrial(plan(), untouched_source()),
+            MultiCrossingTrial(with_session("lab", "other"), ()),
+        ), tolerance_ns=0)
+
+
+def test_later_invalid_plan_rejected_before_any_prediction():
+    with pytest.raises(ValueError, match="Invalid temporal evaluation plan"):
+        evaluate_multi_crossing_sessions((
+            MultiCrossingTrial(plan(), untouched_source()),
+            MultiCrossingTrial(replace(with_session("lab2"), expected_ns=(20, 10)), ()),
+        ), tolerance_ns=0)
+
+
+@pytest.mark.parametrize("name,limit", [
+    ("MAX_TRIALS", 1), ("MAX_TOTAL_FRAMES", 7),
+    ("MAX_TOTAL_SLOTS", 23), ("MAX_TOTAL_REFERENCE_SPANS", 3),
+])
+def test_batch_limits_checked_before_reading_any_prediction(monkeypatch, name, limit):
+    monkeypatch.setattr("sanvic.offline_multi_crossing_evaluation." + name, limit)
+    with pytest.raises(ValueError):
+        evaluate_multi_crossing_sessions((
+            MultiCrossingTrial(plan(), untouched_source()),
+            MultiCrossingTrial(with_session("lab2"), ()),
+        ), tolerance_ns=0)

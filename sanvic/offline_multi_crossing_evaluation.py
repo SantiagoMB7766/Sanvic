@@ -76,7 +76,8 @@ def _validate(plan: MultiCrossingPlan, tolerance_ns: int) -> None:
     for w in plan.windows:
         if (w.session != plan.initial.session_id or w.group != first.group
                 or w.window != first.window or w.window.start_ns != plan.initial.timestamp_ns
-                or plan.expected_ns[-1] >= w.window.end_ns or w.emissions):
+                or plan.expected_ns[-1] >= w.window.end_ns or w.emissions
+                or len(w.coverage) > MAX_FRAMES):
             raise ValueError("Expected complete unscored windows on the same original clock")
 
 
@@ -267,3 +268,100 @@ def evaluate_multi_crossing(plan: MultiCrossingPlan, predictions: Iterable[Multi
     first = plan.windows[0]
     return MultiCrossingAssessment(plan.initial.session_id, first.group, first.window.duration_ns,
                                    len(plan.expected_ns), missing, rows, _pool(rows))
+
+MAX_TRIALS = 4096
+MAX_TOTAL_FRAMES = 32768
+MAX_TOTAL_SLOTS = 262144
+MAX_TOTAL_REFERENCE_SPANS = 262144
+
+
+@dataclass(frozen=True, slots=True)
+class MultiCrossingTrial:
+    plan: MultiCrossingPlan
+    predictions: Iterable[MultiCrossingFrame]
+
+
+@dataclass(frozen=True, slots=True)
+class GroupAssessment:
+    sessions: int
+    camera_scheduled_ns: int
+    scheduled_frames: int
+    missing_frames: int
+    scheduled_slots: int
+    missing_slots: int
+    supported_slots: int
+    abstentions: int
+    unsupported_nonabstentions: int
+    broken_brackets: int
+    reference_evaluable_object_ns: int
+    support_object_ns: int
+    metrics: Metrics
+
+    @property
+    def output_coverage(self) -> float:
+        return (self.scheduled_frames - self.missing_frames) / self.scheduled_frames
+
+
+@dataclass(frozen=True, slots=True)
+class MultiCrossingBatchAssessment:
+    sessions: tuple[MultiCrossingAssessment, ...]
+    total: GroupAssessment
+    by_group: dict[str, GroupAssessment]
+
+
+def _summarize(reports: tuple[MultiCrossingAssessment, ...]) -> GroupAssessment:
+    rows = tuple(seed for report in reports for seed in report.seeds)
+    return GroupAssessment(
+        sessions=len(reports),
+        camera_scheduled_ns=sum(r.camera_scheduled_ns for r in reports),
+        scheduled_frames=sum(r.scheduled_frames for r in reports),
+        missing_frames=sum(r.missing_frames for r in reports),
+        scheduled_slots=sum(r.scheduled_slots for r in rows),
+        missing_slots=sum(r.missing_slots for r in rows),
+        supported_slots=sum(r.supported_slots for r in rows),
+        abstentions=sum(r.abstentions for r in rows),
+        unsupported_nonabstentions=sum(r.unsupported_nonabstentions for r in rows),
+        broken_brackets=sum(r.broken_brackets for r in rows),
+        reference_evaluable_object_ns=sum(r.reference_evaluable_ns for r in rows),
+        support_object_ns=sum(r.support_ns for r in rows),
+        metrics=_pool(rows),
+    )
+
+
+def evaluate_multi_crossing_sessions(
+    trials: tuple[MultiCrossingTrial, ...], *, tolerance_ns: int,
+) -> MultiCrossingBatchAssessment:
+    """Pool declared groups without counting seeds as independent recordings.
+
+    Validate every complete plan, uniqueness and aggregate bounds before
+    reading any predictions. A session with no predictions still contributes
+    every planned seed and its scheduled camera/object exposure. Group names
+    and reference independence remain external claims.
+    """
+    if type(trials) is not tuple or not 1 <= len(trials) <= MAX_TRIALS:
+        raise ValueError("Expected bounded temporal trials")
+    seen = set()
+    frames = slots = reference_spans = 0
+    for trial in trials:
+        if type(trial) is not MultiCrossingTrial:
+            raise ValueError("Invalid temporal trial")
+        _validate(trial.plan, tolerance_ns)
+        plan = trial.plan
+        session = plan.initial.session_id
+        frames += len(plan.expected_ns)
+        slots += len(plan.expected_ns)*len(plan.windows)
+        reference_spans += sum(len(w.coverage) for w in plan.windows)
+        if session in seen or frames > MAX_TOTAL_FRAMES or slots > MAX_TOTAL_SLOTS or (
+            reference_spans > MAX_TOTAL_REFERENCE_SPANS
+        ):
+            raise ValueError("Repeated session or evaluation too large")
+        seen.add(session)
+    reports = tuple(evaluate_multi_crossing(t.plan, t.predictions, tolerance_ns=tolerance_ns)
+                    for t in trials)
+    groups: dict[str, list[MultiCrossingAssessment]] = {}
+    for report in reports:
+        groups.setdefault(report.group, []).append(report)
+    return MultiCrossingBatchAssessment(
+        reports, _summarize(reports),
+        {group: _summarize(tuple(items)) for group, items in groups.items()},
+    )
