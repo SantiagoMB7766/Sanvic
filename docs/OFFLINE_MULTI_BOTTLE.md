@@ -1,0 +1,9 @@
+# Asociación multibotella experimental offline
+
+Módulo aislado `sanvic.offline_multi_bottle`, sin llamadas al detector ni cambio del seguimiento individual. Inicialización explícita con 1–64 propuestas de botella admitidas por el llamante, misma cámara, sesión y geometría. Cada actualización recibe una sola tupla de detecciones existente y el reloj nativo. Solo considera la clase 39/bottle; ignora otras clases y no conserva píxeles.
+
+La cota de desplazamiento de las cuatro coordenadas de la caja define aristas geométricamente admisibles. Se construye el grafo bipartito completo antes de decidir: se acepta exclusivamente una arista de grado uno en ambos extremos, sin conflicto de duplicación (IoU >= umbral entre cajas actuales). Una arista ambigua nunca se elimina para forzar otra. La puntuación del detector no desempata. La pérdida de una pista es terminal, sin afectar a otras no competidoras. Las propuestas sin uso no inicializan nuevos objetos. Huecos, reloj empatado y escena inválida interrumpen todas las pistas. Un error de entrada o de sesión cierra el laboratorio.
+
+Las aristas son hipótesis geométricas, no identidad, continuidad física, contacto ni reconocimiento de personas. Dos botellas indistinguibles que intercambien posición pueden seguir produciendo candidatos compatibles; no afirmar resolución de oclusiones o identidad. La cota de movimiento y el umbral IoU son parámetros explícitos, no perfiles operativos. No hay predicción ni recuperación.
+
+Límites: 1000 detecciones por lote, 128 botellas, 64 semillas y cuadrícula <= 16384 por lado. O(D + B² + S·B) tiempo, O(S·B+B) espacio temporal; como máximo 8128 pares de duplicación y 8192 aristas. Sin almacenamiento acumulativo de fotogramas. Pruebas generadas de exclusividad, permutación, duplicados, pérdida aislada, huecos, límites y cierre. No acredita T03/T04/I02, no cambia MVP, TEST, V4, M2 ni YOLOX-S.
