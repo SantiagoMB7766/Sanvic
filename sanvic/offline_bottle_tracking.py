@@ -5,7 +5,7 @@ particular, a label above the plane must never be projected as ground contact.
 """
 
 from concurrent.futures import ThreadPoolExecutor, wait
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import ceil, floor, hypot, isfinite
 
 import cv2
@@ -134,6 +134,32 @@ def _rectify(gray: np.ndarray, corners: np.ndarray, shape: tuple[int, int]) -> n
     return cv2.warpAffine(gray, matrix, (w, h), flags=cv2.INTER_LINEAR)
 
 
+def _outside_peak(response: np.ndarray, width: int, height: int,
+                  bounds: tuple[int, int, int, int]) -> float:
+    """Best disjoint placement. Consume the map, excluding overlap on both axes."""
+    x, y, w, h = bounds
+    response[max(0, y-height+1):y+h, max(0, x-width+1):x+w] = -2
+    return max(-1., float(cv2.minMaxLoc(response)[1]))
+
+
+def _seed_veto(gray: np.ndarray, patch: np.ndarray, polygon: np.ndarray,
+               templates: tuple[np.ndarray, ...], profile: TrackingProfile) -> str | None:
+    """An alternative can veto the observation, never supply its location."""
+    score = float(cv2.matchTemplate(patch, templates[1], cv2.TM_CCOEFF_NORMED)[0, 0])
+    if not isfinite(score) or score < profile.min_ncc:
+        return 'appearance_changed'
+    bounds = cv2.boundingRect(polygon.astype(np.float32))
+    # Compare one map at a time. The native scale often resolves a veto early.
+    for template in (templates[1], templates[0], templates[2]):
+        height, width = template.shape
+        response = cv2.matchTemplate(gray, template, cv2.TM_CCOEFF_NORMED)
+        competitor = _outside_peak(response, width, height, bounds)
+        del response
+        if score - competitor < profile.min_separation:
+            return 'ambiguous'
+    return None
+
+
 class BottleTracker:
     """One session, <=16 points, one prior grayscale frame and fixed seed bank.
 
@@ -150,7 +176,8 @@ class BottleTracker:
 
     def __init__(self, session_id: str, seed_box: tuple[int, int, int, int], *,
                  profile: TrackingProfile = TrackingProfile(),
-                 recovery_pool: ThreadPoolExecutor | None = None) -> None:
+                 recovery_pool: ThreadPoolExecutor | None = None,
+                 seed_guard: bool = False) -> None:
         ObservationRef(session_id, 0, 0)
         if (type(seed_box) is not tuple or len(seed_box) != 4
                 or any(type(v) is not int for v in seed_box)
@@ -159,6 +186,11 @@ class BottleTracker:
                 or type(profile) is not TrackingProfile):
             raise ValueError('Invalid visual seed')
         self._session, self._seed_box, self._profile = session_id, seed_box, profile
+        if type(seed_guard) is not bool:
+            raise ValueError('Explicit seed guard flag required')
+        self._seed_guard = seed_guard
+        self._guard_cut = False
+        self._guard_offset = 0
         self._recovery_pool = recovery_pool
         self._last: ObservationRef | None = None
         self._shape: tuple[int, int] | None = None
@@ -209,7 +241,24 @@ class BottleTracker:
         if self._closed:
             raise RuntimeError('Visual tracker is closed')
         try:
-            return self._update(ref, gray, support_box)
+            result = self._update(ref, gray, support_box)
+            if not self._seed_guard or result.center is None:
+                return result
+            # The baseline evolves independently. A rejection must not trigger
+            # a different future recovery or replace the proposed geometry.
+            veto = _seed_veto(gray, self._patch, self._polygon, self._templates, self._profile)
+            if veto is not None:
+                self._guard_cut = True
+                return VisualTrack(ref, None, None, None, veto, break_reason='seed_veto')
+            if self._guard_cut:
+                self._guard_cut = False
+                if result.reason == 'flow':
+                    self._guard_offset += 1
+                    return replace(result, segment=result.segment+self._guard_offset,
+                                   reason='reacquired', break_reason='seed_veto')
+            if self._guard_offset:
+                return replace(result, segment=result.segment+self._guard_offset)
+            return result
         except BaseException:
             self.close()
             raise

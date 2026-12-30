@@ -409,3 +409,90 @@ def test_accepted_flow_rectifies_once_and_discards_vetoed_patch(monkeypatch):
         np.testing.assert_array_equal(tracker._patch, original(seed, np.asarray(recovered.corners), (40, 50)))
     finally:
         tracker.close()
+
+
+@pytest.mark.parametrize('scale', [.85, 1.15])
+def test_seed_guard_vetoes_scaled_copy_without_redirecting_flow(scale):
+    image = scene()
+    pair = image.copy()
+    copy = cv2.resize(image[55:95, 55:105], (round(50*scale), round(40*scale)))
+    h, w = copy.shape
+    pair[110:110+h, 150:150+w] = copy
+    normal = BottleTracker('bottle', BOX)
+    guarded = BottleTracker('bottle', BOX, seed_guard=True)
+    try:
+        for i, frame in enumerate((image, pair, pair, image, image, None, image)):
+            expected = normal.update(ref(i), frame)
+            actual = guarded.update(ref(i), frame)
+            assert actual.ref == expected.ref
+            if i in (1, 2):
+                assert expected.reason == 'flow'
+                assert actual.reason == 'ambiguous' and actual.break_reason == 'seed_veto'
+                assert actual.center is actual.corners is actual.segment is None
+            else:
+                assert actual.center == expected.center and actual.corners == expected.corners
+                assert actual.segment == (1, None, None, 2, 2, None, 3)[i]
+            if i == 3:
+                assert actual.reason == 'reacquired' and actual.break_reason == 'seed_veto'
+            if i == 6:
+                assert actual.reason == 'reacquired' and actual.break_reason == 'recovery_break'
+    finally:
+        normal.close()
+        guarded.close()
+
+
+def test_seed_guard_preserves_light_change_and_never_extends_baseline():
+    image = scene()
+    bright = cv2.convertScaleAbs(image, alpha=.75, beta=32)
+    normal = BottleTracker('bottle', BOX)
+    guarded = BottleTracker('bottle', BOX, seed_guard=True)
+    try:
+        for i, width in enumerate((0, 0, 5, 10, 15, 20, 25, 30, 40, 50, 0)):
+            frame = (image if not i else bright).copy()
+            frame[55:95, 55:55+width] = 92
+            base = normal.update(ref(i), frame)
+            out = guarded.update(ref(i), frame)
+            if i in (0, 1, 10):
+                assert out.center is not None
+            if width == 50:
+                assert out.center is None
+            if out.center is not None:
+                assert (out.ref, out.center, out.corners) == (base.ref, base.center, base.corners)
+            if normal._patch is not None:
+                np.testing.assert_array_equal(normal._patch, guarded._patch)
+    finally:
+        normal.close()
+        guarded.close()
+
+
+def test_seed_veto_checks_initial_appearance_even_with_unique_current_patch():
+    from sanvic.offline_bottle_tracking import _corners, _seed_veto
+
+    image = scene()
+    patch = image[55:95, 55:105].copy()
+    templates = (patch, patch, patch)
+    inverse = 255 - patch
+    image[55:95, 55:105] = inverse
+    assert _seed_veto(image, inverse, _corners(55, 55, 50, 40),
+                      templates, TrackingProfile()) == 'appearance_changed'
+
+
+def test_seed_guard_disjoint_peak_against_pixel_sets():
+    from sanvic.offline_bottle_tracking import _outside_peak
+
+    rng = np.random.default_rng(30)
+    for _ in range(120):
+        width, height, w, h = map(int, rng.integers(1, 8, size=4))
+        x, y = map(int, rng.integers(0, 6, size=2))
+        response = rng.uniform(-1, 1, (13-height, 13-width)).astype(np.float32)
+        occupied = {(x+i, y+j) for i in range(w) for j in range(h)}
+        expected = max((float(value) for (b, a), value in np.ndenumerate(response)
+                        if occupied.isdisjoint((a+i, b+j) for i in range(width)
+                                               for j in range(height))), default=-1.)
+        assert _outside_peak(response, width, height, (x, y, w, h)) == expected
+
+
+@pytest.mark.parametrize('bad', [1, 0, None, 'true'])
+def test_seed_guard_flag_is_explicit(bad):
+    with pytest.raises(ValueError):
+        BottleTracker('bottle', BOX, seed_guard=bad)
