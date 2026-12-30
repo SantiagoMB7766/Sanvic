@@ -245,3 +245,74 @@ def test_pair_invalid_detector_closes_source():
     invalid = Detection(39, 'bottle', .9, (0., 0., 241., 180.))
     with pytest.raises(ValueError, match='Invalid detector box'):
         paired([0]*3, [(bottle(),), (invalid,), (bottle(),)])
+
+def test_paired_partial_diagnostic_reuses_decode_detector_and_primary_tracks():
+    rng = np.random.default_rng(61)
+    seed = rng.integers(0, 256, (96, 96), np.uint8)
+    cover = rng.integers(0, 256, (48, 96), np.uint8)
+    weights = [0, .2, .4, .6, .8, 1., 1.]
+    times = tuple(i*40_000_000 for i in range(len(weights)))
+
+    def trial(enabled):
+        detector = FixtureDetector([(Detection(39, 'bottle', .9, (30., 30., 146., 146.)),)]*len(times))
+        status, tracks, regions = [], [], []
+
+        def frames():
+            try:
+                for i, weight in enumerate(weights):
+                    status.append(i)
+                    image = np.full((180, 240), 80, np.uint8)
+                    image[40:136, 40:136] = seed
+                    image[88:136, 40:136] = cv2.addWeighted(seed[48:], 1-weight, cover, weight, 0)
+                    yield ObservationRef('lab', times[i], i), cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+                status.append('exhausted')
+            finally:
+                status.append('closed')
+
+        options = dict(partial_sink=regions.append, partial_permitted=lambda: True) if enabled else {}
+        result = compare_visual_crossing_lab(
+            'lab', frames(), expected_ns=times, source_closed=lambda: 'exhausted' in status,
+            seed_box=(40, 40, 136, 136), projection=projection(), boundary_mm=50.,
+            uncertainty_mm=0, max_span_ns=2_000_000_000, detector=detector,
+            track_sink=tracks.append, **options)
+        assert status == [*range(len(times)), 'exhausted', 'closed']
+        assert detector.calls == result['timing']['detector']['calls'] == len(times)
+        assert result['timing']['conversion']['calls'] == len(times)
+        del result['timing']
+        return result, tracks, regions
+
+    ordinary, tracks, absent = trial(False)
+    extended, same_tracks, regions = trial(True)
+    assert ordinary == extended and tracks == same_tracks
+    assert not absent
+    assert any(row.ref.frame_index == 6 and row.side == 'top' for row in regions)
+
+
+def test_partial_permission_before_detector_and_after_acknowledgement():
+    times = (0, 40_000_000)
+    live = [True]
+    seen, closed = [], []
+    detector = FixtureDetector([(bottle(),)]*2)
+
+    def frames():
+        try:
+            for i, ns in enumerate(times):
+                seen.append(i)
+                yield ObservationRef('lab', ns, i), cv2.cvtColor(scene(), cv2.COLOR_GRAY2BGR)
+        finally:
+            closed.append(True)
+
+    def run(gate, source, observe=None):
+        return compare_visual_crossing_lab(
+            'lab', source, expected_ns=times, source_closed=lambda: True,
+            seed_box=BOX, projection=projection(), boundary_mm=50.,
+            uncertainty_mm=0, max_span_ns=2_000_000_000, detector=detector,
+            observe=observe, partial_sink=lambda _: pytest.fail('Unexpected partial'),
+            partial_permitted=gate)
+
+    with pytest.raises(PermissionError):
+        run(lambda: False, frames())
+    assert not seen and detector.calls == 0
+    with pytest.raises(PermissionError):
+        run(lambda: live[0], frames(), lambda *_: live.__setitem__(0, False))
+    assert seen == [0] and closed == [True] and detector.calls == 1

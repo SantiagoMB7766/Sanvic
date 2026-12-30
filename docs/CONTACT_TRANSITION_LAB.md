@@ -136,3 +136,34 @@ Al cruzar una página se descarta la anterior y se solicita la página
 de destino con la comprobación habitual de acceso. La vista se retira si
 cambian el total, los índices esperados o la correspondencia del candidato.
 El retorno solo guarda el índice en memoria mientras dure la revisión.
+
+## Candidata: región parcial en la misma captura
+
+La opción privada `committed_partials` de `run_local_archive` requiere
+`partial_permitted` explícito, vinculado a la copia, intento, diagnóstico
+y retención temporal. Activa únicamente en el tracker híbrido el guard
+de semilla y el diagnóstico parcial de #545 en modo `diagnostic_only`.
+La trayectoria primaria, las llamadas al detector, el reloj y el formato
+visual-observations/v1 permanecen separados. No se repiten la decodificación,
+la inferencia, la conversión gris ni LK; sí se añade el coste de las búsquedas
+y vetos de semilla. No se afirma una mejora de FPS.
+
+Los metadatos provisionales se acumulan en memoria privada (hasta una
+región por cuadro, agenda de 4096), sin imágenes ni huellas adicionales.
+Solo tras verificar cierre y publicar el archivo visual se llama al
+observador. La retirada impide la entrega diagnóstica, sin revertir un
+commit visual ya terminado. El permiso es cooperativo, no atómico frente
+a retirada concurrente. El host debe descartar el objeto al retirar acceso.
+
+El custodio usa `tools.partial_review.partial_observer` para el mismo
+ArchiveProfile, intento y revisor, con otro permiso explícito
+`review_allowed`. Conserva el objeto recibido de retain y lo pasa como
+`partial` a VisualReview. Nunca se construye a partir del cliente ni se
+persiste junto al archivo visual. El servidor comprueba agenda, orden,
+reloj, vértices, puntuaciones, testigo y revisor; la página solo contiene
+regiones de sus cuadros. Cualquier retirada de revisión retira toda la vista.
+El contorno discontinuo representa la región compatible con la semilla,
+no una detección completa, evidencia de oclusión certificada, identidad,
+geometría física ni contacto. No altera los candidatos de contacto existentes.
+La ausencia de región no acredita ausencia del objeto. La opción queda
+desactivada por defecto y no autoriza datos reales o cámaras.

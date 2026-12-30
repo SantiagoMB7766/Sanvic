@@ -605,3 +605,39 @@ def test_partial_region_real_flow_never_replaces_primary_track():
 def test_partial_support_requires_explicit_guard(options):
     with pytest.raises(ValueError):
         BottleTracker('bottle', BOX, **options)
+
+def test_diagnostic_only_retains_unguarded_track_and_same_partial_region():
+    rng = np.random.default_rng(61)
+    seed = rng.integers(0, 256, (96, 96), np.uint8)
+    cover = rng.integers(0, 256, (48, 96), np.uint8)
+    normal = BottleTracker('bottle', (40, 40, 136, 136))
+    guarded = BottleTracker('bottle', (40, 40, 136, 136), seed_guard=True, partial_support=True)
+    diagnostic = BottleTracker('bottle', (40, 40, 136, 136), seed_guard=True,
+                               partial_support=True, diagnostic_only=True)
+    seen = []
+    try:
+        for i, weight in enumerate([0, .2, .4, .6, .8, 1., 1., None, 0.]):
+            image = None
+            if weight is not None:
+                image = np.full((180, 240), 80, np.uint8)
+                image[40:136, 40:136] = seed
+                image[88:136, 40:136] = cv2.addWeighted(seed[48:], 1-weight, cover, weight, 0)
+            primary = normal.update(ref(i), image)
+            guarded.update(ref(i), image)
+            assert diagnostic.update(ref(i), image) == primary
+            assert diagnostic.partial == guarded.partial
+            if diagnostic.partial is not None:
+                seen.append(i)
+        assert 6 in seen
+    finally:
+        for tracker in (normal, guarded, diagnostic):
+            tracker.close()
+    assert diagnostic.partial is None
+
+
+@pytest.mark.parametrize('options', [dict(diagnostic_only=True),
+    dict(seed_guard=True, diagnostic_only=True),
+    dict(seed_guard=True, partial_support=True, diagnostic_only=1)])
+def test_diagnostic_only_requires_explicit_partial_mode(options):
+    with pytest.raises(ValueError):
+        BottleTracker('bottle', BOX, **options)

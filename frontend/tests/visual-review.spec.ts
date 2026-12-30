@@ -178,3 +178,54 @@ test('salta entre extremos de un candidato, vuelve y rechaza una página desalin
     await expect(page.getByText(/Cuadro 65 de 65/)).toHaveCount(0)
   } finally { await app.stop(); rmSync(home, { recursive: true, force: true }) }
 })
+
+test('región parcial exacta, navegación y retirada sin reconstruir el resto', async ({ page }) => {
+  const home = mkdtempSync(join(tmpdir(), 'partial-'))
+  const app = await studio(page, home)
+  try {
+    let allowed = true
+    let corrupt = false
+    const frames = Array.from({ length: 4 }, (_, index) => ({
+      index, pts: String(index*24), ns: String(index*40000000),
+      detector_status: 'bottle_proposed', bottle_proposals: [{ box_xyxy: [5, 6, 40, 50], score: .9 }],
+      baseline: { segment: 1, nominal_interval_mm: [2, 4] },
+      hybrid: { segment: 1, nominal_interval_mm: [2, 4] },
+      partial_lab: index === 1 ? { side: 'top', corners: [[10, 12], [30, 13], [29, 23], [9, 22]], min_ncc: .9, separation: .2 } : undefined,
+    }))
+    const decision = { reason: 'constant_definite_side', observed: 4, samples: 4,
+      ambiguous: 0, covered_ns: '120000000', span_ns: '120000000' }
+    await page.route('**/studio/models?*', r => r.fulfill({ json: { profiles: {}, visualReview: true } }))
+    await page.route('**/studio/visual-live?*', r => r.fulfill({ json: { active: allowed } }))
+    await page.route('**/studio/visual-page-*', r => r.fulfill({ json: {
+      kind: 'visual-review-page/candidate-r1', physical: 'abstain', total_frames: 4,
+      start: 0, grid: { width: 300, height: 200 }, partial_diagnostics: true,
+      frames: corrupt ? frames.map(f => f.partial_lab ? { ...f, partial_lab: { ...f.partial_lab,
+        corners: [[10, 12], [30, 13], [29, 23], [-1, 22]] } } : f) : frames,
+      hybrid_support: [{ first: 0, last: 3, closed_at: null, segment: 1, reason: 'eof' }],
+      decisions: { baseline: decision, hybrid: decision },
+    } }))
+    await app.enter()
+    await page.getByText('Revisar observaciones verificadas').click()
+    await page.setViewportSize({ width: 375, height: 812 })
+    const panel = page.getByRole('region', { name: 'Diagnóstico parcial' })
+    const region = page.locator('polygon.sv-partial-region')
+    await expect(panel).toContainText('Sin región parcial compatible')
+    await expect(region).toHaveCount(0)
+    await page.getByRole('button', { name: 'Hito siguiente' }).click()
+    await expect(panel).toContainText('Región superior compatible')
+    await expect(region).toHaveAttribute('points', '10,12 30,13 29,23 9,22')
+    await expect(region).toHaveAttribute('fill', 'none')
+    await expect(panel).toContainText('No reconstruye la parte oculta')
+    await page.getByRole('button', { name: 'Hito siguiente' }).click()
+    await expect(region).toHaveCount(0)
+    expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    allowed = false
+    await expect(page.getByText(/Vista retirada/)).toBeVisible({ timeout: 7000 })
+    await expect(panel).toHaveCount(0)
+    allowed = true
+    corrupt = true
+    await page.getByText('Revisar observaciones verificadas').click()
+    await expect(page.getByText(/Vista retirada/)).toBeVisible()
+    await expect(region).toHaveCount(0)
+  } finally { await app.stop(); rmSync(home, { recursive: true, force: true }) }
+})

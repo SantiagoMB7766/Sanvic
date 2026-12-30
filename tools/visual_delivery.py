@@ -21,7 +21,7 @@ from sanvic.detector_lifecycle import Authority, Candidate, State
 from sanvic.offline_bottle_tracking import TrackingProfile
 from sanvic.offline_visual_crossing_trial import VisualSample, visual_crossing_trial
 from tools.visual_crossing_execute import ArchiveProfile, run_archive
-from tools.visual_crossing_lab import _bottle_box
+from tools.visual_crossing_lab import _bottle_box, _partial_gate
 
 
 _FORMAT = "visual-observations/v1"
@@ -100,8 +100,11 @@ def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
             overlap_permitted: Callable[[], bool] | None = None,
             wait_grid: Callable[[int], None] | None = None,
             track_sink: Callable | None = None,
-            parallel_recovery: bool = False) -> tuple[bytes, dict]:
+            parallel_recovery: bool = False,
+            partial_sink: Callable | None = None,
+            partial_permitted: Callable[[], bool] | None = None) -> tuple[bytes, dict]:
     """One decode. The trusted caller supplies the code identity and a separate sink."""
+    _partial_gate(partial_sink, partial_permitted)
     _require(_sha(attempt) and type(revision) is str and re.fullmatch("[a-f0-9]{40}", revision)
              and type(decoder_version) is str and 0 < len(decoder_version) <= 64
              and profile.time_base == Fraction(1, 600))
@@ -146,7 +149,10 @@ def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
         schedule["track_sink"] = track_sink
     if parallel_recovery:
         schedule["parallel_recovery"] = True
+    if partial_sink is not None:
+        schedule.update(partial_sink=partial_sink, partial_permitted=partial_permitted)
     report = run_archive(directory, profile, detector, open_video, observe=observe, **schedule)
+    _partial_gate(partial_sink, partial_permitted)
     _require(report["source_closed"] is True and report["native_pts_verified"] is True
              and len(frames) == len(profile.native_pts) and report["physical_event_emitted"] is False)
     detector_key = "detector_wait" if overlap_permitted is not None else "detector"
@@ -286,9 +292,14 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
                     permitted: Callable[[], bool], witness_sink: Callable[[Witness], None],
                     native_sink: Callable | None = None,
                     _track_sink: Callable | None = None,
+                    _partial_sink: Callable | None = None,
+                    _partial_permitted: Callable[[], bool] | None = None,
                     frame_pixels: tuple[str, ...] | None = None,
                     wait_grid: Callable[[int], None] | None = None) -> tuple[bytes, dict]:
     """Bind the scheduled prefix of real calls to this domain, attempt and input."""
+    _partial_gate(_partial_sink, _partial_permitted)
+    partial_options = (dict(partial_sink=_partial_sink, partial_permitted=_partial_permitted)
+                       if _partial_sink is not None else {})
     if permitted() is not True:
         raise PermissionError("Visual capture unavailable")
     plan = None if frame_pixels is None else frame_plan_digest(
@@ -385,7 +396,8 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
                            decoder_version=decoder_version, witness_sink=retain, native_sink=observe,
                            overlap_permitted=permitted if candidate.overlap else None,
                            wait_grid=release if wait_grid is not None else None,
-                           parallel_recovery=candidate.parallel_recovery, track_sink=_track_sink)
+                           parallel_recovery=candidate.parallel_recovery, track_sink=_track_sink,
+                           **partial_options)
         finally:
             # The decoder and inference workers are already joined, even if
             # tracking failed before observe. Surface any pending commit failure.
@@ -432,6 +444,8 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
                       permitted: Callable[[], bool], witness_sink: Callable[[Witness], None],
                       stage_private: Callable[[bytes], None] | None = None,
                       committed_tracks: Callable | None = None,
+                      committed_partials: Callable | None = None,
+                      partial_permitted: Callable[[], bool] | None = None,
                       frame_pixels: tuple[str, ...] | None = None,
                       wait_grid: Callable[[int], None] | None = None) -> bool:
     """Local MVP custodian, in a dedicated process (OpenCV settings are global).
@@ -441,7 +455,9 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
     Only the journal commit publishes. An optional private committed_tracks
     observer runs afterwards, even on an idempotent retry. The capture gate
     must also authorize temporary retention of hybrid tracks in that case.
-    Failure there cannot undo a completed visual commit.
+    Failure there cannot undo a completed visual commit. The separate
+    committed_partials observer needs explicit permission for its sparse
+    provisional geometry; it receives no pixels or physical witnesses.
     For a paced file, start the clock at decode start. The optional wait_grid
     blocks the reader after resize and before handing off that frame.
     """
@@ -450,6 +466,17 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
                               overlap=candidate.overlap, overlap_delivery=candidate.overlap_delivery,
                               parallel_recovery=candidate.parallel_recovery):
         raise PermissionError("Unsupported local detector settings")
+    _partial_gate(committed_partials, partial_permitted)
+
+    def partial_live():
+        return (permitted() is True and partial_permitted() is True
+                and permitted() is True)
+
+    partials = []
+    partial_options = {}
+    if committed_partials is not None:
+        _partial_gate(committed_partials, partial_live)
+        partial_options = dict(_partial_sink=partials.append, _partial_permitted=partial_live)
     cv2.setNumThreads(0 if candidate.parallel_threads == 1 else candidate.parallel_threads)
     cv2.ocl.setUseOpenCL(False)
     if cv2.getNumThreads() != candidate.parallel_threads or cv2.ocl.useOpenCL():
@@ -466,8 +493,9 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
         directory, profile, owner, grant, candidate, model_path, open_video,
         attempt=attempt, revision=revision, decoder_version=decoder_version,
         permitted=permitted, witness_sink=retain, frame_pixels=frame_pixels, wait_grid=wait_grid,
-        _track_sink=tracks.append if committed_tracks is not None else None)
+        _track_sink=tracks.append if committed_tracks is not None else None, **partial_options)
     seal, = seals
+    _partial_gate(committed_partials, partial_live if committed_partials is not None else None)
     if stage_private is not None:
         if permitted() is not True:
             raise PermissionError("Private staging unavailable")
@@ -479,4 +507,9 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
         committed_tracks(profile, seal, tuple(tracks),
                          report["source_closed"] is True and report["native_pts_verified"] is True,
                          permitted)
+    if committed_partials is not None:
+        _partial_gate(committed_partials, partial_live)
+        committed_partials(profile, seal, tuple(partials),
+                           report["source_closed"] is True and report["native_pts_verified"] is True,
+                           partial_live)
     return added

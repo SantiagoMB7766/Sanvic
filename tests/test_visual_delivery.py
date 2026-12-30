@@ -24,7 +24,7 @@ class Model(FixtureDetector):
         return dict(model_sha256="b" * 64, backend="opencv_cpu", settings={"score_threshold": 0.4})
 
 
-def recorded(tmp_path, *, missing=False):
+def recorded(tmp_path, *, missing=False, **options):
     _, profile = fixture(tmp_path)
     model = Model([()] if missing else [(bottle(i * 4),) for i in range(3)])
     events = []
@@ -32,7 +32,7 @@ def recorded(tmp_path, *, missing=False):
     payload, report = capture(
         tmp_path, profile, model, opener([Frame(i * 4, i * 24) for i in range(3)], events),
         attempt="1" * 64, revision="a" * 40, decoder_version="fixture",
-        witness_sink=witnesses.append)
+        witness_sink=witnesses.append, **options)
     assert events == ["verified", "opened", "closed"]
     assert model.calls == (1 if missing else 3)
     assert len(witnesses) == 1
@@ -470,3 +470,65 @@ def test_missing_seed_preserves_detector_omissions_in_contact_tracks(tmp_path):
     assert [t.reason for t in tracks] == ["no_bottle", "unseeded", "unseeded"]
     assert [t.ref.timestamp_ns for t in tracks] == list(profile.expected_ns)
     assert report["physical_event_emitted"] is False
+
+def test_optional_partial_diagnostics_do_not_change_visual_delivery_bytes(tmp_path):
+    ordinary, profile, witness, _ = recorded(tmp_path)
+    sparse = []
+    experimental, actual, seal, _ = recorded(
+        tmp_path, partial_sink=sparse.append, partial_permitted=lambda: True)
+    assert actual.expected_ns == profile.expected_ns and actual.sha256 == profile.sha256
+    assert experimental == ordinary and seal == witness
+    assert not sparse
+
+
+def test_partial_sink_requires_permission_before_capture(tmp_path):
+    with pytest.raises(ValueError, match='Partial diagnostics'):
+        recorded(tmp_path, partial_sink=lambda _: None)
+    with pytest.raises(PermissionError, match='Partial diagnostics'):
+        recorded(tmp_path, partial_sink=lambda _: None, partial_permitted=lambda: False)
+
+
+@pytest.mark.parametrize("withdraw", [False, True])
+def test_committed_partial_observer_after_verified_commit(tmp_path, local_detector, isolated_cpu, withdraw):
+    from tools.partial_review import partial_observer
+
+    _, profile = fixture(tmp_path)
+    owner = Authority(tmp_path / "log", tmp_path / "witness", now=lambda: 1)
+    grant = owner.grant(owner.provision(), local_detector, expires_ns=100)
+    retained, seals, events, staged = [], [], [], []
+    attempt = "1" * 64
+    live = [True]
+
+    def retain(binding):
+        assert events == ["verified", "opened", "closed"]
+        with closing(sqlite3.connect(owner.journal)) as db:
+            assert db.execute("SELECT count(*) FROM receipts").fetchone() == (4,)
+        retained.append(binding)
+
+    def stage(payload):
+        staged.append(payload)
+        if withdraw:
+            live[0] = False
+
+    observer = partial_observer(profile, attempt=attempt, reviewer="chosen",
+                                review_allowed=lambda: True, retain=retain)
+
+    def run():
+        return run_local_archive(
+            tmp_path, profile, owner, grant, local_detector, tmp_path / "model",
+            opener([Frame(i * 4, i * 24) for i in range(3)], events),
+            attempt=attempt, revision="a" * 40, decoder_version="fixture",
+            witness_sink=seals.append, permitted=lambda: True,
+            committed_partials=observer, partial_permitted=lambda: live[0],
+            stage_private=stage)
+
+    if withdraw:
+        with pytest.raises(PermissionError):
+            run()
+        assert not retained
+    else:
+        assert run()
+        binding, = retained
+        assert binding.witness == seals[0] and not binding.regions
+    assert events == ["verified", "opened", "closed"]
+    assert len(staged) == 1
