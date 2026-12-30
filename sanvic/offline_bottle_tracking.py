@@ -238,7 +238,8 @@ class BottleTracker:
     def __init__(self, session_id: str, seed_box: tuple[int, int, int, int], *,
                  profile: TrackingProfile = TrackingProfile(),
                  recovery_pool: ThreadPoolExecutor | None = None,
-                 seed_guard: bool = False, partial_support: bool = False) -> None:
+                 seed_guard: bool = False, partial_support: bool = False,
+                 diagnostic_only: bool = False) -> None:
         ObservationRef(session_id, 0, 0)
         if (type(seed_box) is not tuple or len(seed_box) != 4
                 or any(type(v) is not int for v in seed_box)
@@ -251,6 +252,9 @@ class BottleTracker:
             raise ValueError('Explicit seed guard flag required')
         if type(partial_support) is not bool or (partial_support and not seed_guard):
             raise ValueError('Partial support requires the seed guard')
+        if type(diagnostic_only) is not bool or (diagnostic_only and not partial_support):
+            raise ValueError('Diagnostic-only mode requires partial support')
+        self._diagnostic_only = diagnostic_only
         self._last_veto = None
         self._partial_enabled = partial_support
         self._partial: PartialSupport | None = None
@@ -308,7 +312,9 @@ class BottleTracker:
         """Optionally veto a visual anchor outside a same-frame object box.
 
         This is an appearance check, not a physical or identity certificate.
-        Rejection clears the adjacent state before another frame can link.
+        Rejection breaks guarded continuity. The explicit diagnostic-only
+        mode retains the unguarded primary result while evaluating the same
+        guard and partial region; its side output cannot certify that result.
         """
         if self._closed:
             raise RuntimeError('Visual tracker is closed')
@@ -343,14 +349,17 @@ class BottleTracker:
                     if partial is not None and (preceding is None or preceding.side == partial.side):
                         self._partial = partial
                 self._guard_cut = True
+                if self._diagnostic_only:
+                    return result
                 return VisualTrack(ref, None, None, None, veto, break_reason='seed_veto')
             if self._guard_cut:
                 self._guard_cut = False
                 if result.reason == 'flow':
                     self._guard_offset += 1
-                    return replace(result, segment=result.segment+self._guard_offset,
-                                   reason='reacquired', break_reason='seed_veto')
-            if self._guard_offset:
+                    if not self._diagnostic_only:
+                        return replace(result, segment=result.segment+self._guard_offset,
+                                       reason='reacquired', break_reason='seed_veto')
+            if self._guard_offset and not self._diagnostic_only:
                 return replace(result, segment=result.segment+self._guard_offset)
             return result
         except BaseException:
