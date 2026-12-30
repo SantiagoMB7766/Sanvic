@@ -124,3 +124,15 @@ se alcanza la confirmación temporal. Las posiciones se numeran desde uno
 en pantalla. La retirada de cualquiera de los dos permisos retira la vista
 completa con el sondeo existente. El sello visual no acredita las medidas
 externas. La decisión física de la entrega sigue en abstención.
+
+En la revisión de Studio, «Ir al cuadro» acepta posiciones desde 1 hasta
+el total del vídeo. «Cuadro anterior» y «Cuadro siguiente» atraviesan los
+límites de página. En un candidato, «Estado anterior» y «Primer cambio»
+llevan a los extremos del intervalo. «Volver a la confirmación» recupera
+el cuadro donde el candidato estuvo disponible. El aviso se muestra solo
+en la confirmación. Este recorrido no asigna un instante exacto a la acción.
+
+Al cruzar una página se descarta la anterior y se solicita la página
+de destino con la comprobación habitual de acceso. La vista se retira si
+cambian el total, los índices esperados o la correspondencia del candidato.
+El retorno solo guarda el índice en memoria mientras dure la revisión.

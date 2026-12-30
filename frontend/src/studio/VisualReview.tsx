@@ -38,11 +38,17 @@ function interval(s: Sample) {
   return s.nominal_interval_mm ? `Segmento ${s.segment} · ≈ [${s.nominal_interval_mm.map(n => mm.format(n)).join(' ; ')}] mm nominales` : 'Sin observación'
 }
 
-function Sheet({ request, number, close, onLast }: {
-  request: RequestPage; number: number; close: () => void; onLast: (last: boolean) => void
+type Position = { at: number; back?: number; total?: number }
+const pageSize = 32
+
+function Sheet({ request, position, seek, close }: {
+  position: Position; seek: (target: Position) => void
+  request: RequestPage; close: () => void
 }) {
   const [page, setPage] = useState<ReviewPage>()
-  const [index, select] = useState(0)
+  const number = Math.floor(position.at / pageSize)
+  const index = position.at % pageSize
+  const expectedTotal = position.total
   useEffect(() => {
     const controller = new AbortController()
     let timer: number
@@ -68,13 +74,20 @@ function Sheet({ request, number, close, onLast }: {
         const data: ReviewPage = await (await request('visual-page-' + number, signal)).json()
         signal.throwIfAborted()
         if (document.hidden || data.kind !== 'visual-review-page/candidate-r1' || data.physical !== 'abstain'
-            || data.start !== number * 32 || !Array.isArray(data.hybrid_support) || !data.decisions?.baseline || !data.decisions.hybrid
-            || !data.frames.length || data.frames.length > 32) throw Error()
-        if (data.frames.some(f => !/^\d+$/.test(f.ns))) throw Error()
+            || data.start !== number * pageSize || !Array.isArray(data.hybrid_support) || !data.decisions?.baseline || !data.decisions.hybrid
+            || !Number.isSafeInteger(data.total_frames) || data.total_frames > 4096
+            || (expectedTotal !== undefined && expectedTotal !== data.total_frames)
+            || !data.frames.length || data.frames.length !== Math.min(pageSize, data.total_frames-data.start)) throw Error()
+        if (data.frames.some((f, i) => {
+          const event = f.contact_lab?.candidate
+          return f.index !== data.start+i || !/^\d+$/.test(f.ns) || (event && (
+            !Number.isSafeInteger(event.old) || !Number.isSafeInteger(event.new)
+            || event.old < 0 || event.old >= event.new || event.new >= f.index
+            || event.confirmed !== f.index || !['lift', 'deposit'].includes(event.action)))
+        })) throw Error()
         await check()
         signal.throwIfAborted()
         setPage(data)
-        onLast(data.start + data.frames.length >= data.total_frames)
       } catch { retire() }
     }
     document.addEventListener('visibilitychange', visibility)
@@ -86,9 +99,15 @@ function Sheet({ request, number, close, onLast }: {
       document.removeEventListener('visibilitychange', visibility)
       window.removeEventListener('pagehide', retire)
     }
-  }, [number, request, close, onLast])
+  }, [number, expectedTotal, request, close])
   if (!page) return <p role="status">Comprobando permiso y entrega…</p>
   const frame = page.frames[index]
+  function jump(at: number, back = position.back) {
+    if (!page || !Number.isSafeInteger(at) || at < 0 || at >= page.total_frames) return
+    seek({ at, back: back === at ? undefined : back, total: Math.floor(at / pageSize) === number ? expectedTotal : page.total_frames })
+  }
+  function select(offset: number) { jump(number*pageSize + offset) }
+  const returnTo = position.back
   const points = timeline(page.frames, page.hybrid_support)
   const { span, label, x } = points[index]
   const stops = points.flatMap((p, i) => {
@@ -109,10 +128,29 @@ function Sheet({ request, number, close, onLast }: {
       <strong aria-live="polite">Cuadro {frame.index + 1} de {page.total_frames}</strong>
       <p>{statuses[frame.detector_status]} · PTS {frame.pts} · {frame.ns} ns</p>
       <p>Base · {interval(frame.baseline)}</p><p>Híbrido · {interval(frame.hybrid)}</p>
-      {frame.contact_lab && <ContactReview detail={frame.contact_lab} />}
+      {frame.contact_lab && <ContactReview detail={frame.contact_lab} inspect={at => jump(at, frame.index)} />}
       <label>Cuadro en esta página
         <input type="range" min={0} max={page.frames.length-1} value={index} onChange={e => select(e.target.valueAsNumber)} />
       </label>
+      <div className="sv-seek">
+        <button disabled={frame.index === 0} onClick={() => jump(frame.index-1)}>Cuadro anterior</button>
+        <button disabled={frame.index+1 >= page.total_frames} onClick={() => jump(frame.index+1)}>Cuadro siguiente</button>
+        <form onSubmit={e => {
+          e.preventDefault()
+          const input = e.currentTarget.elements.namedItem('target') as HTMLInputElement
+          const at = input.valueAsNumber - 1
+          e.currentTarget.reset()
+          jump(at)
+        }}>
+          <label>Ir al cuadro
+            <input name="target" required type="number" inputMode="numeric" min={1} max={page.total_frames} step={1} />
+          </label>
+          <button type="submit">Ir</button>
+        </form>
+        {returnTo !== undefined && <button onClick={() => jump(returnTo)}>
+          Volver a la confirmación · {returnTo+1}
+        </button>}
+      </div>
     </div>
     <section className="sv-trace" aria-label="Trayectoria híbrida">
       <h3>Posición nominal · cuadros {page.start + 1}–{page.start + points.length}</h3>
@@ -141,26 +179,31 @@ function Sheet({ request, number, close, onLast }: {
         })}
         <p>La decisión visual se abstiene. No se acredita contacto, levantamiento ni depósito.</p>
       </details>
+      <nav aria-label="Páginas de observaciones">
+        <button disabled={!number} onClick={() => jump(page.start-pageSize)}>Página anterior</button>
+        <button disabled={page.start+pageSize >= page.total_frames} onClick={() => jump(page.start+pageSize)}>Página siguiente</button>
+      </nav>
     </section>
   </div>
 }
 
 export function VisualReview({ request }: { request: RequestPage }) {
-  const [number, change] = useState<number | null>(null)
+  const [position, change] = useState<Position | null>(null)
+  const number = position ? Math.floor(position.at / pageSize) : 0
   const [unavailable, setUnavailable] = useState(false)
-  const [last, setLast] = useState(true)
   const retire = useCallback(() => { setUnavailable(true); change(null) }, [])
-  function open(n: number) { setUnavailable(false); setLast(true); change(n) }
+  function seek(target: Position) {
+    setUnavailable(false)
+    change(target)
+  }
   return <section className="sv-review" aria-label="Entrega visual">
-    {number === null ? <>
-      <button onClick={() => open(0)}>Revisar observaciones verificadas</button>
+    {position === null ? <>
+      <button onClick={() => seek({ at: 0 })}>Revisar observaciones verificadas</button>
       {unavailable && <p role="status">Vista retirada. Comprueba el acceso antes de volver a abrirla.</p>}
     </> : <>
       <strong>Revisión visual · solo lectura</strong>
       <p>Se muestran propuestas sin vídeo original. El resultado físico queda sin determinar.</p>
-      <Sheet key={number} number={number} request={request} close={retire} onLast={setLast} />
-      <button disabled={!number} onClick={() => open(number-1)}>Página anterior</button>
-      <button disabled={last} onClick={() => open(number+1)}>Página siguiente</button>
+      <Sheet key={number} position={position} seek={seek} request={request} close={retire} />
       <button onClick={() => change(null)}>Cerrar revisión</button>
     </>}
   </section>
