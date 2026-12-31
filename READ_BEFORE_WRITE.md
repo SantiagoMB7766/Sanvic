@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-BACKGROUND31 liberada · Santiago · #280 · 31/12.** [#555](https://github.com/SantiagoMB7766/Sanvic/pull/555) integrada 1fbeca73. Sin reservas propias de este bloque. Se mantienen RETAIL30, NEURAL6-EVAL y PERSIST29-DEP. No activar perfiles, TEST cerrado.
+
 - **RES-S-BACKGROUND31 activa · Santiago #280 · 31/12 · DEC-M-UNICA20.** R2 laboratorio offline independiente sobre 101839fd, rama feat/280-santi-background31. sanvic/offline_background_guard.py, sanvic/offline_guarded_crossing.py, tests/test_offline_background_guard.py, tests/test_offline_guarded_crossing.py, docs/OFFLINE_BACKGROUND_GUARD.md, README.md, CHANGELOG.md. Veto opcional sobre #554 con cuatro parches de fondo independientes de las botellas, desplazamiento acumulado, ambigüedad y pérdida, paridad en escena estable y comparación generada. Sin cambiar perfiles, runtime, permisos o RETAIL30. TEST cerrado.
 
 - **RES-S-VISUAL31 liberada · Santiago · 31/12 · #280.** [#554](https://github.com/SantiagoMB7766/Sanvic/pull/554) integrada 101839fd, sin escrituras pendientes de este lote. #327/#328 siguen abiertas, bases antiguas y cambios R3 sin portar; no descartar ni activar. RETAIL30 y ambas REQ-M intactas. Sin cambios en criterios o perfiles.
