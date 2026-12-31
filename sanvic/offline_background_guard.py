@@ -29,7 +29,23 @@ def _frame(gray: np.ndarray) -> None:
         raise ValueError("Invalid background grid")
 
 
-def _match(template: np.ndarray, area: np.ndarray) -> Point | str:
+def _refine(template: np.ndarray, observed: np.ndarray) -> np.ndarray | None:
+    """Linearized translation on the interior with gain and offset nuisance terms."""
+    center = template[1:-1, 1:-1]
+    dx = (template[1:-1, :-2] - template[1:-1, 2:]) * .5
+    dy = (template[:-2, 1:-1] - template[2:, 1:-1]) * .5
+    design = np.stack((center, dx, dy, np.ones_like(center)), axis=-1).reshape(-1, 4)
+    coeff, _, rank, singular = np.linalg.lstsq(
+        design, observed[1:-1, 1:-1].ravel(), rcond=None)
+    if rank != 4 or singular[-1] < singular[0] * 1e-4 or coeff[0] <= 0:
+        return None
+    delta = coeff[1:3] / coeff[0]
+    if not np.isfinite(delta).all() or np.max(np.abs(delta)) > .5:
+        return None
+    return delta
+
+
+def _match(template: np.ndarray, area: np.ndarray) -> tuple[Point, np.ndarray] | str:
     # Normalize each candidate separately. Low-contrast windows cannot win.
     windows = sliding_window_view(area.astype(float), (SIDE, SIDE))
     # The zero-mean template removes the window mean in the dot product.
@@ -49,7 +65,13 @@ def _match(template: np.ndarray, area: np.ndarray) -> Point | str:
     if peak - scores.max() < .08:
         return "ambiguous_background"
     y, x = divmod(best, windows.shape[1])
-    return x - RADIUS, y - RADIUS
+    offset = x - RADIUS, y - RADIUS
+    if peak >= 1 - 1e-12:
+        return offset, np.asarray(offset, dtype=float)
+    delta = _refine(template, windows[y, x])
+    if delta is None:
+        return "uncertain_subpixel"
+    return offset, np.asarray(offset) + delta
 
 
 class BackgroundGuard:
@@ -99,12 +121,21 @@ class BackgroundGuard:
         if gray.shape != self._shape:
             raise ValueError("Background grid changed")
         offsets = []
+        refined = []
         for (x, y), patch in zip(self._origins, self._templates, strict=True):
             offset = _match(patch, gray[y-RADIUS:y+SIDE+RADIUS, x-RADIUS:x+SIDE+RADIUS])
             if isinstance(offset, str):
                 return BackgroundCheck(offset)
-            offsets.append(offset)
+            offsets.append(offset[0])
+            refined.append(offset[1])
         shifts = np.asarray(offsets, dtype=float)
+        integer = self._decision(tuple(offsets), shifts)
+        if not integer.admitted or np.array_equal(shifts, refined):
+            return integer
+        # The second fit may veto but cannot rescue a rejected integer fit.
+        return self._decision(tuple(offsets), np.asarray(refined))
+
+    def _decision(self, offsets: tuple[Point, ...], shifts: np.ndarray) -> BackgroundCheck:
         if np.all(shifts == shifts[0]):
             drift = float(np.linalg.norm(shifts[0]))
         else:

@@ -33,6 +33,14 @@ la segunda posición. Las plantillas son fijas, sin aprendizaje durante la
 sesión. Una detección de botella que toque el interior de cualquier área
 de búsqueda de 28 por 28 invalida esa referencia, incluso si sobra en el lote.
 
+Si el pico no llega a 1 − 10⁻¹² se estima el resto subpíxel por mínimos
+cuadrados sobre el interior de 14 por 14. Se ajustan ganancia, nivel y
+dos gradientes centrales. Un sistema mal condicionado, ganancia no positiva
+o corrección de más de medio píxel por eje causa abstención. La decisión
+entera también debe ser favorable. offsets conserva los picos enteros y
+corner_shift_px corresponde al ajuste que determinó la decisión cuando
+fue posible calcularlo.
+
 Cuatro desplazamientos iguales definen una traslación. En otro caso se usa
 fit_similarity con las cuatro parejas obligatorias y residuo máximo 0,75 px.
 Se contrasta el límite en cada parche y en las cuatro esquinas transformadas,
@@ -59,7 +67,7 @@ origen. La prueba de integración desplaza únicamente cuatro texturas
 mientras conserva el ancla y fabrica cotas externas. Comprueba paridad
 sin movimiento y corte con deriva 1, 2, 0 px para un límite de 1 px.
 
-En una ejecución local de desarrollo con Xeon Platinum 8573C y NumPy 2.3.5,
+En la revisión entera inicial de desarrollo con Xeon Platinum 8573C y NumPy 2.3.5,
 medianas de diez series de 100 comprobaciones tras dos de calentamiento,
 cuadro de 192 por 192 del test, sin seguimiento, inferencia ni lectura de vídeo:
 
@@ -73,3 +81,11 @@ Se conserva el diagnóstico en 2500 comparaciones generadas con desplazamiento,
 ruido y modificaciones locales (semilla 55031). No acredita igualdad numérica
 universal en los umbrales. El coste temporal y la memoria auxiliar de la
 comprobación se limitan a cuatro búsquedas de tamaño fijo.
+
+La revisión entera aceptó desplazamientos horizontales de 1,25 px con
+límite 1 en 75 de 75 fondos nítidos generados (interpolación lineal).
+Al añadir el ajuste subpíxel se rechazaron los 75. Las pruebas de regresión
+incluyen ±0,75 y ±1,25 px sobre ambos ejes. Una media celda puede provocar
+abstención aun dentro del límite. El desenfoque y el ruido restan cobertura.
+Medianas finales para las tres entradas anteriores, en el mismo entorno:
+438, 423 y 97 µs respectivamente. Son casos sin ajuste fraccional.

@@ -58,3 +58,26 @@ class BackgroundTests(TestCase):
                 BackgroundGuard(b, ORIGINS, max_shift_px=1)
         with self.assertRaises(ValueError):
             BackgroundGuard(a, ORIGINS[::-1], max_shift_px=1)
+
+    def test_fractional_motion_beyond_limit_in_all_directions(self):
+        a = image()
+        guard = BackgroundGuard(a, ORIGINS, max_shift_px=1)
+        for axis in (0, 1):
+            for direction in (-1, 1):
+                step = np.roll(a, direction, axis)
+                extra = np.roll(a, 2*direction, axis)
+                inner = np.rint(.25*a + .75*step).astype(np.uint8)
+                outer = np.rint(.75*step + .25*extra).astype(np.uint8)
+                self.assertTrue(guard.check(inner).admitted)
+                result = guard.check(outer)
+                self.assertEqual(result.reason, "background_shift")
+                self.assertGreater(result.corner_shift_px, 1)
+
+    def test_fractional_noise_and_integer_disagreement(self):
+        a = image()
+        guard = BackgroundGuard(a, ORIGINS, max_shift_px=1)
+        rng = np.random.default_rng(59)
+        jitter = rng.integers(-4, 5, a.shape)
+        self.assertTrue(guard.check((a+jitter).astype(np.uint8)).admitted)
+        shifted = np.roll(a, 2, 1)
+        self.assertFalse(guard.check((shifted+jitter).astype(np.uint8)).admitted)
