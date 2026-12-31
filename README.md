@@ -16,6 +16,9 @@ incidentes en comercios.
 [Consola web](docs/FRONTEND.md) · [Evaluación](#evaluación-con-anotaciones) ·
 [Arquitectura](docs/ARCHITECTURE.md) · [Privacidad](#privacidad-y-propiedad-intelectual)
 
+[Cruces con comprobación del fondo](docs/OFFLINE_BACKGROUND_GUARD.md) ·
+Laboratorio opcional para interrumpir la sesión si cambia el encuadre.
+
 [Comparación offline de asociaciones multibotella](docs/OFFLINE_MULTI_PAIRED.md) ·
 Ensayo generado de errores y pérdidas por pista, sin activación en producto.
 
