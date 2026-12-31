@@ -16,8 +16,10 @@ cajas aceptadas consecutivas (incluida la semilla explícita) se contrasta
 el desplazamiento anterior escalado por la relación de intervalos PTS.
 Si el intervalo actual es menor que la mitad o mayor que el doble del
 anterior se abstiene con `motion_clock_uncertain`. Si el residuo máximo
-supera la cota, se abstiene con `motion_inconsistent`. La igualdad se
-admite; el primer enlace no dispone de historia de movimiento.
+supera la cota, se abstiene con `motion_inconsistent`. La comparación
+usa aritmética racional sobre las coordenadas representadas y multiplica
+por el intervalo anterior: un redondeo del cociente no convierte un exceso
+en empate. La igualdad se admite; el primer enlace no tiene historia.
 
 El veto se aplica **después** de construir el grafo completo y verificar
 exclusividad y duplicación. Nunca quita aristas para desbloquear otra ni

@@ -207,3 +207,19 @@ def test_motion_disabled_explicitly_preserves_default_and_permutation():
             assert result.links[0].reason == "motion_inconsistent"
             assert result.links[1].box == bottle(108).box_xyxy
             assert second[result.unused[0]] == bottle(11)
+
+def test_motion_subpixel_rounding_cannot_turn_outlier_into_tie():
+    def at(x):
+        return Detection(39, "bottle", .8, (x, 10, 80, 20))
+
+    model = lab(at(51.38690933214631), motion_error_px=1.4208847575931052)
+    assert step(model, at(51.12443562859387), ns=97).links[0].reason == "visual_candidate"
+    result = step(model, at(52.318023570739506), index=2, ns=181)
+    assert result.links[0].reason == "motion_inconsistent"
+
+
+def test_motion_exact_binary_fraction_boundary():
+    model = lab(bottle(10.125), motion_error_px=.25)
+    step(model, bottle(10.25), ns=8)
+    result = step(model, bottle(10.6875), index=2, ns=20)
+    assert result.links[0].reason == "visual_candidate"

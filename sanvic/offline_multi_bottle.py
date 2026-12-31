@@ -5,6 +5,7 @@ A candidate is a mutually unambiguous geometric link, not proof of identity.
 """
 
 from dataclasses import dataclass
+from fractions import Fraction
 
 from .detection import Detection
 from .temporal import MAX_NS, ObservationRef
@@ -127,10 +128,14 @@ class OfflineMultiBottle:
         # Integer comparisons avoid a rounded timestamp ratio at the boundaries.
         if not previous_dt <= 2 * dt or dt > 2 * previous_dt:
             return "motion_clock_uncertain"
-        ratio = dt / previous_dt
-        residual = max(abs((c - b) - (b - a) * ratio)
-                       for a, b, c in zip(old, current, box, strict=True))
-        return "motion_inconsistent" if residual > self._motion_error else None
+        # Compare exactly on the represented coordinates: no rounding of
+        # dt/previous_dt or the residual can turn an outlier into a tie.
+        limit = Fraction(self._motion_error) * previous_dt
+        for a, b, c in zip(old, current, box, strict=True):
+            a, b, c = Fraction(a), Fraction(b), Fraction(c)
+            if abs((c - b) * previous_dt - (b - a) * dt) > limit:
+                return "motion_inconsistent"
+        return None
 
     def update(self, ref: ObservationRef, detections: tuple[Detection, ...], *,
                scene_valid: bool) -> BottleFrame:
@@ -168,7 +173,8 @@ class OfflineMultiBottle:
                 elif row[0] in duplicate:
                     reason = "duplicate_detection"
                 else:
-                    veto = self._motion_veto(i, boxes[row[0]], dt)
+                    veto = (self._motion_veto(i, boxes[row[0]], dt)
+                            if self._history is not None else None)
                     if veto is None:
                         match = row[0]
                         used.add(match)
