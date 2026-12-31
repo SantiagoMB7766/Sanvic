@@ -1,5 +1,11 @@
 # Historial
 
+## 31/12/2026 — Seguimiento multibotella offline
+
+- [Comparador pareado](docs/OFFLINE_MULTI_PAIRED.md) del seguimiento base,
+  veto cinemático y coincidencia de ambos sobre propuestas comunes. Registra
+  pérdidas por pista y errores nuevos tras la retirada de un competidor.
+
 ## 28/12/2026 — AutoLabel para revisión asistida de botellas
 
 - [Editor local en español](docs/AUTOLABEL.md), propuestas globales y por

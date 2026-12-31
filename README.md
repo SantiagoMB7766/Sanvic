@@ -16,6 +16,9 @@ incidentes en comercios.
 [Consola web](docs/FRONTEND.md) · [Evaluación](#evaluación-con-anotaciones) ·
 [Arquitectura](docs/ARCHITECTURE.md) · [Privacidad](#privacidad-y-propiedad-intelectual)
 
+[Comparación offline de asociaciones multibotella](docs/OFFLINE_MULTI_PAIRED.md) ·
+Ensayo generado de errores y pérdidas por pista, sin activación en producto.
+
 **[AutoLabel: preparar anotaciones de botellas](docs/AUTOLABEL.md)**.
 En un entorno de desarrollo instalado en Mac o Linux, ejecuta
 `python tests/autolabel/demo.py` y abre en Chrome el enlace local que imprime.
