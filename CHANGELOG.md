@@ -1,5 +1,11 @@
 # Historial
 
+## 31/12/2026 — Comprobación del fondo en cruces
+
+- [GuardedCrossing](docs/OFFLINE_BACKGROUND_GUARD.md) contrasta cuatro
+  regiones al inicio y en cada cuadro. Un veto interrumpe las asociaciones
+  de la sesión sin cambiar el comportamiento de OfflineMultiVisual.
+
 ## 31/12/2026 — Seguimiento multibotella offline
 
 - [Comparador pareado](docs/OFFLINE_MULTI_PAIRED.md) del seguimiento base,
