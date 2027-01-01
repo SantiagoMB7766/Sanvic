@@ -1,5 +1,11 @@
 # Historial
 
+## 01/01/2027 — Trazabilidad de las métricas temporales
+
+- La [ficha de desarrollo](docs/SUPPORT_AUDIT.md#ficha-privada-de-la-evaluación-temporal-de-desarrollo)
+  recalcula las métricas de las sesiones selladas y conserva las sesiones
+  sin salida. La ficha sigue siendo privada y provisional.
+
 ## 01/01/2027 — Cruces después de una interrupción
 
 - [SegmentedCrossing](docs/OFFLINE_BACKGROUND_GUARD.md) admite nuevas
