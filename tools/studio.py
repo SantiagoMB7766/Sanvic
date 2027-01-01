@@ -260,7 +260,7 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                     and visual_review.allows(user) and auth.authenticate(token) == user)
 
         if profile.startswith("visual-"):
-            if not review_allowed():
+            if not await run_in_threadpool(review_allowed):
                 raise HTTPException(403)
             if profile == "visual-live":
                 return {"active": True}
@@ -276,13 +276,13 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                     raise HTTPException(403) from None
                 except (ValueError, sqlite3.Error, OSError, RuntimeError):
                     raise HTTPException(404) from None
-                if not review_allowed():
+                if not await run_in_threadpool(review_allowed):
                     raise HTTPException(403)
                 return page
 
         if profile == "models":
             result = {"profiles": available, "sample": example[1] if example else None}
-            if review_allowed():
+            if await run_in_threadpool(review_allowed):
                 result["visualReview"] = True
             if jobs and user.role == "reviewer":
                 result["jobs"] = True

@@ -111,3 +111,22 @@ una confirmación idéntica ya existente. Ante una excepción comprobar el
 diario, nunca dar por hecha la entrega. Solo el commit de `Authority.publish`
 autoriza al consumidor local. El comparador directo de #431 y `deliver`
 sin autoridad quedan fuera de esta ruta. [Evidencia R02](../R02_WINDOWS.md#cierre-en-mac-cpu).
+
+## Extensión opcional del 01/01/2027 · revisión desde el diario
+
+Santiago autoriza el alcance interno de RES-S-JOURNAL01 conforme a
+DEC-M-UNICA20. La publicación confirmada por la autoridad es la única
+fuente de esta modalidad. Studio abre el diario y el ancla en solo lectura.
+El host fija la autoridad y concesión originales junto al testigo externo
+y la autorización de revisión. No existe selección de origen desde HTTP.
+
+La proyección comparte el verificador de la entrega v1. Se rechazan
+generaciones distintas, permisos caducados, recibos incoherentes y
+sustituciones del testigo. Se conserva el bloqueo de retirada para la
+entrega y se revalida el estado antes de responder. La retirada de una
+vista ya recibida sigue siendo cooperativa. El host debe coordinar los
+cambios de permisos y la publicación de respuestas.
+
+Se evita persistir otra copia en visual_v1. El modo de archivo anterior
+sigue separado. Sin migración, interfaz HTTP nueva ni habilitación
+automática en el lanzador. [Ejemplo y límites](../OFFLINE_VISUAL_CROSSING_STREAM.md#lectura-directa-del-diario-del-detector).

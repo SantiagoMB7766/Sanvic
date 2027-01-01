@@ -1,11 +1,12 @@
 # Roadmap de Sanvic
 
-**27/12/2026 · 14/25 criterios integrados (56 %).** El
+**01/01/2027 · 14/25 criterios integrados (56 %).** El
 [registro oficial](SANTIAGO_PROGRESS.json) fija el estado de cada criterio.
 Consultar el [siguiente paso](CONTINUAR.md#siguiente-paso) y las
 [reservas vigentes](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai)
-antes de iniciar trabajo. Primero se concilia el lote TRAIN. En paralelo
-queda por acreditar una reserva independiente para validar los modelos.
+antes de iniciar trabajo. La revisión individual de TRAIN ya se cerró.
+Quedan diez posiciones de cobertura incompleta o incierta en CIERRE40 y
+falta acreditar una reserva independiente para validar los modelos.
 
 ## Orden de cierre actual
 
@@ -24,6 +25,17 @@ Los 11 criterios pendientes aparecen individualmente en
 [CONTINUAR.md](CONTINUAR.md#criterios-completos). Los avances no permiten saltar
 la dependencia siguiente ni abrir TEST. No repetir las tres grabaciones,
 preparación r2, transferencias ni validaciones acreditadas por rutina.
+
+## Condiciones para pasar de ensayo a piloto
+
+| Fase | Comprobación antes de avanzar |
+| --- | --- |
+| Mesa controlada (DEV) | Admitir por copia los tres originales previstos de levantamiento, deslizamiento y oclusión. Medir botella y escala, verificar orientación, reloj, intervalos de contacto y visibilidad. El deslizamiento con apoyo no debe disparar un levantamiento. Registrar abstenciones con oclusión. |
+| Archivo de supermercado | Usar solo copias y operaciones habilitadas. Cotejar decisión, retardo, omisiones y falsos avisos por hora evaluable contra referencias cerradas. Verificar identidad de modelo y entrega, lectura en Studio y registro de revisión. TRAIN expuesto no acredita generalización. |
+| Cámara controlada | Con autorización específica, probar la fuente IP y RTSP/ONVIF según corresponda. Forzar desconexión, comprobar reconexión sin unir pistas, latencia, disponibilidad, CPU, memoria, credenciales, borrado y recuperación. |
+| Establecimiento | Reabrir [#56](https://github.com/SantiagoMB7766/Sanvic/issues/56) antes del piloto. Exigir autorización específica, validación independiente, límites acordados antes de operar, supervisión humana y retirada comprobada. Detener ante retirada de permiso, pérdida de integridad, fallo de supervisión o límites excedidos. |
+
+No hay piloto autorizado. La demo y los resultados de desarrollo no sustituyen estas comprobaciones.
 
 ## Plan por fases
 
