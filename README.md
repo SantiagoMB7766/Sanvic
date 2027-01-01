@@ -30,7 +30,7 @@ corregir cajas, revisar zonas sin detecciones, recuperar revisiones y sellar
 una entrega TRAIN asistida. Para datos autorizados, el siguiente paso es
 verificar el archivo cerrado y adjudicar cobertura y cajas por imagen.
 
-## Estado del MVP — 31 de diciembre de 2026
+## Estado del MVP — 1 de enero de 2027
 
 **14 de 25 criterios integrados (56 %)** según el [registro oficial](docs/SANTIAGO_PROGRESS.json).
 Este porcentaje mide entregables acreditados, no precisión del modelo ni preparación comercial.
@@ -58,7 +58,9 @@ Este porcentaje mide entregables acreditados, no precisión del modelo ni prepar
 - [Evaluación temporal por semilla y sesión](docs/OFFLINE_MULTI_CROSSING_EVALUATION.md): conserva omisiones y abstenciones; distingue exposición objeto-tiempo y cámara-tiempo.
 - [Comparación pareada](docs/OFFLINE_MULTI_PAIRED.md), [flujo visual](docs/OFFLINE_MULTI_VISUAL.md) y [veto de fondo](docs/OFFLINE_BACKGROUND_GUARD.md): contrastes opcionales. Una región parcial no acredita continuidad; un desplazamiento o pérdida del fondo puede interrumpir la escena.
 
-Los cambios de [#548](https://github.com/SantiagoMB7766/Sanvic/pull/548), [#550](https://github.com/SantiagoMB7766/Sanvic/pull/550) y [#552–#555](https://github.com/SantiagoMB7766/Sanvic/pull/555) están integrados. No habilitan nuevos perfiles ni acreditan detección de incidentes. Los experimentos locales posteriores no se cuentan como integrados.
+Tras un corte, el [reinicio explícito](docs/OFFLINE_BACKGROUND_GUARD.md#reinicio-explícito-después-de-un-corte) permite evaluar nuevas pistas con el reloj original. En 48 cruces programados con imágenes generadas, se pasó de 18 a 30 aciertos y quedaron 18 omisiones. Las pistas de distintos tramos permanecen separadas.
+
+Los cambios de [#548](https://github.com/SantiagoMB7766/Sanvic/pull/548), [#550](https://github.com/SantiagoMB7766/Sanvic/pull/550) y [#552–#555](https://github.com/SantiagoMB7766/Sanvic/pull/555) están integrados. No habilitan nuevos perfiles ni acreditan detección de incidentes. Las variantes locales de apariencia y oclusión siguen fuera del producto.
 
 ### Evidencia medida y alcance
 

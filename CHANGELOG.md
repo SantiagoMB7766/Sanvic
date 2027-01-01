@@ -1,5 +1,11 @@
 # Historial
 
+## 01/01/2027 — Cruces después de una interrupción
+
+- [SegmentedCrossing](docs/OFFLINE_BACKGROUND_GUARD.md) admite nuevas
+  semillas tras dos cuadros estables y conserva el reloj original.
+  Los cortes y las esperas siguen contando en la evaluación.
+
 ## 31/12/2026 — Comprobación del fondo en cruces
 
 - [GuardedCrossing](docs/OFFLINE_BACKGROUND_GUARD.md) contrasta cuatro

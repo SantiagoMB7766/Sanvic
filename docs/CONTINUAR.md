@@ -1,6 +1,6 @@
 # Continuar Sanvic
 
-**27 de diciembre de 2026 · 14 de 25 criterios integrados (56 %).**
+**1 de enero de 2027 · 14 de 25 criterios integrados (56 %).**
 El [registro oficial](SANTIAGO_PROGRESS.json) conserva las evidencias.
 [Los 25 criterios](#criterios-completos) separan lo integrado de lo pendiente.
 TEST permanece cerrado, V4 congelado y M2 inactivo.
@@ -12,10 +12,7 @@ confirma el depósito del anexo r2 y su complemento en custodia privada.
 Miguel cotejó las 18 posiciones con el plan original. No repetir el depósito,
 la extracción ni la autorización general. El cierre de las anotaciones sigue pendiente.
 
-1. **Santiago.** Confirmar acceso de lectura a ambos archivos en custodia.
-   Si no aparecen, solicitar por el canal privado solo la ubicación y el
-   acceso al depósito existente. Cotejar los vínculos entre las seis copias,
-   los PTS y las 18 posiciones antes de usar el lote.
+1. **Santiago.** El [cotejo de PERSIST29](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8196793581) cubre los permisos visibles de 41 elementos. No repetir descargas. Quedan la vigencia, retirada de derechos y metadatos de versión, papelera y caducidad. Mantener aparte la reserva prospectiva de NEURAL6. En seguimiento, [contar los cortes y las esperas](OFFLINE_BACKGROUND_GUARD.md#reinicio-explícito-después-de-un-corte) antes de agregar resultados por familia. No reutilizar identidades entre tramos.
 2. **Miguel y revisión humana.** Resolver la discrepancia sobre personas
    de fondo por copia o recorte y dejar fuera lo que siga en duda. Para las
    posiciones autorizadas, cerrar la anotación exhaustiva de Bottle 39 y
