@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · 01/01/2027 · [relevo #280](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8288769247).** Corrección del punto de partida de docs/CONTINUAR.md: la [declaración definitiva de fondo](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8161215318) y [CIERRE40](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8166665296) ya resolvieron la discrepancia de las seis copias y el cierre individual de TRAIN. No repetir autorización general ni revisión de 18 vistas. Persisten 7 parciales y 3 posiciones sin resolver en el conjunto de 40. Revalidación de metadatos 41/41 con dos roles individuales visibles, sin certificar vigencia o derechos. TEST cerrado, piloto sin autorizar. SHA común 117f3cd5, lectura programática íntegra y revisión dirigida de ambos documentos (2.092.452 caracteres).
+
 - **Santiago · 01/01/2027 · main afa7aa3d · 14/25.** #557 reinicio con fondo original y pistas nuevas, 18→30/48 aciertos generados, más coste. #558 ficha temporal DEV con recálculo y sellos. [Resultados y límites](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8282981806). TEST cerrado, sin activación. Lectura programática íntegra d7c1fa7e (2.203.870 caracteres), revisión dirigida y cotejo de árboles 7ee0ac65 y 5566685d. Archivo parcial, conservar pendientes.
 
 - **Santiago · 01/01/2027.** README #556 integrado en 3758e0e, árbol cotejado. #557 en CI. Continúan 14/25, TEST cerrado. No sustituir validación por datos generados.
