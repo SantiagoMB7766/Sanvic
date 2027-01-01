@@ -170,7 +170,11 @@ def derive(path: Path, dest: Path, first: int, count: int) -> None:
             with av.open(str(out), "w", options={"video_track_timescale": str(unit.denominator)}) as output:
                 video = output.add_stream("mpeg4")
                 video.cctx.pix_fmt = "yuv420p"
-                video.cctx.time_base = unit
+                # MPEG-4 Part 2 cannot encode a 90000 denominator. Keep
+                # the MP4 track at 90 kHz and require integral codec ticks.
+                clock90 = unit == Fraction(1, 90000)
+                video.cctx.time_base = Fraction(1, 30000) if clock90 else unit
+                native_offsets = []
                 video.cctx.max_b_frames = 0
                 video.cctx.bit_rate = 6_000_000
                 for i, frame in enumerate(media.decode(video=0)):
@@ -190,6 +194,11 @@ def derive(path: Path, dest: Path, first: int, count: int) -> None:
                         video.cctx.height = int(height*scale)//2*2
                     if observed != matrix or (frame.rotation - angle) % 360:
                         raise ValueError(f"Cuadro {i}: orientación de presentación variable")
+                    if clock90:
+                        offset = frame.pts - origin
+                        if offset % 3:
+                            raise ValueError("PTS de 90 kHz no representable sin redondeo")
+                        native_offsets.append(offset)
                     absolute = round(frame.pts*unit*10**9)
                     if (times and absolute <= times[-1]) or (
                         round((frame.pts-origin)*unit*10**9) != absolute-round(origin*unit*10**9)
@@ -213,6 +222,8 @@ def derive(path: Path, dest: Path, first: int, count: int) -> None:
                     raise ValueError("Faltan cuadros o límite de la selección")
                 output.mux(video.encode())
         result = probe(out, upright=True)
+        if clock90 and (result["unit"] != str(unit) or result["ticks"] != native_offsets):
+            raise ValueError("El derivado no conserva los ticks de 90 kHz")
         if times[0] < 0 or result["pts"] != [t-times[0] for t in times]:
             raise ValueError("El derivado no conserva los PTS")
         with path.open("rb") as src, out.open("rb") as dst:
