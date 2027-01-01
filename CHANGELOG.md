@@ -1,5 +1,11 @@
 # Historial
 
+## 01/01/2027 — Revisión del diario local en Studio
+
+- El revisor autorizado puede consultar una entrega confirmada del detector
+  sin exportarla a otra base ni ejecutar el modelo de nuevo. Se comprueban
+  el ancla, los recibos y la vigencia del permiso. El modo previo sigue disponible.
+
 ## 01/01/2027 — Trazabilidad de las métricas temporales
 
 - La [ficha de desarrollo](docs/SUPPORT_AUDIT.md#ficha-privada-de-la-evaluación-temporal-de-desarrollo)

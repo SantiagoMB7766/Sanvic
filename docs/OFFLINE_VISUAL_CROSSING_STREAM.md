@@ -387,3 +387,52 @@ de hueco en la página. Los números de cuadro se muestran desde uno. El cierre
 puede conocerse después del último cuadro con soporte. El balance se refiere
 al vídeo entero y conserva por separado los dos métodos. Un cruce visual
 condicional no acredita una acción física.
+
+### Lectura directa del diario del detector
+
+Después de que `run_local_archive` confirme la entrega, el custodio puede
+enlazar el diario de la misma autoridad a la [vista de Studio](#revisión-opcional-dentro-de-studio).
+El host mantiene el testigo de la entrega separado del diario. No obtiene
+el testigo del archivo que quiere comprobar.
+
+```python
+from tools.studio_visual_review import VisualReview
+
+binding = VisualReview(
+    database=authority.journal, authority=authority, grant=grant,
+    profile=profile, witness=witness, reviewer=principal,
+    expires=deadline_monotonic, permitted=can_review,
+)
+# Pasar visual_review=binding a tools.studio.attach en el host privado.
+```
+
+El permiso de captura no basta para revisar. El host debe autorizar
+la verificación local del diario completo y la consulta de esa entrega
+por el destinatario. No dar acceso al archivo SQLite al navegador.
+El diario y su ancla deben estar en rutas locales estables de confianza.
+No usar esta modalidad si el alcance impide comprobar el diario completo.
+
+Las consultas de estado comprueban el ancla, la generación y el plazo.
+Cada página verifica también la cadena de recibos y los archivos entregados
+en una misma transacción de lectura. El coste crece con el historial
+del diario (hasta 4096 recibos y 64 MiB de entregas). Se vuelve a validar
+la entrega con su testigo externo y se proyectan hasta 32 cuadros. El host
+comprueba el permiso de nuevo antes de responder. Una base ocupada puede
+interrumpir la consulta. No hay reintento contra una copia menos restringida.
+
+Para mostrar contacto o regiones parciales, pasar también `contact` y
+`partial` conservados por los observadores autorizados del mismo intento.
+Los diagnósticos no se reconstruyen a partir de las cajas tras un reinicio.
+La pantalla no escribe adjudicaciones, no reproduce el vídeo privado y no
+convierte candidatos en eventos físicos.
+
+```sh
+python -m pytest -q -rs tests/test_studio_visual_review.py
+```
+
+El ensayo con PyAV 19.1.0 escribe y decodifica un MOV generado de seis
+cuadros con reloj 1/600. Simula el detector y los testigos de contacto.
+Comprueba dos candidatos, el número de llamadas y la lectura tras retirar
+el archivo generado. No verifica los pesos, la calibración ni el formato
+de un móvil concreto. Antes de usar una grabación externa hay que comprobar
+su perfil real. No modificar PTS o declarar un giro inexistente para que encaje.

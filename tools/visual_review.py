@@ -119,7 +119,7 @@ def review_page(
     if db.in_transaction:
         raise ValueError("Use a dedicated connection without an open transaction")
     _gate(permitted)
-    from tools.visual_delivery import Witness, verify
+    from tools.visual_delivery import Witness
 
     if (
         type(witness) is not Witness
@@ -129,6 +129,13 @@ def review_page(
         raise ValueError("Expected an independent visual witness")
     payload = _load(db, witness.attempt)
     _gate(permitted)
+    return _project(payload, profile, witness, start, count, permitted)
+
+
+def _project(payload, profile, witness, start, count, permitted, *, grant=None):
+    """Common verified projection for the private archive and anchored journal."""
+    from tools.visual_delivery import verify
+
     closure = verify(payload, profile, witness)
     _gate(permitted)
     # verify() has already checked canonical serialization, all fields,
@@ -140,6 +147,12 @@ def review_page(
         or closure["physical_reason"] != "missing_external_evidence"
     ):
         raise ValueError("Unsupported visual closure")
+    if grant is not None:
+        model = data["header"]["model"]
+        if (type(model.get("generation")) is not int or model["generation"] != grant.generation
+                or model.get("domain") != grant.domain or model.get("recipe") != grant.recipe
+                or model.get("model_sha256") != grant.model):
+            raise PermissionError("Visual model differs from grant")
     frames = data["frames"]
     if start >= len(frames):
         raise ValueError("Page starts outside verified delivery")

@@ -258,6 +258,53 @@ class Authority:
         if bundles:
             raise PermissionError("Missing local delivery")
 
+    @contextmanager
+    def _review_snapshot(self, grant: State) -> Iterator[tuple[sqlite3.Connection, _Record]]:
+        """Read both anchored stores in one short, fail-closed snapshot."""
+        if type(grant) is not State or grant.phase != "active":
+            raise PermissionError("Inactive visual grant")
+        with closing(sqlite3.connect(self.journal.as_uri() + "?mode=ro", uri=True,
+                                     timeout=0, isolation_level=None)) as db:
+            db.execute("ATTACH DATABASE ? AS witness", (self.witness.as_uri() + "?mode=ro",))
+            db.execute("PRAGMA query_only=ON")
+            db.execute("BEGIN")
+            for name in ("main", "witness"):
+                if db.execute(f"PRAGMA {name}.journal_mode").fetchone() != ("delete",):
+                    raise PermissionError("Incompatible custody journal")
+            record = self._read(db)
+            if (record.state != grant or type(grant.generation) is not int
+                    or type(grant.expires_ns) is not int
+                    or self._clock(record.clock) >= grant.expires_ns):
+                raise PermissionError("Visual grant expired or withdrawn")
+            yield db, record
+
+    def review_active(self, grant: State) -> bool:
+        """Check the detector barrier only. A separate review grant is required."""
+        try:
+            with self._review_snapshot(grant):
+                return True
+        except (OSError, sqlite3.Error, ValueError, TypeError, KeyError):
+            return False
+
+    def review_delivery(self, grant: State, attempt: str, *, permitted: Callable[[], bool]) -> bytes:
+        """Trusted local projection only. Never return the bundle to a client."""
+        if type(attempt) is not str or not re.fullmatch("[a-f0-9]{64}", attempt):
+            raise ValueError("Invalid visual attempt")
+        if permitted() is not True:
+            raise PermissionError("Visual review unavailable")
+        with self._review_snapshot(grant) as (db, record):
+            self._verify(db, record)
+            row = db.execute(
+                "SELECT d.payload FROM local_delivery d JOIN receipts r USING(attempt) "
+                "WHERE d.attempt=? AND r.generation=? AND length(d.payload) BETWEEN 1 AND ?",
+                ("delivery:" + attempt, grant.generation, 16 * 1024 * 1024),
+            ).fetchone()
+            if row is None:
+                raise PermissionError("No current visual delivery")
+        if permitted() is not True or not self.review_active(grant):
+            raise PermissionError("Visual review withdrawn")
+        return row[0]
+
     def inspect(self) -> State:
         """Validate all receipts against the independently retained high-water mark."""
         with self._transaction() as db:

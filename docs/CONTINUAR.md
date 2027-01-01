@@ -7,17 +7,26 @@ TEST permanece cerrado, V4 congelado y M2 inactivo.
 
 ## Siguiente paso
 
-El [parte de Miguel del 27 de diciembre](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8127162228)
-confirma el depósito del anexo r2 y su complemento en custodia privada.
-Miguel cotejó las 18 posiciones con el plan original. No repetir el depósito,
-la extracción ni la autorización general. El cierre de las anotaciones sigue pendiente.
+El [cierre de RETAIL](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8161215318)
+resolvió la discrepancia del fondo en seis copias. Las 18 vistas de esa
+familia TRAIN ya se revisaron y exportaron. No repetir la autorización
+general, el depósito ni la revisión. Mantener fuera el incidente real y la
+toma de tránsito incierta. No reabrir el visor anterior.
 
-1. **Santiago.** El [cotejo de PERSIST29](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8196793581) cubre los permisos visibles de 41 elementos. No repetir descargas. Quedan la vigencia, retirada de derechos y metadatos de versión, papelera y caducidad. Mantener aparte la reserva prospectiva de NEURAL6. En seguimiento, [contar los cortes y las esperas](OFFLINE_BACKGROUND_GUARD.md#reinicio-explícito-después-de-un-corte) antes de agregar resultados por familia. No reutilizar identidades entre tramos.
-2. **Miguel y revisión humana.** Resolver la discrepancia sobre personas
-   de fondo por copia o recorte y dejar fuera lo que siga en duda. Para las
-   posiciones autorizadas, cerrar la anotación exhaustiva de Bottle 39 y
-   conservar el recibo. Una posición sin verificar sigue pendiente y nunca
-   cuenta como negativa. Mantener el lote en una sola familia TRAIN.
+1. **Santiago.** El [cotejo de PERSIST29](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8282744265)
+   cubre los permisos visibles y las revisiones de 41 elementos. Quedan la
+   vigencia, retirada de derechos y metadatos de versión, papelera y caducidad.
+   Mantener aparte la reserva prospectiva de NEURAL6. En seguimiento,
+   [contar los cortes y las esperas](OFFLINE_BACKGROUND_GUARD.md#reinicio-explícito-después-de-un-corte).
+   No reutilizar identidades entre tramos.
+2. **Miguel y revisión humana.** [CIERRE40](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8166665296)
+   conserva 20 positivas completas, 10 ausencias focales, 7 parciales y 3
+   posiciones sin resolver en 13 familias expuestas. Santiago está disponible
+   para [revisión](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8288908504).
+   Preparar en privado solo casos autorizados y resolubles. Si es revisión
+   ciega, comprobar exposición antes de mostrar imágenes o propuestas.
+   Documentar por separado adjudicación y asistencia. Conservar los huecos
+   cuando falte evidencia, sin contarlos como negativos.
 3. **Antes de comparar modelos.** Separar la referencia de las predicciones
    y fijar agenda, parámetros y grupos. Verificar los permisos por copia,
    modelo y operación. Solo con ambos exports y sus recibos se puede ejecutar
@@ -30,6 +39,14 @@ validación dependen de una sola imagen. Al remuestrear los cuatro grupos,
 81 de 256 extracciones ordenadas quedan sin positivos. Añadir derivados de
 TRAIN no corrige esta limitación. Véanse [cobertura](CORPUS_GROUP_SUPPORT.md)
 y [cálculo con recuentos públicos](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8118903074).
+
+## Recorrido de I02
+
+El host puede [abrir desde Studio una entrega confirmada](OFFLINE_VISUAL_CROSSING_STREAM.md#lectura-directa-del-diario-del-detector).
+No activar una cámara ni publicar alertas. La observación visual permanece
+en el diario. Los diagnósticos de contacto y región parcial requieren sus
+propios permisos y vínculos en memoria. Falta demostrar el recorrido físico
+con el candidato real y una referencia independiente.
 
 ## Qué se puede reutilizar
 
