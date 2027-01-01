@@ -1,9 +1,13 @@
 """Private, in-memory cross-checks. Never load a model or confer authority."""
 
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 import re
 from typing import Mapping
 
+from sanvic.offline_multi_crossing_evaluation import (
+    MAX_TRIALS, MultiCrossingTrial, evaluate_multi_crossing_sessions,
+)
 from tools.mvp16 import fingerprint
 
 
@@ -131,3 +135,67 @@ def model_card(run: Run, *, approved_seal: str, metadata: Mapping[str, str],
     return dict(draft=True, identity=asdict(run), metadata=dict(metadata),
                 missing=[k for k in fields if k not in metadata] + ([] if results else ["evaluations"]),
                 evaluations=results)
+
+
+def temporal_model_card(
+    run: Run, *, approved_seal: str, metadata: Mapping[str, str],
+    trials: tuple[MultiCrossingTrial, ...], tolerance_ns: int,
+    approved_input: str, permitted: Callable[[str, str], bool],
+) -> dict:
+    """Recompute a private DEV draft from a frozen, independently pinned batch.
+
+    The custodian supplies both pins and an effective grant for this exact
+    combination. No caller-supplied scores or counts enter the card.
+    """
+    if (type(run) is not Run or run.partition != "dev" or not digest(approved_seal)
+            or run.seal != approved_seal or not digest(approved_input)):
+        raise ValueError("Expected an approved DEV run and input")
+
+    def authorize() -> None:
+        if permitted(approved_seal, approved_input) is not True:
+            raise PermissionError("Temporal review unavailable")
+
+    authorize()
+    if (type(trials) is not tuple or not 1 <= len(trials) <= MAX_TRIALS
+            or any(type(t) is not MultiCrossingTrial or type(t.predictions) is not tuple
+                   for t in trials)):
+        raise ValueError("Expected frozen temporal trials")
+
+    # Use the evaluator's aggregate bounds and full plan checks before
+    # hashing rows. Empty streams do not consume the actual predictions.
+    plans = tuple(MultiCrossingTrial(t.plan, ()) for t in trials)
+    evaluate_multi_crossing_sessions(plans, tolerance_ns=tolerance_ns)
+    if (run.reference != fingerprint([fingerprint(asdict(t.plan)) for t in trials])
+            or run.groups != fingerprint([[t.plan.initial.session_id, t.plan.windows[0].group]
+                                          for t in trials])):
+        raise ValueError("Temporal reference or family changed")
+    observations = []
+    for trial in trials:
+        if len(trial.predictions) > len(trial.plan.expected_ns):
+            raise ValueError("Too many predictions")
+        observations.append(fingerprint([fingerprint(asdict(r)) for r in trial.predictions]))
+    if approved_input != fingerprint([approved_seal, tolerance_ns, observations]):
+        raise ValueError("Unbound tolerance or prediction stream")
+    authorize()
+    report = evaluate_multi_crossing_sessions(trials, tolerance_ns=tolerance_ns)
+    total = report.total
+    metrics = total.metrics
+    counts = {
+        "recall": (metrics.tp, metrics.positive_windows),
+        "precision_known": (metrics.tp, metrics.tp + metrics.fp_known),
+        "missed_positive_windows": (metrics.fn, metrics.positive_windows),
+        "false_alarms_per_negative_window": (metrics.negative_fp, metrics.negative_windows),
+        "mandatory_violations_per_slot": (metrics.mandatory_violations, total.scheduled_slots),
+        "ambiguous_emissions_per_slot": (metrics.ambiguous_emissions, total.scheduled_slots),
+        "mean_delay_upper_ns_on_hits": (sum(metrics.delay_upper_ns), len(metrics.delay_upper_ns)),
+        "missing_frames": (total.missing_frames, total.scheduled_frames),
+        "abstentions": (total.abstentions, total.scheduled_slots),
+        "supported_slots": (total.supported_slots, total.scheduled_slots),
+        "evaluable_object_ns": (metrics.evaluable_ns, metrics.scheduled_ns),
+    }
+    result = fingerprint([approved_input, asdict(report)])
+    card = model_card(run, approved_seal=approved_seal, metadata=metadata,
+                      evaluations=(dict(run=approved_seal, result=result, authorized=True,
+                                        counts=counts),))
+    authorize()
+    return card

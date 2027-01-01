@@ -251,3 +251,43 @@ pequeños. Antes de piloto faltan configuración y fuente autorizadas, horario,
 política de retención/divulgación, registro de incidencias, disponibilidad,
 revisiones y coste vinculados al mismo periodo. Conservarlos en custodia;
 el [diagnóstico de operaciones](DIAGNOSTIC_EXPORT.md) no acredita piloto.
+
+## Ficha privada de la evaluación temporal de desarrollo
+
+`tools.support_provenance.temporal_model_card` enlaza el evaluador
+[multibotella](OFFLINE_MULTI_CROSSING_EVALUATION.md) con `model_card`.
+Solo admite DEV. El custodio debe verificar por separado procedencia,
+licencias, permisos, pesos, instalación y correspondencia con los píxeles.
+No publicar los identificadores, las huellas ni la ficha privada.
+
+Para esta función se congelan los datos en orden de sesión. Con
+`H = tools.mvp16.fingerprint` y `D = dataclasses.asdict`, calcular fuera
+del proceso que presenta los resultados los siguientes compromisos.
+
+1. Antes de medir, fijar `Run.reference = H([H(D(t.plan)) for t in trials])`
+   y `Run.groups = H([[t.plan.initial.session_id, t.plan.windows[0].group] for t in trials])`.
+   Conservar el sello de Run. El protocolo debe fijar la tolerancia antes
+   de ver salidas y la versión del evaluador debe corresponder al código usado.
+2. En la entrega, para cada sesión conservar
+   `H([H(D(row)) for row in t.predictions])`. Las predicciones son tuplas,
+   incluso si están vacías. La custodia independiente fija `approved_input`
+   como `H([run.seal, tolerance_ns, lista_de_huellas_por_sesión])`.
+   Generar el sello desde el mismo envío que se pretende auditar impediría
+   detectar sustituciones.
+3. Pasar ambos sellos, las sesiones, los metadatos de la ficha y una función
+   `permitted(run_seal, approved_input)` que compruebe el permiso actual
+   del par. Se consulta al entrar, antes de puntuar y antes de devolver la
+   ficha. Una retirada invalida la salida. Los datos ya deben estar en memoria.
+
+La ficha conserva recuentos y denominadores. El retardo medio superior solo
+incluye aciertos y debe leerse junto con las omisiones. Los falsos avisos
+por ventana negativa pueden superar uno. El tiempo evaluable se expresa en
+objeto-nanosegundos, no en tiempo de cámara. Para cotejar el resultado
+completo, comparar `H([approved_input, D(report)])` con `result`, usando
+el informe recalculado por `evaluate_multi_crossing_sessions`. Así quedan
+vinculadas también las familias y las distribuciones de retardos. Una sesión
+sin salidas sigue en la agenda. No convertir tramos de la misma sesión en
+familias independientes. Este borrador no cierra R01, T03 ni T04.
+
+Prueba reproducible con referencias y predicciones generadas en memoria:
+`python -m pytest -q tests/test_support_provenance.py`.
