@@ -89,3 +89,48 @@ incluyen ±0,75 y ±1,25 px sobre ambos ejes. Una media celda puede provocar
 abstención aun dentro del límite. El desenfoque y el ruido restan cobertura.
 Medianas finales para las tres entradas anteriores, en el mismo entorno:
 438, 423 y 97 µs respectivamente. Son casos sin ajuste fraccional.
+
+## Reinicio explícito después de un corte
+
+En una sesión larga, un único fallo de fondo podía descartar todos los
+cruces posteriores. `SegmentedCrossing` usa el mismo constructor que
+`GuardedCrossing`. El modo terminal anterior sigue disponible.
+
+- Al empezar, pasar la referencia inicial en `origin`. Cada actualización
+  consume el lote completo y devuelve una fila `SegmentFrame` con el PTS
+  original. Identificar cada pista por sesión, origen del tramo y semilla.
+- Si llega `cut`, conservar la fila como interrupción. Un salto de índice,
+  exceso de intervalo o PTS repetido corta el tramo. El retroceso del reloj,
+  un índice repetido o un cambio de sesión son errores y cierran el lector.
+- Entre tramos usar `origin=None, supports=()`. Los estados `waiting` y
+  `ready` no producen observaciones. Se requieren dos cuadros consecutivos
+  válidos contra el fondo **original**. Un cambio persistente de cámara no
+  establece una referencia nueva.
+- Desde el segundo cuadro válido se puede proporcionar `restart_anchors`,
+  una región por cada botella del lote actual, en orden. El llamador debe
+  haber verificado por separado el encuadre y la nueva selección. Si hay
+  dudas, omitir las anclas. Un reinicio prematuro, ambiguo por duplicados o
+  incompleto falla de forma terminal. La fila `started` solo inicializa.
+- A partir de ahí pasar el nuevo `origin` y geometría externa con referencias
+  nativas. Los índices, intervalos y evidencias visuales vuelven al reloj
+  original mediante sumas enteras. No unir identidades entre tramos.
+  Conservar también las filas sin salida visual al contar omisiones.
+  Cerrar con `close()` en un bloque `finally`.
+
+[Reproducción](../tests/test_offline_guarded_crossing.py) con píxeles,
+detecciones y geometría generados. En doce secuencias de doce cuadros
+posteriores a la semilla se desplaza el fondo de un solo cuadro, probando
+todas las posiciones. Se mantienen los cuatro cruces programados por
+secuencia, incluso al cortar o reiniciar.
+
+| Modo | Aciertos / 48 | Omisiones | Fuera de la agenda |
+| --- | ---: | ---: | ---: |
+| Terminal | 18 | 30 | 0 |
+| Con nuevas semillas | 30 | 18 | 0 |
+
+Doce oportunidades contienen el corte y otras seis se pierden durante la
+espera o al inicializar. En otro contraste de seis discontinuidades por
+dos sentidos, pasan de 12 a 24 aciertos sobre 24, sin unir los extremos
+incompatibles. No se ha medido la fiabilidad de escoger anclas en vídeo
+real. El coste tras un corte aumenta al seguir comprobando el fondo y
+reanudar flujo. No se modifica la inferencia, Studio ni el perfil de producto.
