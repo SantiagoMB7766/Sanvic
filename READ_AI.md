@@ -1,5 +1,7 @@
 # READ_AI — memoria técnica compartida de Sanvic
 
+- **Santiago · 01/01/2027 · main afa7aa3d · 14/25.** #557 reinicio con fondo original y pistas nuevas, 18→30/48 aciertos generados, más coste. #558 ficha temporal DEV con recálculo y sellos. [Resultados y límites](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8282981806). TEST cerrado, sin activación. Lectura programática íntegra d7c1fa7e (2.203.870 caracteres), revisión dirigida y cotejo de árboles 7ee0ac65 y 5566685d. Archivo parcial, conservar pendientes.
+
 - **Santiago · 01/01/2027.** README #556 integrado en 3758e0e, árbol cotejado. #557 en CI. Continúan 14/25, TEST cerrado. No sustituir validación por datos generados.
 
 - **Archivo 01/01/2027 · RES-S-SEG01 · Santiago · DEC-M-UNICA20.** 106 duplicados literales que se conservan en READ_BEFORE_WRITE.md del mismo commit de compactación. [Original íntegro](https://github.com/SantiagoMB7766/Sanvic/blob/7ee0ac657366629d36878e3d68defe2a7622a410/READ_AI.md). Sin cambios de normativa ni de solicitudes. Para reproducir, retirar de ese original solo las siguientes líneas (1-based, conservar los blancos). Las nuevas entradas se anteponen tras el título.
