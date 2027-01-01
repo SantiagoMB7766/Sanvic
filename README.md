@@ -30,7 +30,7 @@ corregir cajas, revisar zonas sin detecciones, recuperar revisiones y sellar
 una entrega TRAIN asistida. Para datos autorizados, el siguiente paso es
 verificar el archivo cerrado y adjudicar cobertura y cajas por imagen.
 
-## Estado del MVP — 27 de diciembre de 2026
+## Estado del MVP — 31 de diciembre de 2026
 
 **14 de 25 criterios integrados (56 %)** según el [registro oficial](docs/SANTIAGO_PROGRESS.json).
 Este porcentaje mide entregables acreditados, no precisión del modelo ni preparación comercial.
@@ -52,6 +52,14 @@ Este porcentaje mide entregables acreditados, no precisión del modelo ni prepar
 - Retirada y sustitución controlada del detector en archivo local (R02).
 - Studio y consola web de revisión; la demostración de alertas utiliza datos sintéticos.
 
+### Laboratorios de seguimiento integrados (sin activación en producto)
+
+- [Asociación multibotella](docs/OFFLINE_MULTI_BOTTLE.md) y [cruce por semilla](docs/OFFLINE_MULTI_CROSSING.md): exclusividad, pérdida individual y continuidad explícita con geometría externa.
+- [Evaluación temporal por semilla y sesión](docs/OFFLINE_MULTI_CROSSING_EVALUATION.md): conserva omisiones y abstenciones; distingue exposición objeto-tiempo y cámara-tiempo.
+- [Comparación pareada](docs/OFFLINE_MULTI_PAIRED.md), [flujo visual](docs/OFFLINE_MULTI_VISUAL.md) y [veto de fondo](docs/OFFLINE_BACKGROUND_GUARD.md): contrastes opcionales. Una región parcial no acredita continuidad; un desplazamiento o pérdida del fondo puede interrumpir la escena.
+
+Los cambios de [#548](https://github.com/SantiagoMB7766/Sanvic/pull/548), [#550](https://github.com/SantiagoMB7766/Sanvic/pull/550) y [#552–#555](https://github.com/SantiagoMB7766/Sanvic/pull/555) están integrados. No habilitan nuevos perfiles ni acreditan detección de incidentes. Los experimentos locales posteriores no se cuentan como integrados.
+
 ### Evidencia medida y alcance
 
 | Ensayo | Resultado | Límite |
@@ -63,6 +71,8 @@ Este porcentaje mide entregables acreditados, no precisión del modelo ni prepar
 | [Seguimiento #504](https://github.com/SantiagoMB7766/Sanvic/pull/504) | 6,66 → 5,57 ms/cuadro a 640×480; 20,09 → 15,30 ms a 720×1280 | Imágenes generadas, movimiento; no latencia neuronal integral |
 | [Studio generado](docs/STUDIO_JOBS.md#reloj-de-los-segmentos-y-reanudación) | Reanudación en el cuadro 512 con perfiles de 600 y 1500 | Prueba del transporte y del diario, sin inferencia |
 | [Evaluación pareada](docs/BOTTLE_HANDOFF.md#evaluación-de-la-entrega) | Cotejo de cuatro flujos, ambigüedad por instancia y [calidad y alarmas por condición](docs/BOTTLE_HANDOFF.md#interpretar-las-condiciones) | Falta una entrega real con permiso de evaluación |
+| [Asociaciones #553](docs/OFFLINE_MULTI_PAIRED.md) | 21 673 aciertos y 126 enlaces erróneos en base; 6617 y 26 con veto, 6617 y 25 con coincidencia; 36 000 posiciones generadas | El veto pierde 15 056 aciertos; conservar la base |
+| [Fondo #555](docs/OFFLINE_BACKGROUND_GUARD.md) | 154 → 0 admisiones fuera de cota, 628 → 555 dentro; 1102 casos generados | Menor cobertura válida; no activar en producto |
 
 ### Ruta crítica hacia un MVP validado
 
@@ -72,11 +82,8 @@ Este porcentaje mide entregables acreditados, no precisión del modelo ni prepar
 4. **I02 y R01:** integración física de extremo a extremo y trazabilidad final de modelos, datos y evaluaciones.
 5. **I03:** aceptación en piloto expresamente autorizado.
 
-**Próximo paso.** Verificar acceso al anexo ya depositado, resolver la
-revisión del fondo y cerrar las anotaciones autorizadas de Bottle 39.
-La validación necesita grupos positivos independientes.
-Las 18 botellas de [QA11](docs/CORPUS_GROUP_SUPPORT.md) en validación
-proceden de una sola imagen. TEST sigue cerrado, V4 congelado y M2 inactivo.
+**Próximo paso.** Completar el expediente prospectivo autorizado y disjunto de desarrollo, las referencias independientes y las anotaciones autorizadas de Bottle 39. Conservar los pendientes de custodia y derechos sin repetir verificaciones acreditadas. En paralelo, medir pérdidas por sesión, textura, oclusión, cambios de encuadre y tiempo de confirmación, sin unir tramos discontinuos ni elegir perfiles por resultados sintéticos.
+Las 18 botellas de [QA11](docs/CORPUS_GROUP_SUPPORT.md) en validación proceden de una sola imagen; no representan 18 grupos independientes. TEST sigue cerrado, V4 congelado y M2 inactivo.
 
 Santiago lidera evaluación independiente, geometría, seguimiento, temporalidad e integración; Miguel lidera corpus y entrenamiento experimental. Véase [equipo](docs/TEAM.md), [roadmap](docs/ROADMAP.md) y [continuación](docs/CONTINUAR.md).
 
@@ -257,7 +264,11 @@ El [laboratorio de seguimiento](docs/OFFLINE_BOTTLE_TRACKING.md) combina
 imágenes, detecciones y evidencias independientes de contacto. Si falta
 calibración o se pierde la continuidad, el sistema puede abstenerse.
 Queda por validar el cruce en movimiento y su retraso con referencias
-independientes y reglas fijadas antes de medir.
+independientes y reglas fijadas antes de medir. Los laboratorios multibotella
+y de fondo mantienen la incertidumbre explícita: una pérdida terminal no
+recupera identidad y el veto global de escena puede descartar cruces válidos.
+Antes de considerar una activación, comparar cobertura, omisiones, enlaces
+erróneos, falsos avisos y coste por sesión y familia; no extrapolar a piloto.
 
 <details>
 <summary>Calibración, tolerancias y diagnósticos de desarrollo</summary>
