@@ -163,7 +163,7 @@ def _project(payload, profile, witness, start, count, permitted, *, grant=None):
             "width": data["header"]["grid"][0],
             "height": data["header"]["grid"][1],
         },
-        "ticks_per_second": profile.clock_hz(),
+        "ticks_per_second": data["header"].get("ticks_per_second", 600),
         "total_frames": len(frames),
         "start": start,
         "stop": stop,
