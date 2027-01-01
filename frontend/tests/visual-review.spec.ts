@@ -229,3 +229,43 @@ test('región parcial exacta, navegación y retirada sin reconstruir el resto', 
     await expect(region).toHaveCount(0)
   } finally { await app.stop(); rmSync(home, { recursive: true, force: true }) }
 })
+
+test('marca asistida vinculada al cuadro y conservada al volver', async ({ page }) => {
+  const home = mkdtempSync(join(tmpdir(), 'assisted-'))
+  const app = await studio(page, home)
+  try {
+    let mark: { stamp: string; choice: string | null; revision: number } = {
+      stamp: 'a'.repeat(64), choice: null, revision: 0,
+    }
+    await page.route('**/studio/models?*', route => route.fulfill({ json: { profiles: {}, visualReview: true } }))
+    await page.route('**/studio/visual-live?*', route => route.fulfill({ json: { active: true } }))
+    await page.route('**/studio/visual-mark?*', route => {
+      expect(route.request().method()).toBe('POST')
+      expect(route.request().postDataJSON()).toEqual({ index: 0, stamp: mark.stamp, choice: 'uncertain' })
+      mark = { stamp: 'b'.repeat(64), revision: 1, choice: 'uncertain' }
+      return route.fulfill({ json: mark })
+    })
+    const arm = { segment: null, nominal_interval_mm: null }
+    const result = { reason: 'incomplete_clip', observed: 0, samples: 2, covered_ns: '0', span_ns: '40000000' }
+    await page.route('**/studio/visual-page-*', route => route.fulfill({ json: {
+      kind: 'visual-review-page/candidate-r1', physical: 'abstain', total_frames: 2, start: 0,
+      ticks_per_second: 90000, grid: { width: 240, height: 180 }, hybrid_support: [],
+      decisions: { baseline: result, hybrid: result },
+      frames: [0, 1].map(index => ({ index, pts: String(index*3600), ns: String(index*40000000),
+        detector_status: 'empty', bottle_proposals: [], baseline: arm, hybrid: arm,
+        assisted: index ? undefined : mark })),
+    } }))
+    await app.enter()
+    const open = page.getByText('Revisar observaciones verificadas')
+    await open.click()
+    const panel = page.getByRole('region', { name: 'Revisión asistida' })
+    await expect(panel).toContainText('Sin revisar')
+    await panel.getByRole('button', { name: 'Evidencia insuficiente' }).click()
+    await expect(panel).toContainText('Guardada · Evidencia insuficiente · Revisión 1')
+    await page.getByRole('button', { name: 'Cuadro siguiente' }).click()
+    await expect(panel).toHaveCount(0)
+    await page.getByRole('button', { name: 'Cerrar revisión' }).click()
+    await open.click()
+    await expect(panel.getByRole('button', { name: 'Evidencia insuficiente' })).toBeDisabled()
+  } finally { await app.stop(); rmSync(home, { recursive: true, force: true }) }
+})

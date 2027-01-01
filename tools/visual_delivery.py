@@ -3,7 +3,6 @@
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
 from dataclasses import asdict, dataclass
-from fractions import Fraction
 import hashlib
 import json
 from pathlib import Path
@@ -25,6 +24,7 @@ from tools.visual_crossing_lab import _bottle_box, _partial_gate
 
 
 _FORMAT = "visual-observations/v1"
+_MOBILE = "visual-observations/mobile-v2"
 _MAX_BYTES = 16 * 1024 * 1024
 _ARMS = ("baseline", "hybrid")
 
@@ -106,14 +106,14 @@ def capture(directory: Path, profile: ArchiveProfile, detector: ObjectDetector,
     """One decode. The trusted caller supplies the code identity and a separate sink."""
     _partial_gate(partial_sink, partial_permitted)
     _require(_sha(attempt) and type(revision) is str and re.fullmatch("[a-f0-9]{40}", revision)
-             and type(decoder_version) is str and 0 < len(decoder_version) <= 64
-             and profile.time_base == Fraction(1, 600))
+             and type(decoder_version) is str and 0 < len(decoder_version) <= 64)
+    hz = profile.clock_hz()
     model = detector.metadata()
     _require(_sha(model["model_sha256"]) and model["backend"] in ("opencv_cpu", coreml_detector.BACKEND))
-    header = dict(kind=_FORMAT, attempt=attempt, clip=profile.clip, revision=revision,
-                  media=profile.sha256, archives=profile.archive_hashes, ticks_per_second=600,
+    header = dict(kind=_MOBILE if profile.mobile else _FORMAT, attempt=attempt, clip=profile.clip, revision=revision,
+                  media=profile.sha256, archives=profile.archive_hashes, ticks_per_second=hz,
                   coded=profile.coded_size, working=profile.working_size, rotation=profile.rotation,
-                  decoder="pyav_native_pts_bgr24_clockwise_opencv_resize",
+                  decoder=profile.decoder,
                   grid=profile.projection.grid_size, seed=profile.seed_box, model=model,
                   tracking=asdict(TrackingProfile()), boundary_mm=302.5, max_span_ns=2_000_000_000,
                   uncertainty_mm=0, python=platform.python_version(), system=platform.system(),
@@ -183,15 +183,17 @@ def verify(payload: bytes, profile: ArchiveProfile, witness: Witness) -> dict:
         data = json.loads(payload)
         _require(_encode(data) == payload and data.keys() == {"header", "frames", "closure"})
         header, frames, closure = data["header"], data["frames"], data["closure"]
-        _require(_sha(witness.attempt) and header["kind"] == _FORMAT
+        _require(_sha(witness.attempt) and header["kind"] == (_MOBILE if profile.mobile else _FORMAT)
+                 and type(header["ticks_per_second"]) is int and header["ticks_per_second"] == profile.clock_hz()
+                 and header["decoder"] == profile.decoder and type(header["rotation"]) is int
                  and header["attempt"] == witness.attempt and _digest(header) == witness.header
                  and header["media"] == profile.sha256 and header["clip"] == profile.clip
                  and header["archives"] == list(profile.archive_hashes)
                  and header["coded"] == list(profile.coded_size)
                  and header["working"] == list(profile.working_size)
-                 and header["rotation"] == profile.rotation == -90
+                 and header["rotation"] == profile.rotation
                  and header["grid"] == list(profile.projection.grid_size)
-                 and header["seed"] == list(profile.seed_box) and profile.time_base == Fraction(1, 600)
+                 and header["seed"] == list(profile.seed_box)
                  and len(frames) == len(profile.native_pts) == len(profile.expected_ns)
                  and 2 <= len(frames) <= 4096 and type(frames) is list)
         native = hashlib.sha256()
@@ -203,7 +205,7 @@ def verify(payload: bytes, profile: ArchiveProfile, witness: Witness) -> dict:
             _require(type(row["index"]) is int and row["index"] == i and _sha(row["pixels"])
                      and type(pts) is int and pts == profile.native_pts[i]
                      and type(ns) is int and ns == profile.expected_ns[i]
-                     and ns == round((pts - profile.native_pts[0]) * Fraction(10**9, 600)))
+                     and ns == round((pts - profile.native_pts[0]) * profile.time_base * 10**9))
             for name in _ARMS:
                 arms[name].append(_sample(row[name], i, ns))
             found = row["detections"]
@@ -268,20 +270,23 @@ def deliver(db: sqlite3.Connection, payload: bytes, profile: ArchiveProfile, wit
 
 
 def _token(grant: State, attempt: str, profile: ArchiveProfile, index: int, pixels: str) -> str:
-    return _digest([_FORMAT, grant.domain, grant.generation, attempt, profile.sha256,
+    kind = [_MOBILE, profile.time_base.denominator, profile.archive_hashes] if profile.mobile else _FORMAT
+    return _digest([kind, grant.domain, grant.generation, attempt, profile.sha256,
                     index, profile.native_pts[index], pixels])
 
 
 def frame_plan_digest(profile: ArchiveProfile, pixels: tuple[str, ...], *,
                       attempt: str, revision: str, decoder_version: str) -> str:
     """Bind independent, already witnessed input pixels before granting frame delivery."""
+    profile.clock_hz()
     _require(type(pixels) is tuple and len(pixels) == len(profile.native_pts)
              and 2 <= len(pixels) < 2048 and all(_sha(x) for x in pixels)
-             and len(profile.expected_ns) == len(pixels) and profile.time_base == Fraction(1, 600)
+             and len(profile.expected_ns) == len(pixels)
              and all(type(tick) is int and type(ns) is int
-                     and ns == round((tick - profile.native_pts[0]) * Fraction(10**9, 600))
+                     and ns == round((tick - profile.native_pts[0]) * profile.time_base * 10**9)
                      for tick, ns in zip(profile.native_pts, profile.expected_ns)))
-    return _digest(["local-detections/v1", profile.clip, profile.sha256, profile.archive_hashes,
+    kind = ["local-detections/mobile-v2", profile.clock_hz()] if profile.mobile else "local-detections/v1"
+    return _digest([kind, profile.clip, profile.sha256, profile.archive_hashes,
                     profile.native_pts, profile.expected_ns, profile.projection.grid_size,
                     pixels, attempt, revision, decoder_version])
 
@@ -339,11 +344,14 @@ def capture_guarded(directory: Path, profile: ArchiveProfile, owner: Authority, 
                     # This record is complete *only* for the authenticated detector input.
                     # It contains no provisional tracker, episode or source-closure claim.
                     rows = [asdict(x) for x in output]
-                    record = dict(kind="local-detections/v1", plan=plan, domain=grant.domain,
+                    record = dict(kind="local-detections/mobile-v2" if profile.mobile else "local-detections/v1",
+                                  plan=plan, domain=grant.domain,
                                   generation=grant.generation, recipe=grant.recipe, model=grant.model,
                                   media=profile.sha256, index=i, pts=profile.native_pts[i],
                                   ns=profile.expected_ns[i], pixels=pixels, detections=rows,
                                   grid=profile.projection.grid_size, inference=token)
+                    if profile.mobile:
+                        record["ticks_per_second"] = profile.time_base.denominator
                     result = _digest([grant.domain, grant.recipe, rows])
                     # Hand off only immutable, validated bytes after the inference
                     # receipt has committed. No provisional tracking data here.

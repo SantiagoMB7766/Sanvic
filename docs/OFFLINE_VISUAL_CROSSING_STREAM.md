@@ -436,3 +436,50 @@ Comprueba dos candidatos, el número de llamadas y la lectura tras retirar
 el archivo generado. No verifica los pesos, la calibración ni el formato
 de un móvil concreto. Antes de usar una grabación externa hay que comprobar
 su perfil real. No modificar PTS o declarar un giro inexistente para que encaje.
+
+### Móvil horizontal y anotación asistida
+
+Usar solo en el host privado con el original y la geometría admitidos.
+La semilla se expresa en píxeles de la rejilla del detector. Las homografías
+parten del plano de píxeles del original. No trasladar una calibración anterior.
+
+```python
+import av
+from dataclasses import replace
+from tools.visual_crossing_execute import mobile_profile
+from tools.visual_audit import ReviewAudit
+
+profile = mobile_profile(
+    original, clip=session_id, expected_sha256=source_sha256, permitted=can_prepare,
+    seed_box=grid_seed, grid_size=grid, homographies=measured_matrices,
+    point_height_mm=point_height, camera_height_mm=height_range,
+    body_degrees=tilt_range,
+)
+# Pasar profile, av.open y av.__version__ al flujo run_local_archive.
+# Después de la entrega confirmada, usar el binding del diario descrito arriba.
+audit = ReviewAudit(private_path, custody_key, can_store_review)
+# Solo al crear el historial, con una ruta nueva y una clave privada de 32 bytes.
+audit.provision(binding.reviewer, binding.witness, allowed=can_review)
+binding = replace(binding, audit=audit)
+# Entregar este binding al host mediante visual_review=binding.
+```
+
+Al reiniciar, abrir el mismo archivo con la misma clave sin repetir
+`provision`. Tras verificar permisos y testigo, el custodio puede consultar
+`audit.history(binding, allowed=can_review)` y contrastar el último recibo
+con su copia externa. Guardar la clave fuera del archivo, de Git y del navegador.
+
+En Studio, abrir **Revisar observaciones verificadas** y seleccionar el cuadro.
+Marcar **Propuesta coherente**, **Requiere revisión** o **Evidencia insuficiente**.
+Comprobar el número de revisión guardado. Una corrección conserva el historial.
+Si la propuesta no se puede valorar, no deducir una ausencia. Para revisar
+cajas sobre imágenes autorizadas sigue correspondiendo AutoLabel.
+
+```sh
+python -m pytest -q -rs tests/test_visual_mobile.py tests/test_visual_audit.py tests/test_studio_visual_review.py
+```
+
+El ensayo de integración incluye un MP4 generado a 90 kHz, seguimiento,
+contacto simulado, entrega en diario, consulta autenticada, anotación
+y reapertura. El ensayo usa un doble del detector. No valida pesos ni
+geometría física. Véanse los [límites de la revisión](decisions/VISUAL_DELIVERY.md#registro-de-revisiones).

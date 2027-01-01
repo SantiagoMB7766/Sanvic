@@ -5,6 +5,7 @@ PyAV is an explicit optional decoder; results are not byte-equivalent to FFmpeg.
 """
 
 import argparse
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from dataclasses import dataclass
@@ -14,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import stat
 
 import cv2
@@ -55,6 +57,121 @@ class ArchiveProfile:
     seed_box: tuple[int, int, int, int]
     projection: VisualRoiProjection
     archive_hashes: tuple[str, ...]
+    mobile: bool = False
+
+    @property
+    def decoder(self) -> str:
+        return ("pyav_native_pts_bgr24_upright_opencv_resize" if self.mobile
+                else "pyav_native_pts_bgr24_clockwise_opencv_resize")
+
+    def clock_hz(self) -> int:
+        if type(self.mobile) is not bool or type(self.rotation) is not int or type(self.time_base) is not Fraction:
+            raise ValueError("Invalid archive clock")
+        if not self.mobile:
+            if self.rotation != -90 or self.time_base != Fraction(1, 600):
+                raise ValueError("Invalid historical clock or orientation")
+            return 600
+        if (self.rotation != 0 or self.time_base.numerator != 1
+                or self.time_base.denominator > 10**9 or self.coded_size != self.working_size
+                or not 16 <= self.coded_size[1] < self.coded_size[0] <= 1280 or self.coded_size[1] > 720
+                or not 2 <= len(self.native_pts) <= 1024
+                or any(type(t) is not int or not 0 <= t <= MAX_NS for t in self.native_pts)
+                or any(b <= a for a, b in zip(self.native_pts, self.native_pts[1:]))
+                or self.expected_ns != tuple(round((t-self.native_pts[0])*self.time_base*10**9)
+                                             for t in self.native_pts)
+                or self.expected_ns[-1] > 30*10**9):
+            raise ValueError("Invalid mobile clock or orientation")
+        return self.time_base.denominator
+
+
+def _upright(frame):
+    from tools.action_annot_pts import _display_matrix
+
+    if frame.is_corrupt or _display_matrix(frame) is not None:
+        raise ValueError("Expected upright video without a display transform")
+
+
+def mobile_profile(path: Path, *, clip: str, expected_sha256: str, permitted: Callable[[], bool],
+                   seed_box: tuple[int, int, int, int], grid_size: tuple[int, int],
+                   homographies: tuple[np.ndarray, ...], point_height_mm: float,
+                   camera_height_mm: tuple[float, float], body_degrees: tuple[float, float]) -> ArchiveProfile:
+    """Preflight a trusted private DEV original before guarded inference.
+
+    Supply the measured scene separately. Coordinates are in the upright
+    source plane, seed in grid pixels. No extraction, resampling or fallback.
+    """
+    import av
+    from tools.action_annot_pts import OPTIONS
+
+    def gate():
+        if permitted() is not True:
+            raise PermissionError("Mobile preflight unavailable")
+
+    gate()
+    if (not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}", clip) or not path.is_absolute()
+            or path.anchor.startswith(chr(92)*2) or path.is_symlink() or not path.is_file()
+            or not re.fullmatch("[a-f0-9]{64}", expected_sha256)
+            or type(seed_box) is not tuple or len(seed_box) != 4
+            or any(type(x) is not int for x in seed_box)
+            or not 0 <= seed_box[0] < seed_box[2] <= grid_size[0]
+            or not 0 <= seed_box[1] < seed_box[3] <= grid_size[1]):
+        raise ValueError("Invalid mobile input")
+    with path.open("rb") as handle:
+        identity = _identity(handle)
+        if not 0 < identity[2] <= 256 * 1024**2:
+            raise ValueError("Mobile file size")
+        digest = hashlib.sha256()
+        remaining = identity[2]
+        while remaining:
+            gate()
+            block = handle.read(min(remaining, 1024**2))
+            if not block:
+                raise ValueError("Truncated input")
+            digest.update(block)
+            remaining -= len(block)
+        if digest.hexdigest() != expected_sha256 or _identity(handle) != identity:
+            raise ValueError("Unexpected mobile source")
+        handle.seek(0)
+        ticks = []
+        gate()
+        with av.open(handle, options=OPTIONS) as media:
+            if len(media.streams.video) != 1:
+                raise ValueError("Ambiguous mobile stream")
+            stream = media.streams.video[0]
+            size = (stream.cctx.width, stream.cctx.height)
+            unit = stream.time_base
+            if (not 16 <= size[1] < size[0] <= 1280 or size[1] > 720
+                    or stream.frames > 1024 or not unit or unit.numerator != 1
+                    or unit.denominator > 10**9 or stream.sample_aspect_ratio not in (None, 1)):
+                raise ValueError("Unsupported mobile stream")
+            unit = Fraction(unit.numerator, unit.denominator)
+            for frame in media.decode(stream):
+                gate()
+                _upright(frame)
+                if (len(ticks) >= 1024 or type(frame.pts) is not int or frame.time_base != unit
+                        or (frame.width, frame.height) != size):
+                    raise ValueError("Invalid mobile frame")
+                ticks.append(frame.pts)
+            if len(ticks) < 2 or stream.frames not in (0, len(ticks)):
+                raise ValueError("Incomplete mobile source")
+        if _identity(handle) != identity:
+            raise ValueError("Source changed")
+    gate()
+    geometry = dict(native_size=size, grid_size=grid_size, point_height_mm=point_height_mm,
+                    camera_height_mm=camera_height_mm, body_degrees=body_degrees)
+    projection = VisualRoiProjection(homographies, **geometry)
+    geometry["matrices"] = [np.asarray(h, dtype=np.float64).tolist() for h in homographies]
+
+    def seal(value):
+        return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+    times = tuple(round((t-ticks[0])*unit*10**9) for t in ticks)
+    profile = ArchiveProfile(clip, path.name, identity[2], expected_sha256, size, 0, size,
+                             tuple(ticks), times, unit, seed_box, projection,
+                             (seal([ticks, str(unit), size, 0]), seal(seed_box), seal(geometry)), mobile=True)
+    profile.clock_hz()
+    gate()
+    return profile
 
 
 def _read_json(path, limit):
@@ -146,6 +263,7 @@ def _identity(handle):
 
 
 def _decoded_frames(path, profile, open_video, status, *, wait_grid=None):
+    profile.clock_hz()
     with path.open('rb') as handle:
         identity = _identity(handle)
         if identity[2] != profile.size_bytes:
@@ -163,7 +281,11 @@ def _decoded_frames(path, profile, open_video, status, *, wait_grid=None):
             raise ValueError('Archived video digest or identity mismatch')
         handle.seek(0)
         count = 0
-        with open_video(handle) as container:
+        options = {}
+        if profile.mobile:
+            from tools.action_annot_pts import OPTIONS
+            options = {"options": OPTIONS}
+        with open_video(handle, **options) as container:
             streams = container.streams.video
             if len(streams) != 1 or streams[0].time_base != profile.time_base:
                 raise ValueError('Unexpected video stream/time base')
@@ -173,12 +295,13 @@ def _decoded_frames(path, profile, open_video, status, *, wait_grid=None):
                         or frame.time_base != profile.time_base
                         or (frame.width, frame.height) != profile.coded_size):
                     raise ValueError('Native video frame/PTS mismatch')
+                if profile.mobile:
+                    _upright(frame)
                 pixels = frame.to_ndarray(format='bgr24')
                 if (type(pixels) is not np.ndarray or pixels.dtype != np.uint8
                         or pixels.shape != (*profile.coded_size[::-1], 3)):
                     raise ValueError('Unexpected decoded BGR grid')
-                # The sealed receipt declares a clockwise quarter-turn.
-                oriented = cv2.rotate(pixels, cv2.ROTATE_90_CLOCKWISE)
+                oriented = pixels if profile.mobile else cv2.rotate(pixels, cv2.ROTATE_90_CLOCKWISE)
                 working = cv2.resize(oriented, profile.working_size, interpolation=cv2.INTER_LINEAR)
                 small = cv2.resize(working, profile.projection.grid_size, interpolation=cv2.INTER_AREA)
                 ns = profile.expected_ns[count]
@@ -226,8 +349,8 @@ def run_archive(directory, profile, detector, open_video, *, observe=None, overl
     if not status['closed']:
         raise RuntimeError('No complete archive comparison')
     return dict(result, native_pts_verified=True, video_sha256=profile.sha256,
-                archive_sha256=list(profile.archive_hashes), profile='t02_archived_visual_v1',
-                decoder='pyav_native_pts_bgr24_clockwise_opencv_resize',
+                archive_sha256=list(profile.archive_hashes), profile='mobile_dev_v2' if profile.mobile else 't02_archived_visual_v1',
+                decoder=profile.decoder,
                 historical_pixel_equivalence_validated=False,
                 physical_validated=False, reference_used=False)
 

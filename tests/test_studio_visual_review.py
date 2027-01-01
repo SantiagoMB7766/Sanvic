@@ -203,7 +203,14 @@ def journal_run(host, tmp_path, monkeypatch):
         path, profile = fixture(tmp_path, 6)
         frames = [Frame(4*i, 24*i) for i in range(6)]
         open_video = opener(frames, [])
-        if native:
+        if native == "mobile":
+            from test_visual_mobile import mobile
+            from tools.visual_crossing_execute import mobile_profile
+            av = pytest.importorskip("av")
+            path = tmp_path / "upright.mp4"
+            profile = mobile_profile(path, **mobile(path))
+            open_video = av.open
+        elif native:
             av = pytest.importorskip("av")
             with av.open(str(path), "w", options={"video_track_timescale": "600"}) as out:
                 stream = out.add_stream("mpeg4", rate=25)
@@ -248,7 +255,7 @@ def journal_run(host, tmp_path, monkeypatch):
     return run, launch, headers, calls, now
 
 
-@pytest.mark.parametrize("native", [False, True])
+@pytest.mark.parametrize("native", [False, True, "mobile"])
 def test_journal_to_studio_without_second_delivery(journal_run, native):
     run, launch, headers, calls, now = journal_run
     binding = run(native)
@@ -265,7 +272,9 @@ def test_journal_to_studio_without_second_delivery(journal_run, native):
             response = client.get(route)
             assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
             page = response.json()
-            assert [r["pts"] for r in page["frames"]] == [str(i*24) for i in range(6)]
+            hz = 90000 if native == "mobile" else 600
+            assert page["ticks_per_second"] == hz
+            assert [r["pts"] for r in page["frames"]] == [str(i*hz//25) for i in range(6)]
             assert page["physical"] == "abstain" and page["partial_diagnostics"]
             assert [(r["index"], r["contact_lab"]["candidate"]["action"]) for r in page["frames"]
                     if "candidate" in r["contact_lab"]] == [(3, "lift"), (5, "deposit")]

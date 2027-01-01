@@ -1,5 +1,10 @@
 # Historial
 
+## 01/01/2027 — Vídeo móvil y revisión asistida
+
+- El lector horizontal conserva los tiempos originales sin aplicar el giro del archivo histórico.
+- Studio permite registrar y corregir valoraciones de propuestas por cuadro en un historial privado separado del diario, con permiso adicional.
+
 ## 01/01/2027 — Revisión del diario local en Studio
 
 - El revisor autorizado puede consultar una entrega confirmada del detector
