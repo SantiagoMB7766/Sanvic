@@ -42,6 +42,15 @@ y [cálculo con recuentos públicos](https://github.com/SantiagoMB7766/Sanvic/is
 
 ## Recorrido de I02
 
+Para los tres originales DEV previstos, comprobar el alcance por copia
+y usar el [perfil horizontal](OFFLINE_VISUAL_CROSSING_STREAM.md#móvil-horizontal-y-anotación-asistida)
+si el reloj, píxeles y orientación son admisibles. Medir la escena y fijar
+semilla y proyección antes de evaluar. Conservar los cuadros sin inferencia
+cuando falle el arranque. Contrastar el contacto con referencias independientes
+y registrar omisiones, falsos avisos, cobertura y abstenciones. Vincular después
+el historial privado y los resultados por sesión a la ficha de desarrollo.
+La marca asistida sobre propuestas no resuelve por sí sola CIERRE40.
+
 El host puede [abrir desde Studio una entrega confirmada](OFFLINE_VISUAL_CROSSING_STREAM.md#lectura-directa-del-diario-del-detector).
 No activar una cámara ni publicar alertas. La observación visual permanece
 en el diario. Los diagnósticos de contacto y región parcial requieren sus

@@ -204,7 +204,7 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
             raise HTTPException(401)
         if "read" not in PERMISSIONS[user.role]:
             raise HTTPException(403)
-        if (profile in ("cancel", "V4", "prepare", "disable", "restore", "jobs") or profile.startswith(("revoke-", "resume-"))) != (request.method == "POST"):
+        if (profile in ("visual-mark", "cancel", "V4", "prepare", "disable", "restore", "jobs") or profile.startswith(("revoke-", "resume-"))) != (request.method == "POST"):
             raise HTTPException(405)
         enabled = bool(not jobs and v4 and dino and writer and user.role == "reviewer")
         if profile == "jobs":
@@ -264,6 +264,34 @@ def attach(app: FastAPI, settings: Settings, models: Path, root: Path | None,
                 raise HTTPException(403)
             if profile == "visual-live":
                 return {"active": True}
+            if profile == "visual-mark":
+                from tools.visual_audit import StaleReview
+
+                if visual_review.audit is None:
+                    raise HTTPException(403)
+                if request.headers.get("content-type") != "application/json":
+                    raise HTTPException(415)
+                data = bytearray()
+                async for chunk in request.stream():
+                    if len(data) + len(chunk) > 256:
+                        raise HTTPException(413)
+                    data.extend(chunk)
+                if visual_busy.locked():
+                    raise HTTPException(409)
+                async with visual_busy:
+                    try:
+                        command = json.loads(data)
+                        result = await run_in_threadpool(visual_review.audit.save, visual_review,
+                                                         command, review_allowed)
+                    except PermissionError:
+                        raise HTTPException(403) from None
+                    except StaleReview:
+                        raise HTTPException(409) from None
+                    except (ValueError, sqlite3.Error, OSError, RuntimeError):
+                        raise HTTPException(400) from None
+                    if not await run_in_threadpool(review_allowed):
+                        raise HTTPException(403)
+                    return result
             match = re.fullmatch(r"visual-page-(0|[1-9][0-9]{0,3})", profile)
             if not match or int(match[1]) >= 128:
                 raise HTTPException(404)

@@ -47,6 +47,7 @@ Este porcentaje mide entregables acreditados, no precisión del modelo ni prepar
 
 ### Qué funciona actualmente
 
+- [Perfil móvil y revisión asistida](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#móvil-horizontal-y-anotación-asistida) opcionales en el host privado. Studio conserva correcciones por cuadro. Falta validar I02 con un modelo autorizado y referencias independientes.
 - Motor local con detección YOLOX-S por defecto, NanoDet como alternativa explícita y experimentos DINOv2 separados; seguimiento, geometría, asociación y análisis temporal con abstención ante evidencia insuficiente.
 - Entrega de observaciones reales con reloj nativo, persistencia y reintentos sin duplicación (I01).
 - Retirada y sustitución controlada del detector en archivo local (R02).

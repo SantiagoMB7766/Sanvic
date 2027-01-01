@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { closures, timeline, type Sample, type Span } from './reviewTimeline'
 import { ContactReview, type Contact } from './ContactReview'
 import './visual-review.css'
 
-type RequestPage = (profile: string, signal: AbortSignal) => Promise<Response>
+type RequestPage = (profile: string, signal: AbortSignal, speed?: number, base?: string) => Promise<Response>
 const statuses = {
   omitted: 'Sin llamada al detector',
   empty: 'Llamada sin detecciones',
@@ -25,13 +25,28 @@ type Partial = {
   corners: [number, number][]
   min_ncc: number; separation: number
 }
+const choices = {
+  consistent: 'Propuesta coherente',
+  inspect: 'Requiere revisión',
+  uncertain: 'Evidencia insuficiente',
+}
+type Choice = keyof typeof choices
+type Mark = { stamp: string; revision: number; choice: Choice | null }
+
+function validMark(m: Mark) {
+  return m && typeof m.stamp === 'string' && /^[a-f0-9]{64}$/.test(m.stamp)
+    && Number.isSafeInteger(m.revision) && m.revision >= 0
+    && (m.choice === null || (typeof m.choice === 'string' && Object.hasOwn(choices, m.choice)))
+}
+
 type Frame = {
+  assisted?: Mark
   index: number; pts: string; ns: string; detector_status: keyof typeof statuses
   bottle_proposals: { box_xyxy: [number, number, number, number]; score: number }[]
   baseline: Sample; hybrid: Sample; contact_lab?: Contact; partial_lab?: Partial
 }
 type ReviewPage = {
-  kind: string; physical: string; start: number; total_frames: number; partial_diagnostics?: true
+  ticks_per_second?: number; kind: string; physical: string; start: number; total_frames: number; partial_diagnostics?: true
   hybrid_support: Span[]
   decisions: Record<'baseline' | 'hybrid', Decision>
   grid: { width: number; height: number }; frames: Frame[]
@@ -69,6 +84,9 @@ function Sheet({ request, position, seek, close }: {
   request: RequestPage; close: () => void
 }) {
   const [page, setPage] = useState<ReviewPage>()
+  const [saving, setSaving] = useState(false)
+  const pending = useRef<AbortController | null>(null)
+  useEffect(() => () => pending.current?.abort(), [])
   const number = Math.floor(position.at / pageSize)
   const index = position.at % pageSize
   const expectedTotal = position.total
@@ -104,7 +122,8 @@ function Sheet({ request, position, seek, close }: {
             || !data.frames.length || data.frames.length !== Math.min(pageSize, data.total_frames-data.start)) throw Error()
         if (data.frames.some((f, i) => {
           const event = f.contact_lab?.candidate
-          return f.index !== data.start+i || !/^\d+$/.test(f.ns)
+          return (f.assisted !== undefined && !validMark(f.assisted))
+            || f.index !== data.start+i || !/^\d+$/.test(f.ns)
             || (f.partial_lab !== undefined && (data.partial_diagnostics !== true || f.index === 0
               || !validPartial(f.partial_lab, data.grid))) || (event && (
             !Number.isSafeInteger(event.old) || !Number.isSafeInteger(event.new)
@@ -128,6 +147,24 @@ function Sheet({ request, position, seek, close }: {
   }, [number, expectedTotal, request, close])
   if (!page) return <p role="status">Comprobando permiso y entrega…</p>
   const frame = page.frames[index]
+  const mark = frame.assisted
+  async function save(choice: Choice) {
+    if (!mark || saving || choice === mark.choice) return
+    const controller = new AbortController()
+    pending.current = controller
+    setSaving(true)
+    try {
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(6000)])
+      const body = JSON.stringify({ index: frame.index, stamp: mark.stamp, choice })
+      const saved: Mark = await (await request('visual-mark', signal, undefined, body)).json()
+      signal.throwIfAborted()
+      if (!validMark(saved) || saved.choice !== choice || saved.revision !== mark.revision+1) throw Error()
+      setPage(prev => prev && ({ ...prev, frames: prev.frames.map(f =>
+        f.index === frame.index ? { ...f, assisted: saved } : f) }))
+    } catch {
+      if (!controller.signal.aborted) close()
+    } finally { setSaving(false) }
+  }
   function jump(at: number, back = position.back) {
     if (!page || !Number.isSafeInteger(at) || at < 0 || at >= page.total_frames) return
     seek({ at, back: back === at ? undefined : back, total: Math.floor(at / pageSize) === number ? expectedTotal : page.total_frames })
@@ -158,7 +195,7 @@ function Sheet({ request, position, seek, close }: {
     </svg>
     <div>
       <strong aria-live="polite">Cuadro {frame.index + 1} de {page.total_frames}</strong>
-      <p>{statuses[frame.detector_status]} · PTS {frame.pts} · {frame.ns} ns</p>
+      <p>{statuses[frame.detector_status]} · PTS {frame.pts}{page.ticks_per_second && <> a {page.ticks_per_second} Hz</>} · {frame.ns} ns</p>
       <p>Base · {interval(frame.baseline)}</p><p>Híbrido · {interval(frame.hybrid)}</p>
       {page.partial_diagnostics && <section aria-label="Diagnóstico parcial" aria-live="polite">
         <strong>Seguimiento parcial experimental</strong>
@@ -168,6 +205,18 @@ function Sheet({ request, position, seek, close }: {
         <p>Diagnóstico separado de la trayectoria archivada. No reconstruye la parte oculta ni acredita identidad o contacto.</p>
       </section>}
       {frame.contact_lab && <ContactReview detail={frame.contact_lab} inspect={at => jump(at, frame.index)} />}
+      {mark && <section aria-label="Revisión asistida">
+        <strong>Revisión de la propuesta</strong>
+        <p>Valora lo mostrado en este cuadro. La marca no confirma un hecho físico.</p>
+        <div className="sv-seek">
+          {(Object.keys(choices) as Choice[]).map(choice =>
+            <button type="button" key={choice} disabled={saving || mark.choice === choice}
+              aria-pressed={mark.choice === choice} onClick={() => void save(choice)}>{choices[choice]}</button>)}
+        </div>
+        <p role="status">{saving ? 'Guardando…' : mark.choice
+          ? `Guardada · ${choices[mark.choice]} · Revisión ${mark.revision}`
+          : mark.revision ? 'La vista ha cambiado. Revisa de nuevo la propuesta.' : 'Sin revisar'}</p>
+      </section>}
       <label>Cuadro en esta página
         <input type="range" min={0} max={page.frames.length-1} value={index} onChange={e => select(e.target.valueAsNumber)} />
       </label>
@@ -240,7 +289,7 @@ export function VisualReview({ request }: { request: RequestPage }) {
       <button onClick={() => seek({ at: 0 })}>Revisar observaciones verificadas</button>
       {unavailable && <p role="status">Vista retirada. Comprueba el acceso antes de volver a abrirla.</p>}
     </> : <>
-      <strong>Revisión visual · solo lectura</strong>
+      <strong>Revisión visual · observaciones de solo lectura</strong>
       <p>Se muestran propuestas sin vídeo original. El resultado físico queda sin determinar.</p>
       <Sheet key={number} position={position} seek={seek} request={request} close={retire} />
       <button onClick={() => change(null)}>Cerrar revisión</button>

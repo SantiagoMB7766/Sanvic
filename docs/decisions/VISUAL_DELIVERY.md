@@ -130,3 +130,54 @@ cambios de permisos y la publicación de respuestas.
 Se evita persistir otra copia en visual_v1. El modo de archivo anterior
 sigue separado. Sin migración, interfaz HTTP nueva ni habilitación
 automática en el lanzador. [Ejemplo y límites](../OFFLINE_VISUAL_CROSSING_STREAM.md#lectura-directa-del-diario-del-detector).
+
+## Extensión DEV de móvil y revisión asistida · 01/01/2027
+
+Santiago autoriza NATIVEREVIEW01 en #280 según DEC-M-UNICA20. Se preserva
+la ruta histórica y el formato de los recibos v1. El modo privado nuevo
+requiere autorización de cada operación y datos de la escena actual.
+
+### Perfil horizontal
+
+`visual-observations/mobile-v2` utiliza la base nativa 1/N con N entero
+entre 1 y 1 000 000 000. Conserva los PTS enteros y calcula los ns relativos
+mediante redondeo racional al par desde el primer PTS. La preparación
+verifica primero la huella externa y comprueba la agenda decodificando el
+original. La inferencia vuelve a verificar archivo, orientación y agenda.
+No hay conversión de cadencia, corte en 256 cuadros ni giro automático.
+La preparación y la inferencia requieren dos lecturas autorizadas.
+
+Se usa una pista horizontal sin matriz de presentación, con píxel cuadrado
+o relación sin especificar, de hasta 1280 × 720, 256 MiB, 1024 cuadros y
+30 segundos entre el primer y último PTS. La huella del medio, la agenda,
+la semilla y las hipótesis de proyección quedan vinculadas al encabezado.
+El plan optativo y los recibos de inferencia separan el dominio móvil del
+histórico. Si hay entrega individual, se identifica como
+`local-detections/mobile-v2` con su frecuencia explícita.
+El umbral nominal histórico de 302,5 mm solo sirve de diagnóstico visual.
+No es una frontera medida en la nueva mesa. El resultado físico se abstiene.
+
+### Registro de revisiones
+
+Sin `ReviewAudit`, Studio conserva el modo de consulta. Si el host lo
+configura sobre el diario confirmado, se exige un permiso adicional para
+leer y escribir las revisiones. El revisor valora la proyección sin vídeo
+original. Sus marcas no son referencias ciegas, cajas corregidas, eventos
+físicos ni ejemplos aptos para entrenamiento automático.
+
+Cada petición POST a `/studio/visual-mark` reúne índice, marca y sello
+opaco de la vista. El servidor vuelve a verificar la entrega, calcula la
+huella de la proyección del cuadro y coteja la revisión vigente dentro de
+una transacción exclusiva de escritura. Una marca repetida con sello
+vigente no añade filas. Una pestaña desactualizada recibe 409 y necesita
+reabrir la vista. Tras una interrupción de red, volver a consultar antes
+de reintentar porque el commit puede haber terminado.
+
+El registro separado encadena mediante HMAC-SHA256 revisor, testigo,
+secuencia, índice, PTS, huella de proyección, elección y hora local en ns.
+La hora no certifica el orden externo. La secuencia sí fija el orden local.
+Límite de 8192 entradas por archivo. El coste de verificación crece con
+el historial. El custodio debe proteger la clave y conservar por separado
+el último recibo para detectar la restauración de una copia antigua válida.
+El registro no aporta firma personal ni impide por sí solo esa restauración.
+Serializar retirada y commit. Aplicar retención y borrado también al historial.

@@ -1,4 +1,4 @@
-"""Read-only projection of a verified visual-observations/v1 delivery.
+"""Read-only projection of a verified historical or mobile delivery.
 
 Candidate for a local reviewer, not an endpoint or a new evidence contract.
 The host authenticates the reviewer and provides an independent ArchiveProfile
@@ -163,7 +163,7 @@ def _project(payload, profile, witness, start, count, permitted, *, grant=None):
             "width": data["header"]["grid"][0],
             "height": data["header"]["grid"][1],
         },
-        "ticks_per_second": 600,
+        "ticks_per_second": profile.clock_hz(),
         "total_frames": len(frames),
         "start": start,
         "stop": stop,

@@ -13,6 +13,7 @@ from sanvic.detector_lifecycle import Authority, State
 from tools.contact_review import ContactReview
 from tools.partial_review import PartialReview
 from tools.visual_delivery import ArchiveProfile, Witness
+from tools.visual_audit import ReviewAudit
 from tools.visual_review import _project, review_page
 
 
@@ -35,8 +36,12 @@ class VisualReview:
 
     authority: Authority | None = None
     grant: State | None = None
+    audit: ReviewAudit | None = None
 
     def __post_init__(self):
+        if self.audit is not None and (type(self.audit) is not ReviewAudit or self.authority is None
+                                       or self.audit.path in (self.database, self.authority.witness)):
+            raise ValueError("Invalid audit binding")
         if self.authority is not None or self.grant is not None:
             if (type(self.authority) is not Authority or type(self.grant) is not State
                     or self.database != self.authority.journal):
@@ -55,6 +60,7 @@ class VisualReview:
             return (user.role == "reviewer" and user.principal == self.reviewer
                     and monotonic() < self.expires and self.permitted() is True
                     and (self.authority is None or self.authority.review_active(self.grant))
+                    and (self.audit is None or self.audit.permitted() is True)
                     and (self.contact is None or self.contact.allows(self.witness, self.reviewer))
                     and (self.partial is None or self.partial.allows(self.witness, self.reviewer))
                     and monotonic() < self.expires)
@@ -87,4 +93,6 @@ class VisualReview:
                 raise PermissionError
         if self.authority is not None and not self.authority.review_active(self.grant):
             raise PermissionError
+        if self.audit is not None:
+            self.audit.annotate(self, page, allowed)
         return page
