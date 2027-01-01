@@ -346,3 +346,16 @@ Medianas de 20 pares alternados AB/BA por perfil (ms, solo planificación):
 La variante inicial de ventana monótona no mejoró de forma relevante
 el coste VFR y se descartó. No se mide decodificación, derivación,
 entrenamiento, inferencia ni FPS. No se incluyen datos reales.
+
+## Preparación de MP4 a 90 kHz · 01/01/2027
+
+En un original con base 1/90000, el codificador MPEG-4 del derivado
+rechazaba el denominador antes de escribir el primer cuadro. Para estos
+originales se usa 1/30000 solo dentro del codificador. La pista MP4 conserva
+1/90000. Cada desplazamiento desde el primer PTS del segmento debe ser
+múltiplo de tres ticks originales. Si algún cuadro necesita redondeo o la
+relectura difiere en base, ticks o nanosegundos, se descarta el derivado.
+No modificar los originales para forzar su entrada.
+
+El plan conserva las costuras fuera de cobertura. Preparar un segmento
+para anotación no lo admite en el perfil visual de archivo a 1/600 y −90°.
