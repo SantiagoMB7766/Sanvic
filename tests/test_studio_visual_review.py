@@ -160,3 +160,182 @@ def test_partial_projection_is_optional_bound_and_revocable(host):
         for route in (path, "/studio/visual-live"):
             denied = client.get(route, headers=headers["chosen"])
             assert denied.status_code == 403 and "partial_lab" not in denied.text
+
+
+@pytest.fixture
+def journal_run(host, tmp_path, monkeypatch):
+    from dataclasses import asdict
+    from hashlib import sha256
+    import cv2
+    from sanvic import detection
+    from sanvic.detector_lifecycle import Authority, Candidate
+    from sanvic.temporal import SessionClock
+    from tools.contact_review import contact_observer
+    from tools.contact_transition_lab import GapWitness, Profile
+    from tools.partial_review import partial_observer
+    from tools.visual_delivery import run_local_archive
+    from test_visual_crossing_execute import Frame, fixture, opener
+    from test_visual_crossing_lab import FixtureDetector, bottle
+
+    launch, old, headers = host
+    now = [1]
+    authority = Authority(tmp_path / "source.db", tmp_path / "anchor.db", now=lambda: now[0])
+    candidate = Candidate(detection.MODEL_ID)
+    grant = authority.grant(authority.provision(), candidate, expires_ns=100)
+    calls = []
+
+    class Local(FixtureDetector):
+        def __init__(self, path, settings):
+            super().__init__([(bottle(i*4),) for i in range(6)])
+
+        def metadata(self):
+            return dict(model_id=candidate.model_id, model_sha256=candidate.model,
+                        backend="opencv_cpu", settings=asdict(candidate.settings))
+
+        def detect(self, frame):
+            calls.append(self.calls)
+            return super().detect(frame)
+
+    monkeypatch.setattr(detection, "YoloXDetector", Local)
+    monkeypatch.setattr("sanvic.detector_lifecycle._recheck_model", lambda *args: None)
+
+    def run(native=False):
+        path, profile = fixture(tmp_path, 6)
+        frames = [Frame(4*i, 24*i) for i in range(6)]
+        open_video = opener(frames, [])
+        if native:
+            av = pytest.importorskip("av")
+            with av.open(str(path), "w", options={"video_track_timescale": "600"}) as out:
+                stream = out.add_stream("mpeg4", rate=25)
+                stream.cctx.width, stream.cctx.height = profile.coded_size
+                stream.cctx.pix_fmt = "yuv420p"
+                stream.cctx.time_base = profile.time_base
+                for item in frames:
+                    frame = av.VideoFrame.from_ndarray(item.pixels, format="bgr24")
+                    frame.pts, frame.time_base = item.pts, item.time_base
+                    out.mux(stream.encode(frame))
+                out.mux(stream.encode())
+            profile = replace(profile, size_bytes=path.stat().st_size,
+                              sha256=sha256(path.read_bytes()).hexdigest())
+            open_video = av.open
+
+        def provider(track):
+            on_table = track.ref.frame_index not in (2, 3)
+            return GapWitness(track.ref, track.segment, (-50, 50) if on_table else (12000, 13000),
+                              on_table, True, True)
+
+        seals, contacts, regions = [], [], []
+        options = dict(attempt="1"*64, reviewer=old.reviewer, review_allowed=lambda: True)
+        observe = contact_observer(
+            profile, SessionClock("generated", profile.clip, "video_position", "reported", 1666667),
+            Profile(1000, 10000, 3000, 150000000, 40000000, 2, 600000000),
+            provider=provider, evaluate_allowed=lambda: True, retain=contacts.append, **options)
+        partial = partial_observer(profile, retain=regions.append, **options)
+        threads, cl = cv2.getNumThreads(), cv2.ocl.useOpenCL()
+        try:
+            assert run_local_archive(
+                tmp_path, profile, authority, grant, candidate, tmp_path / "model", open_video,
+                attempt=options["attempt"], revision="a"*40, decoder_version=av.__version__ if native else "fixture",
+                witness_sink=seals.append, permitted=lambda: True, committed_tracks=observe,
+                committed_partials=partial, partial_permitted=lambda: True)
+        finally:
+            cv2.setNumThreads(threads)
+            cv2.ocl.setUseOpenCL(cl)
+        path.unlink()
+        return replace(old, database=authority.journal, profile=profile, witness=seals[0],
+                       authority=authority, grant=grant, contact=contacts[0], partial=regions[0])
+
+    return run, launch, headers, calls, now
+
+
+@pytest.mark.parametrize("native", [False, True])
+def test_journal_to_studio_without_second_delivery(journal_run, native):
+    run, launch, headers, calls, now = journal_run
+    binding = run(native)
+    paths = binding.database, binding.authority.witness
+    original = [p.read_bytes() for p in paths]
+    with closing(sqlite3.connect(binding.database)) as db:
+        assert not db.execute("SELECT 1 FROM sqlite_master WHERE name='visual_v1'").fetchall()
+        assert db.execute("SELECT count(*) FROM receipts").fetchone() == (7,)
+    with launch(binding) as client:
+        route = "/studio/visual-page-0"
+        assert client.get(route, headers=headers["other"]).status_code == 403
+        client.headers.update(headers["chosen"])
+        for _ in range(2):
+            response = client.get(route)
+            assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+            page = response.json()
+            assert [r["pts"] for r in page["frames"]] == [str(i*24) for i in range(6)]
+            assert page["physical"] == "abstain" and page["partial_diagnostics"]
+            assert [(r["index"], r["contact_lab"]["candidate"]["action"]) for r in page["frames"]
+                    if "candidate" in r["contact_lab"]] == [(3, "lift"), (5, "deposit")]
+            assert binding.grant.domain not in response.text and "pixels" not in response.text
+        assert calls == list(range(6))
+        assert [p.read_bytes() for p in paths] == original
+        now[0] = 100
+        assert client.get(route).status_code == client.get("/studio/visual-live").status_code == 403
+
+
+@pytest.mark.parametrize("fault", ["receipt", "bundle", "anchor", "stop", "other", "scope"])
+def test_no_fallback_to_unverified_journal(journal_run, fault):
+    run, launch, headers, _, _ = journal_run
+    binding = run()
+    if fault == "receipt" or fault == "bundle":
+        with closing(sqlite3.connect(binding.database)) as db:
+            db.execute("DELETE FROM receipts" if fault == "receipt"
+                       else "UPDATE local_delivery SET payload=x'01'")
+            db.commit()
+    elif fault == "anchor":
+        binding.authority.witness.unlink()
+    elif fault == "stop":
+        binding.authority.stop(binding.grant, "retired")
+    elif fault == "other":
+        binding = replace(binding, witness=replace(binding.witness, attempt="9"*64),
+                          contact=None, partial=None)
+    else:
+        binding = replace(binding, permitted=lambda: 1)
+    with launch(binding) as client:
+        r = client.get("/studio/visual-page-0", headers=headers["chosen"])
+        assert r.status_code == 403 and "frames" not in r.text
+    if fault == "anchor":
+        assert not binding.authority.witness.exists()
+
+
+def test_journal_preserves_existing_projection_and_blocks_late_stop(journal_run, monkeypatch):
+    from tools.visual_review import review_page
+
+    run, launch, headers, _, _ = journal_run
+    binding = replace(run(), contact=None, partial=None)
+    with closing(sqlite3.connect(binding.database)) as source, closing(sqlite3.connect(":memory:")) as db:
+        raw, = source.execute("SELECT payload FROM local_delivery").fetchone()
+        assert deliver(db, raw, binding.profile, binding.witness, permitted=lambda: True)
+        expected = review_page(db, binding.profile, binding.witness, permitted=lambda: True, count=32)
+    assert binding.page(0, lambda: True) == expected
+    original = VisualReview.page
+
+    def stop_after_projection(self, start, allowed):
+        result = original(self, start, allowed)
+        self.authority.stop(self.grant, "replaced")
+        return result
+
+    monkeypatch.setattr(VisualReview, "page", stop_after_projection)
+    with launch(binding) as client:
+        r = client.get("/studio/visual-page-0", headers=headers["chosen"])
+        assert r.status_code == 403 and "frames" not in r.text
+
+
+def test_journal_requires_exact_grant_and_witness(journal_run, tmp_path):
+    run, launch, headers, _, _ = journal_run
+    binding = replace(run(), contact=None, partial=None)
+    for changes in (dict(authority=None), dict(grant=None), dict(database=tmp_path / "other")):
+        with pytest.raises(ValueError):
+            replace(binding, **changes)
+    for changes in (dict(generation=True), dict(generation=4), dict(domain="f"*32)):
+        bad = replace(binding, grant=replace(binding.grant, **changes))
+        with launch(bad) as client:
+            assert client.get("/studio/visual-page-0", headers=headers["chosen"]).status_code == 403
+    bad = replace(binding, witness=replace(binding.witness, native="f"*64))
+    with launch(bad) as client:
+        assert client.get("/studio/visual-page-0", headers=headers["chosen"]).status_code == 404
+    with pytest.raises(PermissionError):
+        binding.authority.review_delivery(binding.grant, binding.witness.attempt, permitted=lambda: 1)

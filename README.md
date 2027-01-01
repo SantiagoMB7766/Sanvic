@@ -27,8 +27,8 @@ En un entorno de desarrollo instalado en Mac o Linux, ejecuta
 `python tests/autolabel/demo.py` y abre en Chrome el enlace local que imprime.
 La demo desechable usa dibujos y propuestas simuladas. El editor permite
 corregir cajas, revisar zonas sin detecciones, recuperar revisiones y sellar
-una entrega TRAIN asistida. Para datos autorizados, el siguiente paso es
-verificar el archivo cerrado y adjudicar cobertura y cajas por imagen.
+una entrega TRAIN asistida. La [revisión individual de CIERRE40](docs/CONTINUAR.md#siguiente-paso)
+ya terminó. Diez posiciones quedan fuera de las referencias exhaustivas.
 
 ## Estado del MVP — 1 de enero de 2027
 
@@ -84,7 +84,7 @@ Los cambios de [#548](https://github.com/SantiagoMB7766/Sanvic/pull/548), [#550]
 4. **I02 y R01:** integración física de extremo a extremo y trazabilidad final de modelos, datos y evaluaciones.
 5. **I03:** aceptación en piloto expresamente autorizado.
 
-**Próximo paso.** Completar el expediente prospectivo autorizado y disjunto de desarrollo, las referencias independientes y las anotaciones autorizadas de Bottle 39. Conservar los pendientes de custodia y derechos sin repetir verificaciones acreditadas. En paralelo, medir pérdidas por sesión, textura, oclusión, cambios de encuadre y tiempo de confirmación, sin unir tramos discontinuos ni elegir perfiles por resultados sintéticos.
+**Próximo paso.** Completar el expediente prospectivo autorizado y disjunto de desarrollo, las referencias independientes y la adjudicación de los casos resolubles de Bottle 39. Conservar los pendientes de custodia y derechos sin repetir verificaciones acreditadas. En paralelo, medir pérdidas por sesión, textura, oclusión, cambios de encuadre y tiempo de confirmación, sin unir tramos discontinuos ni elegir perfiles por resultados sintéticos.
 Las 18 botellas de [QA11](docs/CORPUS_GROUP_SUPPORT.md) en validación proceden de una sola imagen; no representan 18 grupos independientes. TEST sigue cerrado, V4 congelado y M2 inactivo.
 
 Santiago lidera evaluación independiente, geometría, seguimiento, temporalidad e integración; Miguel lidera corpus y entrenamiento experimental. Véase [equipo](docs/TEAM.md), [roadmap](docs/ROADMAP.md) y [continuación](docs/CONTINUAR.md).
@@ -143,7 +143,9 @@ consulta el registro oficial. Cotejos offline separados para entregas v1 y diari
 generado. El host de ensayo comprueba la receta al conceder el trabajo,
 revalida el permiso en las consultas del trabajador y rechaza retirar
 trabajos vivos de otra receta.
-Próximo: cotejo independiente y traza real autorizada.
+Studio permite [revisar las observaciones confirmadas del detector](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#lectura-directa-del-diario-del-detector)
+directamente desde el diario local. Requiere un host autorizado. La lectura
+no repite la inferencia. Falta el contraste físico con referencias independientes.
 
 ## Instalación y prueba básica
 
