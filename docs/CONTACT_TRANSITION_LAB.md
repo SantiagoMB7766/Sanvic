@@ -167,3 +167,72 @@ no una detección completa, evidencia de oclusión certificada, identidad,
 geometría física ni contacto. No altera los candidatos de contacto existentes.
 La ausencia de región no acredita ausencia del objeto. La opción queda
 desactivada por defecto y no autoriza datos reales o cámaras.
+
+## Contraste con referencias externas
+
+El host privado puede comparar los candidatos de contacto del diario móvil
+con una referencia DEV. Se reutilizan el testigo de la entrega, el permiso
+de Studio y el informe de contacto retenido en memoria. Hace falta también
+una sesión autenticada vigente y permiso específico de evaluación.
+No se añade una ruta HTTP ni se guardan referencias en el diario.
+
+**Antes de la inferencia.** El custodio comprueba los derechos de la copia,
+la independencia del anotador y la cobertura de las escenas. Fija primero
+el perfil, la semilla y la agenda. Divide toda la línea temporal en ventanas
+contiguas abiertas a la izquierda y cerradas a la derecha, del primer PTS al
+último. Cada ventana debe tener a lo sumo una transición. Cada límite debe
+existir en la pista original. El primer cuadro establece el estado inicial.
+
+- Usar `lift` o `deposit` solo cuando exista una referencia física independiente.
+- Usar `none` para un tramo revisado sin transición. Un deslizamiento con
+  apoyo continuo puede ser un control negativo. La etiqueta no mide el
+  desplazamiento horizontal.
+- Usar `unknown` si la oclusión o la evidencia impiden adjudicar el tramo.
+  No recortar estos intervalos ni convertirlos en negativos.
+
+```python
+from tools.contact_evaluation import Window, reference_digest
+
+windows = tuple(Window(start, end, label) for start, end, label in adjudicated_pts)
+sealed = reference_digest(profile, windows)
+```
+
+Custodiar fuera del proceso las ventanas, la huella, la fecha, la identidad
+del perfil físico y la versión de detector prevista. La huella comprueba
+copia, sesión, sellos del perfil visual, reloj y ventanas. Por sí sola no
+demuestra cuándo se hizo el trabajo ni la independencia de la referencia.
+
+**Tras cerrar la entrega.** El host recupera la huella anterior y las
+ventanas sin modificarlas. Proporciona la misma vinculación de Studio
+que conserva el informe del observador, la credencial ya autenticada y
+una función que verifica en vivo la sesión y la operación sobre ese intento.
+
+```python
+from tools.contact_evaluation import evaluate_mobile_contact
+
+result = evaluate_mobile_contact(binding, authenticated_reviewer, windows,
+                                 expected_digest=custodied_digest,
+                                 permitted=can_evaluate_this_attempt)
+```
+
+Si falta el informe tras reiniciar, detener el contraste. El diario visual
+no certifica contacto. No reconstruirlo a partir de las correcciones asistidas.
+
+El recuento sigue el orden de confirmación. Solo se empareja una vez por
+ventana y acción. Un segundo candidato o una acción incompatible cuenta
+como `false_candidate`. En referencia desconocida queda `unjudged`.
+Si la cota temporal cruza una frontera, se registra `boundary` y los positivos
+afectados sin emparejar quedan `unresolved`. Si falta continuidad desde
+el origen hasta la confirmación, el candidato queda `unsupported`. Los
+positivos restantes sin acierto cuentan como `missed`, incluso tras pérdidas.
+La suma de aciertos, omisiones y positivos sin resolver conserva el total
+positivo. Los errores describen candidatos DEV, no alarmas de producto.
+
+`delay_ticks` acota el retardo de confirmación respecto a los extremos
+de la ventana de referencia. Puede incluir valores negativos si se confirmó
+antes de que acabara la ventana. Dividir por `coverage["ticks_per_second"]`.
+`exposure_ticks` cuenta cada par contiguo una vez, por orden de prioridad
+de hueco de reloj, pérdida híbrida, corte, evidencia desconocida, intermedia
+y extremos acotados. La suma coincide con `coverage["span_ticks"]`.
+No hay duración inventada tras el último cuadro. El estado físico permanece
+en abstención. No se estiman tasas de una población con estas pruebas.

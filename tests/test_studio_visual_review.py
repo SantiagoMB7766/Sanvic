@@ -199,7 +199,7 @@ def journal_run(host, tmp_path, monkeypatch):
     monkeypatch.setattr(detection, "YoloXDetector", Local)
     monkeypatch.setattr("sanvic.detector_lifecycle._recheck_model", lambda *args: None)
 
-    def run(native=False):
+    def run(native=False, *, before_capture=None, obscure=(), bridge=False):
         path, profile = fixture(tmp_path, 6)
         frames = [Frame(4*i, 24*i) for i in range(6)]
         open_video = opener(frames, [])
@@ -227,10 +227,16 @@ def journal_run(host, tmp_path, monkeypatch):
             open_video = av.open
 
         def provider(track):
-            on_table = track.ref.frame_index not in (2, 3)
+            if track.ref.frame_index in obscure:
+                return None
+            if bridge and track.ref.frame_index == 2:
+                return GapWitness(track.ref, track.segment, (4000, 5000), False, True, True)
+            on_table = track.ref.frame_index not in ((3, 4, 5) if bridge else (2, 3))
             return GapWitness(track.ref, track.segment, (-50, 50) if on_table else (12000, 13000),
                               on_table, True, True)
 
+        if before_capture is not None:
+            before_capture(profile)
         seals, contacts, regions = [], [], []
         options = dict(attempt="1"*64, reviewer=old.reviewer, review_allowed=lambda: True)
         observe = contact_observer(
@@ -348,3 +354,89 @@ def test_journal_requires_exact_grant_and_witness(journal_run, tmp_path):
         assert client.get("/studio/visual-page-0", headers=headers["chosen"]).status_code == 404
     with pytest.raises(PermissionError):
         binding.authority.review_delivery(binding.grant, binding.witness.attempt, permitted=lambda: 1)
+
+
+def _evaluate_fixture(journal_run, labels, obscure=(), bridge=False):
+    from tools.contact_evaluation import Window, evaluate_mobile_contact, reference_digest
+
+    run, _, _, calls, now = journal_run
+    _, user = new_credential("chosen", "reviewer", 600)
+    windows = tuple(Window(i*3600, (i+1)*3600, label) for i, label in enumerate(labels))
+    sealed = []
+
+    def freeze(profile):
+        assert not calls
+        sealed.append(reference_digest(profile, windows))
+
+    binding = run("mobile", before_capture=freeze, obscure=obscure, bridge=bridge)
+    args = dict(binding=binding, user=user, windows=windows, expected_digest=sealed[0],
+                permitted=lambda: True)
+    return evaluate_mobile_contact, args, calls, now
+
+
+@pytest.mark.parametrize("label,outcome", [("lift", "matched"), ("none", "false_candidate"),
+                                           ("unknown", "unjudged"), ("deposit", "false_candidate")])
+def test_contact_reference_ledger(journal_run, label, outcome):
+    evaluate, args, calls, _ = _evaluate_fixture(
+        journal_run, ("none", label, "none", "deposit", "none"))
+    paths = args["binding"].database, args["binding"].authority.witness
+    original = [p.read_bytes() for p in paths]
+    result = evaluate(**args)
+    assert result == evaluate(**args)
+    assert original == [p.read_bytes() for p in paths] and len(calls) == 6
+    assert result["physical"] == "abstain"
+    assert [row["status"] for row in result["events"]] == [outcome, "matched"]
+    assert result["events"][1]["delay_ticks"] == (3600, 7200)
+    assert result["events"][0]["bracket"] == (3600, 7200)
+    assert result["counts"].get("missed", 0) == int(label == "deposit")
+    assert result["counts"].get("unknown_windows", 0) == int(label == "unknown")
+    assert sum(sum(row["ticks"].values()) for row in result["windows"]) == 18000
+    assert result["coverage"]["span_ticks"] == 18000
+
+
+def test_contact_lost_evidence_preserves_miss(journal_run):
+    evaluate, args, _, _ = _evaluate_fixture(
+        journal_run, ("none", "lift", "none", "deposit", "none"), obscure=(2,))
+    result = evaluate(**args)
+    assert not result["events"]
+    assert result["counts"]["missed"] == result["counts"]["positives"] == 2
+    assert sum(w["ticks"].get("unknown", 0) for w in result["windows"]) == 7200
+
+
+def test_contact_schedule_and_grants(journal_run):
+    from tools.contact_evaluation import Window, reference_digest
+
+    evaluate, args, _, now = _evaluate_fixture(
+        journal_run, ("none", "lift", "none", "deposit", "none"))
+    binding = args["binding"]
+    windows = args["windows"]
+    for bad in ((), windows[:-1], windows[1:], windows[::-1], windows + windows,
+                (Window(False, 18000, "none"),), (Window(0, 18000, "slide"),),
+                (Window(0, 1, "unknown"), Window(1, 18000, "none"))):
+        with pytest.raises(ValueError):
+            reference_digest(binding.profile, bad)
+    with pytest.raises(ValueError):
+        evaluate(**dict(args, windows=(Window(0, 18000, "none"),)))
+    with pytest.raises(PermissionError):
+        evaluate(**dict(args, user=new_credential("other", "reviewer", 600)[1]))
+    for contact in (None, replace(binding.contact, permitted=lambda: False),
+                    replace(binding.contact, witness=replace(binding.witness, native="e"*64))):
+        with pytest.raises(PermissionError):
+            evaluate(**dict(args, binding=replace(binding, contact=contact)))
+    grants = iter([True]*8 + [False])
+    with pytest.raises(PermissionError):
+        evaluate(**dict(args, permitted=lambda: next(grants, False)))
+    now[0] = 100
+    with pytest.raises(PermissionError):
+        evaluate(**args)
+
+
+def test_contact_boundary_is_not_an_arbitrary_match(journal_run):
+    evaluate, args, _, _ = _evaluate_fixture(
+        journal_run, ("none", "lift", "unknown", "none", "none"), bridge=True)
+    result = evaluate(**args)
+    assert result["exposure_ticks"] == {"bounded": 10800, "intermediate": 7200}
+    assert result["counts"]["boundary"] == result["counts"]["unresolved"] == 1
+    assert result["counts"]["matched"] == result["counts"]["missed"] == 0
+    assert result["events"][0]["bracket"] == (3600, 10800)
+    assert result["events"][0]["delay_ticks"] is None
