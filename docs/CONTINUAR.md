@@ -13,6 +13,9 @@ y sellar las referencias independientes antes de abrir propuestas en Studio.
 Comprobar si se puede [medir la separación de la base](CONTACT_TRANSITION_LAB.md#medición-de-separación-en-una-vertical-calibrada)
 con referencias de altura y fuga válidas para esa posición. Mantener aparte
 las declaraciones de apoyo y las etiquetas de evaluación.
+Si la rejilla conserva la resolución original, ensayar la [localización en la captura](OFFLINE_BASE_RIM.md#medición-durante-la-captura-móvil)
+con zonas y cotas de error independientes. Registrar los cuadros sin borde
+y comprobar que se sigue la misma botella antes de interpretar el resultado.
 Aplicar el [contraste por ventanas](CONTACT_TRANSITION_LAB.md#contraste-con-referencias-externas)
 a la entrega confirmada, incluida la base oculta. El diagnóstico generado aún no acredita contacto físico.
 

@@ -199,7 +199,7 @@ def journal_run(host, tmp_path, monkeypatch):
     monkeypatch.setattr(detection, "YoloXDetector", Local)
     monkeypatch.setattr("sanvic.detector_lifecycle._recheck_model", lambda *args: None)
 
-    def run(native=False, *, before_capture=None, obscure=(), bridge=False, measurements=None):
+    def run(native=False, *, before_capture=None, obscure=(), bridge=False, measurements=None, rim=None):
         path, profile = fixture(tmp_path, 6)
         frames = [Frame(4*i, 24*i) for i in range(6)]
         open_video = opener(frames, [])
@@ -208,7 +208,7 @@ def journal_run(host, tmp_path, monkeypatch):
             from tools.visual_crossing_execute import mobile_profile
             av = pytest.importorskip("av")
             path = tmp_path / "upright.mp4"
-            profile = mobile_profile(path, **mobile(path))
+            profile = mobile_profile(path, **mobile(path, draw=rim[0] if rim else None))
             open_video = av.open
         elif native:
             av = pytest.importorskip("av")
@@ -249,13 +249,21 @@ def journal_run(host, tmp_path, monkeypatch):
             profile, SessionClock("generated", profile.clip, "video_position", "reported", 1666667),
             Profile(1000, 10000, 3000, 150000000, 40000000, 2, 600000000),
             **inputs, evaluate_allowed=lambda: True, retain=contacts.append, **options)
+        capture_options = dict(committed_tracks=observe)
+        if rim is not None:
+            from tools.contact_rim import RimPlan
+            plan = RimPlan(profile, options["attempt"], rim[1](profile),
+                           SessionClock("generated", profile.clip, "video_position", "reported", 1666667),
+                           Profile(1000, 10000, 3000, 150000000, 40000000, 2, 600000000),
+                           old.reviewer, rim[2], options["review_allowed"], contacts.append)
+            capture_options = dict(rim_plan=plan)
         partial = partial_observer(profile, retain=regions.append, **options)
         threads, cl = cv2.getNumThreads(), cv2.ocl.useOpenCL()
         try:
             assert run_local_archive(
                 tmp_path, profile, authority, grant, candidate, tmp_path / "model", open_video,
                 attempt=options["attempt"], revision="a"*40, decoder_version=av.__version__ if native else "fixture",
-                witness_sink=seals.append, permitted=lambda: True, committed_tracks=observe,
+                witness_sink=seals.append, permitted=lambda: True, **capture_options,
                 committed_partials=partial, partial_permitted=lambda: True)
         finally:
             cv2.setNumThreads(threads)
@@ -362,7 +370,7 @@ def test_journal_requires_exact_grant_and_witness(journal_run, tmp_path):
         binding.authority.review_delivery(binding.grant, binding.witness.attempt, permitted=lambda: 1)
 
 
-def _evaluate_fixture(journal_run, labels, obscure=(), bridge=False, measurements=None):
+def _evaluate_fixture(journal_run, labels, obscure=(), bridge=False, measurements=None, rim=None):
     from tools.contact_evaluation import Window, evaluate_mobile_contact, reference_digest
 
     run, _, _, calls, now = journal_run
@@ -375,7 +383,7 @@ def _evaluate_fixture(journal_run, labels, obscure=(), bridge=False, measurement
         sealed.append(reference_digest(profile, windows))
 
     binding = run("mobile", before_capture=freeze, obscure=obscure, bridge=bridge,
-                  measurements=measurements)
+                  measurements=measurements, rim=rim)
     args = dict(binding=binding, user=user, windows=windows, expected_digest=sealed[0],
                 permitted=lambda: True)
     return evaluate_mobile_contact, args, calls, now
@@ -522,3 +530,47 @@ def test_projective_binding_rejects_misalignment_and_withdrawal(journal_run):
     grants = iter((True, True, False))
     with pytest.raises(PermissionError):
         projective_contact_observer(**dict(options, evaluate_allowed=lambda: next(grants)))
+
+
+def _rim_scene(mode, allowed=lambda: True):
+    import cv2
+    from tools.contact_gap import Vertical
+    from tools.contact_rim import RimView
+
+    def draw(image, i):
+        if mode == "missing" and i == 2:
+            return
+        y = 130 if i in (2, 3) else 150
+        cv2.ellipse(image, (80+4*i, y), (19, 10), 0, 0, 360, (240,)*3, -1)
+        if mode == "ambiguous" and i == 2:
+            cv2.ellipse(image, (170, y), (19, 10), 0, 0, 360, (240,)*3, -1)
+
+    def views(profile):
+        plane = Vertical((160000,)*2, (60000,)*2, (-140000,)*2, (85000,)*2)
+        return tuple(RimView(t, 1, (40, 110, 225, 176), plane, 1450, 0,
+                             None if mode == "uncorroborated" else i not in (2, 3),
+                             True, True) for i, t in enumerate(profile.native_pts))
+    return draw, views, allowed
+
+
+@pytest.mark.parametrize("mode", ["bounded", "ambiguous", "missing", "uncorroborated"])
+def test_rim_single_capture_and_evaluation(journal_run, mode):
+    evaluate, args, calls, _ = _evaluate_fixture(
+        journal_run, ("none", "lift", "none", "deposit", "none"), rim=_rim_scene(mode))
+    result = evaluate(**args)
+    assert result["physical"] == "abstain" and len(calls) == 6
+    assert sum(result["exposure_ticks"].values()) == 18000
+    if mode == "bounded":
+        assert [e["action"] for e in result["events"]] == ["lift", "deposit"]
+        assert result["counts"]["matched"] == 2
+    else:
+        assert result["counts"]["missed"] == 2
+        if mode != "uncorroborated":
+            assert result["exposure_ticks"]["unknown"] == 7200
+
+
+def test_rim_withdrawal_before_delivery(journal_run):
+    run, _, _, calls, _ = journal_run
+    with pytest.raises(PermissionError, match="Rim measurement withdrawn"):
+        run("mobile", rim=_rim_scene("bounded", lambda: len(calls) < 3))
+    assert len(calls) == 3

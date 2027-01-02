@@ -1,5 +1,10 @@
 # Historial
 
+## 02/01/2027 — Localización de la base en la captura móvil
+
+- El host puede entregar al observador de contacto la posición del borde obtenida de los píxeles de la misma captura. La opción exige una rejilla nativa, una zona por cuadro y permiso de medición vigente.
+- Una base ausente o ambigua conserva el hueco en la evaluación. Se rechazan mediciones de otro tramo.
+
 ## 02/01/2027 — Separación de la base en una vista calibrada
 
 - El observador de contacto admite cotas de posición y altura por cuadro. Conserva los PTS y descarta mediciones sin correspondencia o con permiso retirado.
