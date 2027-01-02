@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-CONTACTEVAL02 activa · Santiago · #280 · 02/01/2027 · R3 DEC-M-UNICA20.** Mandato de Santiago. Rama feat/280-santi-contacteval02 desde 412af92da8a687a1d4c0b113745ebeeb43fdef26. Reservo tools/contact_evaluation.py, tests/test_studio_visual_review.py, docs/CONTACT_TRANSITION_LAB.md, README.md, docs/CONTINUAR.md y CHANGELOG.md. Conciliar referencias DEV externas por ventanas PTS con diario móvil, cobertura y contacto de Studio. Exigir agenda completa, huella externa y permisos vigentes, mantener huecos, omisiones, candidatos sin adjudicar y retardo. Contraste generado sin cambiar criterios, diario, UI, modelos ni RETAIL30.
+
 - **RES-S-PROBE02 y ampliación liberadas · Santiago · 02/01/2027 · DEC-M-UNICA20.** [#562](https://github.com/SantiagoMB7766/Sanvic/pull/562) integrada en 412af92d, cinco controles correctos en PR y main. Diagnóstico y cobertura en host privado. Sin cambios en RETAIL30, REQ-S-ENLACE01, REQ-M-NEURAL6-EVAL y REQ-M-PERSIST29-DEP. Sin nueva solicitud. Lecturas completas de ambas memorias en eb4aee9b, eaf1d2e6 y a1ffb2c8, igualdad en controles intermedios sin cambios. Solo PROBE02 y su relevo.
 
 - **RES-S-PROBE02 ampliación · Santiago · R3 · 02/01/2027.** Misma rama y base. Añado tools/visual_delivery.py para conciliar cobertura del original con diario verificado, sin alterar esquema, Studio ni persistencia. Aceptación por intervalos PTS completos, sin unir tramos, distinguiendo ausencia de llamada de respuesta vacía, con revocación y testigo independiente.
