@@ -10,6 +10,9 @@ TEST permanece cerrado, V4 congelado y M2 inactivo.
 Para I02, [comprobar cada original DEV](OFFLINE_VISUAL_CROSSING_STREAM.md#móvil-horizontal-y-anotación-asistida)
 antes de calibrar. Cuando lleguen las tomas, registrar qué se grabó realmente
 y sellar las referencias independientes antes de abrir propuestas en Studio.
+Comprobar si se puede [medir la separación de la base](CONTACT_TRANSITION_LAB.md#medición-de-separación-en-una-vertical-calibrada)
+con referencias de altura y fuga válidas para esa posición. Mantener aparte
+las declaraciones de apoyo y las etiquetas de evaluación.
 Aplicar el [contraste por ventanas](CONTACT_TRANSITION_LAB.md#contraste-con-referencias-externas)
 a la entrega confirmada, incluida la base oculta. El diagnóstico generado aún no acredita contacto físico.
 

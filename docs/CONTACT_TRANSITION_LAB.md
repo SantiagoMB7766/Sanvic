@@ -236,3 +236,85 @@ de hueco de reloj, pérdida híbrida, corte, evidencia desconocida, intermedia
 y extremos acotados. La suma coincide con `coverage["span_ticks"]`.
 No hay duración inventada tras el último cuadro. El estado físico permanece
 en abstención. No se estiman tasas de una población con estas pruebas.
+
+## Medición de separación en una vertical calibrada
+
+`tools.contact_gap.projective_contact_observer` adapta mediciones externas a
+`GapWitness`. Se instala en el host privado como `committed_tracks` del
+archivo móvil. Es opcional y utiliza el mismo diario y la misma revisión de
+contacto. El host aporta las lecturas en memoria, ligadas a una copia, un
+intento y una pista. El módulo no busca automáticamente marcas en la imagen.
+
+### Qué medir
+
+Usar imagen sin distorsión o incluir su efecto en las cotas. En cada cuadro
+se necesita una vertical física que pase por el punto visible medido. Las
+ordenadas crecen hacia abajo y se dan en milésimas de píxel del original.
+El host debe justificar la correspondencia espacial y la calibración en
+esa posición y profundidad. Una regla al fondo de la mesa puede tener otra
+escala. Si se mueve la botella, volver a proyectar las referencias sobre la
+vertical correspondiente. La homografía del tablero por sí sola no determina
+alturas fuera del plano.
+
+| Símbolo | Entrada | Significado |
+| --- | --- | --- |
+| T | table | Ordenada del plano de la mesa en la vertical medida |
+| M | marker | Ordenada de una marca a altura conocida sobre T |
+| V | vanishing | Ordenada del punto de fuga vertical finito |
+| H | height_um | Altura de la marca en micrómetros |
+| Y | visible | Ordenada del punto visible de la base |
+| D | hidden_um | Cota superior del desnivel hasta el punto más bajo de la botella |
+
+Las primeras cinco entradas son intervalos enteros cerrados. D es una
+distancia física, no el número de píxeles tapados. Usar cero únicamente
+si el punto más bajo está acreditado. Si la parte oculta podría llegar
+más abajo sin una cota justificada, usar `None`. Si no hay punto medible,
+conservar la posición con una lectura `None`.
+
+La altura del punto visible en esa vertical es
+
+```text
+z = H (T − Y) (M − V) / ((T − M) (Y − V))
+```
+
+La función vale cero en T y H en M. En una caja de incertidumbre sin polos
+es una fracción de funciones afines en cada variable por separado. Fijadas
+las demás, sus extremos se alcanzan en los extremos de esa variable. Por
+tanto bastan hasta 32 vértices, incluso cuando la altura cambia de signo.
+El cálculo usa enteros y devuelve desde el suelo matemático del mínimo
+menos D hasta el techo del máximo. Si V intersecta el tramo de proyección
+o falta D, se devuelve una separación desconocida. Una cámara con fuga
+en el infinito queda fuera de esta versión.
+
+### Conexión con la entrega
+
+```python
+from tools.contact_gap import projective_contact_observer
+
+observer = projective_contact_observer(
+    archive, clock, contact_profile, attempt=attempt,
+    source_sha256=admitted_sha256, readings=readings,
+    evaluate_allowed=can_measure, reviewer=reviewer,
+    review_allowed=can_review, retain=retain_private_contact,
+)
+# Pasar observer como committed_tracks a run_local_archive.
+```
+
+Cada `Reading` incluye la referencia nativa, PTS, segmento, vertical,
+cotas visibles y ocultas y las declaraciones externas de apoyo, geometría
+y continuidad. Mantener el orden de todos los cuadros. El host debe verificar
+la correspondencia de los segmentos, los permisos de la operación y la
+independencia de las referencias. No usar las etiquetas de evaluación como
+entradas del proveedor. No derivar apoyo del borde de una caja, del centro
+de una máscara ni de un intervalo que incluya cero.
+
+La medición no reemplaza los umbrales predeclarados ni la permanencia.
+Un cambio de segmento interrumpe la transición. Un nuevo tramo puede
+establecer otro origen. Un desplazamiento con apoyo continuo sirve de
+control negativo para levantamiento, sin clasificar por sí solo el movimiento
+horizontal. La entrega visual conserva la abstención física.
+
+Para reproducir el ensayo generado con PyAV instalado, ejecutar
+`python -m pytest -q tests/test_contact_gap.py tests/test_studio_visual_review.py`.
+Se utiliza vídeo generado, detector simulado y mediciones programadas. No se
+ha validado la calibración de una escena real.
