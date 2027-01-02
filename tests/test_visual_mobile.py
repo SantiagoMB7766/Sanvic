@@ -16,7 +16,7 @@ from tools.visual_crossing_execute import mobile_profile
 from tools.visual_delivery import capture, frame_plan_digest, verify
 
 
-def mobile(path, hz=90000, *, rotated=False, variable=False, gap=False):
+def mobile(path, hz=90000, *, rotated=False, variable=False, gap=False, draw=None):
     av = pytest.importorskip("av")
     ticks = [0, 33, 72, 123, 167, 202] if variable else [0, 40, 80, 120, 160, 200]
     if gap:
@@ -30,6 +30,8 @@ def mobile(path, hz=90000, *, rotated=False, variable=False, gap=False):
             track.set_display_matrix((0, 65536, 0, -65536, 0, 0, 180*65536, 0, 1 << 30))
         for i, t in enumerate(ticks):
             image = cv2.rotate(Frame(4*i, t).pixels, cv2.ROTATE_90_CLOCKWISE)
+            if draw is not None:
+                draw(image, i)
             f = av.VideoFrame.from_ndarray(image, format="bgr24")
             f.pts, f.time_base = t, Fraction(1, 1000)
             out.mux(track.encode(f))

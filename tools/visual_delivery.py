@@ -9,7 +9,10 @@ from pathlib import Path
 import platform
 import re
 import sqlite3
-from typing import Callable, Iterator, Sequence
+from typing import TYPE_CHECKING, Callable, Iterator, Sequence
+
+if TYPE_CHECKING:
+    from tools.contact_rim import RimPlan
 
 import cv2
 import numpy as np
@@ -452,12 +455,15 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
                       permitted: Callable[[], bool], witness_sink: Callable[[Witness], None],
                       stage_private: Callable[[bytes], None] | None = None,
                       committed_tracks: Callable | None = None,
+                      rim_plan: "RimPlan | None" = None,
                       committed_partials: Callable | None = None,
                       partial_permitted: Callable[[], bool] | None = None,
                       frame_pixels: tuple[str, ...] | None = None,
                       wait_grid: Callable[[int], None] | None = None) -> bool:
     """Local MVP custodian, in a dedicated process (OpenCV settings are global).
 
+    A mobile rim plan replaces committed_tracks and retains only provisional
+    measurement intervals until delivery. It requires separate live permission.
     Both sinks are private custody, never consumers. Staging permits retries
     with deliver_guarded after restart, without decoding the source again.
     Only the journal commit publishes. An optional private committed_tracks
@@ -481,10 +487,17 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
                 and permitted() is True)
 
     partials = []
-    partial_options = {}
+    capture_options = {}
+    if rim_plan is not None:
+        from tools.contact_rim import bind_rim
+
+        if committed_tracks is not None:
+            raise ValueError("Choose one contact observer")
+        observe, committed_tracks = bind_rim(rim_plan, profile, attempt, permitted)
+        capture_options["native_sink"] = observe
     if committed_partials is not None:
         _partial_gate(committed_partials, partial_live)
-        partial_options = dict(_partial_sink=partials.append, _partial_permitted=partial_live)
+        capture_options.update(_partial_sink=partials.append, _partial_permitted=partial_live)
     cv2.setNumThreads(0 if candidate.parallel_threads == 1 else candidate.parallel_threads)
     cv2.ocl.setUseOpenCL(False)
     if cv2.getNumThreads() != candidate.parallel_threads or cv2.ocl.useOpenCL():
@@ -501,7 +514,7 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
         directory, profile, owner, grant, candidate, model_path, open_video,
         attempt=attempt, revision=revision, decoder_version=decoder_version,
         permitted=permitted, witness_sink=retain, frame_pixels=frame_pixels, wait_grid=wait_grid,
-        _track_sink=tracks.append if committed_tracks is not None else None, **partial_options)
+        _track_sink=tracks.append if committed_tracks is not None else None, **capture_options)
     seal, = seals
     _partial_gate(committed_partials, partial_live if committed_partials is not None else None)
     if stage_private is not None:
