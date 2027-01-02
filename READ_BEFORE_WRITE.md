@@ -1,5 +1,7 @@
 # READ_BEFORE_WRITE — coordinación operativa de Sanvic
 
+- **RES-S-PROBE02 y ampliación liberadas · Santiago · 02/01/2027 · DEC-M-UNICA20.** [#562](https://github.com/SantiagoMB7766/Sanvic/pull/562) integrada en 412af92d, cinco controles correctos en PR y main. Diagnóstico y cobertura en host privado. Sin cambios en RETAIL30, REQ-S-ENLACE01, REQ-M-NEURAL6-EVAL y REQ-M-PERSIST29-DEP. Sin nueva solicitud. Lecturas completas de ambas memorias en eb4aee9b, eaf1d2e6 y a1ffb2c8, igualdad en controles intermedios sin cambios. Solo PROBE02 y su relevo.
+
 - **RES-S-PROBE02 ampliación · Santiago · R3 · 02/01/2027.** Misma rama y base. Añado tools/visual_delivery.py para conciliar cobertura del original con diario verificado, sin alterar esquema, Studio ni persistencia. Aceptación por intervalos PTS completos, sin unir tramos, distinguiendo ausencia de llamada de respuesta vacía, con revocación y testigo independiente.
 
 - **RES-S-PROBE02 activa · Santiago · 02/01/2027 · #280 · R3 DEC-M-UNICA20.** Mandato de Santiago. Base a70f77f5d07043ca3740637ae697839be2f2ce18, rama feat/280-santi-probe02. Reservo tools/visual_crossing_execute.py, tests/test_visual_mobile.py, docs/OFFLINE_VISUAL_CROSSING_STREAM.md, README.md, CHANGELOG.md, docs/CONTINUAR.md y docs/ROADMAP.md para comprobar originales antes de geometría, cobertura temporal y retirada. Aceptación con PyAV real generado, paridad de PTS y sellos, rechazo de cambios y permisos retirados, sin inferencia ni cambios de defaults. RETAIL30 privado fuera de alcance.
