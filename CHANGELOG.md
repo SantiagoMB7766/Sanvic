@@ -1,5 +1,10 @@
 # Historial
 
+## 02/01/2027 — Evaluación de contacto en el diario móvil
+
+- El host puede contrastar candidatos de levantamiento y depósito con ventanas externas fijadas en PTS. La lectura reutiliza la entrega de Studio sin inferencia adicional.
+- Se separan omisiones, candidatos erróneos, transiciones entre ventanas y tiempo sin evidencia. Se conserva la abstención física.
+
 ## 02/01/2027 — Cobertura de vídeo móvil
 
 - El host privado puede comprobar la copia y los PTS antes de medir la escena. El perfil vuelve a comprobar ambos.
