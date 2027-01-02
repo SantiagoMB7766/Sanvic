@@ -1,11 +1,17 @@
 # Continuar Sanvic
 
-**1 de enero de 2027 · 14 de 25 criterios integrados (56 %).**
+**2 de enero de 2027 · 14 de 25 criterios integrados (56 %).**
 El [registro oficial](SANTIAGO_PROGRESS.json) conserva las evidencias.
 [Los 25 criterios](#criterios-completos) separan lo integrado de lo pendiente.
 TEST permanece cerrado, V4 congelado y M2 inactivo.
 
 ## Siguiente paso
+
+Para I02, [comprobar cada original DEV](OFFLINE_VISUAL_CROSSING_STREAM.md#móvil-horizontal-y-anotación-asistida)
+antes de calibrar. Cuando lleguen las tomas, registrar qué se grabó realmente
+y sellar las referencias independientes antes de abrir propuestas en Studio.
+Contrastar los intervalos sin cobertura con las referencias, incluida la base
+oculta. El diagnóstico generado aún no acredita contacto físico.
 
 El [cierre de RETAIL](https://github.com/SantiagoMB7766/Sanvic/issues/280#issuecomment-8161215318)
 resolvió la discrepancia del fondo en seis copias. Las 18 vistas de esa

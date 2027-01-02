@@ -30,7 +30,7 @@ corregir cajas, revisar zonas sin detecciones, recuperar revisiones y sellar
 una entrega TRAIN asistida. La [revisión individual de CIERRE40](docs/CONTINUAR.md#siguiente-paso)
 ya terminó. Diez posiciones quedan fuera de las referencias exhaustivas.
 
-## Estado del MVP — 1 de enero de 2027
+## Estado del MVP — 2 de enero de 2027
 
 **14 de 25 criterios integrados (56 %)** según el [registro oficial](docs/SANTIAGO_PROGRESS.json).
 Este porcentaje mide entregables acreditados, no precisión del modelo ni preparación comercial.
@@ -47,7 +47,7 @@ Este porcentaje mide entregables acreditados, no precisión del modelo ni prepar
 
 ### Qué funciona actualmente
 
-- [Perfil móvil y revisión asistida](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#móvil-horizontal-y-anotación-asistida) opcionales en el host privado. Studio conserva correcciones por cuadro. Falta validar I02 con un modelo autorizado y referencias independientes.
+- [Perfil móvil y revisión asistida](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#móvil-horizontal-y-anotación-asistida) opcionales en el host privado. Se puede comprobar el original antes de calibrar y localizar los intervalos sin seguimiento en la entrega verificada. Studio conserva correcciones por cuadro. Falta validar I02 con un modelo autorizado y referencias independientes.
 - Motor local con detección YOLOX-S por defecto, NanoDet como alternativa explícita y experimentos DINOv2 separados; seguimiento, geometría, asociación y análisis temporal con abstención ante evidencia insuficiente.
 - Entrega de observaciones reales con reloj nativo, persistencia y reintentos sin duplicación (I01).
 - Retirada y sustitución controlada del detector en archivo local (R02).
