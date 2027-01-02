@@ -439,6 +439,54 @@ su perfil real. No modificar PTS o declarar un giro inexistente para que encaje.
 
 ### Móvil horizontal y anotación asistida
 
+Antes de medir la escena, el host autorizado puede llamar a
+`probe_mobile_source(original, expected_sha256=source_sha256, permitted=can_prepare)`.
+Devuelve metadatos de compatibilidad (tamaño, huella, resolución, PTS nativos,
+base temporal y tiempos relativos), sin guardar píxeles, inferir ni conceder
+permiso. El perfil posterior vuelve a verificar el original; no reutiliza la
+comprobación anterior como autorización. Un resultado compatible no implica
+que la escena permita calibración o evaluación física.
+
+El host obtiene la huella de la ficha de admisión por copia y comprueba
+en cada llamada la vigencia del permiso para esa operación. El diagnóstico
+decodifica el vídeo completo. Para esta ruta se admiten hasta 256 MiB,
+una pista horizontal sin giro de hasta 1280 × 720, entre 2 y 1024 cuadros
+y hasta 30 s del primer al último PTS. Conservar aparte los incompatibles.
+
+```python
+from tools.visual_crossing_execute import probe_mobile_source
+from sanvic.offline_bottle_tracking import TrackingProfile
+
+source = probe_mobile_source(original, expected_sha256=source_sha256, permitted=can_prepare)
+gaps = source.gaps(max_interval_ns=TrackingProfile().max_gap_ns)
+```
+
+Cada par de PTS delimita un intervalo superior al límite. Comparar en la
+escala nativa evita redondear los extremos. No se imputan cuadros perdidos.
+Preparar por separado las tomas disponibles de levantamiento y depósito,
+deslizamiento y oclusión parcial. Registrar la visibilidad de la base y
+los límites temporales inciertos antes de consultar el detector. Si la base
+no se ve, conservar la incertidumbre aunque se siga viendo la botella.
+
+Tras confirmar la entrega, usar el testigo custodiado fuera del diario y
+el permiso de lectura correspondiente.
+
+```python
+from tools.visual_delivery import mobile_coverage
+
+coverage = mobile_coverage(payload, profile, witness, permitted=can_review)
+```
+
+El informe vuelve a verificar la entrega sin ejecutar el modelo. En
+`intervals` cada par adyacente tiene una categoría. Si supera el máximo
+del seguimiento se registra en `clock_gap`. En el resto, se exige un mismo
+segmento en ambos extremos para cada método. Los totales de `ticks`
+(both, baseline_only, hybrid_only, neither y clock_gap) suman `span_ticks`.
+Dividir por `ticks_per_second` para obtener segundos. Se excluye la cola
+posterior al último PTS. Una respuesta vacía figura en `empty_pts` y una
+llamada omitida en `skipped_pts`. La cobertura de una pista no acredita
+que la asociación sea correcta. El dictamen físico sigue en abstención.
+
 Usar solo en el host privado con el original y la geometría admitidos.
 La semilla se expresa en píxeles de la rejilla del detector. Las homografías
 parten del plano de píxeles del original. No trasladar una calibración anterior.

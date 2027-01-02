@@ -1,6 +1,6 @@
 # Roadmap de Sanvic
 
-**01/01/2027 · 14/25 criterios integrados (56 %).** El
+**02/01/2027 · 14/25 criterios integrados (56 %).** El
 [registro oficial](SANTIAGO_PROGRESS.json) fija el estado de cada criterio.
 Consultar el [siguiente paso](CONTINUAR.md#siguiente-paso) y las
 [reservas vigentes](https://github.com/SantiagoMB7766/Sanvic/tree/coordination/ai)
@@ -16,7 +16,7 @@ falta acreditar una reserva independiente para validar los modelos.
 | Corpus | MAN37 r2: 38 respuestas / 323 cajas enlazadas a medios | Miguel C03–C05: reserva final, representatividad, QA y auditoría; #372 incorporada mediante #428, sin adjudicación |
 | Temporal / V4 | #365–#367 integradas; 614 PTS y 43 brackets condicionados, sin cruce físico acreditado. Candidato histórico y traza conservados | T02 integrado con entradas externas. T03 y T04 pendientes. #387 exige abstención sin evidencia física. #412 y #416 integradas, custodia efectiva pendiente. |
 | Calidad de objetos | [Evaluación pareada y diagnóstico por instancia y grupo](BOTTLE_HANDOFF.md#evaluación-de-la-entrega) | M01–M03 con corpus final, negativos, condiciones difíciles e incertidumbre agrupada |
-| Integración | [I01: observaciones reales verificadas](SANTIAGO.md#i01-integrado-el-20122026), revisión y persistencia de replays generados | I02 con productor físico y referencias independientes |
+| Integración | [I01: observaciones reales verificadas](SANTIAGO.md#i01-integrado-el-20122026), revisión y persistencia de replays generados y [cobertura móvil](OFFLINE_VISUAL_CROSSING_STREAM.md#móvil-horizontal-y-anotación-asistida) | I02 con productor físico y referencias independientes |
 | Recursos | [O01 en Mac CPU](ARCHIVE_COST.md), [O02 postproceso exacto](DETECTORES.md) y [O03 estabilidad y portabilidad de archivo](O03.md) | Conservar el perfil CPU; volver a validar el alcance afectado si cambia |
 | Liberación | [R02 integrado para archivo local](R02_WINDOWS.md#cierre-en-mac-cpu) | R01 con fichas de modelos, datos y evaluaciones finales |
 | Piloto | Sin aceptación operativa acreditada | I03 y condiciones de #56 expresamente autorizadas; producción y comercialización después |

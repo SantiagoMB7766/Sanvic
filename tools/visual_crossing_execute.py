@@ -42,6 +42,39 @@ _ARCHIVES = (
 )
 
 
+def _mobile_clock_hz(coded_size, native_pts, expected_ns, time_base):
+    if (type(time_base) is not Fraction or time_base.numerator != 1
+            or time_base.denominator > 10**9
+            or not 16 <= coded_size[1] < coded_size[0] <= 1280 or coded_size[1] > 720
+            or not 2 <= len(native_pts) <= 1024
+            or any(type(t) is not int or not 0 <= t <= MAX_NS for t in native_pts)
+            or any(b <= a for a, b in zip(native_pts, native_pts[1:]))
+            or expected_ns != tuple(round((t-native_pts[0])*time_base*10**9) for t in native_pts)
+            or native_pts[-1] - native_pts[0] > 30*time_base.denominator):
+        raise ValueError("Invalid mobile clock or orientation")
+    return time_base.denominator
+
+
+@dataclass(frozen=True, slots=True)
+class MobileProbe:
+    """Compatibility metadata only; not a grant or a calibrated profile."""
+    filename: str
+    size_bytes: int
+    sha256: str
+    coded_size: tuple[int, int]
+    native_pts: tuple[int, ...]
+    expected_ns: tuple[int, ...]
+    time_base: Fraction
+
+    def gaps(self, *, max_interval_ns: int) -> tuple[tuple[int, int], ...]:
+        """Native PTS pairs beyond the declared limit, without rounding or filling."""
+        if type(max_interval_ns) is not int or max_interval_ns <= 0:
+            raise ValueError("Invalid mobile interval")
+        hz = _mobile_clock_hz(self.coded_size, self.native_pts, self.expected_ns, self.time_base)
+        return tuple((a, b) for a, b in zip(self.native_pts, self.native_pts[1:])
+                     if (b - a) * 10**9 > max_interval_ns * hz)
+
+
 @dataclass(frozen=True, slots=True)
 class ArchiveProfile:
     clip: str
@@ -71,17 +104,9 @@ class ArchiveProfile:
             if self.rotation != -90 or self.time_base != Fraction(1, 600):
                 raise ValueError("Invalid historical clock or orientation")
             return 600
-        if (self.rotation != 0 or self.time_base.numerator != 1
-                or self.time_base.denominator > 10**9 or self.coded_size != self.working_size
-                or not 16 <= self.coded_size[1] < self.coded_size[0] <= 1280 or self.coded_size[1] > 720
-                or not 2 <= len(self.native_pts) <= 1024
-                or any(type(t) is not int or not 0 <= t <= MAX_NS for t in self.native_pts)
-                or any(b <= a for a, b in zip(self.native_pts, self.native_pts[1:]))
-                or self.expected_ns != tuple(round((t-self.native_pts[0])*self.time_base*10**9)
-                                             for t in self.native_pts)
-                or self.expected_ns[-1] > 30*10**9):
+        if self.rotation != 0 or self.coded_size != self.working_size:
             raise ValueError("Invalid mobile clock or orientation")
-        return self.time_base.denominator
+        return _mobile_clock_hz(self.coded_size, self.native_pts, self.expected_ns, self.time_base)
 
 
 def _upright(frame):
@@ -91,15 +116,15 @@ def _upright(frame):
         raise ValueError("Expected upright video without a display transform")
 
 
-def mobile_profile(path: Path, *, clip: str, expected_sha256: str, permitted: Callable[[], bool],
-                   seed_box: tuple[int, int, int, int], grid_size: tuple[int, int],
-                   homographies: tuple[np.ndarray, ...], point_height_mm: float,
-                   camera_height_mm: tuple[float, float], body_degrees: tuple[float, float]) -> ArchiveProfile:
-    """Preflight a trusted private DEV original before guarded inference.
+def probe_mobile_source(path: Path, *, expected_sha256: str,
+                        permitted: Callable[[], bool]) -> MobileProbe:
+    """Check a private DEV original before geometry or inference is available.
 
-    Supply the measured scene separately. Coordinates are in the upright
-    source plane, seed in grid pixels. No extraction, resampling or fallback.
+    This is metadata only. A later mobile_profile always verifies the original
+    again and requires the operation's current permission.
     """
+    if permitted() is not True:
+        raise PermissionError("Mobile preflight unavailable")
     import av
     from tools.action_annot_pts import OPTIONS
 
@@ -107,14 +132,9 @@ def mobile_profile(path: Path, *, clip: str, expected_sha256: str, permitted: Ca
         if permitted() is not True:
             raise PermissionError("Mobile preflight unavailable")
 
-    gate()
-    if (not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}", clip) or not path.is_absolute()
-            or path.anchor.startswith(chr(92)*2) or path.is_symlink() or not path.is_file()
-            or not re.fullmatch("[a-f0-9]{64}", expected_sha256)
-            or type(seed_box) is not tuple or len(seed_box) != 4
-            or any(type(x) is not int for x in seed_box)
-            or not 0 <= seed_box[0] < seed_box[2] <= grid_size[0]
-            or not 0 <= seed_box[1] < seed_box[3] <= grid_size[1]):
+    if (not path.is_absolute() or path.anchor.startswith(chr(92)*2)
+            or path.is_symlink() or not path.is_file()
+            or not re.fullmatch("[a-f0-9]{64}", expected_sha256)):
         raise ValueError("Invalid mobile input")
     with path.open("rb") as handle:
         identity = _identity(handle)
@@ -145,7 +165,12 @@ def mobile_profile(path: Path, *, clip: str, expected_sha256: str, permitted: Ca
                     or unit.denominator > 10**9 or stream.sample_aspect_ratio not in (None, 1)):
                 raise ValueError("Unsupported mobile stream")
             unit = Fraction(unit.numerator, unit.denominator)
-            for frame in media.decode(stream):
+            frames = iter(media.decode(stream))
+            while True:
+                gate()
+                frame = next(frames, None)
+                if frame is None:
+                    break
                 gate()
                 _upright(frame)
                 if (len(ticks) >= 1024 or type(frame.pts) is not int or frame.time_base != unit
@@ -157,6 +182,28 @@ def mobile_profile(path: Path, *, clip: str, expected_sha256: str, permitted: Ca
         if _identity(handle) != identity:
             raise ValueError("Source changed")
     gate()
+    native_pts = tuple(ticks)
+    times = tuple(round((t-native_pts[0])*unit*10**9) for t in native_pts)
+    _mobile_clock_hz(size, native_pts, times, unit)
+    gate()
+    return MobileProbe(path.name, identity[2], expected_sha256, size, native_pts, times, unit)
+
+
+def mobile_profile(path: Path, *, clip: str, expected_sha256: str, permitted: Callable[[], bool],
+                   seed_box: tuple[int, int, int, int], grid_size: tuple[int, int],
+                   homographies: tuple[np.ndarray, ...], point_height_mm: float,
+                   camera_height_mm: tuple[float, float], body_degrees: tuple[float, float]) -> ArchiveProfile:
+    """Prepare a trusted private DEV original and measured scene for inference."""
+    if permitted() is not True:
+        raise PermissionError("Mobile preflight unavailable")
+    if (not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}", clip)
+            or type(seed_box) is not tuple or len(seed_box) != 4
+            or any(type(x) is not int for x in seed_box)
+            or not 0 <= seed_box[0] < seed_box[2] <= grid_size[0]
+            or not 0 <= seed_box[1] < seed_box[3] <= grid_size[1]):
+        raise ValueError("Invalid mobile input")
+    source = probe_mobile_source(path, expected_sha256=expected_sha256, permitted=permitted)
+    size = source.coded_size
     geometry = dict(native_size=size, grid_size=grid_size, point_height_mm=point_height_mm,
                     camera_height_mm=camera_height_mm, body_degrees=body_degrees)
     projection = VisualRoiProjection(homographies, **geometry)
@@ -165,12 +212,13 @@ def mobile_profile(path: Path, *, clip: str, expected_sha256: str, permitted: Ca
     def seal(value):
         return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
-    times = tuple(round((t-ticks[0])*unit*10**9) for t in ticks)
-    profile = ArchiveProfile(clip, path.name, identity[2], expected_sha256, size, 0, size,
-                             tuple(ticks), times, unit, seed_box, projection,
-                             (seal([ticks, str(unit), size, 0]), seal(seed_box), seal(geometry)), mobile=True)
+    profile = ArchiveProfile(clip, source.filename, source.size_bytes, source.sha256, size, 0, size,
+                             source.native_pts, source.expected_ns, source.time_base, seed_box, projection,
+                             (seal([list(source.native_pts), str(source.time_base), size, 0]),
+                              seal(seed_box), seal(geometry)), mobile=True)
     profile.clock_hz()
-    gate()
+    if permitted() is not True:
+        raise PermissionError("Mobile preflight unavailable")
     return profile
 
 

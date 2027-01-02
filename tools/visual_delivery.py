@@ -521,3 +521,47 @@ def run_local_archive(directory: Path, profile: ArchiveProfile, owner: Authority
                            report["source_closed"] is True and report["native_pts_verified"] is True,
                            partial_live)
     return added
+
+
+def mobile_coverage(payload: bytes, profile: ArchiveProfile, witness: Witness, *,
+                    permitted: Callable[[], bool]) -> dict:
+    """Compare support on one verified mobile timeline, without rerunning inference."""
+    def gate():
+        if permitted() is not True:
+            raise PermissionError("Mobile review unavailable")
+
+    gate()
+    _require(profile.mobile is True)
+    closure = verify(payload, profile, witness)
+    gate()
+    frames = json.loads(payload)["frames"]
+    hz = profile.clock_hz()
+    limit = TrackingProfile().max_gap_ns
+    ticks = dict(both=0, baseline_only=0, hybrid_only=0, neither=0, clock_gap=0)
+    intervals = []
+
+    def linked(a, b, name):
+        segment = a[name]["segment"]
+        return segment is not None and segment == b[name]["segment"]
+
+    for a, b in zip(frames, frames[1:]):
+        gate()
+        dt = b["pts"] - a["pts"]
+        if dt * 10**9 > limit * hz:
+            kind = "clock_gap"
+        else:
+            base = linked(a, b, "baseline")
+            hybrid = linked(a, b, "hybrid")
+            if base:
+                kind = "both" if hybrid else "baseline_only"
+            else:
+                kind = "hybrid_only" if hybrid else "neither"
+        ticks[kind] += dt
+        intervals.append((a["pts"], b["pts"], kind))
+    empty = tuple(row["pts"] for row in frames if row["detections"] == [])
+    skipped = tuple(row["pts"] for row in frames if row["detections"] is None)
+    gate()
+    return dict(attempt=witness.attempt, frames=len(frames), calls=closure["detector_calls"],
+                empty_pts=empty, skipped_pts=skipped, ticks_per_second=hz, max_gap_ns=limit,
+                span_ticks=frames[-1]["pts"] - frames[0]["pts"], ticks=ticks,
+                intervals=tuple(intervals), physical=closure["physical"])

@@ -1,5 +1,10 @@
 # Historial
 
+## 02/01/2027 — Cobertura de vídeo móvil
+
+- El host privado puede comprobar la copia y los PTS antes de medir la escena. El perfil vuelve a comprobar ambos.
+- La revisión de una entrega verificada separa los intervalos cubiertos por cada seguimiento, los huecos de reloj y las llamadas omitidas o vacías.
+
 ## 01/01/2027 — Vídeo móvil y revisión asistida
 
 - El lector horizontal conserva los tiempos originales sin aplicar el giro del archivo histórico.
