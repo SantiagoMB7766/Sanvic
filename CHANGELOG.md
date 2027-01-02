@@ -1,5 +1,10 @@
 # Historial
 
+## 02/01/2027 — Separación de la base en una vista calibrada
+
+- El observador de contacto admite cotas de posición y altura por cuadro. Conserva los PTS y descarta mediciones sin correspondencia o con permiso retirado.
+- El ensayo móvil cubre apoyo continuo, levantamiento, depósito, pérdida de evidencia y recuperación después de un corte.
+
 ## 02/01/2027 — Evaluación de contacto en el diario móvil
 
 - El host puede contrastar candidatos de levantamiento y depósito con ventanas externas fijadas en PTS. La lectura reutiliza la entrega de Studio sin inferencia adicional.

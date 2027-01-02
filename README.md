@@ -47,6 +47,8 @@ Este porcentaje mide entregables acreditados, no precisión del modelo ni prepar
 
 ### Qué funciona actualmente
 
+- [Separación entre la base y la mesa](docs/CONTACT_TRANSITION_LAB.md#medición-de-separación-en-una-vertical-calibrada) en una vista calibrada. El host puede calcular un intervalo en micrómetros con mediciones externas. Si se oculta la base sin una cota fiable, se conserva la incertidumbre.
+
 - [Perfil móvil y revisión asistida](docs/OFFLINE_VISUAL_CROSSING_STREAM.md#móvil-horizontal-y-anotación-asistida) opcionales en el host privado. Se puede comprobar el original antes de calibrar y localizar los intervalos sin seguimiento en la entrega verificada. El [contraste de contacto por ventanas](docs/CONTACT_TRANSITION_LAB.md#contraste-con-referencias-externas) mide omisiones y conserva la incertidumbre temporal. Studio conserva correcciones por cuadro. Falta validar I02 con un modelo autorizado y referencias independientes.
 - Motor local con detección YOLOX-S por defecto, NanoDet como alternativa explícita y experimentos DINOv2 separados; seguimiento, geometría, asociación y análisis temporal con abstención ante evidencia insuficiente.
 - Entrega de observaciones reales con reloj nativo, persistencia y reintentos sin duplicación (I01).

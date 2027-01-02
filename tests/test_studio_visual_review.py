@@ -199,7 +199,7 @@ def journal_run(host, tmp_path, monkeypatch):
     monkeypatch.setattr(detection, "YoloXDetector", Local)
     monkeypatch.setattr("sanvic.detector_lifecycle._recheck_model", lambda *args: None)
 
-    def run(native=False, *, before_capture=None, obscure=(), bridge=False):
+    def run(native=False, *, before_capture=None, obscure=(), bridge=False, measurements=None):
         path, profile = fixture(tmp_path, 6)
         frames = [Frame(4*i, 24*i) for i in range(6)]
         open_video = opener(frames, [])
@@ -239,10 +239,16 @@ def journal_run(host, tmp_path, monkeypatch):
             before_capture(profile)
         seals, contacts, regions = [], [], []
         options = dict(attempt="1"*64, reviewer=old.reviewer, review_allowed=lambda: True)
-        observe = contact_observer(
+        observer = contact_observer
+        inputs = dict(provider=provider)
+        if measurements is not None:
+            from tools.contact_gap import projective_contact_observer
+            observer = projective_contact_observer
+            inputs = dict(source_sha256=profile.sha256, readings=measurements(profile))
+        observe = observer(
             profile, SessionClock("generated", profile.clip, "video_position", "reported", 1666667),
             Profile(1000, 10000, 3000, 150000000, 40000000, 2, 600000000),
-            provider=provider, evaluate_allowed=lambda: True, retain=contacts.append, **options)
+            **inputs, evaluate_allowed=lambda: True, retain=contacts.append, **options)
         partial = partial_observer(profile, retain=regions.append, **options)
         threads, cl = cv2.getNumThreads(), cv2.ocl.useOpenCL()
         try:
@@ -356,7 +362,7 @@ def test_journal_requires_exact_grant_and_witness(journal_run, tmp_path):
         binding.authority.review_delivery(binding.grant, binding.witness.attempt, permitted=lambda: 1)
 
 
-def _evaluate_fixture(journal_run, labels, obscure=(), bridge=False):
+def _evaluate_fixture(journal_run, labels, obscure=(), bridge=False, measurements=None):
     from tools.contact_evaluation import Window, evaluate_mobile_contact, reference_digest
 
     run, _, _, calls, now = journal_run
@@ -368,7 +374,8 @@ def _evaluate_fixture(journal_run, labels, obscure=(), bridge=False):
         assert not calls
         sealed.append(reference_digest(profile, windows))
 
-    binding = run("mobile", before_capture=freeze, obscure=obscure, bridge=bridge)
+    binding = run("mobile", before_capture=freeze, obscure=obscure, bridge=bridge,
+                  measurements=measurements)
     args = dict(binding=binding, user=user, windows=windows, expected_digest=sealed[0],
                 permitted=lambda: True)
     return evaluate_mobile_contact, args, calls, now
@@ -440,3 +447,78 @@ def test_contact_boundary_is_not_an_arbitrary_match(journal_run):
     assert result["counts"]["matched"] == result["counts"]["missed"] == 0
     assert result["events"][0]["bracket"] == (3600, 10800)
     assert result["events"][0]["delay_ticks"] is None
+
+
+def _readings(profile):
+    from sanvic.temporal import ObservationRef
+    from tools.contact_gap import Reading, Vertical
+
+    vertical = Vertical((139950, 140050), (39950, 40050), (-160100, -159900), (99900, 100100))
+    for i, pts in enumerate(profile.native_pts):
+        supported = i not in (2, 3)
+        visible = (139950, 140050) if supported else (119950, 120050)
+        yield Reading(ObservationRef(profile.clip, profile.expected_ns[i], i), pts, 1, vertical,
+                      visible, 0 if supported else 500, supported, True, True)
+
+
+@pytest.mark.parametrize("condition", ["bounded", "hidden", "wide", "unsupported",
+                                       "uncalibrated", "lost", "discontinuous", "slide"])
+def test_projective_measurement_to_verified_journal(journal_run, condition):
+    def schedule(profile):
+        rows = list(_readings(profile))
+        if condition == "lost":
+            rows[2] = None
+        elif condition == "slide":
+            for i in (2, 3):
+                rows[i] = replace(rows[i], visible=rows[0].visible, supported=True, hidden_um=0)
+        else:
+            edit = {"bounded": {}, "hidden": dict(hidden_um=None), "wide": dict(hidden_um=7000),
+                    "unsupported": dict(supported=None), "uncalibrated": dict(geometry_verified=False),
+                    "discontinuous": dict(continuity_verified=False)}
+            rows[2] = replace(rows[2], **edit[condition])
+        return tuple(rows)
+
+    labels = ("none",)*5 if condition == "slide" else ("none", "lift", "none", "deposit", "none")
+    evaluate, args, calls, _ = _evaluate_fixture(journal_run, labels, measurements=schedule)
+    result = evaluate(**args)
+    assert result["physical"] == "abstain" and len(calls) == 6
+    assert sum(result["exposure_ticks"].values()) == 18000
+    if condition == "bounded":
+        assert [e["action"] for e in result["events"]] == ["lift", "deposit"]
+        assert result["counts"]["matched"] == 2
+    elif condition == "discontinuous":
+        # The cut forbids the lift. The two airborne rows establish a fresh origin.
+        assert [e["action"] for e in result["events"]] == ["deposit"]
+        assert result["counts"]["missed"] == result["counts"]["matched"] == 1
+        assert result["exposure_ticks"]["cut"] == 3600
+    else:
+        assert not result["events"]
+        assert result["counts"]["missed"] == (0 if condition == "slide" else 2)
+        if condition in ("lost", "hidden", "wide", "uncalibrated"):
+            assert result["exposure_ticks"]["unknown"] == 7200
+
+
+def test_projective_binding_rejects_misalignment_and_withdrawal(journal_run):
+    from sanvic.temporal import SessionClock
+    from tools.contact_gap import projective_contact_observer
+    from tools.contact_transition_lab import Profile
+
+    run, _, _, _, _ = journal_run
+    binding = run("mobile")
+    p = binding.profile
+    rows = tuple(_readings(p))
+    options = dict(archive=p, clock=SessionClock("generated", p.clip, "video_position", "reported", 1),
+                   profile=Profile(1000, 10000, 3000, 150000000, 40000000, 2, 600000000),
+                   attempt=binding.witness.attempt, source_sha256=p.sha256, readings=rows,
+                   evaluate_allowed=lambda: True, reviewer="chosen", review_allowed=lambda: True,
+                   retain=lambda result: pytest.fail("No publication"))
+    for bad in (dict(source_sha256="0"*64), dict(readings=rows[1:]), dict(readings=rows[::-1])):
+        with pytest.raises(ValueError):
+            projective_contact_observer(**dict(options, **bad))
+    for change in (dict(pts=False), dict(pts=1), dict(ref=rows[1].ref), dict(segment=True),
+                   dict(supported=1), dict(visible=(200000, 201000))):
+        with pytest.raises(ValueError):
+            projective_contact_observer(**dict(options, readings=(replace(rows[0], **change), *rows[1:])))
+    grants = iter((True, True, False))
+    with pytest.raises(PermissionError):
+        projective_contact_observer(**dict(options, evaluate_allowed=lambda: next(grants)))
